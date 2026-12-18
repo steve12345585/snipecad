@@ -12,7 +12,7 @@
 //! Changes to the folder's files are written at once: UNDO takes back the drawing's copy, not the
 //! file.
 
-use cadcraft_doc::{Drawing, PlotStyle, PlotStyleKind, PlotStyleTable};
+use snipecad_doc::{Drawing, PlotStyle, PlotStyleKind, PlotStyleTable};
 use serde_json::{Value, json};
 
 use super::super::targets;
@@ -39,11 +39,11 @@ pub fn specs() -> Vec<CommandSpec> {
 /// every named table the drawing can use.
 fn named_styles(d: &Drawing) -> Vec<String> {
     let mut used: Vec<PlotStyleTable> =
-        d.layouts.iter().filter_map(|l| cadcraft_doc::plot_style_table(d, &l.page.plot_style_table)).filter(|t| !t.is_color_dependent()).collect();
+        d.layouts.iter().filter_map(|l| snipecad_doc::plot_style_table(d, &l.page.plot_style_table)).filter(|t| !t.is_color_dependent()).collect();
     if used.is_empty() {
-        used = cadcraft_doc::plot_style_table_names(d)
+        used = snipecad_doc::plot_style_table_names(d)
             .iter()
-            .filter_map(|n| cadcraft_doc::plot_style_table(d, n))
+            .filter_map(|n| snipecad_doc::plot_style_table(d, n))
             .filter(|t| !t.is_color_dependent())
             .collect();
     }
@@ -105,7 +105,7 @@ fn in_drawing(d: &Drawing, name: &str) -> bool {
 }
 
 fn in_folder(name: &str) -> bool {
-    cadcraft_doc::plot_style_folder_table(name).is_some()
+    snipecad_doc::plot_style_folder_table(name).is_some()
 }
 
 fn table_summary(d: &Drawing, t: &PlotStyleTable) -> Value {
@@ -182,7 +182,7 @@ pub(super) fn keep_folder_copy(d: &mut Drawing, name: &str) -> bool {
     if !needs_folder_copy(d, name) {
         return false;
     }
-    match cadcraft_doc::plot_style_folder_table(name) {
+    match snipecad_doc::plot_style_folder_table(name) {
         Some(t) => {
             store(d, t);
             true
@@ -194,13 +194,13 @@ pub(super) fn keep_folder_copy(d: &mut Drawing, name: &str) -> bool {
 /// Whether the drawing lacks the folder table `name`, which `keep_folder_copy` would copy in.
 fn needs_folder_copy(d: &Drawing, name: &str) -> bool {
     let name = name.trim();
-    !cadcraft_doc::no_plot_style_table(name) && !in_drawing(d, name) && cadcraft_doc::plot_style_folder_table(name).is_some()
+    !snipecad_doc::no_plot_style_table(name) && !in_drawing(d, name) && snipecad_doc::plot_style_folder_table(name).is_some()
 }
 
 /// `name` as Model's page setup keeps it: empty for no table.
 fn model_name(name: &str) -> String {
     let name: String = name.trim().chars().take(260).collect();
-    if cadcraft_doc::no_plot_style_table(&name) { String::new() } else { name }
+    if snipecad_doc::no_plot_style_table(&name) { String::new() } else { name }
 }
 
 /// Whether Model's table is something other than `name` (as `model_name` keeps it).
@@ -223,7 +223,7 @@ pub(crate) fn set_model_table(d: &mut Drawing, name: &str) -> bool {
     let changed = model_differs(d, &name);
     if changed {
         d.model_page
-            .get_or_insert_with(|| cadcraft_doc::PageSetup { plot_area: "extents".into(), scale_to_fit: true, ..Default::default() })
+            .get_or_insert_with(|| snipecad_doc::PageSetup { plot_area: "extents".into(), scale_to_fit: true, ..Default::default() })
             .plot_style_table = name.clone();
     }
     keep_folder_copy(d, &name) || changed
@@ -257,8 +257,8 @@ fn place_of(cmd: &str, s: &Session, p: &Value, name: &str) -> Result<Option<Wher
 fn table_at(cmd: &str, d: &Drawing, name: &str, place: Option<Where>) -> Result<PlotStyleTable> {
     let found = match place {
         Some(Where::Drawing) => d.plot_style_tables.iter().find(|t| t.name.eq_ignore_ascii_case(name.trim())).cloned(),
-        Some(Where::Folder) => cadcraft_doc::plot_style_folder_table(name.trim()),
-        None => cadcraft_doc::plot_style_table(d, name),
+        Some(Where::Folder) => snipecad_doc::plot_style_folder_table(name.trim()),
+        None => snipecad_doc::plot_style_table(d, name),
     };
     let here = match place {
         Some(Where::Drawing) => " in the drawing",
@@ -275,7 +275,7 @@ fn table_name(cmd: &str, p: &Value) -> Result<String> {
 
 /// The table `name` as the drawing sees it.
 fn find_table(cmd: &str, d: &Drawing, name: &str) -> Result<PlotStyleTable> {
-    cadcraft_doc::plot_style_table(d, name).ok_or_else(|| bad(cmd, format!("no plot style table `{name}`")))
+    snipecad_doc::plot_style_table(d, name).ok_or_else(|| bad(cmd, format!("no plot style table `{name}`")))
 }
 
 /// Store `t` in the drawing, replacing a table of the same name.
@@ -301,7 +301,7 @@ fn edit_style(cmd: &str, st: &mut PlotStyle, v: &Value) -> Result<()> {
         st.color = match c {
             None => None,
             Some(h) => {
-                Some(cadcraft_color::Rgb::parse_hex(h.trim_start_matches('#')).ok_or_else(|| bad(cmd, "`color` must be \"#rrggbb\" or null"))?)
+                Some(snipecad_color::Rgb::parse_hex(h.trim_start_matches('#')).ok_or_else(|| bad(cmd, "`color` must be \"#rrggbb\" or null"))?)
             }
         };
     }
@@ -363,9 +363,9 @@ fn run_stylesmanager(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             }
             let d = s.doc()?;
-            let tables: Vec<Value> = cadcraft_doc::plot_style_table_names(d)
+            let tables: Vec<Value> = snipecad_doc::plot_style_table_names(d)
                 .iter()
-                .filter_map(|n| cadcraft_doc::plot_style_table(d, n))
+                .filter_map(|n| snipecad_doc::plot_style_table(d, n))
                 .map(|t| table_summary(d, &t))
                 .collect();
             Ok(json!({
@@ -439,7 +439,7 @@ fn run_stylesmanager(s: &mut Session, p: &Value) -> Result<Value> {
                 if t.is_color_dependent() {
                     return Err(bad(cmd, "a colour-dependent table always has 255 styles"));
                 }
-                if rm.trim().eq_ignore_ascii_case(cadcraft_doc::NORMAL_STYLE) {
+                if rm.trim().eq_ignore_ascii_case(snipecad_doc::NORMAL_STYLE) {
                     return Err(bad(cmd, "the Normal style can't be removed"));
                 }
                 let before = t.styles.len();
@@ -461,7 +461,7 @@ fn run_stylesmanager(s: &mut Session, p: &Value) -> Result<Value> {
                 let idx = match t.styles.iter().position(|x| x.name.eq_ignore_ascii_case(sname)) {
                     Some(i) => i,
                     None if t.kind == PlotStyleKind::Named => {
-                        if t.styles.len() >= cadcraft_doc::MAX_NAMED_STYLES {
+                        if t.styles.len() >= snipecad_doc::MAX_NAMED_STYLES {
                             return Err(bad(cmd, "the table has too many styles"));
                         }
                         t.styles.push(PlotStyle::object(sname));
@@ -508,7 +508,7 @@ fn run_stylesmanager(s: &mut Session, p: &Value) -> Result<Value> {
                     #[cfg(not(target_arch = "wasm32"))]
                     {
                         crate::file_access::check_read(_path).map_err(|e| bad(cmd, e))?;
-                        let bytes = crate::capped_read::read_capped(std::path::Path::new(_path), cadcraft_doc::MAX_TABLE_FILE)
+                        let bytes = crate::capped_read::read_capped(std::path::Path::new(_path), snipecad_doc::MAX_TABLE_FILE)
                             .map_err(|e| bad(cmd, format!("{_path}: {e}")))?;
                         String::from_utf8(bytes).map_err(|e| bad(cmd, format!("{_path}: {e}")))?
                     }

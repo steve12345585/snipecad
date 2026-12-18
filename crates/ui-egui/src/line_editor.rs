@@ -2,10 +2,10 @@
 //! dimension (TEXTEDIT with the object picked) opens a text box over the text, at its position
 //! and height. Enter or a click outside keeps what was typed, Esc cancels; an emptied box keeps a
 //! text's old value and gives a dimension back its measured value (`<>`). What the box edits comes
-//! from the engine ([`cadcraft_engine::Session::text_editor`]); the new text goes back through
+//! from the engine ([`snipecad_engine::Session::text_editor`]); the new text goes back through
 //! the running command, so undo, scripts and the command line work as before.
 
-use cadcraft_engine::{EditorKind, Input, TextEditor};
+use snipecad_engine::{EditorKind, Input, TextEditor};
 use egui::text::{CCursor, CCursorRange};
 use egui::{Color32, FontId, Key, LayerId, RichText, Stroke, pos2};
 
@@ -22,7 +22,7 @@ const MARGIN: f32 = 3.0;
 struct State {
     /// The object being edited ([`TextEditor::key`]): another one starts afresh.
     key: String,
-    /// The drawing that holds the object ([`cadcraft_engine::DocState::uid`]): handles repeat
+    /// The drawing that holds the object ([`snipecad_engine::DocState::uid`]): handles repeat
     /// across drawings, so a draft never goes to another drawing's object.
     drawing: Option<u64>,
     text: String,
@@ -75,7 +75,7 @@ pub fn show(app: &mut CadApp, ctx: &egui::Context) {
     // The text as drawn on screen (one line of text): the box covers it, for every justification.
     let drawn = ed.extents.zip(app.canvas.xf).map(|(b, x)| {
         let corners = [(b.min.x, b.min.y), (b.max.x, b.min.y), (b.max.x, b.max.y), (b.min.x, b.max.y)];
-        egui::Rect::from_points(&corners.map(|(cx, cy)| x.to_screen(cadcraft_geom::Vec2::new(cx, cy))))
+        egui::Rect::from_points(&corners.map(|(cx, cy)| x.to_screen(snipecad_geom::Vec2::new(cx, cy))))
     });
     let drawn = drawn.filter(|r| r.is_finite() && r.is_positive());
     let width = (typed_w.max(drawn.map_or(0.0, |r| r.width())) + 2.0 * px).clamp(120.0, (rect.width() * 0.9).max(120.0));
@@ -179,8 +179,8 @@ pub fn show(app: &mut CadApp, ctx: &egui::Context) {
 
 #[cfg(test)]
 mod tests {
-    use cadcraft_engine::geom::Vec2;
-    use cadcraft_engine::{Input, Session};
+    use snipecad_engine::geom::Vec2;
+    use snipecad_engine::{Input, Session};
     use serde_json::json;
 
     use super::{State, state_id};

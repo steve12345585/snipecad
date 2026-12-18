@@ -104,7 +104,7 @@ impl Interactive for MenubarM {
     }
 }
 
-/// Typed TOOLBAR: "Enter tool bar option [Show/Hide] <Show>:" (CADCraft has one tool bar).
+/// Typed TOOLBAR: "Enter tool bar option [Show/Hide] <Show>:" (SnipeCAD has one tool bar).
 struct ToolbarM;
 
 impl Interactive for ToolbarM {

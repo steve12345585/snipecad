@@ -1,8 +1,8 @@
 //! Drawing templates (#552): a `.dwt` is written as DWG content and read back, and a template
 //! named `.dwt` that holds DXF text reads too.
 
-use cadcraft_doc::{Drawing, Layer};
-use cadcraft_io::{read, write};
+use snipecad_doc::{Drawing, Layer};
+use snipecad_io::{read, write};
 
 fn office() -> Drawing {
     let mut d = Drawing::new_metric();
@@ -12,7 +12,7 @@ fn office() -> Drawing {
 
 #[test]
 fn dwt_is_written_as_dwg_and_read_back() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let bytes = write(&office(), "office.dwt").unwrap();
     assert!(bytes.starts_with(b"AC10"), "a template is DWG content");
     let back = read(&bytes, "office.dwt").unwrap();

@@ -8,9 +8,9 @@
 #[path = "support/temp_dir.rs"]
 mod temp_dir;
 
-use cadcraft_doc::PlotStyleTable;
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::plotstyle_folder::{PlotStyleStore, set_plot_style_store};
+use snipecad_doc::PlotStyleTable;
+use snipecad_engine::Session;
+use snipecad_engine::cmd::plotstyle_folder::{PlotStyleStore, set_plot_style_store};
 use serde_json::{Value, json};
 use temp_dir::TempDir;
 
@@ -61,7 +61,7 @@ fn source(s: &mut Session, name: &str) -> Option<String> {
 }
 
 fn style_color(s: &Session, name: &str, aci: u8) -> Option<String> {
-    cadcraft_doc::plot_style_table(s.doc().unwrap(), name).and_then(|t| t.by_color(aci).and_then(|st| st.color).map(|c| c.hex()))
+    snipecad_doc::plot_style_table(s.doc().unwrap(), name).and_then(|t| t.by_color(aci).and_then(|st| st.color).map(|c| c.hex()))
 }
 
 #[test]
@@ -90,12 +90,12 @@ fn a_layout_takes_a_copy_that_no_longer_depends_on_the_file() {
     s.execute("stylesmanager", &json!({"action": "set", "name": "copied.ctb", "where": "folder", "style": {"name": "Color_1", "color": "#112233"}}))
         .unwrap();
     assert!(style_color(&s, "copied.ctb", 1).is_none(), "the drawing still plots with its own copy");
-    let file = cadcraft_doc::plot_style_folder_table("copied.ctb").unwrap();
+    let file = snipecad_doc::plot_style_folder_table("copied.ctb").unwrap();
     assert!(file.by_color(1).and_then(|x| x.color).is_some(), "the file has the edit");
     // Without `where`, an edit goes to the drawing's copy, and undo takes it back.
     s.execute("stylesmanager", &json!({"action": "set", "name": "copied.ctb", "style": {"name": "Color_2", "color": "#445566"}})).unwrap();
     assert!(style_color(&s, "copied.ctb", 2).is_some());
-    assert!(cadcraft_doc::plot_style_folder_table("copied.ctb").unwrap().by_color(2).and_then(|x| x.color).is_none(), "the file is untouched");
+    assert!(snipecad_doc::plot_style_folder_table("copied.ctb").unwrap().by_color(2).and_then(|x| x.color).is_none(), "the file is untouched");
     s.undo().unwrap();
     assert!(style_color(&s, "copied.ctb", 2).is_none());
     // Choosing the table again doesn't replace the drawing's copy with the file.
@@ -121,7 +121,7 @@ fn a_folder_table_made_for_use_cant_take_a_name_the_drawing_holds() {
     s.execute("stylesmanager", &json!({"action": "new", "name": "inuse.ctb"})).unwrap();
     let new = json!({"action": "new", "name": "inuse.ctb", "where": "folder", "freeInDrawing": true});
     assert!(s.execute("stylesmanager", &new).is_err());
-    assert!(cadcraft_doc::plot_style_folder_table("inuse.ctb").is_none(), "nothing is written to the folder");
+    assert!(snipecad_doc::plot_style_folder_table("inuse.ctb").is_none(), "nothing is written to the folder");
 }
 
 /// The same for a rename (`freeInDrawing`, as the manager passes for the table a waiting Plot
@@ -133,8 +133,8 @@ fn a_folder_rename_for_use_cant_take_a_name_the_drawing_holds() {
     s.execute("stylesmanager", &json!({"action": "new", "name": "inthefolder.ctb", "where": "folder"})).unwrap();
     let rename = json!({"action": "rename", "name": "inthefolder.ctb", "to": "heldhere.ctb", "where": "folder", "freeInDrawing": true});
     assert!(s.execute("stylesmanager", &rename).is_err());
-    assert!(cadcraft_doc::plot_style_folder_table("inthefolder.ctb").is_some(), "the folder table keeps its name");
-    assert!(cadcraft_doc::plot_style_folder_table("heldhere.ctb").is_none());
+    assert!(snipecad_doc::plot_style_folder_table("inthefolder.ctb").is_some(), "the folder table keeps its name");
+    assert!(snipecad_doc::plot_style_folder_table("heldhere.ctb").is_none());
 }
 
 #[test]
@@ -189,7 +189,7 @@ fn reload_reads_files_added_outside_and_skips_bad_ones() {
 /// File hooks for the tests that save or plot (the hooks are process-wide, so both share one set).
 /// The writer refuses a drawing whose layout names a table the drawing doesn't carry.
 fn with_io() -> Session {
-    cadcraft_engine::cmd::file::set_io(cadcraft_engine::cmd::file::IoHooks {
+    snipecad_engine::cmd::file::set_io(snipecad_engine::cmd::file::IoHooks {
         read: |_, _| Err("no reader in this test".into()),
         write: |d, _| {
             let missing = d.layouts.iter().any(|l| {
@@ -216,7 +216,7 @@ fn plotting_with_a_folder_table_takes_it_into_the_drawing() {
     s.execute("plot", &json!({"layout": "Model", "plotStyleTable": "plotted.ctb"})).unwrap();
     assert_eq!(source(&mut s, "plotted.ctb").as_deref(), Some("drawing"));
     assert_eq!(model_table(&s), "plotted.ctb");
-    assert_eq!(cadcraft_render::paper::model_page(s.doc().unwrap()).plot_style_table, "plotted.ctb", "the next Model plot starts from it");
+    assert_eq!(snipecad_render::paper::model_page(s.doc().unwrap()).plot_style_table, "plotted.ctb", "the next Model plot starts from it");
     s.undo().unwrap();
     assert_eq!(model_table(&s), "");
 }
@@ -264,7 +264,7 @@ fn a_file_named_without_its_kind_is_edited_and_deleted_in_place() {
     (folder().write)("loose.json", &PlotStyleTable::named("whatever", "", Vec::new()).to_file_text()).unwrap();
     s.execute("stylesmanager", &json!({"action": "reload"})).unwrap();
     s.execute("stylesmanager", &json!({"action": "set", "name": "loose.stb", "where": "folder", "description": "edited"})).unwrap();
-    assert_eq!(cadcraft_doc::plot_style_folder_table("loose.stb").unwrap().description, "edited", "the edit is the table the folder holds");
+    assert_eq!(snipecad_doc::plot_style_folder_table("loose.stb").unwrap().description, "edited", "the edit is the table the folder holds");
     s.execute("stylesmanager", &json!({"action": "delete", "name": "loose.stb", "where": "folder"})).unwrap();
     assert!(source(&mut s, "loose.stb").is_none(), "no file holds it any more");
 }
@@ -294,9 +294,9 @@ fn a_refused_plot_leaves_the_drawing_as_it_was() {
     let dir = TempDir::new("refused");
     let out = std::path::PathBuf::from(dir.path_str("out"));
     std::fs::create_dir(&out).unwrap();
-    let roots = cadcraft_engine::file_access::AutomationRoots::new(None, Some(&out)).unwrap();
+    let roots = snipecad_engine::file_access::AutomationRoots::new(None, Some(&out)).unwrap();
     let undo = s.state().unwrap().undo.len();
-    cadcraft_engine::file_access::confine(roots.as_ref(), || {
+    snipecad_engine::file_access::confine(roots.as_ref(), || {
         let outside = dir.path_str("elsewhere.pdf");
         assert!(s.execute("plot", &json!({"layout": "Model", "path": outside, "plotStyleTable": "refused.ctb"})).is_err());
         assert!(s.execute("plot", &json!({"layout": "Layout1", "path": outside, "plotStyleTable": "refused.ctb"})).is_err());

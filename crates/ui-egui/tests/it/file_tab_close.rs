@@ -2,8 +2,8 @@
 //! closes that drawing. It used to take the tab's hover, so the next frame dropped it and the one
 //! after drew it again: the tab and its X flickered.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
@@ -18,7 +18,7 @@ fn an_inactive_tabs_close_button_stays_under_the_pointer_and_closes_it() {
     assert_ne!(app.session.active, 0, "the first drawing's tab is inactive");
     let first = app.session.docs[0].title.clone();
     let open = app.session.docs.len();
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1200.0, 760.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1200.0, 760.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);

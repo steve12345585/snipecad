@@ -9,10 +9,10 @@
 //! picks pass `min_dash = 0` and `view = None` and get every line.
 
 use super::{Builder, Ctx, Ink, ink, max_scale};
-use cadcraft_color::{Color, Rgb};
-use cadcraft_doc::library::{PatternLine, effective_hatch_pattern_scale, pattern_for};
-use cadcraft_doc::{Drawing, Entity, Gradient, Hatch};
-use cadcraft_geom::{Bounds2, PolyVertex, Polyline, Vec2, point_in_polygon};
+use snipecad_color::{Color, Rgb};
+use snipecad_doc::library::{PatternLine, effective_hatch_pattern_scale, pattern_for};
+use snipecad_doc::{Drawing, Entity, Gradient, Hatch};
+use snipecad_geom::{Bounds2, PolyVertex, Polyline, Vec2, point_in_polygon};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Draw a hatch entity: `rgb` is its resolved colour, `tol` the chord tolerance.
@@ -189,7 +189,7 @@ pub fn fill_loops(h: &Hatch, tol: f64) -> Vec<Vec<Vec2>> {
 /// [`fill_loops`] with the index in `h.loops` of each loop kept (AREA measures those exactly).
 pub fn fill_loop_indices(h: &Hatch, tol: f64) -> Vec<(usize, Vec<Vec2>)> {
     // One point budget for all the loops: many short arcs across loops must not add up unbounded.
-    let mut budget = cadcraft_geom::MAX_TESSELLATED_POINTS;
+    let mut budget = snipecad_geom::MAX_TESSELLATED_POINTS;
     // Source loops that are the same boundary up to start vertex and winding are tessellated once and
     // share that tessellation, so a duplicate cannot be sampled coarser than its twin by the shared
     // budget and then escape `dedup_roles`. Each keeps its own role: a repeat in the same role still
@@ -772,8 +772,8 @@ fn crossings(local: &[Vec<Vec2>], y: f64) -> Vec<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cadcraft_doc::{Hatch, HatchLoop};
-    use cadcraft_geom::PolyVertex;
+    use snipecad_doc::{Hatch, HatchLoop};
+    use snipecad_geom::PolyVertex;
 
     #[test]
     fn fill_loops_deduplicates_coincident_loops() {
@@ -815,8 +815,8 @@ mod tests {
 #[cfg(test)]
 mod role_dedup_tests {
     use super::*;
-    use cadcraft_doc::{Hatch, HatchLoop};
-    use cadcraft_geom::PolyVertex;
+    use snipecad_doc::{Hatch, HatchLoop};
+    use snipecad_geom::PolyVertex;
 
     fn square(x0: f64, x1: f64, outer: bool) -> HatchLoop {
         HatchLoop {

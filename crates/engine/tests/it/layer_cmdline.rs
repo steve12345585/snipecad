@@ -1,7 +1,7 @@
 //! -LAYER: the command-line option loop runs the layer commands and ends on Enter.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Lineweight};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Lineweight};
 use serde_json::json;
 
 #[test]
@@ -11,7 +11,7 @@ fn make_and_color_then_the_next_command_runs() {
     assert!(s.running.is_none(), "{}", s.prompt_text());
     let d = s.doc().unwrap();
     let walls = d.layer("Walls").expect("Walls created");
-    assert_eq!(walls.color, cadcraft_color::Color::Index(1));
+    assert_eq!(walls.color, snipecad_color::Color::Index(1));
     assert_eq!(d.header.str("CLAYER", "0"), "Walls");
     let lines: Vec<_> = d.model.iter().filter(|e| matches!(e.kind, EntityKind::Line(_))).collect();
     assert_eq!(lines.len(), 1, "{:?}", s.log);
@@ -51,7 +51,7 @@ fn options_reach_every_layer_property() {
     assert_eq!(c.transparency, 50);
     assert_eq!(c.lineweight, Lineweight::Mm100(30));
     assert_eq!(c.linetype, "DASHED", "NOPE is refused and DASHED applied: {:?}", s.log);
-    assert_eq!(c.color, cadcraft_color::Color::True(cadcraft_color::Rgb(10, 20, 30)));
+    assert_eq!(c.color, snipecad_color::Color::True(snipecad_color::Rgb(10, 20, 30)));
     assert_eq!(c.description, "note here");
     assert!(s.log.iter().any(|l| l.contains("not available yet")));
     assert!(s.log.iter().any(|l| l.contains("NOPE")));
@@ -82,11 +82,11 @@ fn layer_cmdline_state_save_restore_rename_delete() {
 
     // Modify layer L1 color
     s.execute("layer.set", &json!({ "name": "L1", "color": "2" })).unwrap();
-    assert_eq!(s.doc().unwrap().layer("L1").unwrap().color, cadcraft_color::Color::Index(2));
+    assert_eq!(s.doc().unwrap().layer("L1").unwrap().color, snipecad_color::Color::Index(2));
 
     // Restore St1
     s.script("-LAYER A R St1 \n\n").unwrap();
-    assert_eq!(s.doc().unwrap().layer("L1").unwrap().color, cadcraft_color::Color::Index(1));
+    assert_eq!(s.doc().unwrap().layer("L1").unwrap().color, snipecad_color::Color::Index(1));
 
     // Rename St1 -> St2 (Name)
     s.script("-LAYER A N St1 St2 \n\n").unwrap();

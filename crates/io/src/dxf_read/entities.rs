@@ -7,7 +7,7 @@ use super::{
     Leader, Line, LwPolyline, MAX_FRAME_CHARS, Point, PolyVertex, Polyline3d, RawTag, RayLine, Rx, Solid, Spline, Table, TableCell, Tag, Tolerance,
     Unknown, Vec2, Vec3, Viewport, ViewportUcs, Wipeout, record_slices,
 };
-use cadcraft_doc::PolyfaceMesh;
+use snipecad_doc::PolyfaceMesh;
 
 /// VIEWPORT groups that are not kept raw in [`Viewport::extra`]: those read into the model, and
 /// the view twist, direction and target (51, 16, 17), which say where the view centre is measured
@@ -115,8 +115,8 @@ fn viewport_ucs(tags: &[Tag]) -> Option<ViewportUcs> {
     })
 }
 
-/// A VIEWPORT's groups CADCraft doesn't model, as read ([`VIEWPORT_NOT_EXTRA`]), plus those of
-/// CADCraft's xdata copy that the record lacks (a DWG drops some).
+/// A VIEWPORT's groups SnipeCAD doesn't model, as read ([`VIEWPORT_NOT_EXTRA`]), plus those of
+/// SnipeCAD's xdata copy that the record lacks (a DWG drops some).
 fn viewport_extra(tags: &[Tag], from_dwg: bool) -> Vec<RawTag> {
     // Only groups that can stand inside the AcDbViewport subclass: no record start (0), handle (5,
     // 105), subclass (100), group brace (102) or xdata (1000 on), which written back would break
@@ -165,8 +165,8 @@ fn arc(c: &Common, t: &T) -> Arc {
     if c.extrusion.z < 0.0 {
         // Mirrored OCS: angles run the other way.
         let (s, e) = (std::f64::consts::PI - a.end, std::f64::consts::PI - a.start);
-        a.start = cadcraft_geom::norm_angle(s);
-        a.end = cadcraft_geom::norm_angle(e);
+        a.start = snipecad_geom::norm_angle(s);
+        a.end = snipecad_geom::norm_angle(e);
     }
     a
 }
@@ -179,18 +179,18 @@ fn ellipse(c: &Common, t: &T) -> Ellipse {
         start: t.fd(41, 0.0),
         end: t.fd(42, std::f64::consts::TAU),
     };
-    if c.extrusion.z < 0.0 && (cadcraft_geom::ccw_sweep(e.start, e.end) - std::f64::consts::TAU).abs() > 1e-9 {
+    if c.extrusion.z < 0.0 && (snipecad_geom::ccw_sweep(e.start, e.end) - std::f64::consts::TAU).abs() > 1e-9 {
         // Centre and major axis are WCS, but the minor axis is extrusion × major: with (0,0,-1)
         // it points the other way, so parameter t lands where -t does in the XY plane. A full
         // ellipse is symmetric and stays as it is.
         let (s, e2) = (-e.end, -e.start);
-        e.start = cadcraft_geom::norm_angle(s);
-        e.end = cadcraft_geom::norm_angle(e2);
+        e.start = snipecad_geom::norm_angle(s);
+        e.end = snipecad_geom::norm_angle(e2);
     }
     e
 }
 
-/// A LWPOLYLINE, or the region CADCraft wrote as one.
+/// A LWPOLYLINE, or the region SnipeCAD wrote as one.
 fn lwpolyline(tags: &[Tag], c: &mut Common, t: &T) -> Option<EntityKind> {
     let mut verts = Vec::new();
     let mut cur: Option<PolyVertex> = None;
@@ -241,7 +241,7 @@ fn lwpolyline(tags: &[Tag], c: &mut Common, t: &T) -> Option<EntityKind> {
         }
     }
     let pl = LwPolyline { vertices: verts, closed: flags & 1 != 0, const_width: t.fd(43, 0.0), elevation, plinegen: flags & 128 != 0 };
-    // A region CADCraft wrote as polylines (`dxf_region`).
+    // A region SnipeCAD wrote as polylines (`dxf_region`).
     crate::dxf_region::from_polyline(tags, pl)
 }
 
@@ -262,7 +262,7 @@ fn spline(t: &T) -> Spline {
     let tolerance = if tolerance <= 1e-10 { 0.0 } else { tolerance };
     // AutoCAD takes a 12/13 tangent with its length (for a closed spline, its tangent where it
     // closes), keeps it through fit-point edits and writes it back as it read it.
-    let fit_opts = cadcraft_geom::FitOptions { knots: Default::default(), start_tangent: tangent(12), end_tangent: tangent(13), tolerance }
+    let fit_opts = snipecad_geom::FitOptions { knots: Default::default(), start_tangent: tangent(12), end_tangent: tangent(13), tolerance }
         .sanitized_keeping_length();
     let mut sp = Spline { degree, knots, control, weights, fit: fit.clone(), closed, fit_opts };
     if !sp.is_valid() && fit.len() >= 2 {
@@ -445,7 +445,7 @@ pub(super) fn entity_with_table_budget(
                 // In a tilted plane (a terrain face, a slope): the boundary as seen from above,
                 // at its mean height, and the pattern direction and origin projected the same way.
                 let n = c.extrusion;
-                let m = cadcraft_geom::Mat4::ocs(n);
+                let m = snipecad_geom::Mat4::ocs(n);
                 let (mut sum, mut count) = (0.0, 0usize);
                 for l in &mut h.loops {
                     let (v, z) = plan_of_tilted(n, h.elevation, &l.vertices, true);
@@ -456,7 +456,7 @@ pub(super) fn entity_with_table_budget(
                 // The pattern keeps the spacing and dashes of its plane: only its direction turns.
                 let plan_angle = |a: f64| {
                     let dir = m.apply(Vec3::new(a.cos(), a.sin(), 0.0)).xy();
-                    if dir.len() > 1e-9 { cadcraft_geom::norm_angle(dir.y.atan2(dir.x)) } else { a }
+                    if dir.len() > 1e-9 { snipecad_geom::norm_angle(dir.y.atan2(dir.x)) } else { a }
                 };
                 h.angle = plan_angle(h.angle);
                 if let Some(g) = h.gradient.as_mut() {
@@ -476,7 +476,7 @@ pub(super) fn entity_with_table_budget(
                     v.bulge = -v.bulge;
                 }
                 let ocs_angle = h.angle;
-                h.angle = cadcraft_geom::norm_angle(std::f64::consts::PI - h.angle);
+                h.angle = snipecad_geom::norm_angle(std::f64::consts::PI - h.angle);
                 super::hatch::mirror_pattern_lines(&mut h.pattern_lines, h.origin, h.scale, ocs_angle, h.angle);
             }
             k
@@ -484,7 +484,7 @@ pub(super) fn entity_with_table_budget(
         "ACAD_TABLE" => EntityKind::Table(acad_table(tags, table_cells_left)),
         "VIEWPORT" => EntityKind::Viewport({
             // View twist (group 51, degrees).
-            let twist = t.f(51).map_or(0.0, |a| cadcraft_geom::norm_angle(a.to_radians()));
+            let twist = t.f(51).map_or(0.0, |a| snipecad_geom::norm_angle(a.to_radians()));
             Viewport {
                 center: t.p(10),
                 width: t.fd(40, 1.0),
@@ -546,7 +546,7 @@ pub(super) fn entity_with_table_budget(
     Some((c, k))
 }
 
-/// An ACAD_TABLE entity: sizes, cell texts and merges (DXF Reference), plus CADCraft's
+/// An ACAD_TABLE entity: sizes, cell texts and merges (DXF Reference), plus SnipeCAD's
 /// title/header flags, text height and style name from xdata when present.
 pub(super) fn acad_table(tags: &[Tag], table_cells_left: &mut usize) -> Table {
     const MAX_CELLS: usize = 1_000_000;
@@ -602,7 +602,7 @@ pub(super) fn acad_table(tags: &[Tag], table_cells_left: &mut usize) -> Table {
         };
         let span = |code: i32| c.i(code).and_then(|v| u32::try_from(v).ok());
         // A merge starts at the cell whose span (rows 176, columns 175) is more than one cell.
-        // Its own merged flag (173) varies by writer: CADCraft sets it, while AutoCAD-style
+        // Its own merged flag (173) varies by writer: SnipeCAD sets it, while AutoCAD-style
         // writers (acadrust 0.6.4) set it only on the cells the merge covers, whose span is 0.
         let merged = match (span(176), span(175)) {
             (Some(rs), Some(cs)) if rs >= 1 && cs >= 1 && (rs, cs) != (1, 1) => Some((rs, cs)),
@@ -708,7 +708,7 @@ pub(super) fn entity_extras(kind: &str, tags: &[Tag], h: Handle, k: &mut EntityK
         // Its proxy graphics (a proxy's, or the picture another kept entity was saved with), with
         // the table indices resolved while the file's order is known.
         (_, EntityKind::Unknown(u)) => {
-            u.graphics = cadcraft_doc::proxy_entities(&u.proxy_graphics_bytes(), &rx.proxy_tables, h);
+            u.graphics = snipecad_doc::proxy_entities(&u.proxy_graphics_bytes(), &rx.proxy_tables, h);
         }
         ("DIMENSION", EntityKind::Dimension(dm)) => {
             dm.overrides = crate::dxf_ext::read_dstyle(tags, &rx.styles, &rx.brs, &rx.ltypes);
@@ -725,7 +725,7 @@ pub(super) fn entity_extras(kind: &str, tags: &[Tag], h: Handle, k: &mut EntityK
                 _ => None,
             };
             if let (Some(base), Some(o)) = (base, T(tags).f(52).filter(|o| o.is_finite() && o.rem_euclid(180.0) != 0.0)) {
-                dm.marks.oblique = Some(cadcraft_geom::norm_angle(base + o.to_radians()));
+                dm.marks.oblique = Some(snipecad_geom::norm_angle(base + o.to_radians()));
             }
         }
         // A leader carries the same `ACAD` DSTYLE overrides as a dimension (#3721).
@@ -760,7 +760,7 @@ pub(super) fn entity_extras(kind: &str, tags: &[Tag], h: Handle, k: &mut EntityK
             rx.mleader_fix.push((h, pending));
         }
         // The frozen layers: the LAYER handles of group 331 (341 in DXF 2000), outside `102 {…}`
-        // application groups, then the names in CADCraft's VPFROZEN xdata, which holds those
+        // application groups, then the names in SnipeCAD's VPFROZEN xdata, which holds those
         // without one; each layer once.
         ("VIEWPORT", EntityKind::Viewport(v)) => {
             let mut app_group = false;
@@ -773,7 +773,7 @@ pub(super) fn entity_extras(kind: &str, tags: &[Tag], h: Handle, k: &mut EntityK
             let named = handles.filter_map(|t| rx.layers.get(&t.str().trim().to_ascii_uppercase()));
             let mut seen = std::collections::HashSet::new();
             v.frozen_layers = named.chain(&v.frozen_layers).filter(|n| seen.insert(n.to_ascii_uppercase())).cloned().collect();
-            // The named and base UCS, by name: groups 345 and 346, else CADCraft's xdata (which a
+            // The named and base UCS, by name: groups 345 and 346, else SnipeCAD's xdata (which a
             // DWG keeps when they are dropped). A name that isn't in the UCS table: none.
             if let Some(u) = &mut v.ucs {
                 let t = T(viewport_groups(tags));

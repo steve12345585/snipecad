@@ -1,10 +1,10 @@
 //! Reopening a path selects the existing drawing, preserving edits, even across Finder events.
 #![cfg(not(target_arch = "wasm32"))]
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::doc::Drawing;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::Drawing;
+use snipecad_ui_egui::{CadApp, Services};
 use serde_json::json;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -15,7 +15,7 @@ struct Files(PathBuf);
 impl Files {
     fn new() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
-        let root = std::env::temp_dir().join(format!("cadcraft-reopen-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+        let root = std::env::temp_dir().join(format!("snipecad-reopen-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
         std::fs::create_dir(&root).unwrap();
         set_io(IoHooks { read: |_, _| Ok(Drawing::new_metric()), write: |_, _| Ok(Vec::new()), plot: None });
         Self(root)

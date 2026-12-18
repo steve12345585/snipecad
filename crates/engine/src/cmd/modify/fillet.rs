@@ -37,7 +37,7 @@ fn fillet_pair(e1: &Entity, p1: Vec2, e2: &Entity, p2: Vec2) -> Option<(Line, Li
 /// A ray or xline as a line from its base whose far end lies beyond any corner, so that FILLET
 /// and CHAMFER keep the picked side; `unbounded_after_fillet` makes the unbounded ends rays
 /// again. With no side (a pick on the corner itself), both far ends.
-fn half_line(r: &cadcraft_doc::RayLine, forward: Option<bool>) -> Line {
+fn half_line(r: &snipecad_doc::RayLine, forward: Option<bool>) -> Line {
     let (base, dir) = (r.base.xy(), r.dir.xy().normalized());
     match forward {
         Some(true) => Line::new(base, base + dir * 1e8),
@@ -190,7 +190,7 @@ pub(super) struct FilletM {
     /// Multiple: keep asking for pairs until Enter.
     multiple: bool,
     /// Undo: the drawing before each fillet/chamfer made in this command.
-    undo: Vec<std::sync::Arc<cadcraft_doc::Drawing>>,
+    undo: Vec<std::sync::Arc<snipecad_doc::Drawing>>,
 }
 
 impl FilletM {
@@ -199,7 +199,7 @@ impl FilletM {
     }
 
     /// One fillet/chamfer done: carry on in Multiple mode, else finish.
-    fn next(&mut self, s: &mut Session, before: std::sync::Arc<cadcraft_doc::Drawing>) -> Step {
+    fn next(&mut self, s: &mut Session, before: std::sync::Arc<snipecad_doc::Drawing>) -> Step {
         self.undo.push(before);
         self.first = None;
         self.polyline = false;
@@ -560,7 +560,7 @@ fn unbounded_after_fillet(s: &mut Session, h: Handle, was: &EntityKind) -> Resul
         (a, b) if far.contains(&b) => (b, a),
         _ => return Ok(()),
     };
-    let ray = cadcraft_doc::RayLine { base: v3(t), dir: v3((kept - t).normalized()) };
+    let ray = snipecad_doc::RayLine { base: v3(t), dir: v3((kept - t).normalized()) };
     doc.modify_entity(h, |e| e.kind = EntityKind::Ray(ray))?;
     Ok(())
 }

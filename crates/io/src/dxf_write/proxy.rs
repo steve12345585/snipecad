@@ -18,8 +18,8 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use cadcraft_doc::foreign::is_proxy;
-use cadcraft_doc::{Drawing, EntityKind, Handle};
+use snipecad_doc::foreign::is_proxy;
+use snipecad_doc::{Drawing, EntityKind, Handle};
 use craft_dxf::{Tag, Version};
 
 /// What a DXF of `version` leaves out of `d` because a file earlier than 2007 has no form for a
@@ -29,7 +29,7 @@ use craft_dxf::{Tag, Version};
 /// it) is not counted, and nothing that stays in the file is. Empty from 2007 on (#3229).
 pub fn proxies_lost(d: &Drawing, version: Version) -> BTreeMap<String, usize> {
     // Writing twice only for a drawing that holds such a proxy at all.
-    if version >= Version::R2007 || cadcraft_doc::foreign::proxies_dropped_before_2007(d).is_empty() {
+    if version >= Version::R2007 || snipecad_doc::foreign::proxies_dropped_before_2007(d).is_empty() {
         return BTreeMap::new();
     }
     // Unknown entities keep their handles in the file; kept foreign objects get new ones, so

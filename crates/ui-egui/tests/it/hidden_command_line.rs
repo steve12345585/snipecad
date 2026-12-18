@@ -1,8 +1,8 @@
 //! Escape and typed command names reach the command line whether or not its overlay is shown.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::control::{ControlRequest, Outcome, handle};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::control::{ControlRequest, Outcome, handle};
+use snipecad_ui_egui::{CadApp, Services};
 use serde_json::{Value, json};
 
 fn call(app: &mut CadApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
@@ -41,7 +41,7 @@ fn pump(app: &mut CadApp, ctx: &egui::Context) {
 fn hidden_command_line_keyboard() {
     for visible in [true, false] {
         let ctx = egui::Context::default();
-        cadcraft_ui_egui::framework::install_headless(&ctx);
+        snipecad_ui_egui::framework::install_headless(&ctx);
         let mut app = CadApp::new(Session::new(), Services::default());
         pump(&mut app, &ctx);
         call(&mut app, &ctx, "ui.set", json!({"showCommandLine": visible}));

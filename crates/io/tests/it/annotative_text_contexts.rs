@@ -2,13 +2,13 @@
 //! written at its default scale with AutoCAD's `AcadAnnotative` xdata and one annotation scale
 //! context per scale (a dimension's naming its geometry block at that scale), and read back from
 //! the contexts at paper size. Without them AutoCAD shows the objects at one size at every scale,
-//! and CADCraft read them as plain objects at the default scale's size.
+//! and SnipeCAD read them as plain objects at the default scale's size.
 //!
 //! The fixture is synthetic: a TEXT (right-justified), an MTEXT and an aligned DIMENSION, each
 //! annotative at 1:2 (default) and 1:10, in AutoCAD's layout of the records.
 
-use cadcraft_doc::{AnnoScale, Common, DimKind, Dimension, Drawing, EntityKind, HAlign, Handle, Space, Text, VAlign};
-use cadcraft_geom::Vec3;
+use snipecad_doc::{AnnoScale, Common, DimKind, Dimension, Drawing, EntityKind, HAlign, Handle, Space, Text, VAlign};
+use snipecad_geom::Vec3;
 
 const FIXTURE: &str = "
 0 SECTION
@@ -411,11 +411,11 @@ fn names(d: &Drawing, h: &str) -> Vec<String> {
 }
 
 fn read() -> Drawing {
-    cadcraft_io::read_dxf(dxf(FIXTURE).as_bytes()).unwrap()
+    snipecad_io::read_dxf(dxf(FIXTURE).as_bytes()).unwrap()
 }
 
 fn save(d: &Drawing) -> String {
-    String::from_utf8(cadcraft_io::write(d, "x.dxf").unwrap()).unwrap()
+    String::from_utf8(snipecad_io::write(d, "x.dxf").unwrap()).unwrap()
 }
 
 #[test]
@@ -482,7 +482,7 @@ fn each_object_is_written_at_its_default_scale_with_a_context_per_scale() {
 #[test]
 fn a_saved_drawing_reads_back_the_same() {
     let d = read();
-    let back = cadcraft_io::read_dxf(save(&d).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(save(&d).as_bytes()).unwrap();
     for h in ["30", "40", "50"] {
         let (a, b) = (d.entity(Handle::parse_hex(h).unwrap()).unwrap(), back.entity(Handle::parse_hex(h).unwrap()).unwrap());
         assert_eq!(a.common.anno_scales, b.common.anno_scales, "{h}");
@@ -499,7 +499,7 @@ fn a_saved_drawing_reads_back_the_same() {
         }
     }
     // Saved again, it reads back exactly.
-    let again = cadcraft_io::read_dxf(save(&back).as_bytes()).unwrap();
+    let again = snipecad_io::read_dxf(save(&back).as_bytes()).unwrap();
     for h in ["30", "40"] {
         let h = Handle::parse_hex(h).unwrap();
         assert_eq!(back.entity(h).unwrap().kind, again.entity(h).unwrap().kind);
@@ -508,7 +508,7 @@ fn a_saved_drawing_reads_back_the_same() {
     assert_eq!(contexts_of(&save(&back), "30").len(), 2);
 }
 
-/// A drawing made in CADCraft: text and a dimension at 1:1 and 1:50, 1:50 current.
+/// A drawing made in SnipeCAD: text and a dimension at 1:1 and 1:50, 1:50 current.
 fn made() -> Drawing {
     let mut d = Drawing::default();
     d.header.set_str("CANNOSCALE", "1:50");
@@ -553,7 +553,7 @@ fn made() -> Drawing {
 }
 
 #[test]
-fn objects_made_in_cadcraft_get_contexts_and_read_back() {
+fn objects_made_in_snipecad_get_contexts_and_read_back() {
     let d = made();
     let text = save(&d);
     let recs = records(&text);
@@ -565,7 +565,7 @@ fn objects_made_in_cadcraft_get_contexts_and_read_back() {
         let got: Vec<(String, bool)> = contexts_of(&text, h).into_iter().map(|c| (c.scale, c.default)).collect();
         assert_eq!(got, [("1:1".to_string(), false), ("1:50".to_string(), true)], "{h}");
     }
-    let back = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(text.as_bytes()).unwrap();
     for (a, b) in d.model.iter().zip(back.model.iter()) {
         assert_eq!(a.common.anno_scales, b.common.anno_scales);
     }
@@ -584,13 +584,13 @@ fn a_scale_missing_from_the_list_is_added_to_it() {
 }
 
 #[test]
-fn files_older_than_annotation_scaling_keep_cadcraft_s_record() {
+fn files_older_than_annotation_scaling_keep_snipecad_s_record() {
     let d = made();
-    let opts = cadcraft_io::SaveOptions { version: Some(cadcraft_io::Version::R2004), binary: false };
-    let bytes = cadcraft_io::write_with(&d, "x.dxf", &opts).unwrap();
+    let opts = snipecad_io::SaveOptions { version: Some(snipecad_io::Version::R2004), binary: false };
+    let bytes = snipecad_io::write_with(&d, "x.dxf", &opts).unwrap();
     let text = String::from_utf8_lossy(&bytes);
     assert!(!text.contains("OBJECTCONTEXTDATA"));
-    let back = cadcraft_io::read_dxf(&bytes).unwrap();
+    let back = snipecad_io::read_dxf(&bytes).unwrap();
     for (a, b) in d.model.iter().zip(back.model.iter()) {
         assert_eq!(a.common.anno_scales, b.common.anno_scales);
         if let (EntityKind::Text(x), EntityKind::Text(y)) = (&a.kind, &b.kind) {
@@ -603,13 +603,13 @@ fn files_older_than_annotation_scaling_keep_cadcraft_s_record() {
 fn a_dimension_s_associativity_and_contexts_share_its_dictionary() {
     let mut d = made();
     let line =
-        d.add(&Space::Model, Common::default(), EntityKind::Line(cadcraft_doc::Line { a: Vec3::ZERO, b: Vec3::new(100.0, 0.0, 0.0) })).unwrap();
+        d.add(&Space::Model, Common::default(), EntityKind::Line(snipecad_doc::Line { a: Vec3::ZERO, b: Vec3::new(100.0, 0.0, 0.0) })).unwrap();
     let dim = d.model.iter().find(|e| matches!(e.kind, EntityKind::Dimension(_))).unwrap().handle;
     d.modify_entity(dim, |e| {
         if let EntityKind::Dimension(dm) = &mut e.kind {
             dm.assoc = vec![
-                cadcraft_doc::DimAssoc { point: "p13".into(), handle: line, snap: cadcraft_doc::AssocSnap::Start },
-                cadcraft_doc::DimAssoc { point: "p14".into(), handle: line, snap: cadcraft_doc::AssocSnap::End },
+                snipecad_doc::DimAssoc { point: "p13".into(), handle: line, snap: snipecad_doc::AssocSnap::Start },
+                snipecad_doc::DimAssoc { point: "p14".into(), handle: line, snap: snipecad_doc::AssocSnap::End },
             ];
         }
     })
@@ -633,14 +633,14 @@ fn hostile_contexts_do_not_panic() {
         .replace("141\n2\n", "141\n0\n")
         .replace("360\n42\n", "360\n41\n")
         .replace("350\n53\n", "350\n51\n");
-    let d = cadcraft_io::read_dxf(src.as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(src.as_bytes()).unwrap();
     for h in ["30", "40", "50"] {
         let n = names(&d, h);
         assert!(n.len() <= 1, "{h}: {n:?}");
     }
     // Saved and opened again: the same scales, every context naming a written SCALE.
     let text = save(&d);
-    let back = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(text.as_bytes()).unwrap();
     for h in ["30", "40", "50"] {
         assert_eq!(names(&back, h), names(&d, h), "{h}");
         for c in contexts_of(&text, h) {
@@ -649,14 +649,14 @@ fn hostile_contexts_do_not_panic() {
     }
 }
 
-/// A DWG keeps the objects' scales in CADCraft's own record, not in AutoCAD's contexts: the DWG
-/// bridge doesn't convert those yet (storytold/craft-libs#2005). The scales, the paper sizes and
+/// A DWG keeps the objects' scales in SnipeCAD's own record, not in AutoCAD's contexts: the DWG
+/// bridge doesn't convert those yet (steve12345585/snipe-libs#2005). The scales, the paper sizes and
 /// a turned text's rotation come back; the contexts' round trip through DWG follows with the
 /// bridge.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn text_mtext_and_dimensions_keep_their_scales_through_dwg() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut d = read();
     d.modify_entity(Handle(0x30), |e| {
         if let EntityKind::Text(t) = &mut e.kind {
@@ -664,8 +664,8 @@ fn text_mtext_and_dimensions_keep_their_scales_through_dwg() {
         }
     })
     .unwrap();
-    let dwg = cadcraft_io::write(&d, "x.dwg").unwrap();
-    let back = cadcraft_io::read(&dwg, "x.dwg").unwrap();
+    let dwg = snipecad_io::write(&d, "x.dwg").unwrap();
+    let back = snipecad_io::read(&dwg, "x.dwg").unwrap();
     for kind in ["text", "mtext", "dimension"] {
         let e = back.model.iter().find(|e| {
             matches!((&e.kind, kind), (EntityKind::Text(_), "text") | (EntityKind::MText(_), "mtext") | (EntityKind::Dimension(_), "dimension"))
@@ -682,13 +682,13 @@ fn text_mtext_and_dimensions_keep_their_scales_through_dwg() {
     assert!(!recs.iter().any(|(k, _)| k.ends_with("OBJECTCONTEXTDATA_CLASS")), "no contexts in the DWG");
 }
 
-/// A drawing made in CADCraft with an annotative multileader (text 2.5 on paper, 1:1 and 1:10,
+/// A drawing made in SnipeCAD with an annotative multileader (text 2.5 on paper, 1:1 and 1:10,
 /// 1:10 current).
 fn with_mleader() -> (Drawing, Handle) {
     let mut d = Drawing::default();
     d.header.set_str("CANNOSCALE", "1:10");
     let common = Common { anno_scales: vec![AnnoScale::new("1:1", 1.0, 1.0), AnnoScale::new("1:10", 1.0, 10.0)], ..Common::default() };
-    let text = cadcraft_doc::MText {
+    let text = snipecad_doc::MText {
         insert: Vec3::new(10.5, 10.1, 0.0),
         height: 2.5,
         width: 0.0,
@@ -701,7 +701,7 @@ fn with_mleader() -> (Drawing, Handle) {
         columns: None,
         background: None,
     };
-    let m = cadcraft_doc::MLeader {
+    let m = snipecad_doc::MLeader {
         leaders: vec![vec![Vec3::ZERO]],
         landing: Vec3::new(10.0, 10.0, 0.0),
         dogleg: 0.36,
@@ -740,7 +740,7 @@ fn a_multileader_gets_its_context_data_at_each_scale() {
     }
     // A multileader has no block per scale (only dimensions do).
     assert!(!recs.iter().any(|(k, t)| k == "BLOCK" && get(t, 2).is_some_and(|n| n.starts_with("*D"))));
-    let back = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(text.as_bytes()).unwrap();
     let (a, b) = (d.entity(h).unwrap(), back.entity(h).unwrap());
     assert_eq!(a.common.anno_scales, b.common.anno_scales);
     let (EntityKind::MLeader(x), EntityKind::MLeader(y)) = (&a.kind, &b.kind) else { panic!("multileader") };
@@ -749,16 +749,16 @@ fn a_multileader_gets_its_context_data_at_each_scale() {
     assert!((x.arrow_size - y.arrow_size).abs() < 1e-9 && (x.dogleg - y.dogleg).abs() < 1e-9, "{y:?}");
 }
 
-/// A multileader's scales come back through DWG from CADCraft's own record (the DWG bridge
-/// doesn't convert contexts yet, storytold/craft-libs#2005), at its paper size; the DWG holds no
+/// A multileader's scales come back through DWG from SnipeCAD's own record (the DWG bridge
+/// doesn't convert contexts yet, steve12345585/snipe-libs#2005), at its paper size; the DWG holds no
 /// multileader contexts.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_multileader_keeps_its_scales_through_dwg() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let (d, _) = with_mleader();
-    let dwg = cadcraft_io::write(&d, "x.dwg").unwrap();
-    let back = cadcraft_io::read(&dwg, "x.dwg").unwrap();
+    let dwg = snipecad_io::write(&d, "x.dwg").unwrap();
+    let back = snipecad_io::read(&dwg, "x.dwg").unwrap();
     let e = back.model.iter().find(|e| matches!(e.kind, EntityKind::MLeader(_))).unwrap();
     let got: Vec<&str> = e.common.anno_scales.iter().map(|s| s.name.as_str()).collect();
     assert_eq!(got, ["1:1", "1:10"]);
@@ -780,13 +780,13 @@ fn with_current_scale() -> String {
 
 #[test]
 fn the_current_scale_is_autocad_s_and_saving_keeps_it_current() {
-    let mut d = cadcraft_io::read_dxf(with_current_scale().as_bytes()).unwrap();
+    let mut d = snipecad_io::read_dxf(with_current_scale().as_bytes()).unwrap();
     assert_eq!(d.header.str("CANNOSCALE", ""), "1:10");
     // Written at the current scale: the 1:10 context is the default one.
     let text = save(&d);
     let got: Vec<(String, bool)> = contexts_of(&text, "30").into_iter().map(|c| (c.scale, c.default)).collect();
     assert_eq!(got, [("1:2".to_string(), false), ("1:10".to_string(), true)]);
-    // Changed in CADCraft, AutoCAD's variable says so too.
+    // Changed in SnipeCAD, AutoCAD's variable says so too.
     d.header.set_str("CANNOSCALE", "1:2");
     let recs = records(&save(&d));
     let var = recs.iter().find(|(k, _)| k == "DICTIONARYVAR").unwrap();
@@ -804,11 +804,11 @@ fn a_context_placing_the_object_elsewhere_reads_as_its_offset_there() {
     // The text sits 5 further right at 1:10 than its 1:2 position would put it.
     let src = FIXTURE.replacen("10 -40\n20 0\n11 30", "10 -35\n20 0\n11 35", 1);
     assert_ne!(src, FIXTURE);
-    let d = cadcraft_io::read_dxf(dxf(&src).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf(&src).as_bytes()).unwrap();
     let e = d.entity(Handle::parse_hex("30").unwrap()).unwrap();
     assert_eq!(e.common.anno_moves.len(), 1, "{:?}", e.common.anno_moves);
     assert_eq!(e.common.anno_moves[0].scale, "1:10");
-    assert!(e.common.anno_moves[0].by.dist(cadcraft_geom::Vec2::new(5.0, 0.0)) < 1e-9);
+    assert!(e.common.anno_moves[0].by.dist(snipecad_geom::Vec2::new(5.0, 0.0)) < 1e-9);
     // An unmoved fixture has none.
     assert!(read().model.iter().all(|e| e.common.anno_moves.is_empty()));
     // Written back, the 1:10 context keeps its own position.
@@ -818,21 +818,21 @@ fn a_context_placing_the_object_elsewhere_reads_as_its_offset_there() {
 }
 
 #[test]
-fn offsets_made_in_cadcraft_survive_a_save() {
+fn offsets_made_in_snipecad_survive_a_save() {
     let mut d = made();
     let hs: Vec<Handle> = d.model.iter().map(|e| e.handle).collect();
     for h in &hs {
-        d.modify_entity(*h, |e| e.common.move_at("1:1", cadcraft_geom::Vec2::new(3.0, 4.0))).unwrap();
+        d.modify_entity(*h, |e| e.common.move_at("1:1", snipecad_geom::Vec2::new(3.0, 4.0))).unwrap();
     }
-    let back = cadcraft_io::read_dxf(save(&d).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(save(&d).as_bytes()).unwrap();
     for h in &hs {
         let (a, b) = (d.entity(*h).unwrap(), back.entity(*h).unwrap());
         for f in [1.0, 50.0] {
-            let shown = |d: &Drawing, e: &cadcraft_doc::Entity| match cadcraft_doc::anno_draw(e, f, true) {
-                cadcraft_doc::AnnoDraw::Scaled { factor, by } => match cadcraft_doc::anno_placed(e, factor, by).kind {
+            let shown = |d: &Drawing, e: &snipecad_doc::Entity| match snipecad_doc::anno_draw(e, f, true) {
+                snipecad_doc::AnnoDraw::Scaled { factor, by } => match snipecad_doc::anno_placed(e, factor, by).kind {
                     EntityKind::Text(t) => t.insert.xy(),
                     EntityKind::Dimension(dm) if dm.user_text_pos => dm.text_mid.xy(),
-                    EntityKind::Dimension(dm) => cadcraft_render::dimension_in(d, &dm).text_pos,
+                    EntityKind::Dimension(dm) => snipecad_render::dimension_in(d, &dm).text_pos,
                     k => panic!("{k:?}"),
                 },
                 m => panic!("{m:?}"),
@@ -844,17 +844,17 @@ fn offsets_made_in_cadcraft_survive_a_save() {
 }
 
 /// The landing and text of multileader `e` as it shows at annotation scale `f`.
-fn mleader_shown(e: &cadcraft_doc::Entity, f: f64) -> (cadcraft_geom::Vec2, cadcraft_geom::Vec2) {
-    let cadcraft_doc::AnnoDraw::Scaled { factor, by } = cadcraft_doc::anno_draw(e, f, true) else { panic!("hidden") };
-    let EntityKind::MLeader(m) = cadcraft_doc::anno_placed(e, factor, by).kind else { panic!("multileader") };
+fn mleader_shown(e: &snipecad_doc::Entity, f: f64) -> (snipecad_geom::Vec2, snipecad_geom::Vec2) {
+    let snipecad_doc::AnnoDraw::Scaled { factor, by } = snipecad_doc::anno_draw(e, f, true) else { panic!("hidden") };
+    let EntityKind::MLeader(m) = snipecad_doc::anno_placed(e, factor, by).kind else { panic!("multileader") };
     (m.landing.xy(), m.text.unwrap().insert.xy())
 }
 
 #[test]
 fn a_multileader_moved_at_one_scale_keeps_it_through_dxf() {
     let (mut d, h) = with_mleader();
-    d.modify_entity(h, |e| e.common.move_at("1:1", cadcraft_geom::Vec2::new(2.0, -1.0))).unwrap();
-    let dxf_back = cadcraft_io::read_dxf(save(&d).as_bytes()).unwrap();
+    d.modify_entity(h, |e| e.common.move_at("1:1", snipecad_geom::Vec2::new(2.0, -1.0))).unwrap();
+    let dxf_back = snipecad_io::read_dxf(save(&d).as_bytes()).unwrap();
     let a = d.entity(h).unwrap();
     {
         let back = &dxf_back;
@@ -867,15 +867,15 @@ fn a_multileader_moved_at_one_scale_keeps_it_through_dxf() {
 }
 
 /// A multileader moved at one scale alone is there again after a DWG round trip, carried by
-/// CADCraft's own record (the DWG bridge doesn't convert contexts yet, storytold/craft-libs#2005).
+/// SnipeCAD's own record (the DWG bridge doesn't convert contexts yet, steve12345585/snipe-libs#2005).
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_multileader_moved_at_one_scale_keeps_it_through_dwg() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let (mut d, h) = with_mleader();
-    d.modify_entity(h, |e| e.common.move_at("1:1", cadcraft_geom::Vec2::new(2.0, -1.0))).unwrap();
-    let dwg = cadcraft_io::write(&d, "x.dwg").unwrap();
-    let dwg_back = cadcraft_io::read(&dwg, "x.dwg").unwrap();
+    d.modify_entity(h, |e| e.common.move_at("1:1", snipecad_geom::Vec2::new(2.0, -1.0))).unwrap();
+    let dwg = snipecad_io::write(&d, "x.dwg").unwrap();
+    let dwg_back = snipecad_io::read(&dwg, "x.dwg").unwrap();
     let a = d.entity(h).unwrap();
     {
         let back = &dwg_back;
@@ -909,7 +909,7 @@ fn an_annotative_multileader_has_annotation_scale_enabled() {
 fn hostile_context_positions_do_not_panic() {
     for bad in ["10 1e309\n20 nan\n11 inf", "10 x\n20 0\n11 -1e308", "10 -40\n20 0\n11 1e308"] {
         let src = FIXTURE.replacen("10 -40\n20 0\n11 30", bad, 1);
-        let Ok(d) = cadcraft_io::read_dxf(dxf(&src).as_bytes()) else { continue };
+        let Ok(d) = snipecad_io::read_dxf(dxf(&src).as_bytes()) else { continue };
         for e in d.model.iter() {
             assert!(e.common.anno_moves.iter().all(|m| m.by.is_finite()), "{:?}", e.common.anno_moves);
         }

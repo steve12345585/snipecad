@@ -4,9 +4,9 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::agents::Agents;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::agents::Agents;
+use snipecad_ui_egui::{CadApp, Services};
 use craft_automation::agents::{AgentLink, AgentSwitch, TOKEN_FILE};
 use craft_automation::client::ControlClient;
 use serde_json::json;
@@ -15,12 +15,12 @@ use serde_json::json;
 /// written: the agent link's requests run inside the agent folders, as headless ones do.
 #[test]
 fn a_window_request_is_held_to_the_agent_folders() {
-    let dir = std::env::temp_dir().join(format!("cadcraft-agents-window-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-agents-window-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let folder = dir.join("agents");
     std::fs::create_dir_all(&folder).unwrap();
     let mut app = CadApp::new(Session::new(), Services::default());
-    let link = AgentLink::new(Some(dir.clone()), "CADCraft test");
+    let link = AgentLink::new(Some(dir.clone()), "SnipeCAD test");
     app.agents = Agents::new(link, AgentSwitch::fixed(true, true), Some(dir.clone())).with_default_folder(Some(folder.clone()));
     let ctx = egui::Context::default();
     app.logic(&ctx);

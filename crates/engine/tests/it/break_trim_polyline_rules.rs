@@ -15,8 +15,8 @@
 //! Quick mode was measured in AutoCAD 2024 itself, picking on screen: its scripted TRIM runs
 //! Standard mode only.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
 use serde_json::{Value, json};
 
 type Vertex = (f64, f64, f64);

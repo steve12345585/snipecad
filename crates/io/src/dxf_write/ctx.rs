@@ -112,7 +112,7 @@ impl Ctx {
         Self::named(&self.mleader_styles, &self.mleader_style_names, name)
     }
     /// The drawing's multileader style named `name` (the first of that name, ignoring case).
-    pub(super) fn mleader_style_def<'d>(&self, d: &'d cadcraft_doc::Drawing, name: &str) -> Option<&'d cadcraft_doc::MLeaderStyle> {
+    pub(super) fn mleader_style_def<'d>(&self, d: &'d snipecad_doc::Drawing, name: &str) -> Option<&'d snipecad_doc::MLeaderStyle> {
         if self.mleader_styles.is_empty() {
             // No styles planned (one entity's groups, for AutoLISP): look in the drawing.
             return d.mleader_styles.iter().find(|s| s.name.eq_ignore_ascii_case(name));

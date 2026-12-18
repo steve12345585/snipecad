@@ -3,8 +3,8 @@
 //! (issue #367). Angular text also keeps its decimal separator in the stored block (#1646), and
 //! the style's DIMPOST reaches angular dimensions' blocks too (#1653).
 
-use cadcraft_doc::{Common, DimKind, DimStyle, Dimension, Drawing, EntityKind, Space};
-use cadcraft_geom::Vec3;
+use snipecad_doc::{Common, DimKind, DimStyle, Dimension, Drawing, EntityKind, Space};
+use snipecad_geom::Vec3;
 
 /// The group 40 (height) of the first MTEXT in the BLOCKS section.
 fn block_mtext_height(dxf: &str) -> f64 {
@@ -38,7 +38,7 @@ fn height_written(style_scale: f64, overrides: serde_json::Value) -> f64 {
         insertion_point: Vec3::ZERO,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dm)).unwrap();
-    block_mtext_height(&cadcraft_io::write_dxf(&d))
+    block_mtext_height(&snipecad_io::write_dxf(&d))
 }
 
 #[test]
@@ -87,8 +87,8 @@ fn angular_drawing(separator_override: Option<&str>) -> Drawing {
 #[test]
 fn dxf_angular_block_text_keeps_the_decimal_separator() {
     for (separator_override, expected) in [(None, "39,4°"), (Some("."), "39.4°")] {
-        let dxf = cadcraft_io::write_dxf(&angular_drawing(separator_override));
-        let stored = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+        let dxf = snipecad_io::write_dxf(&angular_drawing(separator_override));
+        let stored = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
         // Inspect the saved block's MTEXT, without regenerating the dimension's text.
         let texts: Vec<&str> = stored
             .blocks
@@ -110,14 +110,14 @@ fn dwg_angular_block_text_keeps_the_decimal_separator() {
     use std::io::Cursor;
 
     use acadrust::entities::EntityType;
-    use cadcraft_io::{SaveOptions, Version};
+    use snipecad_io::{SaveOptions, Version};
 
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     for (separator_override, expected) in [(None, "39,4°"), (Some("."), "39.4°")] {
         let dwg =
-            cadcraft_io::write_with(&angular_drawing(separator_override), "angle.dwg", &SaveOptions { version: Some(Version::R2018), binary: false })
+            snipecad_io::write_with(&angular_drawing(separator_override), "angle.dwg", &SaveOptions { version: Some(Version::R2018), binary: false })
                 .unwrap();
-        // DWG consumers use the stored *D geometry: read it directly, without CADCraft rendering it.
+        // DWG consumers use the stored *D geometry: read it directly, without SnipeCAD rendering it.
         let stored = acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().unwrap();
         let texts: Vec<&str> = stored
             .entities()
@@ -183,7 +183,7 @@ fn posted_angular_drawing(kind: DimKind, points: [Vec3; 5], post: &str) -> Drawi
 
 /// The DXF text of the drawing's one dimension block.
 fn dxf_block_text(d: &Drawing) -> String {
-    let mut texts = block_mtext_contents(&cadcraft_io::write_dxf(d));
+    let mut texts = block_mtext_contents(&snipecad_io::write_dxf(d));
     assert_eq!(texts.len(), 1, "{texts:?}");
     texts.remove(0)
 }
@@ -210,9 +210,9 @@ fn dimpost_reaches_three_point_and_two_line_angular_dimension_blocks() {
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn dwg_angular_block_text_keeps_dimpost() {
-    use cadcraft_io::{SaveOptions, Version};
+    use snipecad_io::{SaveOptions, Version};
 
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
 
     // Vertex p15 at the origin, legs through p13 (0°) and p14 (90°), the arc through defpt.
     let d = posted_angular_drawing(
@@ -220,7 +220,7 @@ fn dwg_angular_block_text_keeps_dimpost() {
         [Vec3::new(10.0, 0.0, 0.0), Vec3::new(0.0, 10.0, 0.0), Vec3::ZERO, Vec3::ZERO, Vec3::new(3.0, 3.0, 0.0)],
         "<> m",
     );
-    let dwg = cadcraft_io::write_with(&d, "case.dwg", &SaveOptions { version: Some(Version::R2018), binary: false }).unwrap();
+    let dwg = snipecad_io::write_with(&d, "case.dwg", &SaveOptions { version: Some(Version::R2018), binary: false }).unwrap();
     let from_dwg = String::from_utf8(craft_dwg::dwg_to_dxf(&dwg).unwrap()).unwrap();
     let mut texts = block_mtext_contents(&from_dwg);
     assert_eq!(texts.len(), 1, "{texts:?}");

@@ -2,10 +2,10 @@
 //! pattern the library doesn't define (issue #290), and a user-defined hatch's own families, which
 //! a DWG keeps too.
 
-use cadcraft_doc::library::PatternLine;
-use cadcraft_doc::*;
-use cadcraft_geom::{PolyVertex, Vec2};
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_doc::library::PatternLine;
+use snipecad_doc::*;
+use snipecad_geom::{PolyVertex, Vec2};
+use snipecad_io::{read_dxf, write_dxf};
 
 fn square() -> HatchLoop {
     let v = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)].into_iter().map(|(x, y)| PolyVertex::new(Vec2::new(x, y))).collect();
@@ -114,8 +114,8 @@ fn custom_pattern_lines_roundtrip_scaled_and_rotated() {
 
 #[test]
 fn user_defined_hatches_save_their_type_double_flag_and_lines_and_read_back() {
-    let lines = cadcraft_doc::library::user_defined_lines(true);
-    let text = save(hatch(cadcraft_doc::library::USER_PATTERN, 2.0, 30f64.to_radians(), Vec2::new(1.0, 2.0), lines.clone()));
+    let lines = snipecad_doc::library::user_defined_lines(true);
+    let text = save(hatch(snipecad_doc::library::USER_PATTERN, 2.0, 30f64.to_radians(), Vec2::new(1.0, 2.0), lines.clone()));
     let p = pairs(&text);
     assert_eq!(hatch_group(&p, 2).as_deref(), Some("_USER"));
     assert_eq!(hatch_group(&p, 76).as_deref(), Some("0"), "pattern type 0: user-defined");
@@ -137,7 +137,7 @@ fn user_defined_hatches_save_their_type_double_flag_and_lines_and_read_back() {
     assert!(near(&first_hatch(&save(h)).pattern_lines, &lines));
 
     // One family is not doubled, and a predefined pattern is type 1 with its lines listed.
-    let single = save(hatch(cadcraft_doc::library::USER_PATTERN, 2.0, 0.0, Vec2::ZERO, cadcraft_doc::library::user_defined_lines(false)));
+    let single = save(hatch(snipecad_doc::library::USER_PATTERN, 2.0, 0.0, Vec2::ZERO, snipecad_doc::library::user_defined_lines(false)));
     let p = pairs(&single);
     assert_eq!(hatch_group(&p, 76).as_deref(), Some("0"));
     assert_eq!(hatch_group(&p, 77).as_deref(), Some("0"));
@@ -157,11 +157,11 @@ fn user_defined_hatches_save_their_type_double_flag_and_lines_and_read_back() {
 #[test]
 fn a_user_defined_hatch_keeps_its_line_definitions_through_dxf_and_dwg() {
     // Two families based at (1,1): a double hatch whose lines do not start at its origin.
-    let mut lines = cadcraft_doc::library::user_defined_lines(true);
+    let mut lines = snipecad_doc::library::user_defined_lines(true);
     for l in &mut lines {
         l.origin = (1.0, 1.0);
     }
-    let d = drawing(hatch(cadcraft_doc::library::USER_PATTERN, 2.0, 30f64.to_radians(), Vec2::ZERO, lines.clone()));
+    let d = drawing(hatch(snipecad_doc::library::USER_PATTERN, 2.0, 30f64.to_radians(), Vec2::ZERO, lines.clone()));
     let text = write_dxf(&d);
     assert_eq!(hatch_group(&pairs(&text), 78).as_deref(), Some("2"), "the file lists both families");
     let back = first_hatch(&text);
@@ -170,9 +170,9 @@ fn a_user_defined_hatch_keeps_its_line_definitions_through_dxf_and_dwg() {
     // A DWG keeps them too: the DWG bridge converts the same written HATCH.
     #[cfg(not(target_arch = "wasm32"))]
     {
-        cadcraft_io::dwg_worker::allow_in_process();
-        let dwg = cadcraft_io::write(&d, "user-pattern.dwg").expect("write dwg");
-        let h = first_hatch_of(&cadcraft_io::read(&dwg, "user-pattern.dwg").expect("read dwg"));
+        snipecad_io::dwg_worker::allow_in_process();
+        let dwg = snipecad_io::write(&d, "user-pattern.dwg").expect("write dwg");
+        let h = first_hatch_of(&snipecad_io::read(&dwg, "user-pattern.dwg").expect("read dwg"));
         assert_eq!(h.pattern_lines.len(), 2, "{:?}", h.pattern_lines);
         assert!(near(&h.pattern_lines, &lines), "{:?}", h.pattern_lines);
     }
@@ -183,8 +183,8 @@ fn a_user_defined_hatch_keeps_its_line_definitions_through_dxf_and_dwg() {
 /// (52) and spacing (41) to turn and space them.
 #[test]
 fn a_user_defined_hatch_listing_no_lines_gets_its_families_from_the_double_flag() {
-    let lines = cadcraft_doc::library::user_defined_lines(false);
-    let text = save(hatch(cadcraft_doc::library::USER_PATTERN, 2.0, 30f64.to_radians(), Vec2::new(1.0, 2.0), lines));
+    let lines = snipecad_doc::library::user_defined_lines(false);
+    let text = save(hatch(snipecad_doc::library::USER_PATTERN, 2.0, 30f64.to_radians(), Vec2::new(1.0, 2.0), lines));
     let p = pairs(&text);
     let at = pattern_data(&p);
     let end = p.iter().skip(at).position(|(c, _)| *c == 98).map(|k| at + k).expect("98");
@@ -198,10 +198,10 @@ fn a_user_defined_hatch_listing_no_lines_gets_its_families_from_the_double_flag(
         assert_eq!(hatch_group(&q, 53), None, "no definition line is left in the file");
 
         let h = first_hatch(&join(&q));
-        assert_eq!(h.pattern, cadcraft_doc::library::USER_PATTERN);
+        assert_eq!(h.pattern, snipecad_doc::library::USER_PATTERN);
         assert!((h.scale - 2.0).abs() < 1e-12 && (h.angle - 30f64.to_radians()).abs() < 1e-12, "{} {}", h.scale, h.angle);
         assert_eq!(h.pattern_lines.len(), if double { 2 } else { 1 }, "double = {double}: {:?}", h.pattern_lines);
-        assert!(near(&h.pattern_lines, &cadcraft_doc::library::user_defined_lines(double)), "double = {double}: {:?}", h.pattern_lines);
+        assert!(near(&h.pattern_lines, &snipecad_doc::library::user_defined_lines(double)), "double = {double}: {:?}", h.pattern_lines);
     }
 }
 
@@ -220,7 +220,7 @@ fn file_definition_is_drawn_instead_of_the_librarys() {
     let prims = |lines: Vec<PatternLine>| {
         let mut d = Drawing::new_imperial();
         d.add(&Space::Model, Common::default(), EntityKind::Hatch(hatch("ANSI31", 1.0, 0.0, Vec2::ZERO, lines))).expect("add");
-        cadcraft_render::build(&d, &Space::Model, &cadcraft_render::Options::default()).prims.len()
+        snipecad_render::build(&d, &Space::Model, &snipecad_render::Options::default()).prims.len()
     };
     // One horizontal family 5 units apart from y = 2.5 across the 10 × 10 square: two lines.
     let sparse = vec![PatternLine { angle: 0.0, origin: (0.0, 2.5), delta: (0.0, 5.0), dashes: vec![] }];
@@ -252,15 +252,15 @@ fn hostile_pattern_definitions_are_capped() {
     // Drawing the capped definition stays bounded.
     let mut d = Drawing::new_imperial();
     d.add(&Space::Model, Common::default(), EntityKind::Hatch(h)).expect("add");
-    let _ = cadcraft_render::build(&d, &Space::Model, &cadcraft_render::Options::default());
+    let _ = snipecad_render::build(&d, &Space::Model, &snipecad_render::Options::default());
 }
 
 #[test]
 fn a_hatch_too_small_to_scale_saves_the_same_lines_each_time() {
     // A spacing at or below 1e-9 is drawn and read at unit scale; the writer uses the same scale,
     // so saving again does not shrink the lines.
-    let lines = cadcraft_doc::library::user_defined_lines(false);
-    let d = drawing(hatch(cadcraft_doc::library::USER_PATTERN, 1e-9, 0.0, Vec2::ZERO, lines));
+    let lines = snipecad_doc::library::user_defined_lines(false);
+    let d = drawing(hatch(snipecad_doc::library::USER_PATTERN, 1e-9, 0.0, Vec2::ZERO, lines));
     let once = first_hatch(&write_dxf(&d));
     let twice = first_hatch(&write_dxf(&drawing(once.clone())));
     // Compared as a ratio: the values are far below any fixed tolerance.

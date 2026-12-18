@@ -74,20 +74,20 @@ fn refedit_fade(b: &Builder, ctx: &Ctx, e: &Entity) -> u8 {
 fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
     // A top-level annotative object draws at the view's annotation scale: a viewport's scale for
     // model space seen through it, else the drawing's (CANNOSCALE in model space, 1:1 on paper).
-    if ctx.depth == 0 && cadcraft_doc::is_annotative(e) {
+    if ctx.depth == 0 && snipecad_doc::is_annotative(e) {
         let mode = if ctx.top == VIEWPORT_CONTENT {
-            cadcraft_doc::anno_draw(e, 1.0 / ctx.xf.scale_factor().max(1e-12), ctx.d.anno_all_visible())
+            snipecad_doc::anno_draw(e, 1.0 / ctx.xf.scale_factor().max(1e-12), ctx.d.anno_all_visible())
         } else {
             ctx.d.anno_draw(e)
         };
         match mode {
-            cadcraft_doc::AnnoDraw::Hidden => return,
-            cadcraft_doc::AnnoDraw::Scaled { factor, by } => {
+            snipecad_doc::AnnoDraw::Hidden => return,
+            snipecad_doc::AnnoDraw::Scaled { factor, by } => {
                 let mut scaled = ctx.d.anno_placed(e, factor, by);
                 scaled.common.anno_scales.clear();
                 return entity_parts(b, ctx, &scaled);
             }
-            cadcraft_doc::AnnoDraw::Plain => {}
+            snipecad_doc::AnnoDraw::Plain => {}
         }
     }
     let (rgb, lw, lt, ltscale, visible, layer_transparency, fade) = resolve(ctx, e, b.plotting);
@@ -134,7 +134,7 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
     // A polyline's centre line: with PLINEGEN the pattern runs along the whole of it (stretched
     // around a closed one from its second vertex, as AutoCAD lays it); otherwise it restarts at
     // every vertex.
-    let centre_line = |b: &mut Builder, p: &cadcraft_doc::LwPolyline| {
+    let centre_line = |b: &mut Builder, p: &snipecad_doc::LwPolyline| {
         let pl = Polyline { vertices: p.vertices.clone(), closed: p.closed };
         if p.plinegen && p.closed {
             stroke_as(b, &pl.tessellate(tol), Layout::Closed { anchor: wide::second_vertex_at(p, tol) });
@@ -155,7 +155,7 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
             }
             let upright;
             let t = if e.common.matches_layout_orientation() && t.rotation != 0.0 {
-                upright = cadcraft_doc::Text { rotation: 0.0, ..t.clone() };
+                upright = snipecad_doc::Text { rotation: 0.0, ..t.clone() };
                 &upright
             } else {
                 t
@@ -172,7 +172,7 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                 return;
             }
             if e.common.matches_layout_orientation() && t.rotation != 0.0 {
-                mtext(b, ctx, &e.common.layer, &cadcraft_doc::MText { rotation: 0.0, ..t.clone() }, rgb, lw);
+                mtext(b, ctx, &e.common.layer, &snipecad_doc::MText { rotation: 0.0, ..t.clone() }, rgb, lw);
             } else {
                 mtext(b, ctx, &e.common.layer, t, rgb, lw);
             }
@@ -318,12 +318,12 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
 fn wide_outline(
     b: &mut Builder,
     ctx: &Ctx,
-    p: &cadcraft_doc::LwPolyline,
-    stroke: (Option<&cadcraft_doc::Linetype>, f64),
+    p: &snipecad_doc::LwPolyline,
+    stroke: (Option<&snipecad_doc::Linetype>, f64),
     tol: f64,
     rgb: Ink,
     lw: f32,
-) -> Option<Vec<cadcraft_doc::LwPolyline>> {
+) -> Option<Vec<snipecad_doc::LwPolyline>> {
     let (lt, ltscale) = stroke;
     let (tris, ticks) = match lt {
         Some(lt) => {
@@ -351,7 +351,7 @@ fn wide_outline(
 
 /// The runs of consecutive segments of `p` with no width at either end, each as an open polyline
 /// without width (a closed polyline's run through its last vertex is split there).
-fn thin_runs(p: &cadcraft_doc::LwPolyline) -> Vec<cadcraft_doc::LwPolyline> {
+fn thin_runs(p: &snipecad_doc::LwPolyline) -> Vec<snipecad_doc::LwPolyline> {
     let n = p.vertices.len();
     if p.const_width > 0.0 || n < 2 {
         return Vec::new();
@@ -370,13 +370,13 @@ fn thin_runs(p: &cadcraft_doc::LwPolyline) -> Vec<cadcraft_doc::LwPolyline> {
             i += 1;
         }
         let vertices: Vec<_> = (start..=i).filter_map(|k| p.vertices.get(k % n).copied()).collect();
-        runs.push(cadcraft_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: p.elevation, plinegen: p.plinegen });
+        runs.push(snipecad_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: p.elevation, plinegen: p.plinegen });
     }
     runs
 }
 
 /// `own`: the leader's transparency without its locked-layer fade, for its block content.
-fn draw_mleader(b: &mut Builder, ctx: &Ctx, e: &Entity, m: &cadcraft_doc::MLeader, rgb: Ink, lw: f32, own: u8) {
+fn draw_mleader(b: &mut Builder, ctx: &Ctx, e: &Entity, m: &snipecad_doc::MLeader, rgb: Ink, lw: f32, own: u8) {
     // Straight or spline leader lines; block content draws like a block reference.
     for pts in m.leader_paths() {
         b.polyline(ctx, rgb, lw, &pts);
@@ -405,15 +405,15 @@ fn draw_mleader(b: &mut Builder, ctx: &Ctx, e: &Entity, m: &cadcraft_doc::MLeade
 /// A record kept as read that draws something: a proxy its proxy graphics, and an OLE object its
 /// frame, from its two corner points (its content is not drawn). `own`: the proxy's transparency
 /// without its locked-layer fade, for its graphics.
-fn draw_unknown(b: &mut Builder, ctx: &Ctx, e: &Entity, u: &cadcraft_doc::Unknown, rgb: Ink, lw: f32, own: u8) {
+fn draw_unknown(b: &mut Builder, ctx: &Ctx, e: &Entity, u: &snipecad_doc::Unknown, rgb: Ink, lw: f32, own: u8) {
     if !u.graphics.is_empty() {
         proxy(b, ctx, e, u, own);
-    } else if let Some(q) = cadcraft_doc::ole_frame(&u.tags) {
+    } else if let Some(q) = snipecad_doc::ole_frame(&u.tags) {
         b.polyline(ctx, rgb, lw, &q);
     }
 }
 
-fn draw_image(b: &mut Builder, ctx: &Ctx, i: &cadcraft_doc::Image, rgb: Ink, lw: f32) {
+fn draw_image(b: &mut Builder, ctx: &Ctx, i: &snipecad_doc::Image, rgb: Ink, lw: f32) {
     let o = i.insert.xy();
     let u = i.u.xy() * i.size.x;
     let v = i.v.xy() * i.size.y;
@@ -430,7 +430,7 @@ fn draw_image(b: &mut Builder, ctx: &Ctx, i: &cadcraft_doc::Image, rgb: Ink, lw:
     }
 }
 
-fn draw_wipeout(b: &mut Builder, ctx: &Ctx, w: &cadcraft_doc::Wipeout, rgb: Ink, lw: f32) {
+fn draw_wipeout(b: &mut Builder, ctx: &Ctx, w: &snipecad_doc::Wipeout, rgb: Ink, lw: f32) {
     // Hide what was drawn before it (draw order), then the frame per WIPEOUTFRAME:
     // 0 = none, 1 = shown and plotted, 2 = shown but not plotted.
     if b.opts.fill {
@@ -457,9 +457,9 @@ fn draw_dimension(
     b: &mut Builder,
     ctx: &Ctx,
     e: &Entity,
-    dm: &cadcraft_doc::Dimension,
+    dm: &snipecad_doc::Dimension,
     lw: f32,
-    stroke: (Option<&cadcraft_doc::Linetype>, f64),
+    stroke: (Option<&snipecad_doc::Linetype>, f64),
     own: u8,
 ) {
     let (lt, ltscale) = stroke;
@@ -467,7 +467,7 @@ fn draw_dimension(
     // they lie on a loop of references, dimensions and multileaders) is drawn from its definition
     // points, as one whose block is missing is (see `loops`, #1923).
     if let Some(blk) = dm.block.as_ref().and_then(|n| ctx.d.block(n))
-        && ctx.depth < cadcraft_doc::MAX_BLOCK_DEPTH
+        && ctx.depth < snipecad_doc::MAX_BLOCK_DEPTH
         && !ctx.block.is_some_and(|outer| b.leads_back(ctx.d, outer, blk))
     {
         // DXF group 12: a moved dimension keeps its `*D` block where it was and the offset in
@@ -518,7 +518,7 @@ fn draw_dimension(
 }
 
 /// Draw a polyline with a linetype (None: continuous).
-pub(crate) fn stroke_with(b: &mut Builder, ctx: &Ctx, rgb: Ink, lw: f32, lt: Option<&cadcraft_doc::Linetype>, ltscale: f64, pts: &[Vec2]) {
+pub(crate) fn stroke_with(b: &mut Builder, ctx: &Ctx, rgb: Ink, lw: f32, lt: Option<&snipecad_doc::Linetype>, ltscale: f64, pts: &[Vec2]) {
     match lt.filter(|_| b.opts.linetypes) {
         Some(lt) => {
             let min = b.opts.min_dash / ctx.xf.scale_factor().max(1e-12);
@@ -533,7 +533,7 @@ pub(crate) fn stroke_with(b: &mut Builder, ctx: &Ctx, rgb: Ink, lw: f32, lt: Opt
     }
 }
 
-fn table(b: &mut Builder, ctx: &Ctx, t: &cadcraft_doc::Table, rgb: Ink, lw: f32) {
+fn table(b: &mut Builder, ctx: &Ctx, t: &snipecad_doc::Table, rgb: Ink, lw: f32) {
     table::draw(b, ctx, t, rgb, lw);
 }
 
@@ -541,7 +541,7 @@ fn table(b: &mut Builder, ctx: &Ctx, t: &cadcraft_doc::Table, rgb: Ink, lw: f32)
 /// style with the leader's own overrides applied (as a dimension applies its overrides):
 /// DIMLDRBLK ("" = closed filled), and DIMASZ × DIMSCALE (the drawing's DIMSCALE when the
 /// style's is 0). A leader whose style is missing draws with the default style's values.
-fn leader_arrow(d: &Drawing, l: &cadcraft_doc::Leader) -> (dim::Arrowhead, f64) {
+fn leader_arrow(d: &Drawing, l: &snipecad_doc::Leader) -> (dim::Arrowhead, f64) {
     let st = d.dim_style(&l.style).cloned().unwrap_or_default().with_overrides(&l.overrides);
     let size = st.arrow_size * st.effective_scale(d.header.f64("DIMSCALE", 1.0));
     (dim::Arrowhead::parse(&st.leader_arrow_block), size)
@@ -550,8 +550,8 @@ fn leader_arrow(d: &Drawing, l: &cadcraft_doc::Leader) -> (dim::Arrowhead, f64) 
 /// The colour a leader's own DIMCLRD override gives its line and arrowhead (ByBlock = the
 /// leader's own colour, as on a dimension); `None` when the leader does not override DIMCLRD,
 /// and it draws in its own colour.
-fn leader_color_override(ctx: &Ctx, e: &Entity, l: &cadcraft_doc::Leader) -> Option<Ink> {
-    if !l.overrides.keys().any(|k| cadcraft_doc::DimStyle::field_name(k) == Some("dimLineColor")) {
+fn leader_color_override(ctx: &Ctx, e: &Entity, l: &snipecad_doc::Leader) -> Option<Ink> {
+    if !l.overrides.keys().any(|k| snipecad_doc::DimStyle::field_name(k) == Some("dimLineColor")) {
         return None;
     }
     let st = ctx.d.dim_style(&l.style).cloned().unwrap_or_default().with_overrides(&l.overrides);

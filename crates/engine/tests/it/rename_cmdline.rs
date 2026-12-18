@@ -1,7 +1,7 @@
 //! RENAME: blocks in the JSON form, and -RENAME's type / old name / new name prompts.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Drawing, EntityKind};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Drawing, EntityKind};
 use serde_json::json;
 
 /// Names of the blocks every INSERT (model, layouts and block definitions) refers to.
@@ -76,7 +76,7 @@ fn rename_prompts_type_old_and_new_name() {
     assert!(d.block("Pump").is_some() && d.layer("New").is_some() && d.layer("Old").is_none(), "{:?}", s.log);
     assert_eq!(insert_targets(d), ["Assy", "Pump", "Pump", "Pump"]);
     assert_eq!(d.model.iter().filter(|e| matches!(e.kind, EntityKind::Line(_))).count(), 1);
-    // A type CADCraft lacks reads both names and reports.
+    // A type SnipeCAD lacks reads both names and reports.
     let n = s.log.len();
     s.script("-RENAME M a b\nLINE 0,0 2,0\n\n").unwrap();
     assert!(s.running.is_none(), "{}", s.prompt_text());
@@ -84,7 +84,7 @@ fn rename_prompts_type_old_and_new_name() {
     assert_eq!(s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, EntityKind::Line(_))).count(), 2);
 
     // VPort configuration rename
-    s.doc_mut().unwrap().vports.push(cadcraft_doc::VportConfig { name: "MyVP".into(), tiles: vec![] });
+    s.doc_mut().unwrap().vports.push(snipecad_doc::VportConfig { name: "MyVP".into(), tiles: vec![] });
     s.script("-RENAME VP MyVP NewVP\n").unwrap();
     assert!(s.running.is_none(), "{}", s.prompt_text());
     let d = s.doc().unwrap();
@@ -156,7 +156,7 @@ fn rename_ends_on_a_name_it_cannot_take_with_autocads_messages() {
     }
     // A UCS is "ucs" in the prompts and in "A ucs named", "UCS" in the other two.
     for name in ["U1", "U2"] {
-        let ucs = cadcraft_engine::doc::Ucs { name: name.into(), origin: Default::default(), x_axis: Default::default(), y_axis: Default::default() };
+        let ucs = snipecad_engine::doc::Ucs { name: name.into(), origin: Default::default(), x_axis: Default::default(), y_axis: Default::default() };
         s.doc_mut().unwrap().ucss.push(ucs);
     }
     s.cmdline("-RENAME U").unwrap();

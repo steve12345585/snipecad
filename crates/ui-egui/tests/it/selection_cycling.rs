@@ -2,10 +2,10 @@
 //! overlapping objects lists them and a click on a row selects that object; Shift+Space steps the
 //! highlight through them and a click selects the highlighted one.
 
-use cadcraft_doc::Handle;
-use cadcraft_engine::Session;
-use cadcraft_geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_doc::Handle;
+use snipecad_engine::Session;
+use snipecad_geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Modifiers, Pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -21,7 +21,7 @@ fn harness(selectioncycling: i64) -> (Harness<'static, CadApp>, Vec<Handle>) {
     let hs: Vec<Handle> = session.doc().unwrap().model.iter().map(|e| e.handle).collect();
     let mut app = CadApp::new(session, Services::default());
     app.canvas.zoom_pending = true;
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(ui.ctx());
             app.ui(ui);

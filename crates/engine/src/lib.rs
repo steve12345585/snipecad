@@ -1,4 +1,4 @@
-//! The CADCraft engine.
+//! The SnipeCAD engine.
 //!
 //! Every user-visible action is a command with a stable id (AutoCAD's command names in lower
 //! case: `line`, `circle`, `zoom`, `layer`…, plus dotted ids for UI operations). Commands run two
@@ -48,16 +48,16 @@ pub mod units;
 
 use std::sync::Arc;
 
-use cadcraft_doc::{Common, Drawing, Entity, EntityKind, Handle, Space};
-use cadcraft_geom::{Bounds2, Vec2, Vec3};
+use snipecad_doc::{Common, Drawing, Entity, EntityKind, Handle, Space};
+use snipecad_geom::{Bounds2, Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub use array_live::{ArrayLive, ArrayLiveKind};
-pub use cadcraft_doc as doc;
-pub use cadcraft_fonts as fonts;
-pub use cadcraft_geom as geom;
-pub use cadcraft_render as render;
+pub use snipecad_doc as doc;
+pub use snipecad_fonts as fonts;
+pub use snipecad_geom as geom;
+pub use snipecad_render as render;
 pub use cmd::blocks::WblockPicks;
 pub use cmd::blocks::attedit::{AttributeRow, attributes};
 pub use cmd::hatch::{HatchPicks, PatternChoice, PickMode, pattern_choices, pattern_choices_in, register_drawing_patterns};
@@ -87,10 +87,10 @@ pub use settings::Settings;
 pub use view::{ModelTile, ModelTiles, View};
 
 /// `<version> (<commit>)`, what `--version` prints after the program name in the app and the CLI.
-/// The commit comes from `CADCRAFT_BUILD_SHA` at build time, `dev` without it.
+/// The commit comes from `SNIPECAD_BUILD_SHA` at build time, `dev` without it.
 pub fn build_version() -> &'static str {
     static VERSION: std::sync::LazyLock<String> =
-        std::sync::LazyLock::new(|| format!("{} ({})", env!("CARGO_PKG_VERSION"), option_env!("CADCRAFT_BUILD_SHA").unwrap_or("dev")));
+        std::sync::LazyLock::new(|| format!("{} ({})", env!("CARGO_PKG_VERSION"), option_env!("SNIPECAD_BUILD_SHA").unwrap_or("dev")));
     &VERSION
 }
 
@@ -207,7 +207,7 @@ pub struct Session {
     /// Where `clipboard` came from and the layers, styles and blocks its objects need.
     pub clipboard_source: Option<cmd::clipboard::ClipSource>,
     /// The window last picked with PLOTWINDOW (the Plot dialog's "Window <").
-    pub plot_window: Option<cadcraft_geom::Bounds2>,
+    pub plot_window: Option<snipecad_geom::Bounds2>,
     /// AutoLISP: each drawing's symbols and the routine running ([`lisp`]).
     lisp: lisp::LispState,
     /// How the last LISP run ended (its value or error message).
@@ -394,9 +394,9 @@ impl Session {
         let h = &d.header;
         Common {
             layer: h.str("CLAYER", "0"),
-            color: cadcraft_color::Color::from_aci(h.i64("CECOLOR", 256) as i16),
+            color: snipecad_color::Color::from_aci(h.i64("CECOLOR", 256) as i16),
             linetype: h.str("CELTYPE", "ByLayer"),
-            lineweight: cadcraft_doc::Lineweight::from_dxf(h.i64("CELWEIGHT", -1) as i16),
+            lineweight: snipecad_doc::Lineweight::from_dxf(h.i64("CELWEIGHT", -1) as i16),
             ltscale: h.f64("CELTSCALE", 1.0),
             plot_style: h.str("CPLOTSTYLE", "ByLayer"),
             ..Common::default()
@@ -410,7 +410,7 @@ impl Session {
         let true_color = self.doc()?.header.get("CECOLOR_RGB").and_then(|v| v.as_i64());
         let mut common = common;
         if let Some(rgb) = true_color {
-            common.color = cadcraft_color::Color::True(cadcraft_color::Rgb::from_u32(rgb as u32));
+            common.color = snipecad_color::Color::True(snipecad_color::Rgb::from_u32(rgb as u32));
         }
         // Text, dimensions, multileaders, hatches and block references of annotative styles are
         // annotative, supporting the current annotation scale.

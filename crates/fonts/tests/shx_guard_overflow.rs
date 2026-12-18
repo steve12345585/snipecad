@@ -6,7 +6,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use cadcraft_fonts::shx;
+use snipecad_fonts::shx;
 
 const FONT: &str = "*0,4,overflow\n6,2,0,0\n*65,7,UCA\n1,064,040,06C,2,020,0\n";
 
@@ -25,7 +25,7 @@ impl Drop for TestDir {
 fn fresh_dir(tag: &str) -> TestDir {
     let mut n = 0u32;
     loop {
-        let dir = std::env::temp_dir().join(format!("cadcraft-shx-{tag}-{}-{n}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-shx-{tag}-{}-{n}", std::process::id()));
         match std::fs::create_dir(&dir) {
             Ok(()) => return TestDir(dir),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
@@ -41,8 +41,8 @@ fn guards_past_the_limit_apply_to_every_folder() {
     let bytes = shx::compile(FONT).unwrap();
     let owner = fresh_dir("overflow");
     let dir = owner.0.clone();
-    std::fs::write(dir.join("cadcraft-overflow-bad.shx"), &bytes).unwrap();
-    std::fs::write(dir.join("cadcraft-overflow-ok.shx"), &bytes).unwrap();
+    std::fs::write(dir.join("snipecad-overflow-bad.shx"), &bytes).unwrap();
+    std::fs::write(dir.join("snipecad-overflow-ok.shx"), &bytes).unwrap();
     // The guard reads the name without its case: the search also asks for the upper-case spelling,
     // which a file system that ignores case opens as the same file.
     for n in 0..1100 {
@@ -56,6 +56,6 @@ fn guards_past_the_limit_apply_to_every_folder() {
     // A later folder with the same owner and a guard that allows everything doesn't lift the others.
     shx::add_drawing_dir_guarded(&dir.join("last-drawings"), "session", Arc::new(|_: &Path| true));
     shx::set_font_dirs(vec![dir.clone()]);
-    assert!(shx::find("cadcraft-overflow-bad.shx").is_none(), "refused by a guard given past the limit");
-    assert!(shx::find("cadcraft-overflow-ok.shx").is_some());
+    assert!(shx::find("snipecad-overflow-bad.shx").is_none(), "refused by a guard given past the limit");
+    assert!(shx::find("snipecad-overflow-ok.shx").is_some());
 }

@@ -5,9 +5,9 @@
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use cadcraft_engine::doc::{Drawing, Handle};
-use cadcraft_engine::properties::{Description, Kind, Row, VARIES};
-use cadcraft_engine::units::AngleSettings;
+use snipecad_engine::doc::{Drawing, Handle};
+use snipecad_engine::properties::{Description, Kind, Row, VARIES};
+use snipecad_engine::units::AngleSettings;
 use egui::{Sense, pos2, vec2};
 use serde_json::{Value, json};
 
@@ -28,7 +28,7 @@ pub(super) fn described(ui: &egui::Ui, app: &CadApp, sel: &[Handle]) -> Option<A
     {
         return Some(d);
     }
-    let d = Arc::new(cadcraft_engine::properties::describe(&st.doc, sel, None));
+    let d = Arc::new(snipecad_engine::properties::describe(&st.doc, sel, None));
     ui.data_mut(|m| m.insert_temp(id, (key, d.clone())));
     Some(d)
 }

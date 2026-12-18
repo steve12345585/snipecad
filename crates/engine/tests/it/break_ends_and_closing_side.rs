@@ -8,8 +8,8 @@
 //!   closes it too, opens it with its own handle;
 //! - a circle trimmed or broken becomes an arc with its own handle.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
 use serde_json::{Value, json};
 
 fn handle(v: &Value) -> Handle {

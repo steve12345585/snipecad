@@ -1,11 +1,11 @@
 //! Recently opened files (#858): File ▸ Open Recent and the Start page list the drawings opened
 //! from a path, newest first, and keep them across restarts.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::doc::Drawing;
-use cadcraft_ui_egui::menus::{self, Entry};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::Drawing;
+use snipecad_ui_egui::menus::{self, Entry};
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Rect, Shape, vec2};
 use egui_kittest::Harness;
 
@@ -103,7 +103,7 @@ fn start_page_lists_recent_files_and_opens_one_on_click() {
     let (_dir, plan, section) = drawings("start");
     let mut app = CadApp::new(Session::empty(), Services::default());
     app.ui.recent_files = vec![section.clone(), plan.clone()];
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1200.0, 760.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1200.0, 760.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
@@ -155,7 +155,7 @@ fn provider_recents_render_separately_from_device_history() {
             host.set_resources(
                 &connection,
                 (0..provider_count)
-                    .map(|index| cadcraft_ui_egui::file_providers::Resource {
+                    .map(|index| snipecad_ui_egui::file_providers::Resource {
                         id: format!("provider-drawing-{index}"),
                         name: if index == 0 { "Provider drawing.dxf".into() } else { format!("Provider drawing {index}.dxf") },
                         updated_at: String::new(),
@@ -200,7 +200,7 @@ fn provider_recents_render_separately_from_device_history() {
         assert!(visible.iter().any(|(text, _)| text == "plan.dxf"), "device history remains visible even when provider files overflow: {visible:?}");
         if let Some(path) = directory.as_ref().filter(|_| provider_count <= 1) {
             let state = if enabled { "on" } else { "off" };
-            h.render().unwrap().save(path.join(format!("cadcraft-provider-recents-{state}.png"))).unwrap();
+            h.render().unwrap().save(path.join(format!("snipecad-provider-recents-{state}.png"))).unwrap();
         }
     }
 }

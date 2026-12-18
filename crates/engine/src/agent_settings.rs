@@ -1,6 +1,6 @@
-//! The agent settings of Options › AI Agents, shared by the app and `cadcraft-cli mcp`: the
+//! The agent settings of Options › AI Agents, shared by the app and `snipecad-cli mcp`: the
 //! control port agents connect on, the folders they may open from and save to, and what the CLI
-//! does while CADCraft is closed. They are kept in [`FILE`] in the settings folder, beside the
+//! does while SnipeCAD is closed. They are kept in [`FILE`] in the settings folder, beside the
 //! connection file the app publishes for agents, so the CLI reads them without the app.
 //!
 //! Only the person changes them, in the Options dialog: the OPTIONS JSON form has no such keys,
@@ -62,7 +62,7 @@ mod tests {
     use crate::file_access::{check_read, check_write, confine};
 
     fn temp(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("cadcraft-agent-settings-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-agent-settings-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

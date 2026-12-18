@@ -2,9 +2,9 @@
 //! that lies inside the window in the PDF (#3087): the line is cut to the window before it is
 //! given its width, so the cut has to leave room for the width.
 
-use cadcraft_doc::{Common, Drawing, EntityKind, Lineweight, RayLine, Space};
-use cadcraft_geom::Vec3;
-use cadcraft_io::plotter;
+use snipecad_doc::{Common, Drawing, EntityKind, Lineweight, RayLine, Space};
+use snipecad_geom::Vec3;
+use snipecad_io::plotter;
 use serde_json::json;
 
 #[test]

@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
-use cadcraft_doc::Drawing;
+use snipecad_doc::Drawing;
 use serde_json::{Value, json};
 
 use super::insert_file::{define_from, read_drawing, stem};
@@ -164,8 +164,8 @@ fn is_folder(path: &str) -> bool {
 /// The first `MAX_LISTED` named blocks of a library drawing by name (no generated or layout
 /// blocks, no xrefs), and whether there were more. The names are made lower case once, and only
 /// the blocks that are kept are sorted.
-pub(crate) fn library_blocks(d: &Drawing) -> (Vec<&std::sync::Arc<cadcraft_doc::Block>>, bool) {
-    let mut keyed: Vec<(String, &std::sync::Arc<cadcraft_doc::Block>)> = d
+pub(crate) fn library_blocks(d: &Drawing) -> (Vec<&std::sync::Arc<snipecad_doc::Block>>, bool) {
+    let mut keyed: Vec<(String, &std::sync::Arc<snipecad_doc::Block>)> = d
         .blocks
         .values()
         .filter(|b| !b.anonymous && b.xref_path.is_none() && !b.name.starts_with('*') && !b.name.contains('|'))
@@ -234,7 +234,7 @@ fn run_import(s: &mut Session, p: &Value) -> Result<Value> {
         // The block is a drawing of its own: its objects as model space and its base point as
         // $INSBASE, with the file's other blocks around it.
         src.model = b.entities.clone();
-        src.header.set("INSBASE", cadcraft_doc::HVal::Point(b.base));
+        src.header.set("INSBASE", snipecad_doc::HVal::Point(b.base));
         picked = Some(b);
     }
     // Only the layers, linetypes and styles the block needs come along, not the whole file's.
@@ -365,7 +365,7 @@ mod tests {
     /// listed or read.
     #[test]
     fn the_automation_roots_hold_library_paths() {
-        let base = std::env::temp_dir().join(format!("cadcraft-library-roots-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("snipecad-library-roots-{}", std::process::id()));
         let (inside, outside) = (base.join("in"), base.join("outside"));
         std::fs::create_dir_all(&inside).unwrap();
         std::fs::create_dir_all(&outside).unwrap();
@@ -384,7 +384,7 @@ mod tests {
     /// A list that could not be written stays the list of this session, whatever the file says.
     #[test]
     fn a_failed_write_keeps_the_list_in_memory() {
-        let dir = std::env::temp_dir().join(format!("cadcraft-library-list-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-library-list-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let blocker = dir.join("a-file");
         std::fs::write(&blocker, b"x").unwrap();

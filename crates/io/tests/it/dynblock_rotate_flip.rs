@@ -7,12 +7,12 @@
 //! rotate action, Flip state1 (reflection line from the origin to (-10, 0)) and its flip action,
 //! and Position1 at (0, 3) with a move action.
 
-use cadcraft_doc::dynblock::{
+use snipecad_doc::dynblock::{
     ActionKind, GripPart, GripShape, ParameterKind, Value, custom_properties, drag_grip, dynamic_block, grip_stops, grips, reference, set_property,
 };
-use cadcraft_doc::geom::{Vec2, Vec3};
-use cadcraft_doc::{Drawing, EntityKind, Handle, RawTag};
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_doc::geom::{Vec2, Vec3};
+use snipecad_doc::{Drawing, EntityKind, Handle, RawTag};
+use snipecad_io::{read_dxf, write_dxf};
 
 fn dxf(src: &str) -> String {
     src.lines()
@@ -37,7 +37,7 @@ fn symbol_from(src: &str) -> (Drawing, Handle) {
         d.block("Symbol").unwrap().entities.iter().find_map(|e| if let EntityKind::AttDef(a) = &e.kind { Some(a.clone()) } else { None }).unwrap();
     let mut a = def.clone();
     a.text.insert = a.text.insert + Vec3::new(100.0, 100.0, 0.0);
-    let ins = cadcraft_doc::Insert {
+    let ins = snipecad_doc::Insert {
         block: "Symbol".into(),
         insert: Vec3::new(100.0, 100.0, 0.0),
         scale: Vec3::new(1.0, 1.0, 1.0),
@@ -49,7 +49,7 @@ fn symbol_from(src: &str) -> (Drawing, Handle) {
         row_spacing: 0.0,
         clip: None,
     };
-    let r = d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
+    let r = d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
     (d, r)
 }
 
@@ -238,7 +238,7 @@ fn bad_angles_and_states_change_nothing() {
 /// `ACAD_ENHANCEDBLOCKDATA` entry names), as its index in the drawing's kept objects.
 fn record(d: &Drawing, node: i32) -> usize {
     let objects = &d.foreign.objects;
-    let after = |o: &cadcraft_doc::foreign::ForeignObject, key: &str| {
+    let after = |o: &snipecad_doc::foreign::ForeignObject, key: &str| {
         let i = o.tags.iter().position(|t| t.code == 3 && t.value == key)?;
         Handle::parse_hex(&o.tags.get(i + 1)?.value)
     };

@@ -16,10 +16,10 @@ pub const MAX_XDATA_STRING: usize = 255;
 /// Longest binary chunk (group 1004), in bytes.
 pub const MAX_XDATA_CHUNK: usize = 127;
 
-/// Applications whose xdata CADCraft writes itself, from its own model, when a drawing is saved.
+/// Applications whose xdata SnipeCAD writes itself, from its own model, when a drawing is saved.
 /// It is never kept as an entity's raw xdata (the reader models it) and can't be set as such:
 /// a copy written beside the generated data would contradict it.
-pub const RESERVED_XDATA_APPS: &[&str] = &["CADCRAFT", "ACADANNOTATIVE", "ACCMTRANSPARENCY", "ACAECLAYERSTANDARD"];
+pub const RESERVED_XDATA_APPS: &[&str] = &["SNIPECAD", "ACADANNOTATIVE", "ACCMTRANSPARENCY", "ACAECLAYERSTANDARD"];
 
 /// Whether `name` (any case) is one of [`RESERVED_XDATA_APPS`].
 pub fn is_reserved_xdata_app(name: &str) -> bool {
@@ -243,7 +243,7 @@ mod tests {
     #[test]
     fn a_leaders_dstyle_list_is_model_data_and_its_other_acad_data_is_not() {
         use super::super::{EntityKind, Leader, Line};
-        use cadcraft_geom::Vec3;
+        use snipecad_geom::Vec3;
         let leader = EntityKind::Leader(Leader {
             vertices: vec![Vec3::ZERO, Vec3::new(1.0, 0.0, 0.0)],
             arrow: true,
@@ -259,7 +259,7 @@ mod tests {
         assert!(!is_model_xdata("ACAD", &[], &leader));
         assert!(!is_model_xdata("ACME", &list, &leader), "another application's list is its own");
         assert!(!is_model_xdata("ACAD", &list, &line));
-        assert!(is_model_xdata("CADCRAFT", &[], &leader) && is_model_xdata("CADCRAFT", &[], &line));
+        assert!(is_model_xdata("SNIPECAD", &[], &leader) && is_model_xdata("SNIPECAD", &[], &line));
     }
 
     #[test]
@@ -336,6 +336,6 @@ mod tests {
         for bad in ["", " ", "a*b", "a\tb", "x/y", &"n".repeat(256)] {
             assert!(check_xdata_app_name(bad).is_err(), "{bad:?}");
         }
-        assert!(is_reserved_xdata_app("cadcraft") && !is_reserved_xdata_app("ACAD"));
+        assert!(is_reserved_xdata_app("snipecad") && !is_reserved_xdata_app("ACAD"));
     }
 }

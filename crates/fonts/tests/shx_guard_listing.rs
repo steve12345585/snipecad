@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use cadcraft_fonts::shx;
+use snipecad_fonts::shx;
 
 /// A folder of this test's own, made here so nothing else put it there first, and removed when the
 /// test ends, also when it fails.
@@ -23,7 +23,7 @@ impl Drop for TestDir {
 fn fresh_dir() -> TestDir {
     let mut n = 0u32;
     loop {
-        let dir = std::env::temp_dir().join(format!("cadcraft-shx-listing-{}-{n}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-shx-listing-{}-{n}", std::process::id()));
         match std::fs::create_dir(&dir) {
             Ok(()) => return TestDir(dir),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
@@ -49,7 +49,7 @@ fn the_folder_itself_goes_to_the_guard_before_it_is_listed() {
             path != folder
         }),
     );
-    assert!(shx::find("cadcraft-listing-missing.shx").is_none());
+    assert!(shx::find("snipecad-listing-missing.shx").is_none());
     let seen = asked.lock().unwrap().clone();
     assert!(seen.contains(&dir), "the guard was asked about the folder: {seen:?}");
 }

@@ -1,9 +1,9 @@
 //! MTEXT's opposite corner ignores ortho: the text box keeps its width and proportion (#3388).
 
-use cadcraft_doc::{EntityKind, MText};
-use cadcraft_engine::snap::tracking::CursorQuery;
-use cadcraft_engine::{Input, Session};
-use cadcraft_geom::{Bounds2, Vec2};
+use snipecad_doc::{EntityKind, MText};
+use snipecad_engine::snap::tracking::CursorQuery;
+use snipecad_engine::{Input, Session};
+use snipecad_geom::{Bounds2, Vec2};
 use serde_json::json;
 
 /// Move the cursor to `raw` at the current prompt, as the canvas does.
@@ -41,7 +41,7 @@ fn click_mtext(ortho: bool, first: Vec2, second: Vec2) -> ((Vec2, Vec2), (Vec2, 
     assert!(c.near(second, 1e-9), "opposite corner stays under the cursor: {c:?}");
     let mut pv = Bounds2::EMPTY;
     for e in s.preview(c) {
-        pv = pv.union(&cadcraft_doc::entity_bounds(s.doc().unwrap(), &e, 0));
+        pv = pv.union(&snipecad_doc::entity_bounds(s.doc().unwrap(), &e, 0));
     }
     s.input(Input::Point(c)).unwrap();
     let ed = s.editing_mtext().unwrap();

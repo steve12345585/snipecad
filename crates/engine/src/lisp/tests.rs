@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used)]
 
-use cadcraft_doc::Handle;
+use snipecad_doc::Handle;
 use serde_json::json;
 
 use super::value::{Value, to_text};
@@ -8,11 +8,11 @@ use crate::Session;
 use crate::cmd::file::{EntityCodec, set_entity_codec, set_entity_sub_record, set_object_records};
 
 pub(super) fn session() -> Session {
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     // ... and one record after an entity's own (an INSERT's ATTRIBs and SEQEND) for `entnext`.
-    set_entity_sub_record(cadcraft_io::entity_sub_record);
+    set_entity_sub_record(snipecad_io::entity_sub_record);
     // ... and non-graphic objects (tables, dictionaries, layouts) as DXF records.
-    set_object_records(cadcraft_io::object_records);
+    set_object_records(snipecad_io::object_records);
     Session::new()
 }
 
@@ -516,7 +516,7 @@ fn command_draws_and_one_routine_is_one_undo_step() {
     // An expression at a command's prompt answers it.
     s.cmdline("CIRCLE 0,0 (* 2 dist)").unwrap();
     let r = s.doc().unwrap().model.iter().find_map(|e| match &e.kind {
-        cadcraft_doc::EntityKind::Circle(c) if c.center.x == 0.0 && c.center.y == 0.0 => Some(c.radius),
+        snipecad_doc::EntityKind::Circle(c) if c.center.x == 0.0 && c.center.y == 0.0 => Some(c.radius),
         _ => None,
     });
     assert_eq!(r, Some(15.0));
@@ -574,13 +574,13 @@ fn command_evaluates_each_argument_after_the_previous_one_ran() {
 #[test]
 fn command_evaluates_the_arguments_after_a_pause_once_it_is_answered() {
     let mut s = session();
-    let lines = |s: &Session| s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, cadcraft_doc::EntityKind::Line(_))).count();
+    let lines = |s: &Session| s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, snipecad_doc::EntityKind::Line(_))).count();
     ok(&mut s, "(command \"_.-layer\" \"_m\" \"L1\" \"\") (setvar \"CLAYER\" \"0\")");
     s.cmdline("(command \"_.line\" \"0,0\" pause \"\" \"_.chprop\" (setq e (entlast)) \"\" \"_la\" \"L1\" \"\")").unwrap();
     assert!(s.lisp_running());
     assert_eq!(lines(&s), 0);
     assert!(s.lisp_var("E").is_nil(), "nothing after the pause ran yet");
-    s.input(crate::Input::Point(cadcraft_geom::Vec2::new(7.0, 3.0))).unwrap();
+    s.input(crate::Input::Point(snipecad_geom::Vec2::new(7.0, 3.0))).unwrap();
     assert!(!s.lisp_running(), "{:?}", s.log);
     assert!(s.running.is_none(), "CHPROP finished");
     assert_eq!(lines(&s), 1, "{:?}", s.log);
@@ -651,7 +651,7 @@ fn entmod_of_a_block_reference_keeps_its_attributes() {
             .model
             .iter()
             .find_map(|e| match &e.kind {
-                cadcraft_doc::EntityKind::Insert(i) => {
+                snipecad_doc::EntityKind::Insert(i) => {
                     Some((e.common.layer.clone(), i.attribs.iter().map(|a| (a.tag.clone(), a.text.value.clone())).collect::<Vec<_>>()))
                 }
                 _ => None,
@@ -670,7 +670,7 @@ fn entmod_of_a_block_reference_keeps_its_attributes() {
         .model
         .iter()
         .find_map(|e| match &e.kind {
-            cadcraft_doc::EntityKind::Insert(i) => Some(i.rotation),
+            snipecad_doc::EntityKind::Insert(i) => Some(i.rotation),
             _ => None,
         })
         .unwrap();
@@ -685,21 +685,21 @@ fn entmod_of_a_leader_keeps_its_style_overrides() {
     let mut s = session();
     let overrides = serde_json::json!({ "arrowSize": 1.5, "leaderArrowBlock": "_ArchTick" });
     let overrides = overrides.as_object().cloned().unwrap();
-    let leader = cadcraft_doc::Leader {
-        vertices: vec![cadcraft_geom::Vec3::ZERO, cadcraft_geom::Vec3::new(10.0, 0.0, 0.0)],
+    let leader = snipecad_doc::Leader {
+        vertices: vec![snipecad_geom::Vec3::ZERO, snipecad_geom::Vec3::new(10.0, 0.0, 0.0)],
         arrow: true,
         spline: false,
         style: "Standard".into(),
         overrides: overrides.clone(),
     };
-    s.doc_mut().unwrap().add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), cadcraft_doc::EntityKind::Leader(leader)).unwrap();
+    s.doc_mut().unwrap().add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), snipecad_doc::EntityKind::Leader(leader)).unwrap();
     let leader = |s: &Session| {
         s.doc()
             .unwrap()
             .model
             .iter()
             .find_map(|e| match &e.kind {
-                cadcraft_doc::EntityKind::Leader(l) => Some((e.common.layer.clone(), l.overrides.clone())),
+                snipecad_doc::EntityKind::Leader(l) => Some((e.common.layer.clone(), l.overrides.clone())),
                 _ => None,
             })
             .unwrap()
@@ -711,23 +711,23 @@ fn entmod_of_a_leader_keeps_its_style_overrides() {
 /// A session with one leader that has `overrides`.
 fn session_with_leader(overrides: serde_json::Value) -> Session {
     let mut s = session();
-    let leader = cadcraft_doc::Leader {
-        vertices: vec![cadcraft_geom::Vec3::ZERO, cadcraft_geom::Vec3::new(10.0, 0.0, 0.0)],
+    let leader = snipecad_doc::Leader {
+        vertices: vec![snipecad_geom::Vec3::ZERO, snipecad_geom::Vec3::new(10.0, 0.0, 0.0)],
         arrow: true,
         spline: false,
         style: "Standard".into(),
         overrides: overrides.as_object().cloned().unwrap(),
     };
-    s.doc_mut().unwrap().add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), cadcraft_doc::EntityKind::Leader(leader)).unwrap();
+    s.doc_mut().unwrap().add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), snipecad_doc::EntityKind::Leader(leader)).unwrap();
     s
 }
 
 /// The overrides of the one leader of a drawing.
-fn leader_overrides(d: &cadcraft_doc::Drawing) -> serde_json::Map<String, serde_json::Value> {
+fn leader_overrides(d: &snipecad_doc::Drawing) -> serde_json::Map<String, serde_json::Value> {
     d.model
         .iter()
         .find_map(|e| match &e.kind {
-            cadcraft_doc::EntityKind::Leader(l) => Some(l.overrides.clone()),
+            snipecad_doc::EntityKind::Leader(l) => Some(l.overrides.clone()),
             _ => None,
         })
         .unwrap()
@@ -756,7 +756,7 @@ fn a_dstyle_list_in_a_leaders_acad_xdata_is_refused_and_other_acad_data_kept() {
         assert!(ok(&mut s, &format!("(entmod (append (entget (entlast)) '((-3 {other}))))")).contains("LEADER"));
         assert_eq!(ok(&mut s, "(cdr (assoc -3 (entget (entlast) '(\"ACAD\"))))"), format!("({other})"));
         assert_eq!(leader_overrides(s.doc().unwrap()), want);
-        let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+        let back = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
         assert_eq!(leader_overrides(&back), want, "the overrides after a save and reopen");
         s.open_drawing(back, "back", None);
         assert_eq!(ok(&mut s, "(cdr (assoc -3 (entget (entlast) '(\"ACAD\"))))"), format!("({other})"), "{overrides}");
@@ -809,7 +809,7 @@ fn handseed_follows_new_objects() {
     // A handle the file's own objects hold is skipped, as allocation skips it.
     let d = s.doc_mut().unwrap();
     let held = d.handseed;
-    std::sync::Arc::make_mut(&mut d.foreign).handles.insert(cadcraft_doc::Handle(held), ("NOD".into(), String::new()));
+    std::sync::Arc::make_mut(&mut d.foreign).handles.insert(snipecad_doc::Handle(held), ("NOD".into(), String::new()));
     assert_eq!(ok(&mut s, "(getvar \"HANDSEED\")"), format!("\"{:X}\"", held + 1));
     ok(&mut s, "(entmake '((0 . \"LINE\") (10 0.0 0.0 0.0) (11 1.0 0.0 0.0)))");
     assert_eq!(ok(&mut s, "(cdr (assoc 5 (entget (entlast))))"), format!("\"{:X}\"", held + 1));
@@ -864,7 +864,7 @@ fn entity_lists_carry_xdata_in_group_minus_3() {
         "(-3 (\"ACME\" (1071 . 2147483648.0)))",
         "(-3 (\"ACME\" (1071 . -2147483649.0)))",
         "(-3 (\"ACME\" (1010 1.0)))",
-        "(-3 (\"CADCRAFT\" (1000 . \"x\")))",
+        "(-3 (\"SNIPECAD\" (1000 . \"x\")))",
         "(-3 (\"\" (1000 . \"x\")))",
         "(-3 (7 (1000 . \"x\")))",
         "(-3 (\"ACME\" 5))",
@@ -903,7 +903,7 @@ fn entmake_refuses_xdata_over_the_object_limit_across_applications() {
     let mut s = session();
     ok(&mut s, "(entmake '((0 . \"LINE\") (10 0 0 0) (11 5 0 0)))");
     let last = ok(&mut s, "(entlast)");
-    let groups = "(1000 . \"x\") ".repeat(cadcraft_doc::MAX_XDATA_GROUPS / 2 + 8);
+    let groups = "(1000 . \"x\") ".repeat(snipecad_doc::MAX_XDATA_GROUPS / 2 + 8);
     let code = format!("(entmake '((0 . \"LINE\") (10 0 0 0) (11 9 0 0) (-3 (\"A1\" {groups}) (\"A2\" {groups}))))");
     assert_eq!(ok(&mut s, &code), "nil");
     assert_eq!(ok(&mut s, "(entlast)"), last, "nothing was made");
@@ -941,7 +941,7 @@ fn runs_of_one_application_in_any_case_are_one_list() {
     let dxf = "0\nSECTION\n2\nENTITIES\n0\nLINE\n5\n2A\n8\n0\n10\n0\n20\n0\n30\n0\n11\n10\n21\n0\n31\n0\n\
         1001\nACME\n1070\n1\n1001\nacme\n1070\n2\n1001\nOTHER\n1000\nx\n0\nENDSEC\n0\nEOF\n";
     let mut s = session();
-    s.open_drawing(cadcraft_io::read_dxf(dxf.as_bytes()).unwrap(), "runs", None);
+    s.open_drawing(snipecad_io::read_dxf(dxf.as_bytes()).unwrap(), "runs", None);
     let want = "((\"ACME\" (1070 . 1) (1070 . 2)) (\"OTHER\" (1000 . \"x\")))";
     assert_eq!(ok(&mut s, "(cdr (assoc -3 (entget (entlast) '(\"*\"))))"), want);
     assert_eq!(ok(&mut s, "(cdr (assoc -3 (entget (entlast) '(\"acme\"))))"), "((\"ACME\" (1070 . 1) (1070 . 2)))");
@@ -979,7 +979,7 @@ fn entity_lists_hold_angles_in_radians() {
     // entmod takes radians.
     ok(&mut s, "(setq d (entget (entlast))) (entmod (subst (cons 51 pi) (assoc 51 d) d))");
     let end = s.doc().unwrap().model.iter().find_map(|e| match &e.kind {
-        cadcraft_doc::EntityKind::Arc(a) => Some(a.end),
+        snipecad_doc::EntityKind::Arc(a) => Some(a.end),
         _ => None,
     });
     assert!(end.is_some_and(|a| (a - std::f64::consts::PI).abs() < 1e-9), "{end:?}");
@@ -987,7 +987,7 @@ fn entity_lists_hold_angles_in_radians() {
     // TEXT rotation (50) and oblique angle (51), through entmake.
     ok(&mut s, "(entmake (list '(0 . \"TEXT\") '(10 0.0 0.0 0.0) '(40 . 2.5) '(1 . \"abc\") (cons 50 (/ pi 6)) '(51 . 0.25)))");
     let text = s.doc().unwrap().model.iter().find_map(|e| match &e.kind {
-        cadcraft_doc::EntityKind::Text(t) => Some((t.rotation, t.oblique)),
+        snipecad_doc::EntityKind::Text(t) => Some((t.rotation, t.oblique)),
         _ => None,
     });
     assert!(text.is_some_and(|(r, o)| (r - std::f64::consts::FRAC_PI_6).abs() < 1e-9 && (o - 0.25).abs() < 1e-9), "{text:?}");
@@ -1006,7 +1006,7 @@ fn entity_lists_hold_angles_in_radians() {
         "(entmake (list '(0 . \"MTEXT\") '(10 0.0 0.0 0.0) '(40 . 2.5) '(41 . 10.0) '(1 . \"abc\") (cons 50 (/ pi 3)) '(75 . 2) '(76 . 2) '(79 . 0) '(48 . 10.0) '(49 . 1.0) '(50 . 2.0) '(50 . 30.0) '(50 . 20.0)))",
     );
     let mtext = s.doc().unwrap().model.iter().find_map(|e| match &e.kind {
-        cadcraft_doc::EntityKind::MText(t) => Some((t.rotation, t.columns.as_ref().map(|c| c.heights.clone()))),
+        snipecad_doc::EntityKind::MText(t) => Some((t.rotation, t.columns.as_ref().map(|c| c.heights.clone()))),
         _ => None,
     });
     assert!(
@@ -1105,9 +1105,9 @@ fn interactive_routine_waits_for_the_user() {
     s.cmdline("PT").unwrap();
     assert!(s.lisp_running());
     assert_eq!(s.prompt_text(), "Where: ");
-    s.input(crate::Input::Point(cadcraft_geom::Vec2::new(3.0, 4.0))).unwrap();
+    s.input(crate::Input::Point(snipecad_geom::Vec2::new(3.0, 4.0))).unwrap();
     assert!(!s.lisp_running());
-    assert!(s.doc().unwrap().model.iter().any(|e| matches!(&e.kind, cadcraft_doc::EntityKind::Circle(c) if c.center.x == 3.0 && c.center.y == 4.0)));
+    assert!(s.doc().unwrap().model.iter().any(|e| matches!(&e.kind, snipecad_doc::EntityKind::Circle(c) if c.center.x == 3.0 && c.center.y == 4.0)));
     // Typed answers and keywords.
     s.cmdline("(progn (initget 1 \"Yes No\") (setq ans (getkword \"\\nSure? [Yes/No]: \")))").unwrap();
     s.cmdline("n").unwrap();
@@ -1129,9 +1129,9 @@ fn interactive_routine_waits_for_the_user() {
     // `pause` lets the user answer one prompt of a command.
     s.cmdline("(command \"_.CIRCLE\" pause 2)").unwrap();
     assert!(s.lisp_running());
-    s.input(crate::Input::Point(cadcraft_geom::Vec2::new(50.0, 50.0))).unwrap();
+    s.input(crate::Input::Point(snipecad_geom::Vec2::new(50.0, 50.0))).unwrap();
     assert!(!s.lisp_running());
-    assert!(s.doc().unwrap().model.iter().any(|e| matches!(&e.kind, cadcraft_doc::EntityKind::Circle(c) if c.center.x == 50.0 && c.radius == 2.0)));
+    assert!(s.doc().unwrap().model.iter().any(|e| matches!(&e.kind, snipecad_doc::EntityKind::Circle(c) if c.center.x == 50.0 && c.radius == 2.0)));
 }
 
 #[test]
@@ -1141,11 +1141,11 @@ fn getangle_is_relative_to_angbase() {
     s.cmdline("(setvar \"ANGBASE\" (/ pi 2))").unwrap();
     // A picked point at 180° in world terms is 90° from ANGBASE.
     s.cmdline("(setq a (getangle '(0 0)))").unwrap();
-    s.input(crate::Input::Point(cadcraft_geom::Vec2::new(-1.0, 0.0))).unwrap();
+    s.input(crate::Input::Point(snipecad_geom::Vec2::new(-1.0, 0.0))).unwrap();
     assert_eq!(to_text(&s.lisp_var("A"), true), "1.5708");
     // getorient ignores ANGBASE.
     s.cmdline("(setq o (getorient '(0 0)))").unwrap();
-    s.input(crate::Input::Point(cadcraft_geom::Vec2::new(-1.0, 0.0))).unwrap();
+    s.input(crate::Input::Point(snipecad_geom::Vec2::new(-1.0, 0.0))).unwrap();
     assert_eq!(to_text(&s.lisp_var("O"), true), "3.14159");
     // A typed angle is already measured from ANGBASE.
     s.cmdline("(setq t2 (getangle))").unwrap();
@@ -1253,7 +1253,7 @@ fn a_lisp_calls_output_survives_the_history_trim() {
 /// AutoCAD ran TRIM and EXTEND in Standard mode there.
 #[test]
 fn command_names_objects_at_prompts_picking_one() {
-    use cadcraft_doc::EntityKind;
+    use snipecad_doc::EntityKind;
     let near = |a: [f64; 2], b: [f64; 2]| (0..2).all(|i| (a[i] - b[i]).abs() <= 1e-9 * a[i].abs().max(1.0));
     // The drawing's points, lines and polyline widths after `forms`, each evaluated on its own.
     let run = |forms: &[&str]| {
@@ -1331,14 +1331,14 @@ fn command_names_objects_at_prompts_picking_one() {
 
 #[test]
 fn a_named_object_holds_for_its_own_input_in_its_own_space() {
-    use cadcraft_doc::Space;
+    use snipecad_doc::Space;
     let mut s = session();
     ok(&mut s, "(setq a (progn (entmake '((0 . \"LINE\") (10 0.0 0.0 0.0) (11 10.0 0.0 0.0))) (entlast)))");
     // BREAK takes A at (5,3), off the line; a later pick there finds nothing.
     ok(&mut s, "(command \"_.BREAK\" (list a '(5.0 3.0)))");
     assert!(s.prompt_text().contains("Specify second break point"), "{}", s.prompt_text());
     let model = s.space();
-    assert_eq!(s.pick_object(&model, cadcraft_geom::Vec2::new(5.0, 3.0), 0.5).unwrap(), None);
+    assert_eq!(s.pick_object(&model, snipecad_geom::Vec2::new(5.0, 3.0), 0.5).unwrap(), None);
     s.cancel();
     // A paper-space copy of A named in model space picks nothing, not A under its start.
     let p = {
@@ -1354,7 +1354,7 @@ fn a_named_object_holds_for_its_own_input_in_its_own_space() {
 
 #[test]
 fn appload_reads_a_lsp_path_and_reports_its_commands() {
-    let dir = std::env::temp_dir().join(format!("cadcraft-appload-lisp-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-appload-lisp-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Tools.LSP");
@@ -1393,7 +1393,7 @@ fn appload_keeps_the_whitespace_of_a_relative_path() {
     }
     // A JSON call's path is read as it is given: a relative path whose folder starts with a
     // space names that folder, not the one its trimmed name would.
-    let dir = TempDir(std::path::PathBuf::from(format!(" cadcraft-appload-space-{}", std::process::id())));
+    let dir = TempDir(std::path::PathBuf::from(format!(" snipecad-appload-space-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&dir.0);
     std::fs::create_dir_all(&dir.0).unwrap();
     let path = dir.0.join("tools.lsp");
@@ -1499,16 +1499,16 @@ fn a_waiting_routine_is_a_prompt_with_a_rubber_band() {
     let current = s.current_prompt().unwrap();
     assert!(current.raw && current.display() == "Other corner: ");
     // getcorner drags a rectangle from its corner.
-    let band = s.preview(cadcraft_geom::Vec2::new(3.0, 2.0));
+    let band = s.preview(snipecad_geom::Vec2::new(3.0, 2.0));
     assert_eq!(band.len(), 4);
-    s.input(crate::Input::Point(cadcraft_geom::Vec2::new(3.0, 2.0))).unwrap();
+    s.input(crate::Input::Point(snipecad_geom::Vec2::new(3.0, 2.0))).unwrap();
     assert!(!s.prompting());
     // getpoint with a base point drags a line; without one, nothing.
     s.cmdline("(getpoint '(1 1))").unwrap();
-    assert_eq!(s.preview(cadcraft_geom::Vec2::new(4.0, 5.0)).len(), 1);
+    assert_eq!(s.preview(snipecad_geom::Vec2::new(4.0, 5.0)).len(), 1);
     s.cancel();
     s.cmdline("(getpoint)").unwrap();
-    assert!(s.preview(cadcraft_geom::Vec2::new(4.0, 5.0)).is_empty());
+    assert!(s.preview(snipecad_geom::Vec2::new(4.0, 5.0)).is_empty());
     s.cancel();
 }
 
@@ -1524,7 +1524,7 @@ fn a_leading_newline_ends_the_command_line_instead_of_adding_an_empty_one() {
 /// Windows resolved that for free; a case-sensitive file system does not.
 #[test]
 fn load_finds_a_support_file_named_in_another_case() {
-    let dir = std::env::temp_dir().join(format!("cadcraft-lisp-case-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-lisp-case-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("UpperCase.lsp"), "(setq case-test-loaded 1)").unwrap();
@@ -1551,7 +1551,7 @@ fn load_finds_a_support_file_named_in_another_case() {
 #[cfg(unix)]
 #[test]
 fn load_finds_a_linked_support_file_named_in_another_case() {
-    let dir = std::env::temp_dir().join(format!("cadcraft-lisp-case-link-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-lisp-case-link-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("kept")).unwrap();
     std::fs::write(dir.join("kept/real.lsp"), "(setq linked-loaded 1)").unwrap();
@@ -1567,7 +1567,7 @@ fn load_finds_a_linked_support_file_named_in_another_case() {
 
 #[test]
 fn startup_files_load_from_the_support_folder() {
-    let dir = std::env::temp_dir().join(format!("cadcraft-lisp-startup-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-lisp-startup-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("acad.lsp"), "(defun c:fromacad () (princ \"acad\") (princ))").unwrap();
@@ -1609,7 +1609,7 @@ fn startup_files_load_from_the_support_folder() {
 
     // A drawing opened from a folder with its own acaddoc.lsp: only the support folder's runs.
     let path = drawings.join("plan.dxf").to_string_lossy().into_owned();
-    s.open_drawing(cadcraft_doc::Drawing::new_metric(), "plan.dxf", Some(path));
+    s.open_drawing(snipecad_doc::Drawing::new_metric(), "plan.dxf", Some(path));
     s.lisp_tick();
     assert_eq!(v(&s, "DOCVAR"), "1");
     assert!(s.lisp_var("EVIL").is_nil());
@@ -1685,13 +1685,13 @@ fn a_panic_inside_a_routine_ends_it_with_an_error() {
     let mut s = session();
     let n = |s: &Session| s.doc().unwrap().model.handles().len();
     let before = n(&s);
-    let e = eval(&mut s, "(entmake '((0 . \"LINE\") (10 0 0 0) (11 5 0 0))) (cadcraft-test-panic)").unwrap_err();
+    let e = eval(&mut s, "(entmake '((0 . \"LINE\") (10 0 0 0) (11 5 0 0))) (snipecad-test-panic)").unwrap_err();
     assert!(e.contains("internal error"), "{e}");
     assert_eq!(n(&s), before, "the drawing is put back");
     assert_eq!(ok(&mut s, "(+ 1 2)"), "3");
 
     // A routine carried on by the per-frame tick.
-    let r = s.lisp_eval("(repeat 500000 (setq i 1)) (cadcraft-test-panic)", false, false, Vec::new()).unwrap();
+    let r = s.lisp_eval("(repeat 500000 (setq i 1)) (snipecad-test-panic)", false, false, Vec::new()).unwrap();
     assert!(r.is_none(), "the routine gave the interface a frame");
     assert!(s.lisp_busy());
     for _ in 0..100 {
@@ -1792,13 +1792,13 @@ fn tblobjname_names_table_records() {
 fn handent_names_a_files_layer_and_layout() {
     let mut s = session();
     ok(&mut s, "(entmake '((0 . \"LINE\") (10 0.0 0.0 0.0) (11 10.0 0.0 0.0)))");
-    let bytes = cadcraft_io::write(s.doc().unwrap(), "h.dxf").unwrap();
+    let bytes = snipecad_io::write(s.doc().unwrap(), "h.dxf").unwrap();
     let dxf = String::from_utf8(bytes.clone()).unwrap();
     let (layer, layout) = (dxf_handle(&dxf, "LAYER", "0"), dxf_handle(&dxf, "LAYOUT", "Layout1"));
     let line = dxf_handle(&dxf, "LINE", "");
     let dimstyle = dxf_handle(&dxf, "DIMSTYLE", "Standard");
     let mut s = session();
-    s.open_drawing(cadcraft_io::read(&bytes, "h.dxf").unwrap(), "h.dxf", None);
+    s.open_drawing(snipecad_io::read(&bytes, "h.dxf").unwrap(), "h.dxf", None);
     assert_eq!(ok(&mut s, &format!("(cdr (assoc 0 (entget (handent \"{line}\"))))")), "\"LINE\"");
     assert_eq!(ok(&mut s, &format!("(cdr (assoc 2 (entget (handent \"{layer}\"))))")), "\"0\"");
     assert_eq!(ok(&mut s, &format!("(eq (handent \"{layer}\") (tblobjname \"LAYER\" \"0\"))")), "T");
@@ -1816,7 +1816,7 @@ fn handent_names_a_files_layer_and_layout() {
 /// NOD › MY_DICT › INNER › LEAF (an XRECORD).
 fn nested_dictionary_file() -> Vec<u8> {
     let s = session();
-    let bytes = cadcraft_io::write(s.doc().unwrap(), "n.dxf").unwrap();
+    let bytes = snipecad_io::write(s.doc().unwrap(), "n.dxf").unwrap();
     let text = String::from_utf8(bytes).unwrap();
     let lines: Vec<&str> = text.lines().collect();
     let mut pairs: Vec<(String, String)> = lines.chunks(2).map(|c| (c[0].trim().to_string(), c[1].to_string())).collect();
@@ -1858,7 +1858,7 @@ fn nested_dictionary_file() -> Vec<u8> {
 #[test]
 fn a_deeper_objects_name_lapses_when_the_drawing_changes() {
     let mut s = session();
-    s.open_drawing(cadcraft_io::read(&nested_dictionary_file(), "n.dxf").unwrap(), "n.dxf", None);
+    s.open_drawing(snipecad_io::read(&nested_dictionary_file(), "n.dxf").unwrap(), "n.dxf", None);
     ok(&mut s, "(setq inner (cdr (assoc -1 (dictsearch (cdr (assoc -1 (dictsearch (namedobjdict) \"MY_DICT\"))) \"INNER\"))))");
     ok(&mut s, "(setq leaf (cdr (assoc -1 (dictsearch inner \"LEAF\"))))");
     assert_eq!(ok(&mut s, "(cdr (assoc 1 (entget leaf)))"), "\"hello\"");
@@ -1877,7 +1877,7 @@ fn a_deeper_objects_name_lapses_when_the_drawing_changes() {
 fn stale_dimension() -> Session {
     let mut s = session();
     s.execute("dimlinear", &serde_json::json!({"p1": [0, 0], "p2": [100, 0], "at": [50, -20], "rotation": 0})).unwrap();
-    let dxf = cadcraft_io::write_dxf(s.doc().unwrap());
+    let dxf = snipecad_io::write_dxf(s.doc().unwrap());
     // The *D1 block's MTEXT says 100 (100.0000 here); make the file say 99.5.
     let lines: Vec<&str> = dxf.lines().collect();
     let (mut kind, mut block, mut out, mut changed) = (String::new(), String::new(), Vec::new(), 0);
@@ -1899,7 +1899,7 @@ fn stale_dimension() -> Session {
     }
     assert_eq!(changed, 1, "the fixture found the *D1 text");
     let mut s = session();
-    s.open_drawing(cadcraft_io::read_dxf(out.join("\n").as_bytes()).unwrap(), "stale", None);
+    s.open_drawing(snipecad_io::read_dxf(out.join("\n").as_bytes()).unwrap(), "stale", None);
     s
 }
 
@@ -1948,7 +1948,7 @@ fn entnext_and_entget_walk_a_block_definition() {
 #[test]
 fn an_empty_block_has_no_first_entity() {
     let mut s = session();
-    s.doc_mut().unwrap().blocks.insert("EMPTY".into(), std::sync::Arc::new(cadcraft_doc::Block::new("EMPTY")));
+    s.doc_mut().unwrap().blocks.insert("EMPTY".into(), std::sync::Arc::new(snipecad_doc::Block::new("EMPTY")));
     assert_eq!(ok(&mut s, "(assoc -2 (tblsearch \"BLOCK\" \"EMPTY\"))"), "nil");
 }
 
@@ -1980,7 +1980,7 @@ fn a_lisp_value_at_a_prompt_is_not_evaluated_again() {
     s.cmdline("(setq r \"4\")").unwrap();
     s.cmdline("circle 0,0 !r").unwrap();
     let r = s.doc().unwrap().model.iter().find_map(|e| match &e.kind {
-        cadcraft_doc::EntityKind::Circle(c) => Some(c.radius),
+        snipecad_doc::EntityKind::Circle(c) => Some(c.radius),
         _ => None,
     });
     assert_eq!(r, Some(4.0));
@@ -1992,7 +1992,7 @@ fn a_lisp_value_at_a_prompt_is_not_evaluated_again() {
 #[test]
 fn an_expression_at_a_prompt_has_a_short_allowance() {
     let mut s = session();
-    let circles = |s: &Session| s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, cadcraft_doc::EntityKind::Circle(_))).count();
+    let circles = |s: &Session| s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, snipecad_doc::EntityKind::Circle(_))).count();
     let last_error = |s: &Session, from: usize| s.log.get(from..).and_then(|l| l.iter().rev().find(|l| l.starts_with("; error:")).cloned());
     let endless = "(while (< i 2000000000) (setq i (1+ i)))";
     s.cmdline(&format!("circle 0,0 (progn (setq i 0) {endless} 5)")).unwrap();
@@ -2021,7 +2021,7 @@ fn an_expression_at_a_prompt_has_a_short_allowance() {
 #[test]
 fn a_script_runs_a_long_routine_on_before_its_next_input() {
     let mut s = session();
-    let circles = |s: &Session| s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, cadcraft_doc::EntityKind::Circle(_))).count();
+    let circles = |s: &Session| s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, snipecad_doc::EntityKind::Circle(_))).count();
     let n = super::SLICE;
     // CIRCLE's radius (a `pause`) and the `getint` answer come on the next lines, after a loop
     // each; the last line's routine runs on before the script returns.
@@ -2095,7 +2095,7 @@ fn atof_out_of_range_exponent_reads_whole_token() {
 #[cfg(unix)]
 #[test]
 fn relative_load_uses_the_support_folder_not_the_working_folder() {
-    let base = std::env::temp_dir().join(format!("cadcraft-lisp-loadpath-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("snipecad-lisp-loadpath-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (support, other) = (base.join("support"), base.join("other"));
     std::fs::create_dir_all(&support).unwrap();
@@ -2123,7 +2123,7 @@ fn relative_load_uses_the_support_folder_not_the_working_folder() {
 #[cfg(windows)]
 #[test]
 fn rooted_and_drive_relative_load_names_stay_in_the_support_folder() {
-    let base = std::env::temp_dir().join(format!("cadcraft-lisp-rooted-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("snipecad-lisp-rooted-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (support, other) = (base.join("support"), base.join("other"));
     std::fs::create_dir_all(&support).unwrap();
@@ -2196,7 +2196,7 @@ fn attribute_values(s: &Session) -> Vec<(String, String)> {
     d.model
         .iter()
         .filter_map(|e| match &e.kind {
-            cadcraft_doc::EntityKind::Insert(i) => Some(i.attribs.iter().map(|a| (a.tag.clone(), a.text.value.clone())).collect::<Vec<_>>()),
+            snipecad_doc::EntityKind::Insert(i) => Some(i.attribs.iter().map(|a| (a.tag.clone(), a.text.value.clone())).collect::<Vec<_>>()),
             _ => None,
         })
         .flatten()
@@ -2305,7 +2305,7 @@ fn a_subentity_name_expires_when_its_record_is_rebuilt() {
     s.doc_mut()
         .unwrap()
         .modify_entity(h, |e| {
-            if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind
+            if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind
                 && let Some(a) = i.attribs.first_mut()
             {
                 a.tag = "T9".into();
@@ -2325,7 +2325,7 @@ fn an_empty_attrib_and_a_seqend_have_distinct_names() {
     s.doc_mut()
         .unwrap()
         .modify_entity(h, |e| {
-            if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind {
+            if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind {
                 let mut blank = i.attribs[0].clone();
                 blank.tag.clear();
                 i.attribs.push(blank);
@@ -2337,7 +2337,7 @@ fn an_empty_attrib_and_a_seqend_have_distinct_names() {
     s.doc_mut()
         .unwrap()
         .modify_entity(h, |e| {
-            if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind {
+            if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind {
                 i.attribs.truncate(1);
             }
         })
@@ -2358,7 +2358,7 @@ fn explode_and_burst_retire_the_removed_inserts_record_names() {
         s.doc_mut()
             .unwrap()
             .modify_entity(h, |e| {
-                if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind {
+                if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind {
                     i.attribs.truncate(1);
                 }
             })
@@ -2527,8 +2527,8 @@ fn a_reinsert_after_undo_takes_the_handle_and_no_old_name() {
 
 /// A drawing with one reference of `attribs` attributes (all value V), for the bounds.
 fn drawing_with_attributes(attribs: usize) -> (Session, Handle) {
-    let text = |v: &str| cadcraft_doc::Text {
-        insert: cadcraft_geom::Vec3::ZERO,
+    let text = |v: &str| snipecad_doc::Text {
+        insert: snipecad_geom::Vec3::ZERO,
         align_pt: None,
         height: 1.0,
         value: v.into(),
@@ -2536,26 +2536,26 @@ fn drawing_with_attributes(attribs: usize) -> (Session, Handle) {
         width_factor: 1.0,
         oblique: 0.0,
         style: "Standard".into(),
-        halign: cadcraft_doc::HAlign::Left,
-        valign: cadcraft_doc::VAlign::Baseline,
+        halign: snipecad_doc::HAlign::Left,
+        valign: snipecad_doc::VAlign::Baseline,
         backwards: false,
         upside_down: false,
     };
-    let mut d = cadcraft_doc::Drawing::new_metric();
+    let mut d = snipecad_doc::Drawing::new_metric();
     let list = (0..attribs)
-        .map(|i| cadcraft_doc::Attrib {
+        .map(|i| snipecad_doc::Attrib {
             tag: format!("T{i}"),
             text: text("V"),
             invisible: false,
             constant: false,
             prompt: String::new(),
-            props: cadcraft_doc::AttribProps::default(),
+            props: snipecad_doc::AttribProps::default(),
             multiline: None,
-            modes: cadcraft_doc::AttribModes::default(),
+            modes: snipecad_doc::AttribModes::default(),
         })
         .collect();
-    let insert = cadcraft_doc::Insert { block: "B".into(), attribs: list, ..cadcraft_doc::Insert::default() };
-    let h = d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), cadcraft_doc::EntityKind::Insert(insert)).expect("add");
+    let insert = snipecad_doc::Insert { block: "B".into(), attribs: list, ..snipecad_doc::Insert::default() };
+    let h = d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), snipecad_doc::EntityKind::Insert(insert)).expect("add");
     let mut s = session();
     s.open_drawing(d, "attributes", None);
     ok(&mut s, &format!("(setq i (handent \"{}\"))", h.hex()));
@@ -2579,7 +2579,7 @@ fn a_session_names_at_most_65536_records_and_nothing_changes() {
     assert_eq!(ok(&mut s, COUNT), "65536");
     let d = s.doc().unwrap();
     let kept = d.entity(h).and_then(|e| match &e.kind {
-        cadcraft_doc::EntityKind::Insert(i) => Some(i.attribs.len()),
+        snipecad_doc::EntityKind::Insert(i) => Some(i.attribs.len()),
         _ => None,
     });
     assert_eq!(kept, Some(65_537));
@@ -2610,8 +2610,8 @@ fn objects_at_the_top_of_the_handle_range_walk_as_objects() {
         d.handseed = u64::MAX;
         for handle in [Handle(u64::MAX - 1), Handle(u64::MAX)] {
             let line =
-                cadcraft_doc::EntityKind::Line(cadcraft_doc::Line { a: cadcraft_geom::Vec3::ZERO, b: cadcraft_geom::Vec3::new(1.0, 0.0, 0.0) });
-            d.model.push(cadcraft_doc::Entity { handle, common: cadcraft_doc::Common::default(), kind: line });
+                snipecad_doc::EntityKind::Line(snipecad_doc::Line { a: snipecad_geom::Vec3::ZERO, b: snipecad_geom::Vec3::new(1.0, 0.0, 0.0) });
+            d.model.push(snipecad_doc::Entity { handle, common: snipecad_doc::Common::default(), kind: line });
         }
     }
     ok(&mut s, "(setq a (entnext i))");
@@ -2764,8 +2764,8 @@ fn a_name_given_in_the_host_never_resolves_in_the_block_editor() {
     let mut s = with_attributes(&[("T1", 0, "D1")]);
     let h = inserted(&mut s, json!({ "T1": "A1" }));
     ok(&mut s, "(setq a (entnext i))");
-    let mut same = cadcraft_doc::Entity::clone(s.doc().unwrap().entity(h).unwrap());
-    if let cadcraft_doc::EntityKind::Insert(ins) = &mut same.kind
+    let mut same = snipecad_doc::Entity::clone(s.doc().unwrap().entity(h).unwrap());
+    if let snipecad_doc::EntityKind::Insert(ins) = &mut same.kind
         && let Some(at) = ins.attribs.first_mut()
     {
         at.text.value = "E1".into();
@@ -2787,8 +2787,8 @@ fn a_drawing_put_back_after_a_refused_change_ends_its_names() {
     ok(&mut s, "(setq a (entnext i))");
     // A change with a number that is not finite: the drawing goes back as it was, without the
     // reference the name was given for.
-    let bad = cadcraft_doc::EntityKind::Line(cadcraft_doc::Line { a: cadcraft_geom::Vec3::new(f64::NAN, 0.0, 0.0), b: cadcraft_geom::Vec3::ZERO });
-    s.doc_mut().unwrap().add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), bad).unwrap();
+    let bad = snipecad_doc::EntityKind::Line(snipecad_doc::Line { a: snipecad_geom::Vec3::new(f64::NAN, 0.0, 0.0), b: snipecad_geom::Vec3::ZERO });
+    s.doc_mut().unwrap().add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), bad).unwrap();
     assert!(s.refuse_non_finite(None, &before, &[], "line").is_err());
     assert!(s.doc().unwrap().entity(h).is_none());
     // The next reference takes the handle back: the old name names nothing in it.
@@ -2836,7 +2836,7 @@ fn grip_copy_undo_does_not_let_an_old_record_name_reach_the_next_copy() {
     // Enter leaves STRETCH for MOVE, which copies the reference whole.
     s.input(crate::Input::Enter).unwrap();
     s.input(crate::Input::Keyword("Copy".into())).unwrap();
-    s.input(crate::Input::Point(cadcraft_geom::Vec2::new(20.0, 10.0))).unwrap();
+    s.input(crate::Input::Point(snipecad_geom::Vec2::new(20.0, 10.0))).unwrap();
     // The name is given for a copy with a handle of its own, and it reads that copy's attribute.
     assert_eq!(
         ok(
@@ -2848,7 +2848,7 @@ fn grip_copy_undo_does_not_let_an_old_record_name_reach_the_next_copy() {
         "(nil \"A1\")"
     );
     s.input(crate::Input::Keyword("Undo".into())).unwrap();
-    s.input(crate::Input::Point(cadcraft_geom::Vec2::new(30.0, 10.0))).unwrap();
+    s.input(crate::Input::Point(snipecad_geom::Vec2::new(30.0, 10.0))).unwrap();
     assert_eq!(ok(&mut s, "(= ch (cdr (assoc 5 (entget (entlast)))))"), "T", "the next copy takes the removed copy's handle");
     assert_eq!(
         ok(
@@ -2895,7 +2895,7 @@ fn a_string_a_ctx_built_in_hands_back_is_charged_once() {
         ("(strlen (prin1 (strcat a)))", "(setq c (strcat a)) (strlen (prin1 c))"),
         ("(strlen (print (strcat a)))", "(setq c (strcat a)) (strlen (print c))"),
         ("(strlen (write-line (strcat a)))", "(setq c (strcat a)) (strlen (write-line c))"),
-        ("(strlen (load \"cadcraft-no-such-file\" (strcat a)))", "(setq c (strcat a)) (strlen (load \"cadcraft-no-such-file\" c))"),
+        ("(strlen (load \"snipecad-no-such-file\" (strcat a)))", "(setq c (strcat a)) (strlen (load \"snipecad-no-such-file\" c))"),
         ("(strlen (set 'b (strcat a)))", "(setq c (strcat a)) (strlen c)"),
         ("(setvar \"OSMODE\" (itoa 33))", "(setq c (itoa 33)) (setvar \"OSMODE\" c)"),
     ];

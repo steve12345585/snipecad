@@ -5,10 +5,10 @@
 //! The fixture is the synthetic DOOR block of `dynblock_read`, with an attribute definition SWING
 //! added to it and to its Open state (so the Closed state hides it).
 
-use cadcraft_doc::dynblock::set_property;
-use cadcraft_doc::geom::Vec3;
-use cadcraft_doc::{Drawing, EntityKind, Handle};
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_doc::dynblock::set_property;
+use snipecad_doc::geom::Vec3;
+use snipecad_doc::{Drawing, EntityKind, Handle};
+use snipecad_io::{read_dxf, write_dxf};
 
 fn dxf(src: &str) -> String {
     src.lines()
@@ -34,7 +34,7 @@ fn door() -> (Drawing, Handle) {
         d.block("Door").unwrap().entities.iter().find_map(|e| if let EntityKind::AttDef(a) = &e.kind { Some(a.clone()) } else { None }).unwrap();
     let mut a = def;
     a.text.insert = a.text.insert + Vec3::new(100.0, 0.0, 0.0);
-    let ins = cadcraft_doc::Insert {
+    let ins = snipecad_doc::Insert {
         block: "Door".into(),
         insert: Vec3::new(100.0, 0.0, 0.0),
         scale: Vec3::new(1.0, 1.0, 1.0),
@@ -46,7 +46,7 @@ fn door() -> (Drawing, Handle) {
         row_spacing: 0.0,
         clip: None,
     };
-    let r = d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
+    let r = d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
     (d, r)
 }
 
@@ -123,7 +123,7 @@ fn door_with_two_swings() -> (Drawing, Handle) {
             a
         })
         .collect();
-    let ins = cadcraft_doc::Insert {
+    let ins = snipecad_doc::Insert {
         block: "Door".into(),
         insert: Vec3::new(100.0, 0.0, 0.0),
         scale: Vec3::new(1.0, 1.0, 1.0),
@@ -135,7 +135,7 @@ fn door_with_two_swings() -> (Drawing, Handle) {
         row_spacing: 0.0,
         clip: None,
     };
-    let r = d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
+    let r = d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
     (d, r)
 }
 
@@ -171,7 +171,7 @@ fn an_attribute_hidden_on_its_own_stays_hidden_when_another_property_changes() {
         }
     })
     .unwrap();
-    let width = cadcraft_doc::dynblock::custom_properties(&d, r).unwrap().1.into_iter().find(|p| p.name == "Width").unwrap().value;
+    let width = snipecad_doc::dynblock::custom_properties(&d, r).unwrap().1.into_iter().find(|p| p.name == "Width").unwrap().value;
     let wider = format!("{}", width.parse::<f64>().unwrap() + 2.0);
     set_property(&mut d, r, "Width", &wider).unwrap();
     assert!(swing(&d, r).0, "still hidden after Width {width} → {wider}");

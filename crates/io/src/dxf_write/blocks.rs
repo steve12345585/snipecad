@@ -88,7 +88,7 @@ pub(super) fn table_size(t: &Table) -> (usize, usize) {
 /// The block is relative to its own origin: the ACAD_TABLE reference adds the insertion point.
 pub(crate) fn table_block_entities(d: &Drawing, t: &Table, layer: &str) -> Vec<Entity> {
     let at_origin = Table { insert: Vec3::ZERO, ..t.clone() };
-    let g = cadcraft_render::table_geometry(d, &at_origin);
+    let g = snipecad_render::table_geometry(d, &at_origin);
     let c = Common { layer: layer.into(), color: Color::ByBlock, ..Common::default() };
     let mut out = Vec::new();
     for f in &g.fills {
@@ -135,8 +135,8 @@ pub(crate) fn table_block_entities(d: &Drawing, t: &Table, layer: &str) -> Vec<E
 }
 
 /// Our own geometry for an arrowhead block: unit size, tip at the origin, pointing along +X.
-pub(super) fn arrow_block_entities(kind: cadcraft_render::Arrowhead) -> Vec<Entity> {
-    let g = cadcraft_render::arrowhead(kind, Vec2::ZERO, Vec2::X, 1.0);
+pub(super) fn arrow_block_entities(kind: snipecad_render::Arrowhead) -> Vec<Entity> {
+    let g = snipecad_render::arrowhead(kind, Vec2::ZERO, Vec2::X, 1.0);
     let c = Common { layer: "0".into(), color: Color::ByBlock, ..Common::default() };
     let mut out = Vec::new();
     for l in &g.lines {
@@ -158,10 +158,10 @@ pub(super) fn arrow_block_entities(kind: cadcraft_render::Arrowhead) -> Vec<Enti
     out
 }
 
-/// Whether the entities of the block `name` are the arrowhead block CADCraft writes for that
+/// Whether the entities of the block `name` are the arrowhead block SnipeCAD writes for that
 /// standard arrow name ([`arrow_block_entities`]): the same lines and solids with the same
 /// properties (layer 0, ByBlock). Any other content (AutoCAD's own `_Dot`, a user's
-/// redefinition, an older CADCraft's geometry) is the file's.
+/// redefinition, an older SnipeCAD's geometry) is the file's.
 pub(crate) fn is_generated_arrow(name: &str, entities: &[&Entity]) -> bool {
     let Some((_, kind)) = dxf_ext::arrow_block_name(name) else { return false };
     let ours = arrow_block_entities(kind);

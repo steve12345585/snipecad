@@ -2,8 +2,8 @@
 //! Undo) works as its Latin name: the layout types each Greek letter on the Latin key it sounds
 //! like.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
 use serde_json::json;
 
 /// How many lines the drawing's model space holds.
@@ -137,7 +137,7 @@ fn a_loaded_pattern_named_like_the_greek_keys_of_solid_is_that_pattern_at_the_pa
     let mut s = Session::new();
     s.execute("rectang", &json!({ "p1": [0, 0], "p2": [10, 10] })).unwrap();
     s.start("hatch").unwrap();
-    s.input(cadcraft_engine::Input::Keyword("Pattern".into())).unwrap();
+    s.input(snipecad_engine::Input::Keyword("Pattern".into())).unwrap();
     s.cmdline("ΣΟΛΙΔ").unwrap();
     assert!(!s.prompt_text().contains("scale"), "Solid: {}", s.prompt_text());
     s.cancel();
@@ -145,7 +145,7 @@ fn a_loaded_pattern_named_like_the_greek_keys_of_solid_is_that_pattern_at_the_pa
     s.execute("hatch.patterns", &json!({ "text": "*ΣΟΛΙΔ, test\n0,0,0,0,1\n" })).unwrap();
     let asked = ["ΣΟΛΙΔ", "σολιδ", "σολίδ"].map(|typed| {
         s.start("hatch").unwrap();
-        s.input(cadcraft_engine::Input::Keyword("Pattern".into())).unwrap();
+        s.input(snipecad_engine::Input::Keyword("Pattern".into())).unwrap();
         s.cmdline(typed).unwrap();
         let asked = s.prompt_text();
         s.cancel();

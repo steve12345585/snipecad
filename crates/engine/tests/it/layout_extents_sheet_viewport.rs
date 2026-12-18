@@ -2,8 +2,8 @@
 //! store its frame centred on 0,0 whatever the sheet, which must not stretch the layout's extents
 //! (EXTMIN/EXTMAX) or ZOOM Extents (#3903).
 
-use cadcraft_doc::Space;
-use cadcraft_engine::Session;
+use snipecad_doc::Space;
+use snipecad_engine::Session;
 use serde_json::json;
 
 /// A viewport record: paper-space centre `c`, size `w` x `h`, id `id`.
@@ -31,7 +31,7 @@ fn session() -> (Session, String) {
     }
     dxf += "0\nENDSEC\n0\nEOF\n";
     let mut s = Session::new();
-    let d = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
     let name = d.layouts.first().expect("a layout").name.clone();
     s.open_drawing(d, "sheet.dxf", None);
     s.viewport_px = (1600.0, 900.0);
@@ -75,9 +75,9 @@ fn plotted_layout(c: (f64, f64), w: f64, h: f64) -> Vec<u8> {
     }
     dxf += "0\nPOINT\n67\n1\n8\n0\n10\n100\n20\n200\n30\n0\n0\nCIRCLE\n67\n1\n8\n0\n10\n100\n20\n100\n30\n0\n40\n60\n";
     dxf += "0\nENDSEC\n0\nEOF\n";
-    let d = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
     let name = d.layouts.first().expect("a layout").name.clone();
-    cadcraft_io::plotter::plot(&d, &Space::Paper(name), &json!({"output": "png", "fit": true})).unwrap()
+    snipecad_io::plotter::plot(&d, &Space::Paper(name), &json!({"output": "png", "fit": true})).unwrap()
 }
 
 #[test]

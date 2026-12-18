@@ -2,9 +2,9 @@
 //! writer (#3229): only what 2007 would keep, from the drawing the command writes. In its own
 //! test binary because it installs the real io hooks for the whole process.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, SaveAs, set_io, set_proxies_lost, set_write_as};
-use cadcraft_engine::doc::Drawing;
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, SaveAs, set_io, set_proxies_lost, set_write_as};
+use snipecad_engine::doc::Drawing;
 use serde_json::{Value, json};
 #[path = "support/temp_dir.rs"]
 mod temp_dir;
@@ -14,16 +14,16 @@ use temp_dir::TempDir;
 /// The real reader and writer, and the real proxy-loss count.
 fn install() {
     set_io(IoHooks {
-        read: |b, name| cadcraft_io::read(b, name).map_err(|e| e.to_string()),
-        write: |d, name| cadcraft_io::write(d, name).map_err(|e| e.to_string()),
+        read: |b, name| snipecad_io::read(b, name).map_err(|e| e.to_string()),
+        write: |d, name| snipecad_io::write(d, name).map_err(|e| e.to_string()),
         plot: None,
     });
     set_write_as(|d, name, o: &SaveAs| {
-        cadcraft_io::write_with(d, name, &cadcraft_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
+        snipecad_io::write_with(d, name, &snipecad_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
     });
-    set_proxies_lost(cadcraft_io::proxies_lost);
-    cadcraft_engine::cmd::file::set_dwg_compat_lost(cadcraft_io::dwg_compat_lost);
-    cadcraft_engine::cmd::file::set_dwg_notes(cadcraft_io::dwg_notes);
+    set_proxies_lost(snipecad_io::proxies_lost);
+    snipecad_engine::cmd::file::set_dwg_compat_lost(snipecad_io::dwg_compat_lost);
+    snipecad_engine::cmd::file::set_dwg_notes(snipecad_io::dwg_notes);
 }
 
 /// A proxy entity of class 500 (WIDGETX) in `owner`, with a string stream of `strings` bytes.
@@ -56,7 +56,7 @@ fn pairs(text: &str) -> Vec<(String, String)> {
 fn drawing(acadver: &str, entities: impl Fn(&str) -> Vec<Vec<(String, String)>>) -> Drawing {
     let mut d = Drawing::new_imperial();
     d.header.set_str("ACADVER", "AC1024");
-    let text = String::from_utf8(cadcraft_io::write(&d, "p.dxf").unwrap()).unwrap();
+    let text = String::from_utf8(snipecad_io::write(&d, "p.dxf").unwrap()).unwrap();
     let mut p = pairs(&text);
     let g = |c: &str, v: &str| (c.to_string(), v.to_string());
     let classes = p.iter().position(|q| q.0 == "2" && q.1 == "CLASSES").unwrap() + 1;
@@ -74,7 +74,7 @@ fn drawing(acadver: &str, entities: impl Fn(&str) -> Vec<Vec<(String, String)>>)
     let end = ents + p[ents..].iter().position(|q| q.0 == "0" && q.1 == "ENDSEC").unwrap();
     p.splice(end..end, entities(&owner).into_iter().flatten());
     let bytes: String = p.iter().map(|(c, v)| format!("{c}\n{v}\n")).collect();
-    let mut d = cadcraft_io::read(bytes.as_bytes(), "p.dxf").unwrap();
+    let mut d = snipecad_io::read(bytes.as_bytes(), "p.dxf").unwrap();
     d.header.set_str("ACADVER", acadver);
     d
 }
@@ -93,7 +93,7 @@ fn not_saved(r: &Value) -> Value {
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 fn legacy_visualstyles_warn_only_for_2007_dwg() {
     install();
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let source = "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1021\n9\n$HANDSEED\n5\n100\n0\nENDSEC\n\
                   0\nSECTION\n2\nENTITIES\n0\nLINE\n5\n30\n100\nAcDbEntity\n8\n0\n100\nAcDbLine\n10\n0\n20\n0\n30\n0\n11\n10\n21\n5\n31\n0\n0\nENDSEC\n\
                   0\nSECTION\n2\nOBJECTS\n0\nDICTIONARY\n5\nC\n330\n0\n100\nAcDbDictionary\n3\nACAD_VISUALSTYLE\n350\n20\n\
@@ -101,10 +101,10 @@ fn legacy_visualstyles_warn_only_for_2007_dwg() {
                   0\nVISUALSTYLE\n5\n21\n330\n20\n100\nAcDbVisualStyle\n2\nSynthetic\n70\n0\n71\n1\n72\n1\n73\n1\n90\n0\n40\n1.0\n41\n0.5\n63\n7\n\
                   74\n2\n91\n0\n64\n7\n65\n7\n75\n1\n175\n1\n42\n30.0\n92\n0\n66\n7\n43\n1.0\n76\n1\n77\n0\n78\n0\n67\n7\n79\n1\n\
                   170\n0\n171\n0\n290\n0\n174\n0\n93\n0\n44\n0.0\n173\n0\n291\n0\n0\nENDSEC\n0\nEOF\n";
-    let drawing = cadcraft_io::read_dxf(source.as_bytes()).unwrap();
+    let drawing = snipecad_io::read_dxf(source.as_bytes()).unwrap();
     let mut session = Session::empty();
     session.open_drawing(drawing, "styles.dxf", None);
-    assert_eq!(cadcraft_engine::cmd::file::loss_on_save(&session, "styles.dwg").get("VISUALSTYLE"), Some(&1));
+    assert_eq!(snipecad_engine::cmd::file::loss_on_save(&session, "styles.dwg").get("VISUALSTYLE"), Some(&1));
     for (format, version) in [("dwg", 2007), ("dwg", 2013), ("dxf", 2007)] {
         let start = session.log.len();
         let result = session.execute("document.bytes", &json!({"format": format, "version": version})).unwrap();
@@ -123,10 +123,10 @@ fn legacy_visualstyles_warn_only_for_2007_dwg() {
 #[test]
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 fn a_dwg_save_notes_the_linetypes_it_cuts() {
-    use cadcraft_engine::doc::{Common, DashElement, EntityKind, Line, Linetype, Space};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::doc::{Common, DashElement, EntityKind, Line, Linetype, Space};
+    use snipecad_engine::geom::Vec3;
     install();
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dir = TempDir::new("ltype-notes");
     let linetype = |name: &str, n: usize| Linetype {
         name: name.into(),
@@ -165,7 +165,7 @@ fn a_dwg_save_notes_the_linetypes_it_cuts() {
     s.cmdline(&format!("(command \"_.-WBLOCK\" \"{path}\" \"*\")")).unwrap();
     assert!(s.running.is_none(), "{}", s.prompt_text());
     assert_eq!(notes_since(&s, n), 1, "{:?}", &s.log[n..]);
-    let back = cadcraft_io::read(&std::fs::read(&dwg).unwrap(), "out.dwg").unwrap();
+    let back = snipecad_io::read(&std::fs::read(&dwg).unwrap(), "out.dwg").unwrap();
     assert_eq!(back.linetype("LONG").map(|l| l.pattern.len()), Some(255));
     let n = s.log.len();
     let r = s.execute("saveas", &json!({ "path": dir.path_str("out.dxf") })).unwrap();
@@ -217,7 +217,7 @@ fn a_reference_edit_working_copy_is_not_counted_twice() {
     // Saves wait for REFCLOSE; the QSAVE question and `document.bytes` count the committed drawing.
     let r = s.execute("document.bytes", &json!({ "format": "dxf", "version": 2000 })).unwrap();
     assert_eq!(not_saved(&r), json!({ "ACAD_PROXY_ENTITY": 1 }), "the working copy isn't written");
-    assert_eq!(cadcraft_engine::cmd::file::loss_on_save(&s, "during.dxf"), [("ACAD_PROXY_ENTITY".to_string(), 1)].into_iter().collect());
+    assert_eq!(snipecad_engine::cmd::file::loss_on_save(&s, "during.dxf"), [("ACAD_PROXY_ENTITY".to_string(), 1)].into_iter().collect());
 }
 
 #[test]

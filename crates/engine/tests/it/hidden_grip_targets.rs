@@ -2,9 +2,9 @@
 //! or a control call can restore it there, and the grips it shares with a visible object must not
 //! drag it along.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::geom::Vec2;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::geom::Vec2;
 use serde_json::json;
 
 /// Draws a line from `a` to `b` and returns its handle.

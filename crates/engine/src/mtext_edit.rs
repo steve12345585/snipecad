@@ -7,8 +7,8 @@
 //! the text ([`ATOM_BASE`] + n) that [`Formatted::to_contents`] writes back as the original
 //! code, so opening and closing the editor never loses them.
 
-use cadcraft_fonts::ParaProps;
-pub use cadcraft_fonts::{ListStyle, MTextColor, ParaAlign, TabKind};
+use snipecad_fonts::ParaProps;
+pub use snipecad_fonts::{ListStyle, MTextColor, ParaAlign, TabKind};
 
 /// Largest paragraph indent or tab stop, in drawing units.
 const MAX_INDENT: f64 = 1e6;
@@ -679,9 +679,9 @@ mod tests {
             )
             .unwrap();
         let handle = res["handle"].as_str().unwrap().to_string();
-        let doc_handle = cadcraft_doc::Handle::parse_hex(&handle).unwrap();
+        let doc_handle = snipecad_doc::Handle::parse_hex(&handle).unwrap();
         let orig_contents = match &s.doc().unwrap().entity(doc_handle).unwrap().kind {
-            cadcraft_doc::EntityKind::MText(m) => m.contents.clone(),
+            snipecad_doc::EntityKind::MText(m) => m.contents.clone(),
             _ => panic!("expected MText"),
         };
 
@@ -691,21 +691,21 @@ mod tests {
         s.execute("textedit", &serde_json::json!({"handle": handle, "text": edited})).unwrap();
 
         let saved_contents = match &s.doc().unwrap().entity(doc_handle).unwrap().kind {
-            cadcraft_doc::EntityKind::MText(m) => m.contents.clone(),
+            snipecad_doc::EntityKind::MText(m) => m.contents.clone(),
             _ => panic!("expected MText"),
         };
         let reopened = Formatted::from_contents_with_height(&saved_contents, Some(0.2));
-        assert_eq!(reopened.para(0).line_spacing, Some(cadcraft_fonts::ParaLineSpacing::Multiple(1.5)), "{saved_contents}");
+        assert_eq!(reopened.para(0).line_spacing, Some(snipecad_fonts::ParaLineSpacing::Multiple(1.5)), "{saved_contents}");
         assert_eq!(reopened.para(1).line_spacing, None, "{saved_contents}");
         assert_eq!(reopened.para(2).line_spacing, None, "{saved_contents}");
 
-        let p_08 = cadcraft_fonts::MTextParams {
+        let p_08 = snipecad_fonts::MTextParams {
             line_spacing: 0.8,
             line_spacing_exact: false,
-            ..cadcraft_fonts::MTextParams::new(cadcraft_geom::Vec2::ZERO, 0.2)
+            ..snipecad_fonts::MTextParams::new(snipecad_geom::Vec2::ZERO, 0.2)
         };
-        let saved_layout = cadcraft_fonts::layout_mtext_with(&saved_contents, &p_08);
-        let all_15 = cadcraft_fonts::layout_mtext_with("\\pxsm1.5;First\\PSecond edited\\PThird", &p_08);
+        let saved_layout = snipecad_fonts::layout_mtext_with(&saved_contents, &p_08);
+        let all_15 = snipecad_fonts::layout_mtext_with("\\pxsm1.5;First\\PSecond edited\\PThird", &p_08);
         assert!(
             saved_layout.bounds.height() < all_15.bounds.height() - 0.05,
             "saved={:?} vs all_15={:?} ({saved_contents})",

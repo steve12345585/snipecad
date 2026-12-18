@@ -1,9 +1,9 @@
 //! The OS cursor is hidden only over the drawing area (#1701): over the menu bar, a menu and the
 //! docked palettes the normal pointer comes back, so the user can see what they are pointing at.
 
-use cadcraft_engine::Session;
-use cadcraft_geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
@@ -16,7 +16,7 @@ fn harness() -> Harness<'static, CadApp> {
     let mut app = CadApp::new(Session::new(), Services::default());
     app.ui.in_window_menu = true;
     let mut harness =
-        Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1280.0, 760.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1280.0, 760.0)).build_ui_state(
             |ui, app: &mut CadApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -132,7 +132,7 @@ fn cycle_harness() -> Harness<'static, CadApp> {
     app.ui.in_window_menu = true;
     app.canvas.zoom_pending = true;
     let mut harness =
-        Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1280.0, 760.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1280.0, 760.0)).build_ui_state(
             |ui, app: &mut CadApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

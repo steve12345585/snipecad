@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use cadcraft_geom::Vec2;
+use snipecad_geom::Vec2;
 
 use super::LispError;
 use super::builtins::{args_err, emit};
@@ -560,7 +560,7 @@ mod tests {
     fn file_builtins_honor_automation_roots() {
         use crate::file_access::{AutomationRoots, confine};
 
-        let fixture = std::env::temp_dir().join(format!("cadcraft-lisp-roots-{}", std::process::id()));
+        let fixture = std::env::temp_dir().join(format!("snipecad-lisp-roots-{}", std::process::id()));
         let allowed = fixture.join("allowed");
         std::fs::create_dir_all(&allowed).unwrap();
         let path = |parent: &std::path::Path, name| parent.join(name).to_string_lossy().into_owned();
@@ -665,7 +665,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn vl_file_systime_lists_an_existing_file() {
-        let dir = std::env::temp_dir().join(format!("cadcraft-systime-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-systime-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("a.txt");
@@ -696,7 +696,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn copy_streams_and_never_grows_a_file_into_itself() {
-        let dir = std::env::temp_dir().join(format!("cadcraft-copy-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-copy-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let p = |n: &str| dir.join(n).to_string_lossy().into_owned();

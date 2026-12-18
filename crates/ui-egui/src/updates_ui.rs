@@ -58,7 +58,7 @@ pub fn tick(app: &mut CadApp, ctx: &egui::Context) {
     }
     rt.updater.tick(ctx);
     let outcome = match rt.updater.status() {
-        Status::UpToDate => Some(crate::tl!("CADCraft is up to date.")),
+        Status::UpToDate => Some(crate::tl!("SnipeCAD is up to date.")),
         Status::Failed(_) => Some(crate::tl!("Could not check for updates.")),
         _ => None,
     };
@@ -170,13 +170,13 @@ mod tests {
     /// An app with one unsaved drawing and an update that installs at the exit.
     fn unsaved_with_update_ready(ctx: &egui::Context) -> CadApp {
         crate::framework::install_headless(ctx);
-        let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         app.session.execute("circle", &serde_json::json!({ "center": [0, 0], "radius": 1 })).unwrap();
         assert!(app.session.docs.iter().any(|d| d.is_dirty()));
         let release = craft_update::Release {
             tag: "v99.0.0".into(),
             version: None,
-            name: "CADCraft v99.0.0".into(),
+            name: "SnipeCAD v99.0.0".into(),
             published_at: None,
             html_url: String::new(),
             notes: String::new(),
@@ -244,7 +244,7 @@ mod tests {
     /// the choice is kept in the profile and set through the OPTIONS JSON form.
     #[test]
     fn the_startup_check_can_be_turned_off() {
-        let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         assert!(!checks_at_start(&app), "tests and the web never check");
         app.enable_update_check();
         assert!(checks_at_start(&app), "on by default");
@@ -254,7 +254,7 @@ mod tests {
         assert!(app.run("options", serde_json::json!({ "checkUpdatesAtStart": "no" })).is_err());
         // Kept across restarts.
         let profile = app.profile_json();
-        let mut next = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut next = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         next.enable_update_check();
         next.load_profile(&profile);
         assert!(!checks_at_start(&next));

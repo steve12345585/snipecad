@@ -17,10 +17,10 @@
 //! (Flip state1, X/Y Distance1, polar Distance1/Angle1 and Position1, all set by Lookup1's rows A
 //! and B, B being the block's own values). A line at 30° runs from (120, 100) to (140, 111.547).
 
-use cadcraft_doc::dynblock::{GripShape, ParameterKind, Value, align_grip, custom_properties, dynamic_block, grips, reference, set_property};
-use cadcraft_doc::geom::{Vec2, Vec3};
-use cadcraft_doc::{Drawing, EntityKind, Handle};
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_doc::dynblock::{GripShape, ParameterKind, Value, align_grip, custom_properties, dynamic_block, grips, reference, set_property};
+use snipecad_doc::geom::{Vec2, Vec3};
+use snipecad_doc::{Drawing, EntityKind, Handle};
+use snipecad_io::{read_dxf, write_dxf};
 
 fn dxf(src: &str) -> String {
     src.lines()
@@ -40,7 +40,7 @@ fn fixture() -> Drawing {
 /// The fixture with a reference to `block` at (100, 100) turned by `rotation`.
 fn reference_to(block: &str, rotation: f64) -> (Drawing, Handle) {
     let mut d = fixture();
-    let ins = cadcraft_doc::Insert {
+    let ins = snipecad_doc::Insert {
         block: block.into(),
         insert: Vec3::new(100.0, 100.0, 0.0),
         scale: Vec3::new(1.0, 1.0, 1.0),
@@ -52,7 +52,7 @@ fn reference_to(block: &str, rotation: f64) -> (Drawing, Handle) {
         row_spacing: 0.0,
         clip: None,
     };
-    let r = d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
+    let r = d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
     (d, r)
 }
 
@@ -68,7 +68,7 @@ fn round(v: f64) -> f64 {
     (v * 1000.0).round() / 1000.0 + 0.0
 }
 
-fn insert(d: &Drawing, r: Handle) -> &cadcraft_doc::Insert {
+fn insert(d: &Drawing, r: Handle) -> &snipecad_doc::Insert {
     let Some(EntityKind::Insert(i)) = d.entity(r).map(|e| &e.kind) else { panic!("a reference") };
     i
 }
@@ -265,7 +265,7 @@ fn a_lookup_sets_flips_xy_polar_and_positions() {
 fn a_lookup_cell_that_isnt_a_number_is_refused() {
     let src = include_str!("../data/dynblock_params.txt").replace("\r\n", "\n").replace("302 1.570796326794896", "302 up-ish");
     let mut d = read_dxf(dxf(&src).as_bytes()).unwrap();
-    let ins = cadcraft_doc::Insert {
+    let ins = snipecad_doc::Insert {
         block: "Turn".into(),
         insert: Vec3::new(0.0, 0.0, 0.0),
         scale: Vec3::new(1.0, 1.0, 1.0),
@@ -277,7 +277,7 @@ fn a_lookup_cell_that_isnt_a_number_is_refused() {
         row_spacing: 0.0,
         clip: None,
     };
-    let r = d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
+    let r = d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
     let before = insert(&d, r).block.clone();
     assert!(set_property(&mut d, r, "Lookup1", "Up").is_err());
     assert_eq!(insert(&d, r).block, before);

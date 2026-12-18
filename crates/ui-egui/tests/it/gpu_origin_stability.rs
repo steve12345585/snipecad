@@ -4,12 +4,12 @@
 //! (`MSPACE`), verifying GPU buffer reuse inside the hysteresis band, origin recentering across
 //! the drift boundary, and sub-pixel drawing/highlight alignment.
 
-use cadcraft_color::Color;
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Common, Drawing, EntityKind, Line, Space, Viewport};
-use cadcraft_engine::geom::{Vec2, Vec3};
-use cadcraft_ui_egui::gpu::{self, LAYER_DRAWING, LAYER_HIGHLIGHT, LAYER_VIEWPORT};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_color::Color;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Common, Drawing, EntityKind, Line, Space, Viewport};
+use snipecad_engine::geom::{Vec2, Vec3};
+use snipecad_ui_egui::gpu::{self, LAYER_DRAWING, LAYER_HIGHLIGHT, LAYER_VIEWPORT};
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Pos2, Rect, pos2, vec2};
 use egui_kittest::Harness;
 use egui_wgpu::{ScreenDescriptor, wgpu};
@@ -41,7 +41,7 @@ fn create_render_state() -> SoftwareGpu {
     rs
 }
 
-fn add_cross(d: &mut Drawing, center: Vec2, half: f64, color: Color) -> [cadcraft_engine::doc::Handle; 2] {
+fn add_cross(d: &mut Drawing, center: Vec2, half: f64, color: Color) -> [snipecad_engine::doc::Handle; 2] {
     let common = Common { color, ..Common::default() };
     let h = d
         .add(
@@ -149,7 +149,7 @@ fn render_callbacks_and_measure(
 /// The app driven through the standard headless UI runtime, as `file_tab_titles.rs` drives it.
 fn harness(app: CadApp) -> Harness<'static, CadApp> {
     Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(WIDTH as f32, HEIGHT as f32))
         .with_pixels_per_point(1.0)
         .build_ui_state(
@@ -236,7 +236,7 @@ fn model_space_far_from_origin_reuses_mesh_recenters_and_keeps_highlight_aligned
 
     {
         let st = h.state_mut().session.state_mut().unwrap();
-        st.set_view_quiet(cadcraft_engine::View { center: TARGET1, height: h_base, twist: 0.0 });
+        st.set_view_quiet(snipecad_engine::View { center: TARGET1, height: h_base, twist: 0.0 });
     }
     let _ = step_and_render(&mut h, &rs, 0);
     while h.state().canvas.building() {
@@ -255,7 +255,7 @@ fn model_space_far_from_origin_reuses_mesh_recenters_and_keeps_highlight_aligned
     // Zoom and pan inside the hysteresis window: GPU meshes must be reused without re-uploading.
     {
         let st = h.state_mut().session.state_mut().unwrap();
-        st.set_view_quiet(cadcraft_engine::View { center: TARGET1 + Vec2::new(0.12, -0.08), height: h_zoom, twist: 0.0 });
+        st.set_view_quiet(snipecad_engine::View { center: TARGET1 + Vec2::new(0.12, -0.08), height: h_zoom, twist: 0.0 });
     }
     let r1 = step_and_render(&mut h, &rs, 0);
     let s1 = h.state().canvas.gpu_mesh_state();
@@ -270,7 +270,7 @@ fn model_space_far_from_origin_reuses_mesh_recenters_and_keeps_highlight_aligned
     // Pan across the recenter boundary (> 512 * view_height): both layers must recenter and re-upload.
     {
         let st = h.state_mut().session.state_mut().unwrap();
-        st.set_view_quiet(cadcraft_engine::View { center: TARGET2, height: h_base, twist: 0.0 });
+        st.set_view_quiet(snipecad_engine::View { center: TARGET2, height: h_base, twist: 0.0 });
     }
     let r2 = step_and_render(&mut h, &rs, 0);
     let s2 = h.state().canvas.gpu_mesh_state();
@@ -365,7 +365,7 @@ fn layout_viewport_far_from_origin_reuses_mesh_recenters_and_keeps_highlight_ali
     {
         let st = h.state_mut().session.state_mut().unwrap();
         let v = st.view();
-        st.set_view_quiet(cadcraft_engine::View { center: TARGET1 + Vec2::new(0.12, -0.08), height: v.height / zoom_factor, twist: 0.0 });
+        st.set_view_quiet(snipecad_engine::View { center: TARGET1 + Vec2::new(0.12, -0.08), height: v.height / zoom_factor, twist: 0.0 });
     }
     let r1 = step_and_render(&mut h, &rs, 0);
     let (_, builds1) = h.state().canvas.viewport_content().expect("active viewport content");
@@ -382,7 +382,7 @@ fn layout_viewport_far_from_origin_reuses_mesh_recenters_and_keeps_highlight_ali
     // Pan inside MSPACE across the recenter boundary (> 512 * view_height, still inside VpContent margin).
     {
         let st = h.state_mut().session.state_mut().unwrap();
-        st.set_view_quiet(cadcraft_engine::View { center: TARGET2, height: 1.0, twist: 0.0 });
+        st.set_view_quiet(snipecad_engine::View { center: TARGET2, height: 1.0, twist: 0.0 });
     }
     let r2 = step_and_render(&mut h, &rs, 0);
     let (_, builds2) = h.state().canvas.viewport_content().expect("active viewport content");

@@ -3,9 +3,9 @@
 //! every piece. The Z cases and the width on BREAK were measured in AutoCAD 2024 (accoreconsole)
 //! on these drawings.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Circle, Common, Entity, EntityKind, Handle, Line, LwPolyline};
-use cadcraft_engine::geom::{PolyVertex, Vec2, Vec3};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Circle, Common, Entity, EntityKind, Handle, Line, LwPolyline};
+use snipecad_engine::geom::{PolyVertex, Vec2, Vec3};
 use serde_json::json;
 
 fn add(s: &mut Session, kind: EntityKind, thickness: f64) -> Handle {

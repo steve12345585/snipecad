@@ -1,10 +1,10 @@
 //! OFFSET on the canvas: the distance can be clicked, and picking the source is not moved by the
 //! grid snap (#618).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Common, Drawing, EntityKind, Line, Space};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Common, Drawing, EntityKind, Line, Space};
+use snipecad_engine::geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -21,7 +21,7 @@ fn harness() -> Harness<'static, CadApp> {
     session.settings.orthomode = false;
     let mut app = CadApp::new(session, Services::default());
     app.canvas.zoom_pending = false;
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(ui.ctx());
             app.ui(ui);

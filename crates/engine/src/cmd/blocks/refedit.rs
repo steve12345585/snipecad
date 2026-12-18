@@ -30,8 +30,8 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use cadcraft_doc::{Block, Drawing, Entity, EntityKind, EntityStore, Handle, RefEdit, WorkItem, XrefSource, XrefStatus};
-use cadcraft_geom::Mat3;
+use snipecad_doc::{Block, Drawing, Entity, EntityKind, EntityStore, Handle, RefEdit, WorkItem, XrefSource, XrefStatus};
+use snipecad_geom::Mat3;
 use serde_json::{Value, json};
 
 use super::super::curves::handle_value;
@@ -50,7 +50,7 @@ pub(super) fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("refedit", "Edit Reference In-Place", run_refedit)
             .menu(&["Tools", "Xref and Block In-place Editing", "Edit Reference In-Place"])
             .alias(&["-refedit"])
-            .params("{handle? | handles? | name? (a block or xref reference, default the selection), path?: [handles of nested block references, outermost first] | nested?: block name (the first nested reference to it), objects?: [block object handles] (default all)} → {block, insert, working: [handles], faded, path, xref?: {name, file, version: its $ACADVER, binary}}. Editing an xref writes its file back on REFCLOSE Save, in the version and form it was read in (refused for versions CADCraft does not write, such as R12).")
+            .params("{handle? | handles? | name? (a block or xref reference, default the selection), path?: [handles of nested block references, outermost first] | nested?: block name (the first nested reference to it), objects?: [block object handles] (default all)} → {block, insert, working: [handles], faded, path, xref?: {name, file, version: its $ACADVER, binary}}. Editing an xref writes its file back on REFCLOSE Save, in the version and form it was read in (refused for versions SnipeCAD does not write, such as R12).")
             .enabled(has_doc)
             .interactive(|_| Ok(Box::new(RefeditM::default()))),
         CommandSpec::new("refedit.levels", "Reference Nesting Levels", run_levels)
@@ -126,7 +126,7 @@ fn editable_transform(m: &Mat3, sx: f64, sy: f64) -> bool {
 
 /// Whether reference `i` shows its block more than once (columns and rows, as MINSERT makes): one
 /// object, so a pick can't tell which instance is meant, and hiding it hides them all.
-fn several(i: &cadcraft_doc::Insert) -> bool {
+fn several(i: &snipecad_doc::Insert) -> bool {
     i.cols > 1 || i.rows > 1
 }
 
@@ -144,7 +144,7 @@ fn unequal_scale() -> crate::EngineError {
 }
 
 /// The levels from top reference `ins` down `path` (references inside the block definitions).
-fn levels(d: &Drawing, ins: &cadcraft_doc::Insert, path: &[Handle]) -> Result<Vec<Level>> {
+fn levels(d: &Drawing, ins: &snipecad_doc::Insert, path: &[Handle]) -> Result<Vec<Level>> {
     let mut block = d.block(&ins.block).cloned().ok_or_else(|| bad("refedit", format!("block \"{}\" not found", ins.block)))?;
     if several(ins) {
         return Err(several_refused(&ins.block));
@@ -153,7 +153,7 @@ fn levels(d: &Drawing, ins: &cadcraft_doc::Insert, path: &[Handle]) -> Result<Ve
     if !editable_transform(&m, ins.scale.x, ins.scale.y) {
         return Err(unequal_scale());
     }
-    if path.len() >= cadcraft_doc::MAX_BLOCK_DEPTH {
+    if path.len() >= snipecad_doc::MAX_BLOCK_DEPTH {
         return Err(bad("refedit", "the reference is nested too deeply"));
     }
     let mut out = Vec::with_capacity(path.len() + 1);
@@ -180,7 +180,7 @@ fn levels(d: &Drawing, ins: &cadcraft_doc::Insert, path: &[Handle]) -> Result<Ve
 /// the block shows in the drawing: a reference is checked with everything above it, as [`levels`]
 /// checks it.
 fn nested(d: &Drawing, name: &str, m: &Mat3, path: &mut Vec<Handle>, out: &mut Vec<(Vec<Handle>, String)>) {
-    if path.len() + 1 >= cadcraft_doc::MAX_BLOCK_DEPTH || out.len() >= MAX_LEVELS {
+    if path.len() + 1 >= snipecad_doc::MAX_BLOCK_DEPTH || out.len() >= MAX_LEVELS {
         return;
     }
     let Some(b) = d.block(name) else { return };
@@ -324,14 +324,14 @@ fn source_handles(blk: &Block, src: &Drawing, inner: Option<&str>) -> Result<Vec
 /// The version (`$ACADVER` code) and form (binary DXF or not) of the xref's file `file`, read as
 /// `src` from bytes beginning with `head` (one read: the file is not opened again), so it is
 /// written back as it was: a DWG's version is its first bytes, a DXF's the `$ACADVER` it was read
-/// with. Refused when CADCraft can't write that version (an R12 DXF, AC1009): saving would change
+/// with. Refused when SnipeCAD can't write that version (an R12 DXF, AC1009): saving would change
 /// it, and the xref is often someone else's file.
 fn file_form(file: &std::path::Path, src: &Drawing, head: &[u8]) -> Result<(Option<String>, bool)> {
     let dwg = head
         .get(..6)
         .filter(|t| t.starts_with(b"AC") && t.get(2..).is_some_and(|d| d.iter().all(u8::is_ascii_digit)))
         .map(|t| String::from_utf8_lossy(t).into_owned());
-    let declared = || src.foreign.version.clone().or_else(|| src.header.get("ACADVER").and_then(cadcraft_doc::HVal::as_str).map(str::to_string));
+    let declared = || src.foreign.version.clone().or_else(|| src.header.get("ACADVER").and_then(snipecad_doc::HVal::as_str).map(str::to_string));
     let version = dwg.or_else(declared).map(|v| v.trim().to_ascii_uppercase());
     if let Some(code) = &version
         && Version::parse(code).is_none_or(|v| v.code() != code)
@@ -339,7 +339,7 @@ fn file_form(file: &std::path::Path, src: &Drawing, head: &[u8]) -> Result<(Opti
         return Err(bad(
             "refedit",
             format!(
-                "{} is an {code} file, and CADCraft writes only 2000 to 2018 files, so the edit couldn't be saved in the file's own version; open it with XOPEN instead",
+                "{} is an {code} file, and SnipeCAD writes only 2000 to 2018 files, so the edit couldn't be saved in the file's own version; open it with XOPEN instead",
                 file.display()
             ),
         ));
@@ -373,7 +373,7 @@ fn run_refedit(s: &mut Session, p: &Value) -> Result<Value> {
         _ => return Err(bad("refedit", "select a block reference")),
     };
     // A dynamic block reference shows an anonymous copy (`*U12`) made for its values.
-    if let Some(r) = cadcraft_doc::dynblock::reference(d, ih) {
+    if let Some(r) = snipecad_doc::dynblock::reference(d, ih) {
         return Err(bad(
             "refedit",
             format!(
@@ -747,7 +747,7 @@ fn write_back(nd: &Drawing, r: &RefEdit, x: &XrefSource) -> Result<Written> {
     };
     let bytes = bytes.map_err(|e| bad("refclose", format!("writing {}: {e}", file.display())))?;
     let as_version =
-        version.unwrap_or_else(|| src.header.get("ACADVER").and_then(cadcraft_doc::HVal::as_str).and_then(Version::for_acadver).unwrap_or_default());
+        version.unwrap_or_else(|| src.header.get("ACADVER").and_then(snipecad_doc::HVal::as_str).and_then(Version::for_acadver).unwrap_or_default());
     let lost = crate::cmd::file::lost_writing(&src, &x.file, as_version);
     // Once more just before the file is replaced: another program may have saved it while the
     // new file was made. (Without a lock every writer honours, this narrows the window; it
@@ -901,7 +901,7 @@ fn unwritable_block(name: &str) -> crate::EngineError {
 /// The blocks dimension style `t` of `host` draws its arrowheads with: the names `host` defines as
 /// blocks (a built-in arrowhead name is drawn in code, not a block), as the xref's drawing names
 /// them.
-fn arrow_blocks(host: &Drawing, t: &cadcraft_doc::DimStyle, prefix: &str) -> Vec<(Sym, String)> {
+fn arrow_blocks(host: &Drawing, t: &snipecad_doc::DimStyle, prefix: &str) -> Vec<(Sym, String)> {
     [&t.arrow_block, &t.arrow_block1, &t.arrow_block2, &t.leader_arrow_block]
         .into_iter()
         .map(|n| n.trim())
@@ -1306,7 +1306,7 @@ mod tests {
     #[test]
     fn repeated_symbols_do_not_use_up_the_budget() {
         let mut host = Drawing::new_metric();
-        host.layers.push(cadcraft_doc::Layer { name: "Added".into(), ..cadcraft_doc::Layer::default() });
+        host.layers.push(snipecad_doc::Layer { name: "Added".into(), ..snipecad_doc::Layer::default() });
         let mut wanted = vec![(Sym::Layer, "Added".to_string())];
         for _ in 0..1000 {
             wanted.push((Sym::Layer, "0".into()));

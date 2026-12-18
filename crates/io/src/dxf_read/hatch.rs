@@ -5,8 +5,8 @@ mod chain;
 
 /// Upper bound on the points the elliptic and spline edges of one HATCH's boundary are sampled
 /// into: the point budget the renderer gives one hatch's loops
-/// ([`cadcraft_geom::MAX_TESSELLATED_POINTS`]).
-const MAX_HATCH_CURVE_POINTS: usize = cadcraft_geom::MAX_TESSELLATED_POINTS;
+/// ([`snipecad_geom::MAX_TESSELLATED_POINTS`]).
+const MAX_HATCH_CURVE_POINTS: usize = snipecad_geom::MAX_TESSELLATED_POINTS;
 
 /// Upper bound on the points the elliptic and spline edges of all HATCH boundaries in one file
 /// are sampled into. Each such edge is a few groups in the file but up to about 4,000 points
@@ -92,8 +92,8 @@ pub(super) fn hatch(tags: &[Tag], t: &T, curves: &mut CurvePoints) -> Option<Ent
         let lines = pattern_definition(tags, scale, angle, origin);
         // A file that lists no definition lines for a user-defined hatch (AutoCAD writes its own
         // with 78 = 0) means its angle, spacing and double flag; build the families from those.
-        if lines.is_empty() && cadcraft_doc::library::is_user_pattern(&pattern) {
-            cadcraft_doc::library::user_defined_lines(t.i(77).unwrap_or(0) != 0)
+        if lines.is_empty() && snipecad_doc::library::is_user_pattern(&pattern) {
+            snipecad_doc::library::user_defined_lines(t.i(77).unwrap_or(0) != 0)
         } else {
             lines
         }
@@ -198,13 +198,13 @@ fn circular_edge(tags: &[Tag], index: &mut usize, vertices: &mut Vec<PolyVertex>
     let (start, end) = if ccw { (start_angle, end_angle) } else { (-start_angle, -end_angle) };
     let start_point = Vec2::polar(center, radius, start);
     let end_point = Vec2::polar(center, radius, end);
-    let sweep = if ccw { cadcraft_geom::ccw_sweep(start, end) } else { -cadcraft_geom::ccw_sweep(end, start) };
+    let sweep = if ccw { snipecad_geom::ccw_sweep(start, end) } else { -snipecad_geom::ccw_sweep(end, start) };
     if vertices.last().is_none_or(|last| !last.p.near(start_point, 1e-9)) {
         vertices.push(PolyVertex::new(start_point));
     }
     // A full circle needs two bulges because one bulge cannot span coincident endpoints.
     let full = (sweep.abs() - std::f64::consts::TAU).abs() < 1e-9;
-    let bulge = cadcraft_geom::arc_to_bulge(if full { sweep / 2.0 } else { sweep });
+    let bulge = snipecad_geom::arc_to_bulge(if full { sweep / 2.0 } else { sweep });
     if let Some(last) = vertices.last_mut() {
         last.bulge = bulge;
     }
@@ -237,7 +237,7 @@ fn elliptic_edge(tags: &[Tag], index: &mut usize, vertices: &mut Vec<PolyVertex>
     let ccw = tags.get(*index + 7).filter(|tag| tag.code == 73).map(Tag::i64).unwrap_or(1) != 0;
     *index += 8;
     let (start, end) = if ccw { (start_angle, end_angle) } else { (-end_angle, -start_angle) };
-    let ellipse = cadcraft_geom::Ellipse { center, major, ratio, start, end };
+    let ellipse = snipecad_geom::Ellipse { center, major, ratio, start, end };
     let mut points = Vec::new();
     if budget.sample() {
         ellipse.tessellate(major.len() * 1e-3, &mut points);
@@ -355,9 +355,9 @@ const MAX_PATTERN_DASHES: usize = 256;
 /// (unit scale, no hatch rotation, base point relative to the hatch origin, offset as shift
 /// along the line and spacing), which the writer and the renderer turn back. Lines with
 /// non-finite values are skipped.
-fn pattern_definition(tags: &[Tag], scale: f64, angle: f64, origin: Vec2) -> Vec<cadcraft_doc::library::PatternLine> {
+fn pattern_definition(tags: &[Tag], scale: f64, angle: f64, origin: Vec2) -> Vec<snipecad_doc::library::PatternLine> {
     let Some(at) = tags.iter().position(|x| x.code == 78) else { return Vec::new() };
-    let scale = cadcraft_doc::library::effective_hatch_pattern_scale(scale);
+    let scale = snipecad_doc::library::effective_hatch_pattern_scale(scale);
     let angle = if angle.is_finite() { angle } else { 0.0 };
     // Raw lines: angle (degrees), base, offset, dashes.
     let mut raw: Vec<(f64, Vec2, Vec2, Vec<f64>)> = Vec::new();
@@ -388,7 +388,7 @@ fn pattern_definition(tags: &[Tag], scale: f64, angle: f64, origin: Vec2) -> Vec
         .map(|(a, base, offset, dashes)| {
             let local = (base - origin).rotate(-angle) * (1.0 / scale);
             let delta = offset.rotate(-a.to_radians()) * (1.0 / scale);
-            cadcraft_doc::library::PatternLine {
+            snipecad_doc::library::PatternLine {
                 angle: a - angle.to_degrees(),
                 origin: (local.x, local.y),
                 delta: (delta.x, delta.y),
@@ -403,7 +403,7 @@ fn pattern_definition(tags: &[Tag], scale: f64, angle: f64, origin: Vec2) -> Vec
 /// offset at hatch angle `ocs_angle`) is mirrored in x, then kept the library's way for the
 /// mirrored hatch angle `world_angle`. Without this, lines at an angle other than the hatch's
 /// kept their unmirrored direction and position against a mirrored boundary (issue #3120).
-pub(super) fn mirror_pattern_lines(lines: &mut [cadcraft_doc::library::PatternLine], origin: Vec2, scale: f64, ocs_angle: f64, world_angle: f64) {
+pub(super) fn mirror_pattern_lines(lines: &mut [snipecad_doc::library::PatternLine], origin: Vec2, scale: f64, ocs_angle: f64, world_angle: f64) {
     // The same fallbacks as `pattern_definition` used when it stored the lines.
     let scale = if scale.is_finite() && scale > 1e-9 { scale } else { 1.0 };
     let ocs_angle = if ocs_angle.is_finite() { ocs_angle } else { 0.0 };
@@ -422,7 +422,7 @@ pub(super) fn mirror_pattern_lines(lines: &mut [cadcraft_doc::library::PatternLi
     }
 }
 
-/// Hatch origin and background colour from `CADCRAFT` xdata: `1000 HATCH`, `1011` origin,
+/// Hatch origin and background colour from `SNIPECAD` xdata: `1000 HATCH`, `1011` origin,
 /// `1000` background colour name (empty for none). Defaults when absent.
 fn hatch_xdata(tags: &[Tag]) -> (Vec2, Option<Color>) {
     let x = crate::dxf_ext::xdata(tags, crate::dxf_ext::APP);
@@ -441,12 +441,12 @@ fn default_gradient() -> Gradient {
 }
 
 /// A hatch's gradient fill: the native groups when present (another program may have edited
-/// them), otherwise CADCraft's `GRADIENT` xdata (kept by R2000 files and DWG conversions).
+/// them), otherwise SnipeCAD's `GRADIENT` xdata (kept by R2000 files and DWG conversions).
 fn gradient(tags: &[Tag]) -> Option<Gradient> {
     if tags.iter().any(|x| x.code == 450) { native_gradient(tags) } else { xdata_gradient(tags) }
 }
 
-/// `CADCRAFT` xdata: `1000 GRADIENT`, then name, 1040 angle, 1070 centered, colour 1 and 2 names.
+/// `SNIPECAD` xdata: `1000 GRADIENT`, then name, 1040 angle, 1070 centered, colour 1 and 2 names.
 fn xdata_gradient(tags: &[Tag]) -> Option<Gradient> {
     let x = crate::dxf_ext::xdata(tags, crate::dxf_ext::APP);
     let at = x.iter().position(|t| t.code == 1000 && t.str() == "GRADIENT")?;

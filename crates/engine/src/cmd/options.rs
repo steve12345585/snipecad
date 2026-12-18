@@ -248,7 +248,7 @@ mod tests {
         // spacing), and a snap spacing the drawing doesn't have. The refused value comes last, so
         // both are written first (the keys are taken in name order).
         let header = |s: &Session, n: &str| s.doc().unwrap().header.get(n).cloned();
-        s.doc_mut().unwrap().header.set("GRIDUNIT", cadcraft_doc::HVal::Point(cadcraft_geom::Vec3::new(0.0, 0.0, 0.0)));
+        s.doc_mut().unwrap().header.set("GRIDUNIT", snipecad_doc::HVal::Point(snipecad_geom::Vec3::new(0.0, 0.0, 0.0)));
         s.doc_mut().unwrap().header.vars.remove("SNAPUNIT");
         let (grid, snap) = (header(&s, "GRIDUNIT"), header(&s, "SNAPUNIT"));
         assert!(apply(&mut s, &json!({ "GRIDUNIT": [4, 5], "SNAPUNIT": [2, 3], "WINDOWAREACOLOR": 0 })).is_err());

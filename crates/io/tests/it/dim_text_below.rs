@@ -1,8 +1,8 @@
 //! #1055: a dimension's `*D` block (what AutoCAD and other readers draw) holds the text after
 //! `\X` as a second MTEXT below the dimension line.
 
-use cadcraft_doc::{Common, DimKind, Dimension, Drawing, EntityKind, Space};
-use cadcraft_geom::Vec3;
+use snipecad_doc::{Common, DimKind, Dimension, Drawing, EntityKind, Space};
+use snipecad_geom::Vec3;
 
 #[test]
 fn the_text_below_the_dimension_line_is_a_second_mtext() {
@@ -27,7 +27,7 @@ fn the_text_below_the_dimension_line_is_a_second_mtext() {
         marks: Default::default(),
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dm)).unwrap();
-    let dxf = cadcraft_io::write_dxf(&d);
+    let dxf = snipecad_io::write_dxf(&d);
     let lines: Vec<&str> = dxf.lines().map(str::trim).collect();
     let pairs: Vec<(&str, &str)> = lines.chunks(2).filter_map(|c| Some((*c.first()?, *c.get(1)?))).collect();
     let blocks = pairs.iter().position(|(c, v)| *c == "2" && *v == "BLOCKS").unwrap();

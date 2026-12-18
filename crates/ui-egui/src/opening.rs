@@ -13,8 +13,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::time::{Duration, Instant};
 
-use cadcraft_engine::cmd::file::{ReadFile, read_file_with};
-use cadcraft_engine::doc::read_control::{ReadControl, ReadStage};
+use snipecad_engine::cmd::file::{ReadFile, read_file_with};
+use snipecad_engine::doc::read_control::{ReadControl, ReadStage};
 
 use crate::theme::Tokens;
 
@@ -74,7 +74,7 @@ impl Opening {
         let (tx, rx) = channel();
         let p = path.to_path_buf();
         let reader = control.clone();
-        let spawned = std::thread::Builder::new().name("cadcraft-open".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("snipecad-open".into()).spawn(move || {
             // Nobody listens any more once the open was cancelled: the result is dropped here.
             let _ = tx.send(read(&p, &reader));
         });
@@ -232,8 +232,8 @@ mod tests {
     use std::sync::Mutex;
     use std::time::{Duration, Instant};
 
-    use cadcraft_engine::Session;
-    use cadcraft_engine::doc::read_control::{ReadControl, ReadStage};
+    use snipecad_engine::Session;
+    use snipecad_engine::doc::read_control::{ReadControl, ReadStage};
 
     use super::Outcome;
     use crate::{CadApp, Services};
@@ -244,7 +244,7 @@ mod tests {
     fn open_path_reads_in_the_background_and_reports_failure() {
         let mut app = CadApp::new(Session::new(), Services::default());
         let before = app.session.docs.len();
-        let missing = std::env::temp_dir().join(format!("cadcraft-missing-{}.dxf", std::process::id()));
+        let missing = std::env::temp_dir().join(format!("snipecad-missing-{}.dxf", std::process::id()));
         let p = missing.to_string_lossy().to_string();
         app.open_path(&missing);
         assert!(app.opening.busy() || app.status.is_some(), "the read starts in the background");
@@ -302,7 +302,7 @@ mod tests {
     }
 
     fn temp(tag: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("cadcraft-opening-{tag}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("snipecad-opening-{tag}-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         d
     }
@@ -443,12 +443,12 @@ mod tests {
         crate::cmdline::escape(&mut app);
         assert!(app.cmd.preedit.is_empty(), "Esc dropped the IME composition");
         assert!(app.opening.busy(), "and left the opens running");
-        app.session.pending_window = Some(cadcraft_engine::PendingWindow { corner: cadcraft_engine::geom::Vec2::ZERO, during_command: false });
+        app.session.pending_window = Some(snipecad_engine::PendingWindow { corner: snipecad_engine::geom::Vec2::ZERO, during_command: false });
         crate::cmdline::escape(&mut app);
         assert!(app.session.pending_window.is_none(), "Esc dropped the half-drawn window");
         assert!(app.opening.busy(), "and left the opens running");
         let r = app.session.execute("rectang", &serde_json::json!({ "p1": [0, 0], "p2": [10, 10] })).unwrap();
-        let r = cadcraft_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
+        let r = snipecad_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
         app.session.set_selection(vec![r]);
         crate::cmdline::escape(&mut app);
         assert!(app.session.selection().is_empty(), "Esc cleared the selection");
@@ -569,7 +569,7 @@ mod tests {
         crate::framework::install_headless(&ctx);
         app_frame(&mut app, &ctx, Vec::new());
         app.opening.start_with(&a, slow);
-        let row = |n| (cadcraft_engine::doc::Handle(n), "Line".to_string(), "0".to_string());
+        let row = |n| (snipecad_engine::doc::Handle(n), "Line".to_string(), "0".to_string());
         app.canvas.open_cycle_list(egui::pos2(500.0, 400.0), vec![row(1), row(2)]);
         app_frame(&mut app, &ctx, Vec::new());
         assert_eq!(app.canvas.cycle_rows().len(), 2, "the list is open");
@@ -586,7 +586,7 @@ mod tests {
     /// grip is gone (a list left open after Delete): the open keeps going.
     #[test]
     fn the_escape_that_closes_a_list_grips_choices_does_not_cancel_the_open() {
-        use cadcraft_engine::doc::dynblock::{DynGrip, GripPart, GripShape};
+        use snipecad_engine::doc::dynblock::{DynGrip, GripPart, GripShape};
         let dir = temp("esc-dyngrip");
         let a = dir.join("a.dxf");
         let mut app = CadApp::new(Session::new(), Services::default());
@@ -598,12 +598,12 @@ mod tests {
             node: 1,
             part: GripPart::At,
             shape: GripShape::List,
-            at: cadcraft_engine::geom::Vec2::new(0.0, 0.0),
-            dir: cadcraft_engine::geom::Vec2::new(0.0, 0.0),
+            at: snipecad_engine::geom::Vec2::new(0.0, 0.0),
+            dir: snipecad_engine::geom::Vec2::new(0.0, 0.0),
             property: "Visibility".into(),
             choices: vec!["Open".into(), "Closed".into()],
         };
-        app.canvas.dyn_menu = Some((cadcraft_engine::doc::Handle(1), grip.clone()));
+        app.canvas.dyn_menu = Some((snipecad_engine::doc::Handle(1), grip.clone()));
         app.canvas.dyn_menu_fresh = true;
         app_frame(&mut app, &ctx, Vec::new());
         assert!(app.canvas.dyn_menu.is_some(), "the list is open");
@@ -613,7 +613,7 @@ mod tests {
         assert!(app.opening.busy(), "the list's Esc left the open running");
         // An Esc in the same frame as a click elsewhere: the click closes the list, and the Esc
         // was for the list too.
-        app.canvas.dyn_menu = Some((cadcraft_engine::doc::Handle(1), grip));
+        app.canvas.dyn_menu = Some((snipecad_engine::doc::Handle(1), grip));
         app.canvas.dyn_menu_fresh = true;
         app_frame(&mut app, &ctx, Vec::new());
         assert!(app.canvas.dyn_menu.is_some(), "the list is open again");
@@ -661,7 +661,7 @@ mod tests {
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         let r = app.session.execute("rectang", &serde_json::json!({ "p1": [0, 0], "p2": [10, 10] })).unwrap();
-        let r = cadcraft_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
+        let r = snipecad_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
         let _ = app.cmdline("line");
         app.session.set_selection(vec![r]);
         app.cmd.buffer = "10".into();

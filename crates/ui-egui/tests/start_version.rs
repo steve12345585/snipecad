@@ -1,10 +1,10 @@
 //! The Start page's version line stays in its own column when a downstream build adds a long
 //! `+label` to the version. (Its own test binary: the build version is process-wide.)
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::doc::Drawing;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::Drawing;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Rect, Shape, vec2};
 use egui_kittest::Harness;
 
@@ -21,10 +21,10 @@ fn texts(shape: &Shape, out: &mut Vec<(String, Rect)>) {
 fn a_long_build_label_does_not_reach_the_recent_files() {
     set_io(IoHooks { read: |_, _| Ok(Drawing::new_metric()), write: |_, _| Ok(Vec::new()), plot: None });
     // The widest letters the label allows, at its longest.
-    cadcraft_ui_egui::dialogs::set_build_version(&format!("0.21.0+{}", "M".repeat(40)));
+    snipecad_ui_egui::dialogs::set_build_version(&format!("0.21.0+{}", "M".repeat(40)));
     let mut app = CadApp::new(Session::empty(), Services::default());
     app.ui.recent_files = vec!["/tmp/section.dwg".to_string()];
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1200.0, 760.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1200.0, 760.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);

@@ -6,9 +6,9 @@
 //! The model plot's units are the paper's, never the layouts' page setups': a layout whose page
 //! setup is in inches still plots its paper space in inches (#1866).
 
-use cadcraft_doc::{Common, Drawing, EntityKind, Layout, Line, PageSetup, Space};
-use cadcraft_geom::Vec3;
-use cadcraft_io::plot;
+use snipecad_doc::{Common, Drawing, EntityKind, Layout, Line, PageSetup, Space};
+use snipecad_geom::Vec3;
+use snipecad_io::plot;
 use serde_json::{Value, json};
 
 use crate::pdf_read;

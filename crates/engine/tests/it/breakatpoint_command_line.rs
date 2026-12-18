@@ -3,8 +3,8 @@
 //! can't be broken at one point, and refuse an object on a locked layer when it is picked. Measured
 //! in AutoCAD 2024 (accoreconsole) on these drawings.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
 use serde_json::{Value, json};
 
 fn handle(v: &Value) -> Handle {

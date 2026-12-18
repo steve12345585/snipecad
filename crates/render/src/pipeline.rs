@@ -28,7 +28,7 @@ pub struct Options {
     pub view_height: f64,
     /// Plot style table to draw with. When `None`, [`build`] of a layout whose page setup has
     /// "Display plot styles" on uses the layout's table; [`build_plot`] uses none.
-    pub plot_style_table: Option<std::sync::Arc<cadcraft_doc::PlotStyleTable>>,
+    pub plot_style_table: Option<std::sync::Arc<snipecad_doc::PlotStyleTable>>,
     /// The area being looked at (world units of the space being built), for on-screen builds:
     /// hatch patterns are only generated inside it. `None` = everywhere (plots, exports, picks).
     pub view: Option<Bounds2>,
@@ -112,7 +112,7 @@ fn build_space(d: &Drawing, space: &Space, opts: &Options, plotting: bool) -> Di
 
 /// The layers frozen in a layout's paper-space viewport (id 1), which hide the layout's own
 /// objects; empty when the layout has no such viewport.
-fn main_viewport_frozen(store: &cadcraft_doc::EntityStore) -> Vec<String> {
+fn main_viewport_frozen(store: &snipecad_doc::EntityStore) -> Vec<String> {
     store
         .iter()
         .find_map(|e| match &e.kind {
@@ -201,7 +201,7 @@ pub(crate) const PARALLEL_CHUNK: usize = 256;
 /// stopped blocking the UI) and after every edit; one core made both slow on real drawings. Plots, layouts and plot styles keep the one-thread
 /// path (they run once, and their pens and per-primitive layers are built along the way).
 #[cfg(not(target_arch = "wasm32"))]
-fn build_parallel(b: &mut Builder, d: &Drawing, store: &cadcraft_doc::EntityStore) {
+fn build_parallel(b: &mut Builder, d: &Drawing, store: &snipecad_doc::EntityStore) {
     use rayon::prelude::*;
     let ents: Vec<&std::sync::Arc<Entity>> = store.iter().collect();
     let budget = std::sync::atomic::AtomicUsize::new(0);
@@ -242,12 +242,12 @@ fn build_parallel(b: &mut Builder, d: &Drawing, store: &cadcraft_doc::EntityStor
 
 /// The plot style table a build draws with: the one in `opts`, else (on screen) the layout's
 /// when its page setup has "Display plot styles" on.
-pub(crate) fn style_table(d: &Drawing, space: &Space, opts: &Options, plotting: bool) -> Option<std::sync::Arc<cadcraft_doc::PlotStyleTable>> {
+pub(crate) fn style_table(d: &Drawing, space: &Space, opts: &Options, plotting: bool) -> Option<std::sync::Arc<snipecad_doc::PlotStyleTable>> {
     opts.plot_style_table.clone().or_else(|| match space {
         Space::Paper(n) if !plotting => d
             .layout(n)
             .filter(|l| l.page.show_plot_styles)
-            .and_then(|l| cadcraft_doc::plot_style_table(d, &l.page.plot_style_table))
+            .and_then(|l| snipecad_doc::plot_style_table(d, &l.page.plot_style_table))
             .map(std::sync::Arc::new),
         _ => None,
     })
@@ -274,7 +274,7 @@ pub fn build_entities<'a, I: IntoIterator<Item = &'a Entity>>(d: &Drawing, ents:
 /// `frozen` sees them: what is on one of those layers is left out, as the viewport does not draw
 /// it, the parts of a block reference too. Only a point on the layer Defpoints that is a part of
 /// a block is kept, as the definition points of a dimension are in its block: a selection counts
-/// it whatever the viewport freezes ([`cadcraft_doc::point_on_defpoints`]). Picking through the
+/// it whatever the viewport freezes ([`snipecad_doc::point_on_defpoints`]). Picking through the
 /// viewport tests objects against this, so a part the viewport does not draw is not hit, and the
 /// highlight of an object seen through the viewport is built from it.
 pub fn build_entities_in_viewport<'a, I: IntoIterator<Item = &'a Entity>>(d: &Drawing, ents: I, opts: &Options, frozen: &[String]) -> DisplayList {

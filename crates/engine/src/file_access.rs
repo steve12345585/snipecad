@@ -1,6 +1,6 @@
 //! The folders automation may read and write (#1472).
 //!
-//! `cadcraft-cli mcp --automation-read-root <dir> --automation-write-root <dir>` confines the files
+//! `snipecad-cli mcp --automation-read-root <dir> --automation-write-root <dir>` confines the files
 //! an agent's commands reach. [`AutomationRoots`] holds the two folders. While they are in force,
 //! every path a command reads goes through [`check_read`] and every path it writes through
 //! [`check_write`]:
@@ -481,7 +481,7 @@ mod tests {
         assert!(read_only.check(s(base.join("out/new.dxf")), Access::Read).is_err(), "a read root alone grants no read of another folder");
     }
 
-    /// A write to the write root itself would put its `.cadcraft-tmp` file beside the root: refused.
+    /// A write to the write root itself would put its `.snipecad-tmp` file beside the root: refused.
     #[test]
     fn writing_to_the_write_root_itself_is_refused() {
         let (base, roots) = folders("write-root");

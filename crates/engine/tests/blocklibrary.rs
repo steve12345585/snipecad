@@ -5,10 +5,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::doc::geom::Vec3;
-use cadcraft_engine::doc::{Block, Drawing, Entity, EntityKind, Handle, Layer, Line};
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::geom::Vec3;
+use snipecad_engine::doc::{Block, Drawing, Entity, EntityKind, Handle, Layer, Line};
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
 /// How many times a library file was parsed.
@@ -42,7 +42,7 @@ fn read(_bytes: &[u8], name: &str) -> Result<Drawing, String> {
     if name.contains("arrow") {
         let d = s.doc_mut().unwrap();
         d.blocks.insert("TipArrow".into(), Arc::new(Block::new("TipArrow")));
-        d.dim_styles.push(cadcraft_engine::doc::DimStyle { name: "Spare".into(), arrow_block: "TipArrow".into(), ..Default::default() });
+        d.dim_styles.push(snipecad_engine::doc::DimStyle { name: "Spare".into(), arrow_block: "TipArrow".into(), ..Default::default() });
     }
     // A crafted file: "Valve" holds "Outer", which holds "Valve".
     if name.contains("cycle") {
@@ -60,7 +60,7 @@ fn read(_bytes: &[u8], name: &str) -> Result<Drawing, String> {
 
 /// A new folder with two drawings and a file that is not one.
 fn folder() -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("cadcraft-blocklibrary-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-blocklibrary-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for f in ["b-pumps.dwg", "A-valves.dxf", "notes.txt"] {
         std::fs::write(dir.join(f), b"x").unwrap();
@@ -164,7 +164,7 @@ fn refuses_hostile_input(s: &mut Session, dir: &std::path::Path, dir_s: &str) {
     let reads = READS.load(Ordering::SeqCst);
     assert!(s.execute("blocklibrary", &json!({ "path": bin })).is_err());
     assert!(s.execute("blocklibimport", &json!({ "path": bin, "block": "Valve", "name": "FromBin" })).is_err());
-    assert!(cadcraft_engine::cmd::read_library_file(&bin).is_err());
+    assert!(snipecad_engine::cmd::read_library_file(&bin).is_err());
     assert_eq!(READS.load(Ordering::SeqCst), reads, "the file was not parsed");
     assert!(s.doc().unwrap().block("FromBin").is_none());
 
@@ -180,7 +180,7 @@ fn refuses_hostile_input(s: &mut Session, dir: &std::path::Path, dir_s: &str) {
 #[test]
 fn the_library_commands_that_read_no_drawing_run_without_one() {
     let mut s = Session::empty();
-    let dir = std::env::temp_dir().join(format!("cadcraft-blocklibrary-nodoc-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-blocklibrary-nodoc-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("pumps.dwg"), b"x").unwrap();
     let r = s.execute("blocklibrary", &json!({ "path": dir.to_string_lossy() })).unwrap();
@@ -268,7 +268,7 @@ fn a_cancelled_insert_keeps_the_definition_from_a_file(s: &mut Session, file: &s
 fn libraries_list_import_and_are_kept() {
     set_io(IoHooks { read, write: |_, _| Err("no writer in this test".into()), plot: None });
     // No settings folder: the list lives in memory, and the real one is never written.
-    cadcraft_engine::settings_dir::set(None);
+    snipecad_engine::settings_dir::set(None);
     let dir = folder();
     let dir_s = dir.to_string_lossy().to_string();
     let mut s = Session::new();
@@ -288,11 +288,11 @@ fn libraries_list_import_and_are_kept() {
     s.execute("blocklibrary", &json!({ "path": file })).unwrap();
     assert_eq!(READS.load(Ordering::SeqCst) - reads_before, 2, "a changed file is read again");
     // Refresh in the palette reads it again even when its size and time look the same.
-    cadcraft_engine::cmd::clear_library_cache();
+    snipecad_engine::cmd::clear_library_cache();
     let listed = s.execute("blocklibrary", &json!({ "path": file })).unwrap();
     assert_eq!(READS.load(Ordering::SeqCst) - reads_before, 3, "a cleared file is read again");
     // The palette's worker thread gets the same answer without a session.
-    assert_eq!(cadcraft_engine::cmd::list_library(&file).unwrap(), listed);
+    assert_eq!(snipecad_engine::cmd::list_library(&file).unwrap(), listed);
 
     leaves_out_an_unused_dimension_style(&mut s, &dir);
     a_cancelled_insert_keeps_the_definition_from_a_file(&mut s, &file);
@@ -300,9 +300,9 @@ fn libraries_list_import_and_are_kept() {
     refuses_hostile_input(&mut s, &dir, &dir_s);
     bounds_a_huge_table();
     counts_what_draws_each_block();
-    cadcraft_engine::settings_dir::set(Some(dir.clone()));
+    snipecad_engine::settings_dir::set(Some(dir.clone()));
     checks_the_list_file(&mut s, &dir, &dir_s);
-    cadcraft_engine::settings_dir::set(None);
+    snipecad_engine::settings_dir::set(None);
 
     std::fs::remove_dir_all(&dir).unwrap();
 }

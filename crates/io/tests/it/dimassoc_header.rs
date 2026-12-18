@@ -1,6 +1,6 @@
 //! DIMASSOC is a drawing variable, written as HEADER group 280, independently of DIMSTYLE.
-use cadcraft_doc::Drawing;
-use cadcraft_io::{SaveOptions, Version, read_dxf, write, write_with};
+use snipecad_doc::Drawing;
+use snipecad_io::{SaveOptions, Version, read_dxf, write, write_with};
 
 /// Extract every DIMASSOC HEADER entry so duplicate or mistyped values fail the assertions.
 fn dimassoc_groups(bytes: &[u8]) -> Vec<(i32, i64)> {

@@ -3,8 +3,8 @@
 //! removes one application's data, checked as hostile input; what is set is written to DXF with
 //! its APPID record and read back the same.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
 use serde_json::{Value, json};
 
 /// A LINE with a hyperlink and another application's data, a circle without any, and an
@@ -19,7 +19,7 @@ const DXF: &str = "0\nSECTION\n2\nENTITIES\n\
 0\nENDSEC\n0\nEOF\n";
 
 fn session_from(dxf: &str) -> Session {
-    let d = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
     let mut s = Session::empty();
     s.open_drawing(d, "xdata", None);
     s
@@ -109,7 +109,7 @@ fn properties_set_replaces_removes_and_round_trips_through_dxf() {
     assert_eq!(props["objects"][0]["xdata"]["ACME"], want);
 
     // Saved and read back the same, with an APPID record for each application.
-    let text = cadcraft_io::write_dxf(s.doc().unwrap());
+    let text = snipecad_io::write_dxf(s.doc().unwrap());
     let tags = craft_dxf::parse_ascii(&text).unwrap();
     let appids: Vec<String> =
         craft_dxf::records(&tags).iter().filter(|(k, _)| k == "APPID").filter_map(|(_, t)| t.iter().find(|t| t.code == 2).map(|t| t.str())).collect();
@@ -139,12 +139,12 @@ fn bad_xdata_is_refused_and_changes_nothing() {
     let mut s = session_from(DXF);
     let h = handle_of(&s, true);
     let before = entities(&mut s, json!({"xdata": true}));
-    let huge: Vec<Value> = std::iter::repeat_n(json!([1000, "x"]), cadcraft_engine::doc::MAX_XDATA_GROUPS + 1).collect();
+    let huge: Vec<Value> = std::iter::repeat_n(json!([1000, "x"]), snipecad_engine::doc::MAX_XDATA_GROUPS + 1).collect();
     for bad in [
         json!([]),
         json!("ACME"),
         json!({"": [[1000, "x"]]}),
-        json!({"CADCRAFT": [[1000, "x"]]}),
+        json!({"SNIPECAD": [[1000, "x"]]}),
         json!({"bad*name": [[1000, "x"]]}),
         json!({"ACME": "x"}),
         json!({"ACME": [1000, "x"]}),
@@ -182,7 +182,7 @@ fn bad_xdata_is_refused_and_changes_nothing() {
         assert_eq!(entities(&mut s, json!({"xdata": true})), before, "{bad} changed something");
     }
     // Together, two applications may not exceed what one object holds.
-    let full: Vec<Value> = std::iter::repeat_n(json!([1070, 1]), cadcraft_engine::doc::MAX_XDATA_GROUPS - 1).collect();
+    let full: Vec<Value> = std::iter::repeat_n(json!([1070, 1]), snipecad_engine::doc::MAX_XDATA_GROUPS - 1).collect();
     s.execute("properties.set", &json!({"handles": [h], "xdata": {"PE_URL": null, "ACME_TAGS": null, "FULL": full}})).unwrap();
     let err = s.execute("properties.set", &json!({"handles": [h], "xdata": {"MORE": [[1070, 1]]}})).unwrap_err();
     assert!(err.to_string().contains("exceed"), "{err}");
@@ -233,9 +233,9 @@ fn acad_xdata_of_a_dimension_is_refused_and_kept_elsewhere() {
     assert!(r.is_err(), "ACAD on a dimension is refused");
     assert_eq!(entities(&mut s, json!({"xdata": true})), before);
     s.execute("properties.set", &json!({"handles": [&line], "xdata": {"ACAD": [[1000, "MINE"], [1070, 42]]}})).unwrap();
-    let bytes = cadcraft_io::write(s.doc().unwrap(), "acad.dxf").unwrap();
+    let bytes = snipecad_io::write(s.doc().unwrap(), "acad.dxf").unwrap();
     let mut back = Session::empty();
-    back.open_drawing(cadcraft_io::read_dxf(&bytes).unwrap(), "acad", None);
+    back.open_drawing(snipecad_io::read_dxf(&bytes).unwrap(), "acad", None);
     let kept = entities(&mut back, json!({"xdata": "ACAD"}));
     assert_eq!(kept.len(), 1, "only the line carries raw ACAD data");
     assert_eq!(kept[0]["type"], "Line");
@@ -250,8 +250,8 @@ fn acad_xdata_of_a_dimension_is_refused_and_kept_elsewhere() {
 /// leader, and takes other `ACAD` data, which a save keeps beside the overrides.
 #[test]
 fn a_dstyle_list_in_a_leaders_acad_xdata_is_refused_and_other_acad_data_kept() {
-    use cadcraft_engine::doc::{Common, Leader, Space};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::doc::{Common, Leader, Space};
+    use snipecad_engine::geom::Vec3;
     let overrides_of = |s: &Session| {
         s.doc().unwrap().model.iter().find_map(|e| match &e.kind {
             EntityKind::Leader(l) => Some(l.overrides.clone()),
@@ -283,9 +283,9 @@ fn a_dstyle_list_in_a_leaders_acad_xdata_is_refused_and_other_acad_data_kept() {
         // Other ACAD data, also a string that only reads DSTYLE, is foreign data and stays.
         let other = json!({"ACAD": [[1000, "DSTYLE"], [1000, "MINE"], [1070, 42]]});
         s.execute("properties.set", &json!({"handles": [&h], "xdata": other})).unwrap();
-        let bytes = cadcraft_io::write(s.doc().unwrap(), "leader.dxf").unwrap();
+        let bytes = snipecad_io::write(s.doc().unwrap(), "leader.dxf").unwrap();
         let mut back = Session::empty();
-        back.open_drawing(cadcraft_io::read_dxf(&bytes).unwrap(), "leader", None);
+        back.open_drawing(snipecad_io::read_dxf(&bytes).unwrap(), "leader", None);
         assert_eq!(entities(&mut back, json!({"xdata": "ACAD"}))[0]["xdata"], other, "{overrides}");
         assert_eq!(overrides_of(&back), Some(want), "the overrides after a save and reopen");
     }

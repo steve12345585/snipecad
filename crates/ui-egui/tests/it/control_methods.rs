@@ -3,9 +3,9 @@
 
 use std::collections::BTreeSet;
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::control::{ControlRequest, Outcome, handle};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::control::{ControlRequest, Outcome, handle};
+use snipecad_ui_egui::{CadApp, Services};
 use serde_json::{Value, json};
 
 fn call(app: &mut CadApp, method: &str, params: Value) -> Value {
@@ -50,7 +50,7 @@ fn control_methods_matches_the_documented_table() {
 #[test]
 fn every_listed_method_is_answered() {
     let mut app = app();
-    let missing = std::env::temp_dir().join("cadcraft-843-no-such-dir").join("x.dxf");
+    let missing = std::env::temp_dir().join("snipecad-843-no-such-dir").join("x.dxf");
     let params = json!({"path": missing.to_string_lossy()});
     for m in listed(&mut app) {
         let name = m["method"].as_str().unwrap_or_default();
@@ -77,8 +77,8 @@ fn unknown_method_points_to_control_methods() {
 /// (`--control`) nothing is checked.
 #[test]
 fn files_written_for_agents_stay_in_their_folders() {
-    use cadcraft_engine::file_access::{AutomationRoots, confine};
-    let dir = std::env::temp_dir().join(format!("cadcraft-control-roots-{}", std::process::id()));
+    use snipecad_engine::file_access::{AutomationRoots, confine};
+    let dir = std::env::temp_dir().join(format!("snipecad-control-roots-{}", std::process::id()));
     let folder = dir.join("agents");
     std::fs::create_dir_all(&folder).unwrap();
     let roots = AutomationRoots::new(None, Some(&folder)).unwrap();

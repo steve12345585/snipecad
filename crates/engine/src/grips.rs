@@ -4,8 +4,8 @@
 //! The UI calls [`Session::grip_edit`]; every edit runs through a `grip.*` command so it is
 //! undoable and reachable from scripts, the control channel and MCP.
 
-use cadcraft_doc::{DimKind, Drawing, Entity, EntityKind, Handle, LwPolyline};
-use cadcraft_geom::{Arc, EPS, Mat3, Polyline, Vec2, Vec3, norm_angle};
+use snipecad_doc::{DimKind, Drawing, Entity, EntityKind, Handle, LwPolyline};
+use snipecad_geom::{Arc, EPS, Mat3, Polyline, Vec2, Vec3, norm_angle};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -256,7 +256,7 @@ pub fn stretch_grip(kind: &EntityKind, index: usize, to: Vec2) -> Option<EntityK
     Some(k)
 }
 
-fn stretch_arc(kind: &EntityKind, arc: &cadcraft_doc::Arc, index: usize, to: Vec2, delta: Vec2) -> Option<EntityKind> {
+fn stretch_arc(kind: &EntityKind, arc: &snipecad_doc::Arc, index: usize, to: Vec2, delta: Vec2) -> Option<EntityKind> {
     let geometry = Arc::new(arc.center.xy(), arc.radius, arc.start, arc.end);
     let (mut start, mut mid, mut end) = (geometry.start_point(), geometry.mid_point(), geometry.end_point());
     match index {
@@ -269,7 +269,7 @@ fn stretch_arc(kind: &EntityKind, arc: &cadcraft_doc::Arc, index: usize, to: Vec
     Some(crate::cmd::helpers::arc(&adjusted))
 }
 
-fn stretch_ellipse(ellipse: &mut cadcraft_doc::Ellipse, index: usize, to: Vec2) -> Option<()> {
+fn stretch_ellipse(ellipse: &mut snipecad_doc::Ellipse, index: usize, to: Vec2) -> Option<()> {
     let center = ellipse.center.xy();
     let major = ellipse.major.xy();
     let major_len = major.len();
@@ -284,7 +284,7 @@ fn stretch_ellipse(ellipse: &mut cadcraft_doc::Ellipse, index: usize, to: Vec2) 
     Some(())
 }
 
-fn stretch_ellipse_major(ellipse: &mut cadcraft_doc::Ellipse, index: usize, to: Vec2, center: Vec2, minor_len: f64) -> Option<()> {
+fn stretch_ellipse_major(ellipse: &mut snipecad_doc::Ellipse, index: usize, to: Vec2, center: Vec2, minor_len: f64) -> Option<()> {
     let axis = if index == 1 { to - center } else { center - to };
     let len = axis.len();
     if len <= EPS {
@@ -301,7 +301,7 @@ fn stretch_ellipse_major(ellipse: &mut cadcraft_doc::Ellipse, index: usize, to: 
     Some(())
 }
 
-fn stretch_ellipse_minor(ellipse: &mut cadcraft_doc::Ellipse, to: Vec2, center: Vec2, major: Vec2, major_len: f64) -> Option<()> {
+fn stretch_ellipse_minor(ellipse: &mut snipecad_doc::Ellipse, to: Vec2, center: Vec2, major: Vec2, major_len: f64) -> Option<()> {
     let unit = major / major_len;
     let minor_len = (to - center).dot(unit.perp()).abs();
     if minor_len <= EPS {
@@ -336,8 +336,8 @@ fn stretch_polyline(polyline: &mut LwPolyline, index: usize, to: Vec2, delta: Ve
     Some(())
 }
 
-fn shift_params(e: &mut cadcraft_doc::Ellipse, by: f64) {
-    let full = (cadcraft_geom::ccw_sweep(e.start, e.end) - cadcraft_geom::TAU).abs() < 1e-9;
+fn shift_params(e: &mut snipecad_doc::Ellipse, by: f64) {
+    let full = (snipecad_geom::ccw_sweep(e.start, e.end) - snipecad_geom::TAU).abs() < 1e-9;
     if !full {
         e.start = norm_angle(e.start + by);
         e.end = norm_angle(e.end + by);
@@ -445,7 +445,7 @@ pub fn grip_action(kind: &EntityKind, index: usize, action: GripAction, to: Opti
             let v = p.vertices.get_mut(at)?;
             // The segment is split in two straight ones.
             v.bulge = 0.0;
-            let nv = cadcraft_geom::PolyVertex { p: to, bulge: 0.0, ..*v };
+            let nv = snipecad_geom::PolyVertex { p: to, bulge: 0.0, ..*v };
             p.vertices.insert(at + 1, nv);
         }
         (EntityKind::LwPolyline(p), GripAction::RemoveVertex) => {
@@ -507,8 +507,8 @@ pub fn grip_action(kind: &EntityKind, index: usize, action: GripAction, to: Opti
             } else {
                 a.end = ang;
             }
-            let sweep = cadcraft_geom::ccw_sweep(a.start, a.end);
-            if !(sweep > 1e-9 && sweep < cadcraft_geom::TAU - 1e-9) {
+            let sweep = snipecad_geom::ccw_sweep(a.start, a.end);
+            if !(sweep > 1e-9 && sweep < snipecad_geom::TAU - 1e-9) {
                 return None;
             }
         }
@@ -582,7 +582,7 @@ pub fn shown_grips(d: &Drawing, e: &Entity, view: Option<f64>) -> Vec<Vec2> {
 /// back to paper size).
 pub fn stretch_shown(d: &Drawing, e: &Entity, index: usize, to: Vec2, view: Option<f64>) -> Option<Entity> {
     let with = |kind: EntityKind| Some(Entity { kind, ..e.clone() });
-    let (Some(scale), cadcraft_doc::AnnoDraw::Scaled { factor, by }) = (d.anno_shown_scale_in(e, view), d.anno_draw_in(e, view)) else {
+    let (Some(scale), snipecad_doc::AnnoDraw::Scaled { factor, by }) = (d.anno_shown_scale_in(e, view), d.anno_draw_in(e, view)) else {
         return with(stretch_grip(&e.kind, index, to)?);
     };
     let shown = d.anno_placed(e, factor, by).kind;
@@ -591,7 +591,7 @@ pub fn stretch_shown(d: &Drawing, e: &Entity, index: usize, to: Vec2, view: Opti
     if !delta.is_finite() {
         return None;
     }
-    if cadcraft_doc::is_position_grip(&e.kind, index) {
+    if snipecad_doc::is_position_grip(&e.kind, index) {
         if e.common.anno_scales.len() > 1 {
             let mut out = e.clone();
             out.common.move_at(&scale.name, delta);
@@ -602,7 +602,7 @@ pub fn stretch_shown(d: &Drawing, e: &Entity, index: usize, to: Vec2, view: Opti
     }
     // A shape grip: stretch the object as it shows, then take it back to paper size.
     let mut k = stretch_grip(&shown, index, to)?;
-    cadcraft_doc::shift_position(&mut k, -by);
+    snipecad_doc::shift_position(&mut k, -by);
     let k = match (k, &e.kind) {
         (EntityKind::Dimension(mut dm), EntityKind::Dimension(old)) => {
             // A dimension's geometry isn't scaled: only its style scale was.
@@ -613,7 +613,7 @@ pub fn stretch_shown(d: &Drawing, e: &Entity, index: usize, to: Vec2, view: Opti
             EntityKind::Dimension(dm)
         }
         (k, _) => {
-            let mut back = cadcraft_doc::anno_scaled(&Entity { kind: k.clone(), ..e.clone() }, 1.0 / factor).kind;
+            let mut back = snipecad_doc::anno_scaled(&Entity { kind: k.clone(), ..e.clone() }, 1.0 / factor).kind;
             keep_unedited_heights(&mut back, &e.kind, &shown, &k);
             back
         }
@@ -626,7 +626,7 @@ pub fn stretch_shown(d: &Drawing, e: &Entity, index: usize, to: Vec2, view: Opti
 /// height ([`Drawing::text_height`], [`Drawing::mtext_height`]); that height scaled back to paper
 /// would store a real height the user never set. Only a height the edit changed (`edited` differs
 /// from `shown`) is written back from the resolved one. A TEXT or MTEXT has no height grip, so its
-/// stretch never reaches this helper (`cadcraft_doc::is_position_grip`).
+/// stretch never reaches this helper (`snipecad_doc::is_position_grip`).
 fn keep_unedited_heights(back: &mut EntityKind, stored: &EntityKind, shown: &EntityKind, edited: &EntityKind) {
     match (back, stored, shown, edited) {
         (EntityKind::MLeader(b), EntityKind::MLeader(s), EntityKind::MLeader(sh), EntityKind::MLeader(k)) => {

@@ -5,8 +5,8 @@
 use std::cell::RefCell;
 use std::sync::Arc;
 
-use cadcraft_doc::{Drawing, Entity, EntityKind, Handle};
-use cadcraft_geom::{Bounds2, Line, Segment, Vec2, line_line};
+use snipecad_doc::{Drawing, Entity, EntityKind, Handle};
+use snipecad_geom::{Bounds2, Line, Segment, Vec2, line_line};
 use serde_json::{Value, json};
 
 use super::curves::KW;
@@ -790,7 +790,7 @@ fn uncovered(d: &Drawing, e: &Entity, others: &[EntityKind], tol: f64) -> Vec<En
     let mut run: Vec<Vec2> = Vec::new();
     let mut flush = |run: &mut Vec<Vec2>| {
         if run.len() >= 2 {
-            out.push(lwpoly(std::mem::take(run).into_iter().map(cadcraft_geom::PolyVertex::new).collect(), false));
+            out.push(lwpoly(std::mem::take(run).into_iter().map(snipecad_geom::PolyVertex::new).collect(), false));
         }
         run.clear();
     };

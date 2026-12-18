@@ -5,8 +5,8 @@
 use std::cell::RefCell;
 use std::sync::Arc;
 
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, PatternChoice, Picker, pattern_choices_in};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, PatternChoice, Picker, pattern_choices_in};
 use egui::{Align2, Rect, Sense, Stroke, pos2, vec2};
 
 use crate::CadApp;
@@ -51,7 +51,7 @@ fn swatches(choices: &[PatternChoice]) -> Arc<Vec<Swatch>> {
 
 fn swatch(c: &PatternChoice) -> Swatch {
     let solid = c.lines.is_empty();
-    Swatch { runs: cadcraft_engine::render::pattern_swatch(&c.lines, 1.0), name: c.name.clone(), description: c.description.clone(), solid }
+    Swatch { runs: snipecad_engine::render::pattern_swatch(&c.lines, 1.0), name: c.name.clone(), description: c.description.clone(), solid }
 }
 
 /// Draw one swatch in `r` (the square and the name under it).
@@ -157,7 +157,7 @@ fn gallery(ui: &mut egui::Ui, current: &str, filter: &str, side: Option<f32>, de
 
 /// The Properties palette's pattern menu: the swatch grid, scrolling; returns the pattern
 /// clicked.
-pub fn menu(ui: &mut egui::Ui, current: &str, d: &cadcraft_doc::Drawing) -> Option<String> {
+pub fn menu(ui: &mut egui::Ui, current: &str, d: &snipecad_doc::Drawing) -> Option<String> {
     ui.set_width(MENU_COLUMNS * (CELL + GAP));
     egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| grid(ui, current, "", &pattern_choices_in(d))).inner
 }

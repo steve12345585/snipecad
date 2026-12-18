@@ -1,11 +1,11 @@
 {
   "schema": "craft-nightly-release-policy/v3",
-  "repository": "storytold/cadcraft",
+  "repository": "steve12345585/SnipeCAD",
   "repository_id": 1408289866,
   "producer_workflow_id": 429719786,
   "producer_workflow_path": ".github/workflows/nightly.yml",
   "producer_tooling_revision": "main",
-  "producer_workflow_ref": "storytold/craft-common-actions/.github/workflows/nightly-unsigned.yml@main",
+  "producer_workflow_ref": "steve12345585/snipe-common-actions/.github/workflows/nightly-unsigned.yml@main",
   "signer_workflow_path": ".github/workflows/nightly-sign.yml",
   "signer_tooling_revision": "main",
   "release_branch": "nightly-signer",
@@ -19,8 +19,8 @@
   "max_age_seconds": 86400,
   "candidate_policy": {
     "schema": "craft-nightly-candidate-policy/v3",
-    "epoch": "cadcraft-nightly-20261124-initial",
-    "repository": "storytold/cadcraft",
+    "epoch": "snipecad-nightly-20261124-initial",
+    "repository": "steve12345585/SnipeCAD",
     "branch": "main",
     "required_workflows": [
       {
@@ -37,10 +37,10 @@
     ],
     "sonar": {
       "organization": "storytold",
-      "project": "storytold_cadcraft",
+      "project": "storytold_snipecad",
       "app_id": 12526,
       "check_name": "SonarCloud Code Analysis",
-      "details_url": "https://sonarcloud.io/dashboard?id=storytold_cadcraft&branch=main",
+      "details_url": "https://sonarcloud.io/dashboard?id=storytold_snipecad&branch=main",
       "issue_types": [
         "VULNERABILITY"
       ],

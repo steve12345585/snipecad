@@ -12,7 +12,7 @@ fn dxf(frame: Option<i32>) -> String {
 
 #[test]
 fn wipeoutvariables_sets_the_frame_flag() {
-    let frame = |f| cadcraft_io::read_dxf(dxf(f).as_bytes()).unwrap().header.i64("WIPEOUTFRAME", 1);
+    let frame = |f| snipecad_io::read_dxf(dxf(f).as_bytes()).unwrap().header.i64("WIPEOUTFRAME", 1);
     assert_eq!(frame(Some(0)), 0, "frames hidden");
     assert_eq!(frame(Some(1)), 1);
     assert_eq!(frame(Some(2)), 2);
@@ -21,14 +21,14 @@ fn wipeoutvariables_sets_the_frame_flag() {
 }
 
 /// A drawing with `frame` set (or untouched for `None`), saved as `name` and read back.
-fn saved(frame: Option<i64>, name: &str) -> cadcraft_doc::Drawing {
-    cadcraft_io::dwg_worker::allow_in_process();
-    let mut d = cadcraft_doc::Drawing::new_metric();
+fn saved(frame: Option<i64>, name: &str) -> snipecad_doc::Drawing {
+    snipecad_io::dwg_worker::allow_in_process();
+    let mut d = snipecad_doc::Drawing::new_metric();
     if let Some(f) = frame {
         d.header.set_i64("WIPEOUTFRAME", f);
     }
-    let bytes = cadcraft_io::write(&d, name).unwrap();
-    cadcraft_io::read(&bytes, name).unwrap()
+    let bytes = snipecad_io::write(&d, name).unwrap();
+    snipecad_io::read(&bytes, name).unwrap()
 }
 
 /// How many records of the written DXF have `value` in group `code`.
@@ -41,16 +41,16 @@ fn count(dxf: &str, code: &str, value: &str) -> usize {
 /// that never set the frame gets neither the object nor the class.
 #[test]
 fn the_written_object_has_its_class_and_one_dictionary_entry() {
-    let mut d = cadcraft_doc::Drawing::new_metric();
-    let plain = String::from_utf8(cadcraft_io::write(&d, "a.dxf").unwrap()).unwrap();
+    let mut d = snipecad_doc::Drawing::new_metric();
+    let plain = String::from_utf8(snipecad_io::write(&d, "a.dxf").unwrap()).unwrap();
     d.header.set_i64("WIPEOUTFRAME", 0);
-    let set = String::from_utf8(cadcraft_io::write(&d, "a.dxf").unwrap()).unwrap();
+    let set = String::from_utf8(snipecad_io::write(&d, "a.dxf").unwrap()).unwrap();
     for (code, value) in [("0", "WIPEOUTVARIABLES"), ("1", "WIPEOUTVARIABLES"), ("3", "ACAD_WIPEOUT_VARS")] {
         assert_eq!(count(&set, code, value), 1, "set: group {code} {value}");
         assert_eq!(count(&plain, code, value), 0, "not set: group {code} {value}");
     }
     // A file that already has the object is not given a second one when it is saved again.
-    let again = String::from_utf8(cadcraft_io::write(&cadcraft_io::read(set.as_bytes(), "a.dxf").unwrap(), "a.dxf").unwrap()).unwrap();
+    let again = String::from_utf8(snipecad_io::write(&snipecad_io::read(set.as_bytes(), "a.dxf").unwrap(), "a.dxf").unwrap()).unwrap();
     assert_eq!(count(&again, "0", "WIPEOUTVARIABLES"), 1, "saved twice");
 }
 
@@ -85,9 +85,9 @@ fn written_flag(dxf: &str) -> Option<i64> {
 #[test]
 fn the_written_flag_is_one_the_format_documents() {
     for frame in [0, 1, 2] {
-        let mut d = cadcraft_doc::Drawing::new_metric();
+        let mut d = snipecad_doc::Drawing::new_metric();
         d.header.set_i64("WIPEOUTFRAME", frame);
-        let dxf = String::from_utf8(cadcraft_io::write(&d, "a.dxf").unwrap()).unwrap();
+        let dxf = String::from_utf8(snipecad_io::write(&d, "a.dxf").unwrap()).unwrap();
         let flag = written_flag(&dxf);
         assert!(matches!(flag, Some(0 | 1)), "frame {frame} writes {flag:?}");
         assert_eq!(flag == Some(0), frame == 0, "frame {frame}: only hidden frames write 0");
@@ -109,13 +109,13 @@ fn file_with(flag: i64) -> String {
 #[test]
 fn a_changed_setting_replaces_the_objects_of_the_file() {
     for shown in [1, 2] {
-        let mut d = cadcraft_io::read_dxf(file_with(0).as_bytes()).unwrap();
+        let mut d = snipecad_io::read_dxf(file_with(0).as_bytes()).unwrap();
         assert_eq!(d.header.i64("WIPEOUTFRAME", 1), 0, "as the file says");
         d.header.set_i64("WIPEOUTFRAME", shown);
-        let saved = String::from_utf8(cadcraft_io::write(&d, "a.dxf").unwrap()).unwrap();
+        let saved = String::from_utf8(snipecad_io::write(&d, "a.dxf").unwrap()).unwrap();
         assert_eq!(count(&saved, "0", "WIPEOUTVARIABLES"), 1, "set to {shown}: one object");
         assert_eq!(count(&saved, "3", "ACAD_WIPEOUT_VARS"), 1, "set to {shown}: one dictionary entry");
-        assert_ne!(cadcraft_io::read_dxf(saved.as_bytes()).unwrap().header.i64("WIPEOUTFRAME", 0), 0, "set to {shown}: the frames are shown");
+        assert_ne!(snipecad_io::read_dxf(saved.as_bytes()).unwrap().header.i64("WIPEOUTFRAME", 0), 0, "set to {shown}: the frames are shown");
     }
 }
 
@@ -132,21 +132,21 @@ fn an_unchanged_setting_keeps_the_objects_of_the_file_as_read() {
             1,
         );
         assert_eq!(count(&file, "3", "SOME_APP_DATA"), 1, "the file has the record");
-        let d = cadcraft_io::read_dxf(file.as_bytes()).unwrap();
-        let saved = String::from_utf8(cadcraft_io::write(&d, "a.dxf").unwrap()).unwrap();
+        let d = snipecad_io::read_dxf(file.as_bytes()).unwrap();
+        let saved = String::from_utf8(snipecad_io::write(&d, "a.dxf").unwrap()).unwrap();
         assert_eq!(count(&saved, "0", "WIPEOUTVARIABLES"), 1, "flag {flag}: one object");
         assert_eq!(written_flag(&saved), Some(flag), "flag {flag}: as the file said");
         assert_eq!(count(&saved, "3", "SOME_APP_DATA"), 1, "flag {flag}: its extension dictionary is kept");
     }
 }
 
-/// A file that came with flag 2 in its object keeps it through a save, as every object CADCraft
+/// A file that came with flag 2 in its object keeps it through a save, as every object SnipeCAD
 /// does not write itself is kept: opening and saving a drawing does not change its setting.
 #[test]
 fn a_file_that_holds_flag_2_keeps_it() {
-    let d = cadcraft_io::read_dxf(file_with(2).as_bytes()).unwrap();
-    let saved = String::from_utf8(cadcraft_io::write(&d, "a.dxf").unwrap()).unwrap();
+    let d = snipecad_io::read_dxf(file_with(2).as_bytes()).unwrap();
+    let saved = String::from_utf8(snipecad_io::write(&d, "a.dxf").unwrap()).unwrap();
     assert_eq!(count(&saved, "0", "WIPEOUTVARIABLES"), 1, "one object");
     assert_eq!(written_flag(&saved), Some(2), "the file's own flag");
-    assert_eq!(cadcraft_io::read_dxf(saved.as_bytes()).unwrap().header.i64("WIPEOUTFRAME", 1), d.header.i64("WIPEOUTFRAME", 1));
+    assert_eq!(snipecad_io::read_dxf(saved.as_bytes()).unwrap().header.i64("WIPEOUTFRAME", 1), d.header.i64("WIPEOUTFRAME", 1));
 }

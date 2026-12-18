@@ -1,9 +1,9 @@
 //! SVG export of a space (vector, for the web and documents).
 
-use cadcraft_color::Rgb;
-use cadcraft_doc::{Drawing, Space};
-use cadcraft_geom::Bounds2;
-use cadcraft_render::Kind;
+use snipecad_color::Rgb;
+use snipecad_doc::{Drawing, Space};
+use snipecad_geom::Bounds2;
+use snipecad_render::Kind;
 
 /// Export with a white background (colour 7 prints black), fitted to the extents.
 pub fn export(d: &Drawing, space: &Space) -> String {
@@ -18,7 +18,7 @@ pub fn export_window(d: &Drawing, space: &Space, window: Option<Bounds2>) -> Str
 }
 
 /// [`export_window`], also returning the dashed runs it drew continuous because of a dash limit
-/// ([`cadcraft_render::DisplayList::undashed`]).
+/// ([`snipecad_render::DisplayList::undashed`]).
 pub fn export_window_noted(d: &Drawing, space: &Space, window: Option<Bounds2>) -> (String, usize) {
     export_noted(d, space, window, true)
 }
@@ -28,19 +28,19 @@ pub fn export_window_with(d: &Drawing, space: &Space, window: Option<Bounds2>, t
     export_noted(d, space, window, transparency).0
 }
 
-/// [`export_window_with`] and the list's [`cadcraft_render::DisplayList::undashed`].
+/// [`export_window_with`] and the list's [`snipecad_render::DisplayList::undashed`].
 pub(crate) fn export_noted(d: &Drawing, space: &Space, window: Option<Bounds2>, transparency: bool) -> (String, usize) {
-    let list = cadcraft_render::build(d, space, &cadcraft_render::Options { transparency, ..cadcraft_render::Options::default() });
+    let list = snipecad_render::build(d, space, &snipecad_render::Options { transparency, ..snipecad_render::Options::default() });
     (export_list(&list, window), list.undashed)
 }
 
 /// Opacity for a transparent primitive (none for an opaque one or a wipeout's mask).
-fn opacity(p: &cadcraft_render::DPrim) -> Option<String> {
+fn opacity(p: &snipecad_render::DPrim) -> Option<String> {
     (p.kind != Kind::Mask && p.transparency != 0).then(|| format!("{:.2}", f64::from(p.alpha()) / 255.0))
 }
 
 /// Write a display list (as [`export_window`] does for a space's own).
-pub fn export_list(list: &cadcraft_render::DisplayList, window: Option<Bounds2>) -> String {
+pub fn export_list(list: &snipecad_render::DisplayList, window: Option<Bounds2>) -> String {
     let window = window.filter(|w| !w.is_empty());
     let b = window.unwrap_or(list.bounds);
     // A single point (or a zero-size window) has no extent: show a unit box centred on it.

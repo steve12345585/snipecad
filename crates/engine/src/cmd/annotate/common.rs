@@ -62,7 +62,7 @@ pub(super) fn add_dim(s: &mut Session, k: EntityKind) -> Result<Handle> {
         && let Ok(d) = s.doc()
     {
         let style = d.dim_style(&dm.style).cloned().unwrap_or_default();
-        let g = cadcraft_render::dimension_geometry(dm, &style, d.header.f64("DIMSCALE", 1.0));
+        let g = snipecad_render::dimension_geometry(dm, &style, d.header.f64("DIMSCALE", 1.0));
         dm.measurement = g.measurement;
         // The text position the writer puts in group 11 when the user has not placed the text.
         if !dm.user_text_pos {
@@ -143,7 +143,7 @@ pub(super) fn circle_at(s: &Session, p: Vec2) -> Option<(Vec2, f64)> {
     // Inside a layout viewport, what its frozen layers hold isn't drawn there.
     let frozen = s.state().ok().and_then(|st| st.active_viewport().map(|(_, vp)| vp.frozen_layers)).unwrap_or_default();
     let inside = crate::snap::Inside::drawn(&frozen);
-    crate::snap::block_leaves(d, ins, &cadcraft_geom::Mat3::IDENTITY, None, 0, &mut budget, inside, &mut |entity, m, _| {
+    crate::snap::block_leaves(d, ins, &snipecad_geom::Mat3::IDENTITY, None, 0, &mut budget, inside, &mut |entity, m, _| {
         let k = &entity.kind;
         // Measured on what is drawn, as any pick measures (text inside its box, a SOLID inside
         // its fill, a ray only ahead of its start), on the object placed by the reference. A curve
@@ -156,7 +156,7 @@ pub(super) fn circle_at(s: &Session, p: Vec2) -> Option<(Vec2, f64)> {
             _ => {
                 let mut placed = k.clone();
                 placed.transform(m);
-                crate::select::entity_distance(d, &cadcraft_doc::Entity::new(Handle(0), placed), p, ap / 4.0)
+                crate::select::entity_distance(d, &snipecad_doc::Entity::new(Handle(0), placed), p, ap / 4.0)
             }
         };
         if !dist.is_finite() || dist > ap {
@@ -179,9 +179,9 @@ pub(super) fn circle_at(s: &Session, p: Vec2) -> Option<(Vec2, f64)> {
 /// The straight or curved piece of `h` picked at `p`: a line, an arc, or the polyline segment nearest `p`.
 pub(in crate::cmd) fn segment_at(s: &Session, h: Handle, p: Vec2) -> Option<Segment> {
     match &s.doc().ok()?.entity(h)?.kind {
-        EntityKind::Line(l) => Some(Segment::Line(cadcraft_geom::Line::new(l.a.xy(), l.b.xy()))),
-        EntityKind::Arc(a) => Some(Segment::Arc { arc: cadcraft_geom::Arc::new(a.center.xy(), a.radius, a.start, a.end), ccw: true }),
-        EntityKind::LwPolyline(pl) => cadcraft_geom::Polyline { vertices: pl.vertices.clone(), closed: pl.closed }
+        EntityKind::Line(l) => Some(Segment::Line(snipecad_geom::Line::new(l.a.xy(), l.b.xy()))),
+        EntityKind::Arc(a) => Some(Segment::Arc { arc: snipecad_geom::Arc::new(a.center.xy(), a.radius, a.start, a.end), ccw: true }),
+        EntityKind::LwPolyline(pl) => snipecad_geom::Polyline { vertices: pl.vertices.clone(), closed: pl.closed }
             .segments()
             .into_iter()
             .min_by(|x, y| x.closest(p).dist(p).total_cmp(&y.closest(p).dist(p))),

@@ -7,8 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
-use cadcraft_doc::{Drawing, EntityKind, Image, Raster};
-use cadcraft_geom::Vec2;
+use snipecad_doc::{Drawing, EntityKind, Image, Raster};
+use snipecad_geom::Vec2;
 use serde_json::{Value, json};
 
 use super::file::base64_decode;
@@ -28,7 +28,7 @@ const MAX_IMAGE_TEXT: u64 = MAX_IMAGE_BASE64 + MAX_IMAGE_BASE64 / 16;
 /// Most decoded pixel bytes kept per drawing; images past it stay unloaded.
 const MAX_LOADED_BYTES: u64 = 2 << 30;
 /// Most bytes one decoded image takes: the image reader decodes at most 128 million pixels, four
-/// bytes each (`cadcraft_io::raster::MAX_IMAGE_PIXELS`).
+/// bytes each (`snipecad_io::raster::MAX_IMAGE_PIXELS`).
 const MAX_DECODED_BYTES: u64 = 512_000_000;
 /// Most image files decoded at the same time when a drawing opens.
 const MAX_LOADERS: usize = 4;
@@ -152,7 +152,7 @@ pub(crate) fn after_open(s: &mut Session, i: usize) {
 
 /// Read and decode into `rasters` the files of `paths` that are not in it yet, for a drawing at
 /// `host`. Returns one message per file that could not be loaded.
-fn load_missing(paths: &[String], host: Option<&str>, rasters: &mut cadcraft_doc::Rasters) -> Vec<String> {
+fn load_missing(paths: &[String], host: Option<&str>, rasters: &mut snipecad_doc::Rasters) -> Vec<String> {
     let mut notes = Vec::new();
     let mut missing: Vec<&str> = paths.iter().map(String::as_str).filter(|p| rasters.get(p).is_none()).collect();
     if missing.len() > MAX_IMAGE_FILES {

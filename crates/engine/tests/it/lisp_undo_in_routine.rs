@@ -1,14 +1,14 @@
 //! U, UNDO and REDO inside a LISP routine, as AutoCAD 2024 runs them (accoreconsole: a line A, a
 //! line B, a circle C and a line D, then one routine, then the drawing's `entnext` order read back).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{EntityCodec, set_entity_codec};
-use cadcraft_engine::doc::Handle;
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{EntityCodec, set_entity_codec};
+use snipecad_engine::doc::Handle;
 use serde_json::json;
 
 /// A session with A, B, C and D in draw order, each its own undo step, and their handles.
 fn drawing() -> (Session, Vec<Handle>) {
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     let mut s = Session::new();
     s.execute("line", &json!({ "points": [[0, 0], [10, 0]] })).unwrap();
     s.execute("line", &json!({ "points": [[0, 10], [10, 10]] })).unwrap();
@@ -165,11 +165,11 @@ fn restoring_the_current_layer_keeps_the_previous_undo_step() {
 
 #[test]
 fn saving_in_a_routine_after_restoring_the_layer_keeps_the_drawing_clean() {
-    use cadcraft_engine::cmd::file::{IoHooks, set_io};
+    use snipecad_engine::cmd::file::{IoHooks, set_io};
 
     set_io(IoHooks {
-        read: |b, n| cadcraft_io::read(b, n).map_err(|e| e.to_string()),
-        write: |d, n| cadcraft_io::write(d, n).map_err(|e| e.to_string()),
+        read: |b, n| snipecad_io::read(b, n).map_err(|e| e.to_string()),
+        write: |d, n| snipecad_io::write(d, n).map_err(|e| e.to_string()),
         plot: None,
     });
     let temp = crate::temp_dir::TempDir::new("lisp-save");
@@ -207,7 +207,7 @@ fn restoring_the_layer_after_drawing_keeps_the_routines_undo_step() {
 
 #[test]
 fn a_routine_keeps_as_many_steps_as_the_drawing() {
-    use cadcraft_engine::undoctl::MAX_UNDO;
+    use snipecad_engine::undoctl::MAX_UNDO;
     let (mut s, hs) = drawing();
     // Two lines more than the routine keeps steps for, then a U for each kept step and one more,
     // which goes on to the drawing's step before the routine (D's line): the drawing as it was

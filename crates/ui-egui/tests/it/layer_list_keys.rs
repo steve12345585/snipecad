@@ -2,8 +2,8 @@
 //! current layer, Up and Down move from layer name to layer name and scroll it into view, and
 //! Enter makes the focused layer current. The command line doesn't take the arrows meanwhile.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::{Key, Modifiers, vec2};
 use egui_kittest::Harness;
@@ -45,7 +45,7 @@ fn arrow_keys_move_through_the_current_layer_list_and_enter_picks_one() {
         app.run("layer.new", json!({ "name": format!("Many {i:02}") })).unwrap();
     }
     app.run("layer.current", json!({ "name": "Many 05" })).unwrap();
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
@@ -84,7 +84,7 @@ fn arrow_keys_move_through_the_current_layer_list_and_enter_picks_one() {
 fn each_row_button_names_its_layer() {
     let mut app = CadApp::new(Session::default(), Services::default());
     app.run("layer.new", json!({ "name": "Walls" })).unwrap();
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);

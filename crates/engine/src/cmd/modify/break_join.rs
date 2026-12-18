@@ -20,10 +20,10 @@ pub(crate) fn break_entity(s: &mut Session, h: Handle, p1: Vec2, p2: Vec2) -> Re
             let at3 = |t: f64| ln.at(t).to3(l.a.z + (l.b.z - l.a.z) * t);
             let mut v = Vec::new();
             if t1 > 1e-12 {
-                v.push(EntityKind::Line(cadcraft_doc::Line { a: l.a, b: at3(t1) }));
+                v.push(EntityKind::Line(snipecad_doc::Line { a: l.a, b: at3(t1) }));
             }
             if t2 < 1.0 - 1e-12 {
-                v.push(EntityKind::Line(cadcraft_doc::Line { a: at3(t2), b: l.b }));
+                v.push(EntityKind::Line(snipecad_doc::Line { a: at3(t2), b: l.b }));
             }
             v
         }
@@ -152,7 +152,7 @@ pub(crate) fn join(s: &mut Session, hs: &[Handle]) -> Result<Option<Handle>> {
             EntityKind::Line(l) => vec![piece((l.a.xy(), l.b.xy()), (l.a.z, l.b.z), 0.0, None)],
             EntityKind::Arc(a) => {
                 let arc = Arc::new(a.center.xy(), a.radius, a.start, a.end);
-                vec![piece((arc.start_point(), arc.end_point()), (a.center.z, a.center.z), cadcraft_geom::arc_to_bulge(arc.sweep()), None)]
+                vec![piece((arc.start_point(), arc.end_point()), (a.center.z, a.center.z), snipecad_geom::arc_to_bulge(arc.sweep()), None)]
             }
             // Repeated vertices included: AutoCAD 2024 keeps them.
             EntityKind::LwPolyline(p) if !p.closed => {
@@ -244,12 +244,12 @@ pub(crate) fn join(s: &mut Session, hs: &[Handle]) -> Result<Option<Handle>> {
 
 /// The picks JOIN can take, each once, in the order picked: lines, arcs and open polylines. The
 /// first of them is the source (AutoCAD 2024 passes over a circle picked first and leaves it).
-fn joinable_picks(d: &cadcraft_doc::Drawing, hs: &[Handle]) -> Vec<Handle> {
+fn joinable_picks(d: &snipecad_doc::Drawing, hs: &[Handle]) -> Vec<Handle> {
     let mut seen = std::collections::HashSet::new();
     let joinable = |h: &Handle| {
         d.entity(*h).is_some_and(|e| match &e.kind {
             EntityKind::Line(_) => true,
-            EntityKind::Arc(a) => a.radius > cadcraft_geom::EPS,
+            EntityKind::Arc(a) => a.radius > snipecad_geom::EPS,
             EntityKind::LwPolyline(p) => !p.closed,
             _ => false,
         })
@@ -268,7 +268,7 @@ pub(crate) fn join_makes_circle(s: &Session, hs: &[Handle]) -> bool {
         return false;
     }
     let picks = joinable_picks(d, hs);
-    let arcs: Vec<&cadcraft_doc::Arc> = picks
+    let arcs: Vec<&snipecad_doc::Arc> = picks
         .iter()
         .filter_map(|h| match d.entity(*h).map(|e| &e.kind) {
             Some(EntityKind::Arc(a)) => Some(a),
@@ -277,7 +277,7 @@ pub(crate) fn join_makes_circle(s: &Session, hs: &[Handle]) -> bool {
         .collect();
     let tol = 1e-6;
     match &arcs[..] {
-        [g, rest @ ..] if !rest.is_empty() && arcs.len() == picks.len() => arc_reach(g, rest, tol).is_some_and(|far| far > cadcraft_geom::TAU - tol),
+        [g, rest @ ..] if !rest.is_empty() && arcs.len() == picks.len() => arc_reach(g, rest, tol).is_some_and(|far| far > snipecad_geom::TAU - tol),
         _ => false,
     }
 }
@@ -287,10 +287,10 @@ pub(crate) fn join_makes_circle(s: &Session, hs: &[Handle]) -> bool {
 /// and radius). An arc that starts even a hair before the source's start reaches on round past
 /// it: AutoCAD 2024 makes a circle of 7°-100° and an arc stored from 7° less 5e-16 rad, and
 /// leaves 7°-100° with one from exactly 7° or 5e-7 rad after it.
-fn arc_reach(g: &cadcraft_doc::Arc, others: &[&cadcraft_doc::Arc], tol: f64) -> Option<f64> {
+fn arc_reach(g: &snipecad_doc::Arc, others: &[&snipecad_doc::Arc], tol: f64) -> Option<f64> {
     let same_circle =
-        |o: &cadcraft_doc::Arc| o.center.xy().dist(g.center.xy()) < tol && (o.radius - g.radius).abs() < tol && (o.center.z - g.center.z).abs() < tol;
-    let reach = |o: &cadcraft_doc::Arc| norm_angle(o.start - g.start) + cadcraft_geom::ccw_sweep(o.start, o.end);
+        |o: &snipecad_doc::Arc| o.center.xy().dist(g.center.xy()) < tol && (o.radius - g.radius).abs() < tol && (o.center.z - g.center.z).abs() < tol;
+    let reach = |o: &snipecad_doc::Arc| norm_angle(o.start - g.start) + snipecad_geom::ccw_sweep(o.start, o.end);
     others.iter().all(|o| same_circle(o)).then(|| others.iter().map(|o| reach(o)).fold(reach(g), f64::max))
 }
 
@@ -400,7 +400,7 @@ fn meet(p: (Vec2, f64), q: (Vec2, f64), tol: f64) -> bool {
 ///
 /// `None` when the source's segments aren't one run of the chain (they always are: the chain
 /// starts from the source and takes its segments in order).
-fn onto_polyline(sp: &cadcraft_doc::LwPolyline, src: Handle, links: &[Piece], closed: bool) -> Option<cadcraft_doc::LwPolyline> {
+fn onto_polyline(sp: &snipecad_doc::LwPolyline, src: Handle, links: &[Piece], closed: bool) -> Option<snipecad_doc::LwPolyline> {
     let run: Vec<usize> = (0..links.len()).filter(|i| links[*i].owner == src).collect();
     let (&first, &last) = (run.first()?, run.last()?);
     if sp.closed || run.len() != last - first + 1 {
@@ -438,7 +438,7 @@ fn onto_polyline(sp: &cadcraft_doc::LwPolyline, src: Handle, links: &[Piece], cl
         // The last vertex is the first one again.
         vs.pop();
     }
-    Some(cadcraft_doc::LwPolyline { vertices: vs, closed, const_width: if other_polyline { 0.0 } else { sp.const_width }, ..sp.clone() })
+    Some(snipecad_doc::LwPolyline { vertices: vs, closed, const_width: if other_polyline { 0.0 } else { sp.const_width }, ..sp.clone() })
 }
 
 /// JOIN onto the first object (the source) as AutoCAD 2024 does when the others all lie on its
@@ -465,7 +465,7 @@ fn join_on_source(s: &mut Session, hs: &[Handle]) -> Result<Option<Handle>> {
         EntityKind::Line(l) => {
             let (a, b) = (l.a.xy(), l.b.xy());
             let len = a.dist(b);
-            let lines: Vec<&cadcraft_doc::Line> = rest
+            let lines: Vec<&snipecad_doc::Line> = rest
                 .iter()
                 .filter_map(|e| match &e.kind {
                     EntityKind::Line(o) => Some(o),
@@ -484,10 +484,10 @@ fn join_on_source(s: &mut Session, hs: &[Handle]) -> Result<Option<Handle>> {
             let ts = lines.iter().flat_map(|o| [o.a.xy(), o.b.xy()]).map(|p| (p - a).dot(u)).chain([0.0, len]);
             let (t0, t1) = ts.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), t| (lo.min(t), hi.max(t)));
             let at = |t: f64| (a + u * t).to3(l.a.z);
-            EntityKind::Line(cadcraft_doc::Line { a: at(t0), b: if t1 == len { l.b } else { at(t1) } })
+            EntityKind::Line(snipecad_doc::Line { a: at(t0), b: if t1 == len { l.b } else { at(t1) } })
         }
         EntityKind::Arc(g) => {
-            let arcs: Vec<&cadcraft_doc::Arc> = rest
+            let arcs: Vec<&snipecad_doc::Arc> = rest
                 .iter()
                 .filter_map(|e| match &e.kind {
                     EntityKind::Arc(o) => Some(o),
@@ -495,11 +495,11 @@ fn join_on_source(s: &mut Session, hs: &[Handle]) -> Result<Option<Handle>> {
                 })
                 .collect();
             let Some(far) = arc_reach(g, &arcs, tol).filter(|_| arcs.len() == rest.len()) else { return Ok(None) };
-            if far > cadcraft_geom::TAU - tol {
+            if far > snipecad_geom::TAU - tol {
                 let circle = Entity {
                     handle: Handle(0),
                     common: src.common.clone(),
-                    kind: EntityKind::Circle(cadcraft_doc::Circle { center: g.center, radius: g.radius }),
+                    kind: EntityKind::Circle(snipecad_doc::Circle { center: g.center, radius: g.radius }),
                 };
                 // In the source's space, whichever space is current.
                 let space = d.space_of(src.handle).unwrap_or_else(|| s.space());
@@ -514,8 +514,8 @@ fn join_on_source(s: &mut Session, hs: &[Handle]) -> Result<Option<Handle>> {
                 s.set_selection(Vec::new());
                 return Ok(Some(nh));
             }
-            let end = if far > cadcraft_geom::ccw_sweep(g.start, g.end) { norm_angle(g.start + far) } else { g.end };
-            EntityKind::Arc(cadcraft_doc::Arc { end, ..g.clone() })
+            let end = if far > snipecad_geom::ccw_sweep(g.start, g.end) { norm_angle(g.start + far) } else { g.end };
+            EntityKind::Arc(snipecad_doc::Arc { end, ..g.clone() })
         }
         _ => return Ok(None),
     };

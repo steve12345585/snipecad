@@ -4,7 +4,7 @@
 //! undo step each). With nothing suitable selected ATTEDIT asks at the command line instead, and
 //! JSON calls never open the dialog.
 
-use cadcraft_engine::doc::{Drawing, EntityKind, Handle};
+use snipecad_engine::doc::{Drawing, EntityKind, Handle};
 use egui::{RichText, vec2};
 use serde_json::{Map, Value, json};
 
@@ -20,11 +20,11 @@ pub struct Row {
     pub editable: bool,
     pub invisible: bool,
     pub multiline: bool,
-    /// The whole attribute the row was loaded from (see `cadcraft_engine::AttributeRow`): a row
+    /// The whole attribute the row was loaded from (see `snipecad_engine::AttributeRow`): a row
     /// index is only the attribute's place in the reference, and a reorder of the block's
     /// definitions moves a different attribute — the same tag, value and insertion point is not
     /// enough to tell them apart.
-    pub record: cadcraft_engine::doc::Attrib,
+    pub record: snipecad_engine::doc::Attrib,
     pub typed: String,
 }
 
@@ -32,7 +32,7 @@ impl Row {
     /// Whether `a` is still the attribute this row was loaded from: the whole stored attribute must
     /// be equal, so a property the dialog doesn't show (text height, rotation, justification,
     /// style, the attribute's own overrides) tells a reordered one apart too.
-    fn is(&self, a: &cadcraft_engine::AttributeRow) -> bool {
+    fn is(&self, a: &snipecad_engine::AttributeRow) -> bool {
         self.record == a.record
     }
 }
@@ -64,12 +64,12 @@ fn selected_reference(app: &CadApp) -> Option<Handle> {
     let [h] = selection.as_slice() else { return None };
     let st = app.session.state().ok()?;
     matches!(st.doc.entity(*h).map(|e| &e.kind), Some(EntityKind::Insert(_))).then_some(*h)?;
-    cadcraft_engine::attributes(&st.doc, *h).iter().any(|a| a.editable).then_some(*h)
+    snipecad_engine::attributes(&st.doc, *h).iter().any(|a| a.editable).then_some(*h)
 }
 
 /// The name shown for block reference `h`: its dynamic block's, not its anonymous copy's.
 fn block_name(d: &Drawing, h: Handle) -> String {
-    if let Some(r) = cadcraft_engine::doc::dynblock::reference(d, h) {
+    if let Some(r) = snipecad_engine::doc::dynblock::reference(d, h) {
         return r.definition;
     }
     match d.entity(h).map(|e| &e.kind) {
@@ -81,7 +81,7 @@ fn block_name(d: &Drawing, h: Handle) -> String {
 /// Load the rows of block reference `h`.
 fn load(app: &mut CadApp, h: Handle) {
     let Ok(st) = app.session.state() else { return };
-    let rows = cadcraft_engine::attributes(&st.doc, h)
+    let rows = snipecad_engine::attributes(&st.doc, h)
         .into_iter()
         .map(|a| Row {
             typed: a.value.clone(),
@@ -99,7 +99,7 @@ fn load(app: &mut CadApp, h: Handle) {
 }
 
 /// Open the dialog on block reference `h` of the active drawing, with attribute `current` (an
-/// index into its attributes, in `cadcraft_engine::attributes` order) current; without one, or
+/// index into its attributes, in `snipecad_engine::attributes` order) current; without one, or
 /// when that attribute can't be changed, the first one that can. False, and nothing opens, when
 /// `h` is not a block reference with an attribute that can be changed.
 pub fn open(app: &mut CadApp, h: Handle, current: Option<usize>) -> bool {
@@ -107,7 +107,7 @@ pub fn open(app: &mut CadApp, h: Handle, current: Option<usize>) -> bool {
     if !matches!(st.doc.entity(h).map(|e| &e.kind), Some(EntityKind::Insert(_))) {
         return false;
     }
-    let attribs = cadcraft_engine::attributes(&st.doc, h);
+    let attribs = snipecad_engine::attributes(&st.doc, h);
     let Some(first) = attribs.iter().position(|a| a.editable) else { return false };
     let current = current.filter(|i| attribs.get(*i).is_some_and(|a| a.editable)).unwrap_or(first);
     app.attedit.current = Some(current);
@@ -153,7 +153,7 @@ fn changed(rows: &[Row]) -> Map<String, Value> {
 /// value, and a reorder of the block's definitions swaps those).
 fn rows_unchanged(app: &CadApp, h: Handle) -> bool {
     let Ok(st) = app.session.state() else { return false };
-    let now = cadcraft_engine::attributes(&st.doc, h);
+    let now = snipecad_engine::attributes(&st.doc, h);
     now.len() == app.attedit.rows.len() && now.iter().zip(&app.attedit.rows).all(|(a, r)| r.is(a))
 }
 
@@ -277,7 +277,7 @@ pub fn dialog(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cadcraft_geom::Vec3;
+    use snipecad_geom::Vec3;
 
     fn row(tag: &str, value: &str, typed: &str, editable: bool) -> Row {
         Row {
@@ -287,9 +287,9 @@ mod tests {
             editable,
             invisible: false,
             multiline: false,
-            record: cadcraft_engine::doc::Attrib {
+            record: snipecad_engine::doc::Attrib {
                 tag: tag.into(),
-                text: cadcraft_engine::doc::Text {
+                text: snipecad_engine::doc::Text {
                     insert: Vec3::ZERO,
                     align_pt: None,
                     height: 1.0,
@@ -298,17 +298,17 @@ mod tests {
                     width_factor: 1.0,
                     oblique: 0.0,
                     style: "Standard".into(),
-                    halign: cadcraft_engine::doc::HAlign::Left,
-                    valign: cadcraft_engine::doc::VAlign::Baseline,
+                    halign: snipecad_engine::doc::HAlign::Left,
+                    valign: snipecad_engine::doc::VAlign::Baseline,
                     backwards: false,
                     upside_down: false,
                 },
                 invisible: false,
                 constant: !editable,
                 prompt: String::new(),
-                props: cadcraft_engine::doc::AttribProps::default(),
+                props: snipecad_engine::doc::AttribProps::default(),
                 multiline: None,
-                modes: cadcraft_engine::doc::AttribModes::default(),
+                modes: snipecad_engine::doc::AttribModes::default(),
             },
             typed: typed.into(),
         }

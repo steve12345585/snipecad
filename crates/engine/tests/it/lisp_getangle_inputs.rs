@@ -4,7 +4,7 @@
 
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use serde_json::{Value, json};
 
 /// How far two numbers may differ and still be the same angle or length.
@@ -179,7 +179,7 @@ fn typed_and_given(s: &mut Session, call: &str, text: &str) -> (String, f64) {
 fn text_given_to_getangle_is_read_as_the_same_text_typed_at_the_prompt() {
     const TEXTS: [&str; 12] = ["1,1", "3,4,5", "@1,1", "@2<30", "@", "1<45", "2<<30", "#3,4", "*1,2", "*@1,2", "45", "0.5r"];
     let mut s = Session::new();
-    s.last_point = cadcraft_geom::Vec2::new(5.0, 2.0);
+    s.last_point = snipecad_geom::Vec2::new(5.0, 2.0);
     for text in TEXTS {
         for call in ["(getangle '(1 0))", "(getorient '(1 0))"] {
             let (typed, apart) = typed_and_given(&mut s, call, text);

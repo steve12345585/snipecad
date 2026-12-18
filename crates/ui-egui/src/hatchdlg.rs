@@ -2,9 +2,9 @@
 //! dialog (HATCHEDIT, double-click): one window in two modes. It never edits the drawing itself:
 //! picks go through HATCHPICK, and OK runs one HATCH, GRADIENT or HATCHEDIT call.
 
-use cadcraft_color::Color;
-use cadcraft_doc::{Drawing, EntityKind, Handle, Space};
-use cadcraft_engine::{HatchPicks, PickMode};
+use snipecad_color::Color;
+use snipecad_doc::{Drawing, EntityKind, Handle, Space};
+use snipecad_engine::{HatchPicks, PickMode};
 use serde_json::{Value, json};
 
 use egui::vec2;
@@ -46,7 +46,7 @@ pub struct Fill {
 /// The dialog while open (and while a pick it started runs).
 #[derive(Clone, Debug, PartialEq)]
 pub struct HatchDlgState {
-    choices: Vec<cadcraft_engine::PatternChoice>,
+    choices: Vec<snipecad_engine::PatternChoice>,
     pub fill: Fill,
     custom: Option<CustomPattern>,
     saved_source: Option<String>,
@@ -97,7 +97,7 @@ impl Default for PatternFamily {
 }
 
 fn available_name(base: &str) -> String {
-    let choices = cadcraft_engine::pattern_choices();
+    let choices = snipecad_engine::pattern_choices();
     let used = |name: &str| choices.iter().any(|p| p.name.eq_ignore_ascii_case(name));
     let mut name = base.to_owned();
     let mut suffix = 2;
@@ -117,7 +117,7 @@ impl Default for CustomPattern {
 impl CustomPattern {
     fn encode(&self) -> Option<(String, String)> {
         let name = self.name.trim().to_ascii_uppercase();
-        if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') || cadcraft_doc::library::is_reserved_pattern_name(&name)
+        if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') || snipecad_doc::library::is_reserved_pattern_name(&name)
         {
             return None;
         }
@@ -139,7 +139,7 @@ impl CustomPattern {
             }
             text.push('\n');
         }
-        let parsed = cadcraft_doc::library::files::parse_pat(&text);
+        let parsed = snipecad_doc::library::files::parse_pat(&text);
         (parsed.items.len() == 1 && parsed.warnings.is_empty()).then_some((name, text))
     }
 }
@@ -147,7 +147,7 @@ impl CustomPattern {
 /// Create mode, from the drawing's HATCH settings (HPNAME, HPSCALE, HPANG, HPASSOC, HPSEPARATE,
 /// HPORIGINMODE, HPISLANDDETECTION); values a file got wrong fall back to the defaults.
 pub fn create_state(d: &Drawing, uid: u64, gradient: bool) -> HatchDlgState {
-    cadcraft_engine::register_drawing_patterns(d);
+    snipecad_engine::register_drawing_patterns(d);
     let h = &d.header;
     let scale = Some(h.f64("HPSCALE", 1.0)).filter(|v| v.is_finite() && *v > 0.0).unwrap_or(1.0);
     let angle = Some(h.f64("HPANG", 0.0).to_degrees()).filter(|v| v.is_finite()).unwrap_or(0.0);
@@ -171,7 +171,7 @@ pub fn create_state(d: &Drawing, uid: u64, gradient: bool) -> HatchDlgState {
         style: u8::try_from(h.i64("HPISLANDDETECTION", 0).clamp(0, 2)).unwrap_or(0),
     };
     HatchDlgState {
-        choices: cadcraft_engine::pattern_choices_in(d),
+        choices: snipecad_engine::pattern_choices_in(d),
         opened: fill.clone(),
         fill,
         custom: None,
@@ -419,18 +419,18 @@ pub fn start_pick(app: &mut CadApp, mode: PickMode) {
         PickMode::Hatch => "Hatch",
     };
     if app.session.running.is_some()
-        && let Err(e) = app.session.input(cadcraft_engine::Input::Keyword(kw.into()))
+        && let Err(e) = app.session.input(snipecad_engine::Input::Keyword(kw.into()))
     {
         app.session.echo(e.to_string());
     }
 }
 
 /// Convert the engine's PAT result into editable fields in the dialog.
-fn capture_draft(app: &mut CadApp, a: cadcraft_geom::Vec2, b: cadcraft_geom::Vec2) -> Result<CustomPattern, String> {
+fn capture_draft(app: &mut CadApp, a: snipecad_geom::Vec2, b: snipecad_geom::Vec2) -> Result<CustomPattern, String> {
     let params = json!({"first":[a.x,a.y], "second":[b.x,b.y], "name":available_name("CAPTURED_TILE")});
     let result = app.run("hatch.capture", params)?;
     let text = result["patternText"].as_str().ok_or_else(|| crate::tl!("Missing captured PAT definition").to_owned())?;
-    let parsed = cadcraft_doc::library::files::parse_pat(text);
+    let parsed = snipecad_doc::library::files::parse_pat(text);
     let pattern = parsed.items.into_iter().next().ok_or_else(|| crate::tl!("Invalid captured PAT definition").to_owned())?;
     let families = pattern
         .lines
@@ -520,7 +520,7 @@ fn save_pattern(app: &mut CadApp) {
             app.ui.hatch_patterns.insert(name.clone(), text);
             st.fill.pattern = name;
             if let Ok(d) = app.session.doc() {
-                st.choices = cadcraft_engine::pattern_choices_in(d);
+                st.choices = snipecad_engine::pattern_choices_in(d);
             }
             st.custom = None;
             st.error = None;
@@ -688,7 +688,7 @@ fn custom_pattern_ui(ui: &mut egui::Ui, custom: &mut Option<CustomPattern>, capt
 }
 
 /// Pattern/gradient fill selector and its controls; an origin pick is reported through `action`.
-fn fill_ui(ui: &mut egui::Ui, f: &mut Fill, choices: &[cadcraft_engine::PatternChoice], saved_source: &mut Option<String>, action: &mut Action) {
+fn fill_ui(ui: &mut egui::Ui, f: &mut Fill, choices: &[snipecad_engine::PatternChoice], saved_source: &mut Option<String>, action: &mut Action) {
     ui.horizontal(|ui| {
         ui.selectable_value(&mut f.gradient, false, crate::tl!("Pattern"));
         ui.selectable_value(&mut f.gradient, true, crate::tl!("Gradient"));

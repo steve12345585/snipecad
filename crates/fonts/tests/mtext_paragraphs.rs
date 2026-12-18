@@ -1,8 +1,8 @@
 //! MTEXT paragraph formatting and columns in the layout (#532): `\p` indents, tabs, lists,
 //! alignment, column flow and column breaks, and hostile codes.
 
-use cadcraft_fonts::{MTextColumnSpec, MTextLayout, MTextParams, layout_mtext_with};
-use cadcraft_geom::Vec2;
+use snipecad_fonts::{MTextColumnSpec, MTextLayout, MTextParams, layout_mtext_with};
+use snipecad_geom::Vec2;
 
 fn lay(s: &str, width: f64, columns: Option<MTextColumnSpec>) -> MTextLayout {
     layout_mtext_with(s, &MTextParams { width, columns, ..MTextParams::new(Vec2::ZERO, 1.0) })
@@ -110,7 +110,7 @@ fn reversed_columns_run_right_to_left() {
 }
 
 /// The geometry points inside `b`.
-fn points_in(l: &MTextLayout, b: &cadcraft_geom::Bounds2) -> usize {
+fn points_in(l: &MTextLayout, b: &snipecad_geom::Bounds2) -> usize {
     l.strokes.iter().flatten().filter(|p| b.contains(**p)).count()
 }
 

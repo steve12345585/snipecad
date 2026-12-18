@@ -7,9 +7,9 @@
 //! they would change what the other tests' saves, exports and opens do, by test order. They also
 //! cannot share a binary with `save_version.rs`, whose stub writer must be the one installed.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, base64_decode, set_io, set_write_as};
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, base64_decode, set_io, set_write_as};
+use snipecad_engine::doc::EntityKind;
 use serde_json::json;
 
 #[path = "support/temp_dir.rs"]
@@ -19,12 +19,12 @@ use temp_dir::TempDir;
 
 fn install() {
     set_io(IoHooks {
-        read: |b, name| cadcraft_io::read(b, name).map_err(|e| e.to_string()),
-        write: |d, name| cadcraft_io::write(d, name).map_err(|e| e.to_string()),
+        read: |b, name| snipecad_io::read(b, name).map_err(|e| e.to_string()),
+        write: |d, name| snipecad_io::write(d, name).map_err(|e| e.to_string()),
         plot: None,
     });
     set_write_as(|d, name, o| {
-        cadcraft_io::write_with(d, name, &cadcraft_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
+        snipecad_io::write_with(d, name, &snipecad_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
     });
 }
 
@@ -90,7 +90,7 @@ fn a_2013_drawing_saved_as_2000_says_ac1015() {
 fn a_2013_drawing_exports_and_saves_as_a_2000_dwg() {
     install();
     // The drawing is the test's own, so the DWG conversion may run in this process.
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dir = TempDir::new("dwg-version");
     let (file, copy) = (dir.path_str("plan.dxf"), dir.path_str("plan-2000.dwg"));
     let mut s = Session::new();

@@ -4,7 +4,7 @@
 //! reflection line (click it to flip), a down-pointing triangle for a list (click it for the
 //! visibility states or lookup values) and a pentagon at an alignment's base point (drag it next to
 //! an object to align the reference with it). Dragging runs the engine's dynamic grip edit
-//! ([`cadcraft_engine::Session::start_dyn_grip`]); a list choice runs `blocks.reference.set`.
+//! ([`snipecad_engine::Session::start_dyn_grip`]); a list choice runs `blocks.reference.set`.
 
 use std::sync::Arc;
 
@@ -14,8 +14,8 @@ use serde_json::json;
 use crate::CadApp;
 use crate::canvas::Xf;
 use crate::theme::Tokens;
-use cadcraft_engine::doc::Handle;
-use cadcraft_engine::doc::dynblock::{DynGrip, GripShape};
+use snipecad_engine::doc::Handle;
+use snipecad_engine::doc::dynblock::{DynGrip, GripShape};
 
 /// Most selected references whose grips are shown.
 const MAX_REFERENCES: usize = 200;
@@ -37,10 +37,10 @@ pub(crate) fn of_selection(app: &mut CadApp) -> Arc<Vec<(Handle, DynGrip)>> {
     if app.canvas.dyn_grips.key != key {
         let grips: Vec<(Handle, DynGrip)> = sel
             .iter()
-            .filter(|h| matches!(st.doc.entity(**h).map(|e| &e.kind), Some(cadcraft_engine::doc::EntityKind::Insert(_))))
+            .filter(|h| matches!(st.doc.entity(**h).map(|e| &e.kind), Some(snipecad_engine::doc::EntityKind::Insert(_))))
             .filter(|h| st.doc.entity(**h).is_some_and(|e| st.shows(e) && !st.doc.layer(&e.common.layer).is_some_and(|l| l.locked)))
             .take(MAX_REFERENCES)
-            .flat_map(|h| cadcraft_engine::doc::dynblock::grips(&st.doc, *h).into_iter().map(move |g| (*h, g)))
+            .flat_map(|h| snipecad_engine::doc::dynblock::grips(&st.doc, *h).into_iter().map(move |g| (*h, g)))
             .collect();
         app.canvas.dyn_grips = Cache { key, grips: Arc::new(grips) };
     }
@@ -156,7 +156,7 @@ pub(crate) fn click(app: &mut CadApp, (h, g): (Handle, DynGrip)) {
             .session
             .state()
             .ok()
-            .and_then(|st| cadcraft_engine::doc::dynblock::custom_properties(&st.doc, h))
+            .and_then(|st| snipecad_engine::doc::dynblock::custom_properties(&st.doc, h))
             .and_then(|(_, ps)| ps.into_iter().find(|p| p.name.eq_ignore_ascii_case(&g.property)))
             .map(|p| p.value)
             .unwrap_or_default();
@@ -186,7 +186,7 @@ pub(crate) fn menu(app: &mut CadApp, ctx: &egui::Context, xf: &Xf) {
         .session
         .state()
         .ok()
-        .and_then(|st| cadcraft_engine::doc::dynblock::custom_properties(&st.doc, h))
+        .and_then(|st| snipecad_engine::doc::dynblock::custom_properties(&st.doc, h))
         .and_then(|(_, ps)| ps.into_iter().find(|p| p.name.eq_ignore_ascii_case(&g.property)))
         .map(|p| p.value)
         .unwrap_or_default();
@@ -223,8 +223,8 @@ pub(crate) fn menu(app: &mut CadApp, ctx: &egui::Context, xf: &Xf) {
 
 #[cfg(test)]
 mod tests {
-    use cadcraft_engine::Session;
-    use cadcraft_engine::doc::{Handle, Space};
+    use snipecad_engine::Session;
+    use snipecad_engine::doc::{Handle, Space};
     use serde_json::json;
 
     use super::of_selection;
@@ -254,7 +254,7 @@ mod tests {
             .replace("91 5\n93 32\n95 6\n360 67", "91 5\n93 32\n95 6\n360 67\n92 -1\n92 -1\n92 -1\n92 -1\n91 6\n93 32\n95 9\n360 68")
             .replace("95 1\n333 63\n", "95 2\n333 63\n333 68\n")
             .replace("0 BLOCKFLIPGRIP", &format!("{grip}0 BLOCKFLIPGRIP"));
-        let d = cadcraft_io::read_dxf(dxf(&src).as_bytes()).unwrap();
+        let d = snipecad_io::read_dxf(dxf(&src).as_bytes()).unwrap();
         let mut s = Session::empty();
         s.open_drawing(d, "door", None);
         let r = s.execute("insert", &json!({ "name": "Door", "at": [100, 0] })).unwrap();

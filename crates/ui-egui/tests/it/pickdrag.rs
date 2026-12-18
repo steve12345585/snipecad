@@ -1,7 +1,7 @@
 //! OPTIONS checkbox and real pointer gestures share the saved PICKDRAG preference.
-use cadcraft_engine::Session;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
@@ -11,7 +11,7 @@ fn harness() -> Harness<'static, CadApp> {
     app.canvas.zoom_pending = false;
     app.session.execute("line", &json!({"points":[[0,0],[10,0]]})).unwrap();
     app.session.execute("view.set", &json!({"center":[5,0],"height":30})).unwrap();
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(ui.ctx());
             app.ui(ui);
@@ -50,7 +50,7 @@ fn selection_tab_checkbox_updates_and_persists_the_preference() {
     let mut restored = CadApp::new(Session::new(), Services::default());
     restored.load_profile(&saved);
     assert!(!restored.session.settings.pickdrag);
-    if let Some(dir) = std::env::var_os("CADCRAFT_SELECTION_SHOTS") {
+    if let Some(dir) = std::env::var_os("SNIPECAD_SELECTION_SHOTS") {
         let dir = std::path::PathBuf::from(dir);
         std::fs::create_dir_all(&dir).unwrap();
         h.render().unwrap().save(dir.join("selection-two-clicks.png")).unwrap();

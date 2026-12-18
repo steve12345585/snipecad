@@ -1,11 +1,11 @@
 //! Property tests for `vlax-curve-*`: hundreds of random curves of every kind, each function
-//! checked against the others and against independent oracles (CADCraft's own curve lengths and
+//! checked against the others and against independent oracles (SnipeCAD's own curve lengths and
 //! MEASURE points, AREA, dense sampling and numeric integration).
 
 #![allow(clippy::unwrap_used)]
 
-use cadcraft_doc::{Arc, Circle, Ellipse, Entity, EntityKind, Line, LwPolyline, Polyline3d};
-use cadcraft_geom::{PolyVertex, Polyline, Spline, Vec2, Vec3};
+use snipecad_doc::{Arc, Circle, Ellipse, Entity, EntityKind, Line, LwPolyline, Polyline3d};
+use snipecad_geom::{PolyVertex, Polyline, Spline, Vec2, Vec3};
 
 use super::curve::Curve;
 use crate::Session;
@@ -153,7 +153,7 @@ fn every_function_agrees_with_the_others_on_random_curves() {
 }
 
 #[test]
-fn lengths_and_measure_points_match_cadcraft_s_own_curves() {
+fn lengths_and_measure_points_match_snipecad_s_own_curves() {
     // `Chain` is what MEASURE, DIVIDE, LENGTHEN and BREAK walk along.
     let mut r = Rng(0xC4A1_0001);
     let mut s = Session::new();
@@ -162,7 +162,7 @@ fn lengths_and_measure_points_match_cadcraft_s_own_curves() {
             let kind = random_kind(&mut r, k);
             let e = entity_of(&mut s, kind.clone());
             let c = Curve::of(&e).unwrap_or_else(|| panic!("not a curve: {kind:?}"));
-            // CADCraft's chain leaves out a polyline with no length at all.
+            // SnipeCAD's chain leaves out a polyline with no length at all.
             let Some(chain) = Chain::of(&kind) else {
                 assert!(c.length() <= 1e-9, "{kind:?}");
                 continue;
@@ -240,7 +240,7 @@ fn ellipse_and_spline_lengths_are_lengthen_s_own() {
             let (len, at) = match &kind {
                 EntityKind::Spline(sp) => (sp.length(), sp.length_between(t0, (t0 + t1) / 2.0)),
                 EntityKind::Ellipse(el) => {
-                    let g = cadcraft_geom::Ellipse { center: el.center.xy(), major: el.major.xy(), ratio: el.ratio, start: el.start, end: el.end };
+                    let g = snipecad_geom::Ellipse { center: el.center.xy(), major: el.major.xy(), ratio: el.ratio, start: el.start, end: el.end };
                     let full = if g.is_full() { g.arc_length_from(0.0, std::f64::consts::TAU) } else { g.length() };
                     (full, g.arc_length_from(t0, (t1 - t0) / 2.0))
                 }
@@ -330,7 +330,7 @@ fn derivatives_match_finite_differences() {
 /// The area of a closed polygon through dense samples of the curve.
 fn sampled_area(c: &Curve, n: usize) -> f64 {
     let pts: Vec<Vec2> = samples(c, n).into_iter().map(|p| Vec2::new(p[0], p[1])).collect();
-    cadcraft_geom::shoelace(&pts).abs()
+    snipecad_geom::shoelace(&pts).abs()
 }
 
 #[test]

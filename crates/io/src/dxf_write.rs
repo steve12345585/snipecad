@@ -5,13 +5,13 @@
 
 use std::collections::{HashMap, HashSet};
 
-use cadcraft_color::Color;
-use cadcraft_doc::{
+use snipecad_color::Color;
+use snipecad_doc::{
     AssocSnap, Attrib, Block, Common, DimAssoc, DimKind, DimStyle, Dimension, Drawing, Entity, EntityKind, EntityStore, Gradient, Group, HAlign,
     HVal, Handle, Hatch, Layout, Leader, Line, Lineweight, LwPolyline, MLeader, MLeaderStyle, MText, PageSetup, Point, Solid, Space, Table,
     TableStyle, Text, Transparency, Ucs, VAlign, VportConfig, VportTile,
 };
-use cadcraft_geom::{Bounds2, Vec2, Vec3};
+use snipecad_geom::{Bounds2, Vec2, Vec3};
 use craft_dxf::{Tag, Version};
 
 use crate::dxf_ext::{self, DimVal, K};
@@ -109,7 +109,7 @@ impl W {
     fn next_handle(&mut self) -> u64 {
         for _ in 0..self.used.len().saturating_add(1) {
             let h = self.next;
-            self.next = h.checked_add(1).unwrap_or(cadcraft_doc::HANDLE_LIMIT);
+            self.next = h.checked_add(1).unwrap_or(snipecad_doc::HANDLE_LIMIT);
             if self.used.insert(h) {
                 return h;
             }
@@ -160,7 +160,7 @@ pub fn tags(d: &Drawing, version: Version) -> Vec<Tag> {
 }
 
 /// [`tags`], with the foreign objects the file keeps, by their handles in the drawing.
-fn tags_kept(d: &Drawing, version: Version) -> (Vec<Tag>, std::collections::HashSet<cadcraft_doc::Handle>) {
+fn tags_kept(d: &Drawing, version: Version) -> (Vec<Tag>, std::collections::HashSet<snipecad_doc::Handle>) {
     let (mut tags, kept, _) = sections::tags_kept_for(d, version, version, version < Version::R2004, false);
     // Kept proxies in this version's layout (#3229). Not for the DWG bridge, whose writer reads
     // them in the layout of the DWG they came from.
@@ -189,7 +189,7 @@ fn capitalize_lookup_marker(tags: &mut [Tag]) {
 /// `entnext` and `entget` read one record at a time through it, never writing the entity's other
 /// records.
 pub fn entity_sub_record(d: &Drawing, e: &Entity, index: usize) -> Option<(String, Vec<Tag>)> {
-    let cadcraft_doc::EntityKind::Insert(i) = &e.kind else { return None };
+    let snipecad_doc::EntityKind::Insert(i) = &e.kind else { return None };
     if i.attribs.is_empty() {
         return None;
     }
@@ -276,13 +276,13 @@ pub fn dwg_notes(d: &Drawing) -> Vec<String> {
     }
 }
 
-fn legacy_visualstyles_kept(d: &Drawing, kept: &HashSet<cadcraft_doc::Handle>) -> usize {
+fn legacy_visualstyles_kept(d: &Drawing, kept: &HashSet<snipecad_doc::Handle>) -> usize {
     d.foreign.objects.iter().filter(|object| kept.contains(&object.handle) && legacy_visual_style(object)).count()
 }
 
 /// The fixed-property VISUALSTYLE layout in the 2007/2010 DXF Reference has no 176/177
 /// property pairs. The bridge cannot faithfully save this layout as a 2007 DWG.
-fn legacy_visual_style(object: &cadcraft_doc::foreign::ForeignObject) -> bool {
+fn legacy_visual_style(object: &snipecad_doc::foreign::ForeignObject) -> bool {
     if !object.kind.trim().eq_ignore_ascii_case("VISUALSTYLE") {
         return false;
     }
@@ -336,7 +336,7 @@ pub fn entity_groups(d: &Drawing, e: &Entity) -> (String, Vec<Tag>) {
         xdicts: HashMap::new(),
     };
     let cx = Ctx { target: Version::R2018, legacy_columns: true, ..Ctx::default() };
-    let paper = d.space_of(e.handle).is_some_and(|s| !matches!(s, cadcraft_doc::Space::Model));
+    let paper = d.space_of(e.handle).is_some_and(|s| !matches!(s, snipecad_doc::Space::Model));
     entity(&mut w, d, e, "0", paper, &cx);
     let mut tags = w.t.into_iter();
     let kind = tags.next().filter(|t| t.code == 0).map(|t| t.value.as_str()).unwrap_or_default();

@@ -10,9 +10,9 @@ The built-in devices come first:
 
 | Device | Output |
 |---|---|
-| `CADCraft PDF` | vector PDF |
-| `CADCraft PNG` | raster PNG on white paper at the device resolution (300 dpi) |
-| `CADCraft SVG` | vector SVG |
+| `SnipeCAD PDF` | vector PDF |
+| `SnipeCAD PNG` | raster PNG on white paper at the device resolution (300 dpi) |
+| `SnipeCAD SVG` | vector SVG |
 
 They offer the standard sizes:
 
@@ -34,16 +34,16 @@ resolve case-insensitively and ignore spaces, hyphens and parentheses (`B5 (JIS)
 `B4`/`B5` keep meaning the ISO sizes, so a drawing or caller that used them doesn't change; a plot
 that means JIS B4/B5 says `B4 (JIS)`/`B5 (JIS)`. A drawing keeps the sheet size it stored.
 
-User devices are files in our own format, kept in the `plotters` folder of the CADCraft
+User devices are files in our own format, kept in the `plotters` folder of the SnipeCAD
 settings directory:
 
 | System | Folder |
 |---|---|
-| Linux and FreeBSD | `$XDG_CONFIG_HOME/cadcraft/plotters` or `~/.config/cadcraft/plotters` |
-| macOS | `~/Library/Application Support/CADCraft/plotters` |
-| Windows | `%APPDATA%\CADCraft\plotters` |
+| Linux and FreeBSD | `$XDG_CONFIG_HOME/snipecad/plotters` or `~/.config/snipecad/plotters` |
+| macOS | `~/Library/Application Support/SnipeCAD/plotters` |
+| Windows | `%APPDATA%\SnipeCAD\plotters` |
 
-`CADCRAFT_CONFIG_DIR` replaces the settings directory; empty means none (`cadcraft-cli`:
+`SNIPECAD_CONFIG_DIR` replaces the settings directory; empty means none (`snipecad-cli`:
 `--config-dir`, which falls back to the same variable). On the web, devices last for the
 session unless the host provides storage (`cmd::plotters::set_plotter_store`). Binary `.pc3`
 files are not read; we haven't found a public specification of that format.
@@ -54,7 +54,7 @@ files are not read; we haven't found a public specification of that format.
 
 ```json
 {
-  "cadcraftPlotter": 1,
+  "snipecadPlotter": 1,
   "name": "Office A3",
   "description": "Raster proofs",
   "output": "png",
@@ -185,7 +185,7 @@ another one than the sheet; Enter keeps it and `Layout` sets it back to the shee
 ```
 -PLOT Y
 Layout1
-CADCraft PDF
+SnipeCAD PDF
 A3
 M L N L 1=1 0,0 Y
 monochrome.ctb
@@ -195,7 +195,7 @@ N Y
 ```
 
 ```lisp
-(command "_-PAGESETUP" "Layout1" "CADCraft PDF" "A3" "_M" "_L" "_N" "_L" "1=1" "0,0"
+(command "_-PAGESETUP" "Layout1" "SnipeCAD PDF" "A3" "_M" "_L" "_N" "_L" "1=1" "0,0"
          "_Y" "monochrome.ctb" "_Y" "_N" "_N" "_N")
 ```
 

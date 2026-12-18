@@ -1,9 +1,9 @@
 //! OPTIONS: the dialog opens only when typed or chosen from the menu; the JSON form reads and sets
 //! the preferences; the user profile survives a restart (`profile_json` → `load_profile`).
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::theme::Tokens;
-use cadcraft_ui_egui::{CadApp, Services, menus, options};
+use snipecad_engine::Session;
+use snipecad_ui_egui::theme::Tokens;
+use snipecad_ui_egui::{CadApp, Services, menus, options};
 use egui::Color32;
 use serde_json::{Value, json};
 
@@ -150,7 +150,7 @@ fn hostile_saved_profiles_are_ignored() {
 fn model_background_reaches_the_drawing_area_tokens() {
     let mut a = app();
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     let frame = |a: &mut CadApp| {
         let mut out = ctx.run_ui(Default::default(), |ui| a.ui(ui));
         out.textures_delta.clear();
@@ -162,7 +162,7 @@ fn model_background_reaches_the_drawing_area_tokens() {
     let t = Tokens::get();
     assert_eq!(t.canvas, Color32::WHITE);
     assert_eq!(t.paper, Color32::from_gray(0x20));
-    assert!(cadcraft_ui_egui::theme::luminance(t.crosshair) < 0.5, "a dark crosshair on a white background");
+    assert!(snipecad_ui_egui::theme::luminance(t.crosshair) < 0.5, "a dark crosshair on a white background");
     assert_ne!(t.grid_minor, Tokens::DARK.grid_minor);
     assert_eq!(t.chrome, Tokens::DARK.chrome, "the interface keeps its theme");
     a.run("options", json!({"reset": true})).unwrap();
@@ -174,7 +174,7 @@ fn model_background_reaches_the_drawing_area_tokens() {
 fn every_tab_renders() {
     let mut a = app();
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     for (tab, label) in [
         ("display", "Crosshair size"),
         ("files", "Save new drawings as"),
@@ -191,7 +191,7 @@ fn every_tab_renders() {
     // Unknown tabs show the first one.
     a.ui.dialog = Some("options:nope".into());
     assert!(render(&mut a, &ctx).contains("Crosshair size"));
-    assert_eq!(options::PROFILE_KEY, "cadcraft.profile");
+    assert_eq!(options::PROFILE_KEY, "snipecad.profile");
     let _: Value = serde_json::from_str(&a.profile_json()).unwrap();
 }
 
@@ -201,7 +201,7 @@ fn selection_highlight_settings_set_save_and_show_in_the_selection_tab() {
     let r = a.run("options", json!({"selectionColor": "#FF8000", "SELECTIONEFFECT": 0, "SELECTIONPREVIEW": 1, "PREVIEWEFFECT": 1})).unwrap();
     assert_eq!((r["selectionColor"].clone(), r["SELECTIONEFFECT"].clone(), r["PREVIEWEFFECT"].clone()), (json!("#ff8000"), json!(0), json!(1)));
     // The colour reaches the drawing area's palette.
-    cadcraft_ui_egui::theme::set_canvas(a.options.canvas());
+    snipecad_ui_egui::theme::set_canvas(a.options.canvas());
     assert_eq!(Tokens::get().selection, Color32::from_rgb(0xff, 0x80, 0x00));
     for bad in [json!({"selectionColor": "orange"}), json!({"SELECTIONEFFECT": 3}), json!({"SELECTIONPREVIEW": 9})] {
         assert!(a.run("options", bad.clone()).is_err(), "{bad}");
@@ -213,11 +213,11 @@ fn selection_highlight_settings_set_save_and_show_in_the_selection_tab() {
     assert_eq!((b.session.settings.selectioneffect, b.session.settings.selectionpreview, b.session.settings.previeweffect), (0, 1, 1));
     a.run("options", json!({"selectionColor": null})).unwrap();
     assert_eq!(a.options.selection_color, None);
-    cadcraft_ui_egui::theme::set_canvas(cadcraft_ui_egui::theme::Canvas::default());
+    snipecad_ui_egui::theme::set_canvas(snipecad_ui_egui::theme::Canvas::default());
 
     // The Selection tab is laid out as AutoCAD's.
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     a.cmdline("options");
     a.ui.dialog = Some("options:selection".into());
     let text = render(&mut a, &ctx);
@@ -274,7 +274,7 @@ fn the_visual_effect_choices_set_their_variables() {
     a.cmdline("options");
     a.ui.dialog = Some("options:selection".into());
     let mut h =
-        Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut CadApp| {
                 app.logic(ui.ctx());
                 app.ui(ui);
@@ -300,7 +300,7 @@ fn reset_brings_back_hidden_menu_bar_toolbar_and_status_bar() {
     // #1240: with the in-window menu bar, the toolbar and the status bar hidden, OPTIONS ▸ Reset
     // to Defaults (typed, or from the right-click menu) is the way back.
     let mut a = app();
-    let d = cadcraft_ui_egui::UiState::default();
+    let d = snipecad_ui_egui::UiState::default();
     a.ui.in_window_menu = !d.in_window_menu;
     a.ui.show_toolbar = false;
     a.ui.show_status_bar = false;
@@ -318,16 +318,16 @@ fn reset_brings_back_hidden_menu_bar_toolbar_and_status_bar() {
 /// closed-app choice, no switch of its own); without it, one line pointing to the launcher.
 #[test]
 fn the_ai_agents_tab_shows_the_launchers_switch() {
-    use cadcraft_ui_egui::agents::Agents;
+    use snipecad_ui_egui::agents::Agents;
     use craft_automation::agents::{AgentLink, AgentSwitch};
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     let mut a = app();
     a.ui.dialog = Some("options:agents".into());
-    a.agents = Agents::new(AgentLink::new(None, "CADCraft test"), AgentSwitch::fixed(false, true), None);
+    a.agents = Agents::new(AgentLink::new(None, "SnipeCAD test"), AgentSwitch::fixed(false, true), None);
     let text = render(&mut a, &ctx);
     assert!(text.contains("ArtCraft Launcher") && !text.contains("Folder agents can save to"), "{text}");
-    a.agents = Agents::new(AgentLink::new(None, "CADCraft test"), AgentSwitch::fixed(true, false), None);
+    a.agents = Agents::new(AgentLink::new(None, "SnipeCAD test"), AgentSwitch::fixed(true, false), None);
     let text = render(&mut a, &ctx);
     for shown in ["Control Port", "Folder agents can open from", "Folder agents can save to", "is closed"] {
         assert!(text.contains(shown), "{shown}: {text}");

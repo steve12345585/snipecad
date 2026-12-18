@@ -1,8 +1,8 @@
 //! The Edit Block Definition dialog: BEDIT typed or from a menu with no block reference selected
 //! opens it; OK opens the Block Editor on the block named, or on a new block for a new name.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services, bedit};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services, bedit};
 use serde_json::json;
 
 fn app_with_blocks() -> CadApp {
@@ -49,7 +49,7 @@ fn bedit_without_a_selected_reference_opens_the_dialog() {
 
     app.bedit.name = "door".into();
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     app.logic(&ctx);
     painted(&mut app, &ctx);
     let text = painted(&mut app, &ctx);
@@ -78,7 +78,7 @@ fn a_new_name_starts_a_new_block_and_a_bad_one_keeps_the_dialog() {
 
     app.bedit.name = " Skylight ".into();
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     app.logic(&ctx);
     painted(&mut app, &ctx);
     assert!(painted(&mut app, &ctx).contains("New block"));
@@ -111,11 +111,11 @@ fn a_selected_reference_and_json_calls_skip_the_dialog() {
 /// What the stand-in reader opens: for a file saying "authoring", a dynamic block's own drawing
 /// as AutoCAD saves one (model space's block record has an extension dictionary holding an
 /// `ACAD_ENHANCEDBLOCK` evaluation graph); otherwise a plain drawing. Both have one line.
-fn read(bytes: &[u8], _name: &str) -> Result<cadcraft_engine::doc::Drawing, String> {
-    use cadcraft_engine::doc::foreign::{Foreign, ForeignExtra, ForeignObject};
-    use cadcraft_engine::doc::{Common, EntityKind, Handle, Line, RawTag, Space};
-    use cadcraft_engine::geom::Vec3;
-    let mut d = cadcraft_engine::doc::Drawing::new_imperial();
+fn read(bytes: &[u8], _name: &str) -> Result<snipecad_engine::doc::Drawing, String> {
+    use snipecad_engine::doc::foreign::{Foreign, ForeignExtra, ForeignObject};
+    use snipecad_engine::doc::{Common, EntityKind, Handle, Line, RawTag, Space};
+    use snipecad_engine::geom::Vec3;
+    let mut d = snipecad_engine::doc::Drawing::new_imperial();
     d.add(&Space::Model, Common::default(), EntityKind::Line(Line { a: Vec3::ZERO, b: Vec3::new(10.0, 0.0, 0.0) })).map_err(|e| e.to_string())?;
     if bytes == b"authoring" {
         let mut f = Foreign::default();
@@ -129,9 +129,9 @@ fn read(bytes: &[u8], _name: &str) -> Result<cadcraft_engine::doc::Drawing, Stri
 
 #[test]
 fn opening_a_drawing_with_authoring_elements_offers_the_block_editor() {
-    use cadcraft_engine::cmd::file::{IoHooks, set_io};
+    use snipecad_engine::cmd::file::{IoHooks, set_io};
     set_io(IoHooks { read, write: |_, _| Ok(Vec::new()), plot: None });
-    let dir = std::env::temp_dir().join(format!("cadcraft-authoring-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-authoring-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let symbol = dir.join("Symbol.dxf");
     std::fs::write(&symbol, "authoring").unwrap();
@@ -146,7 +146,7 @@ fn opening_a_drawing_with_authoring_elements_offers_the_block_editor() {
     app.finish_opening();
     assert_eq!(app.ui.dialog.as_deref(), Some("authoring"));
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     app.logic(&ctx);
     painted(&mut app, &ctx);
     let text = painted(&mut app, &ctx);
@@ -217,7 +217,7 @@ fn in_the_block_editor_the_dialog_switches_blocks_asking_to_save_first() {
     assert!(!bedit::confirm(&mut app), "asks first");
     assert!(app.bedit.ask_save);
     let mut h =
-        Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut CadApp| {
                 app.logic(ui.ctx());
                 app.ui(ui);

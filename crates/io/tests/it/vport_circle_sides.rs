@@ -3,11 +3,11 @@
 //! integer (the type of groups 60-79, DXF Reference, Group Code Value Types), is written without
 //! it, as before.
 
-use cadcraft_doc::{Drawing, HVal};
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_doc::{Drawing, HVal};
+use snipecad_io::{read_dxf, write_dxf};
 
 /// Where the value is kept with the drawing.
-const KEY: &str = "CADCRAFT_VPORT_CIRCLE_SIDES";
+const KEY: &str = "SNIPECAD_VPORT_CIRCLE_SIDES";
 
 /// The group 72 of each `*ACTIVE` VPORT record in DXF text, in order (`None`: the record has no
 /// 72, or one that is not a number).
@@ -111,9 +111,9 @@ fn missing_or_unusable_circle_sides_are_not_written() {
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn circle_sides_survive_a_dwg_round_trip() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let d = read_dxf(vport_dxf(&[("*ACTIVE", Some("2500"))]).as_bytes()).expect("read");
-    let dwg = cadcraft_io::write(&d, "x.dwg").expect("write DWG");
-    let back = cadcraft_io::read(&dwg, "x.dwg").expect("read DWG");
+    let dwg = snipecad_io::write(&d, "x.dwg").expect("write DWG");
+    let back = snipecad_io::read(&dwg, "x.dwg").expect("read DWG");
     assert_eq!(active_circle_sides(&write_dxf(&back)), [Some(2500)]);
 }

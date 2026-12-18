@@ -300,7 +300,7 @@ pub(super) fn add_leader(s: &mut Session, pts: &[Vec2], spline: bool, arrow: boo
             vertices.insert(at, Vec2::new(end.x - dir * z.arrow, end.y));
         }
     }
-    let leader = s.add_entity(EntityKind::Leader(cadcraft_doc::Leader {
+    let leader = s.add_entity(EntityKind::Leader(snipecad_doc::Leader {
         vertices: vertices.iter().map(|p| v3(*p)).collect(),
         arrow,
         spline,
@@ -370,7 +370,7 @@ pub(super) fn add_leader(s: &mut Session, pts: &[Vec2], spline: bool, arrow: boo
     {
         let d = s.doc_mut()?;
         let cur = d.current_anno_scale();
-        d.modify_entity(t, |e| cadcraft_doc::set_annotative(e, true, &cur))?;
+        d.modify_entity(t, |e| snipecad_doc::set_annotative(e, true, &cur))?;
     }
     Ok(std::iter::once(leader).chain(annotation).collect())
 }

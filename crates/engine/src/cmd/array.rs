@@ -4,15 +4,15 @@
 //! Arrays are associative by default (ARRAYASSOCIATIVITY): the source objects move into an
 //! anonymous source block and the array becomes one block reference to an anonymous array block
 //! holding a reference per item, with the array parameters kept on that block
-//! ([`cadcraft_doc::ArrayParams`]). With ASsociative = No the items are separate copies. The
+//! ([`snipecad_doc::ArrayParams`]). With ASsociative = No the items are separate copies. The
 //! interactive forms select objects, then edit the array in an option loop with a live preview,
 //! and create the array on eXit (or Enter).
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use cadcraft_doc::{ArrayKind, ArrayParams, Block, Drawing, Entity, EntityKind, Handle, Insert, MAX_BLOCK_DEPTH, PolarArray, RectArray};
-use cadcraft_geom::{Bounds2, Mat3, Vec2, Vec3};
+use snipecad_doc::{ArrayKind, ArrayParams, Block, Drawing, Entity, EntityKind, Handle, Insert, MAX_BLOCK_DEPTH, PolarArray, RectArray};
+use snipecad_geom::{Bounds2, Mat3, Vec2, Vec3};
 use serde_json::{Value, json};
 
 use super::helpers::{line, v3};
@@ -234,20 +234,20 @@ fn placed(parent: &Entity, child: &Entity, m: &Mat3) -> Entity {
     if ne.common.layer == "0" {
         ne.common.layer = parent.common.layer.clone();
     }
-    if ne.common.color == cadcraft_color::Color::ByBlock {
+    if ne.common.color == snipecad_color::Color::ByBlock {
         ne.common.color = parent.common.color;
     }
     if ne.common.linetype.eq_ignore_ascii_case("ByBlock") {
         ne.common.linetype = parent.common.linetype.clone();
     }
-    if ne.common.lineweight == cadcraft_doc::Lineweight::ByBlock {
+    if ne.common.lineweight == snipecad_doc::Lineweight::ByBlock {
         ne.common.lineweight = parent.common.lineweight;
     }
     ne
 }
 
 fn bounds(d: &Drawing, hs: &[Handle]) -> Bounds2 {
-    hs.iter().filter_map(|h| d.entity(*h).map(|e| cadcraft_doc::entity_bounds(d, e, 0))).fold(Bounds2::EMPTY, |a, b| a.union(&b))
+    hs.iter().filter_map(|h| d.entity(*h).map(|e| snipecad_doc::entity_bounds(d, e, 0))).fold(Bounds2::EMPTY, |a, b| a.union(&b))
 }
 
 /// The key point of `ents`, placed by `m`, nearest `at`: one of their grips (end points,
@@ -266,8 +266,8 @@ pub(crate) fn nearest_key_point<'a>(ents: impl Iterator<Item = &'a Entity>, m: &
         let k = match &e.kind {
             // Under an uneven scale a circle is drawn as an ellipse: its key points are the ellipse's.
             EntityKind::Circle(c) if stretched => {
-                let g = cadcraft_geom::Ellipse::full(c.center.xy(), Vec2::X * c.radius, 1.0).transformed(m);
-                EntityKind::Ellipse(cadcraft_doc::Ellipse {
+                let g = snipecad_geom::Ellipse::full(c.center.xy(), Vec2::X * c.radius, 1.0).transformed(m);
+                EntityKind::Ellipse(snipecad_doc::Ellipse {
                     center: g.center.to3(c.center.z),
                     major: g.major.to3(0.0),
                     ratio: g.ratio,
@@ -308,7 +308,7 @@ pub(crate) fn key_point_of(d: &Drawing, hs: &[Handle], at: Vec2) -> Result<Vec2>
 
 /// The centre of the first object (the point a non-rotated polar copy is moved by).
 fn first_center(d: &Drawing, hs: &[Handle]) -> Option<Vec2> {
-    hs.first().and_then(|h| d.entity(*h)).map(|e| cadcraft_doc::entity_bounds(d, e, 0).center()).filter(|c| c.is_finite())
+    hs.first().and_then(|h| d.entity(*h)).map(|e| snipecad_doc::entity_bounds(d, e, 0).center()).filter(|c| c.is_finite())
 }
 
 /// MAXARRAY: refuse an array of `items` copies of `objs` objects that would exceed the limit
@@ -334,7 +334,7 @@ fn copy_all(s: &mut Session, hs: &[Handle], mats: impl Iterator<Item = Mat3>) ->
     // already added in the drawing (a failed command is not rolled back).
     let mats: Vec<Mat3> = mats.collect();
     // A matrix every frame accepts needs no look at the objects; otherwise they are looked at once.
-    if mats.iter().any(|m| !cadcraft_doc::ole_frame_accepts(m)) && super::modify::holds_ole_frame(s, hs, true)? {
+    if mats.iter().any(|m| !snipecad_doc::ole_frame_accepts(m)) && super::modify::holds_ole_frame(s, hs, true)? {
         return Err(super::modify::ole_refusal());
     }
     super::modify::say_skipped(s, hs);
@@ -1461,7 +1461,7 @@ mod tests {
         let c = Entity {
             handle: Handle(1),
             common: Default::default(),
-            kind: EntityKind::Circle(cadcraft_doc::Circle { center: v3(Vec2::ZERO), radius: 1.0 }),
+            kind: EntityKind::Circle(snipecad_doc::Circle { center: v3(Vec2::ZERO), radius: 1.0 }),
         };
         // Scaled (2, 1) the circle is drawn as an ellipse with semi-axes 2 and 1.
         let m = Mat3::scale(2.0, 1.0);

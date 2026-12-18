@@ -1,9 +1,9 @@
 //! Block attributes from the UI: Edit Attributes on a selected block reference opens the
 //! Attribute Editor, and the Properties palette lists the attributes in their own group.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_ui_egui::{CadApp, Services, attedit, context_menu, framework::install_headless, menus};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_ui_egui::{CadApp, Services, attedit, context_menu, framework::install_headless, menus};
 use serde_json::json;
 
 /// A block "Tag" with attributes NO (prompt "Number") and NOTE, and one reference to it.
@@ -450,7 +450,7 @@ fn a_pending_properties_value_is_reported_when_its_trailing_row_is_removed() {
         let focus = harness.ctx.memory(|m| m.focused()).expect("the attribute field has focus");
 
         harness.state_mut().run("battman", json!({ "name": "Tag", "action": "remove", "tag": "NOTE" })).unwrap();
-        assert_eq!(cadcraft_engine::attributes(harness.state().session.doc().unwrap(), h).len(), usize::from(!only_row));
+        assert_eq!(snipecad_engine::attributes(harness.state().session.doc().unwrap(), h).len(), usize::from(!only_row));
         harness.run();
         assert!(told_the_value_was_not_applied(&harness), "the removal is reported: {:?}", harness.state().session.log.last());
         assert!(!harness.ctx.memory(|m| m.has_focus(focus)), "the removed field has no focus");
@@ -492,7 +492,7 @@ fn a_pending_properties_value_does_not_follow_an_undo() {
     // Undo leaves nothing selected; the reference is selected again before the next frame, so the
     // field with the pending text is drawn (and keeps its keyboard focus) over the older attributes.
     harness.state_mut().session.set_selection(vec![h]);
-    let rows: Vec<_> = cadcraft_engine::attributes(harness.state().session.doc().unwrap(), h).into_iter().map(|a| (a.tag, a.value)).collect();
+    let rows: Vec<_> = snipecad_engine::attributes(harness.state().session.doc().unwrap(), h).into_iter().map(|a| (a.tag, a.value)).collect();
     assert_eq!(rows, [("NO".to_string(), "7".to_string()), ("NOTE".to_string(), "n".to_string())], "the undo put the order back");
     harness.run();
     harness.key_press(egui::Key::Enter);

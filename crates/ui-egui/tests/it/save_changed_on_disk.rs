@@ -1,21 +1,21 @@
 //! A user's save over a drawing file that another program changed after it was opened asks what
 //! to do. The engine refuses such a save unless it says `overwrite: true`
-//! (`cadcraft_engine::cmd::file::on_disk`), and a user at the GUI has no way to say that: File ▸
+//! (`snipecad_engine::cmd::file::on_disk`), and a user at the GUI has no way to say that: File ▸
 //! Save, Save As onto the same file, Save in the close prompt and Save Anyway in the lossy-save
 //! warning ask instead.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io, set_write_as};
-use cadcraft_engine::doc::{Common, EntityKind, RawTag, Space, Unknown};
-use cadcraft_ui_egui::save_changed::Choice;
-use cadcraft_ui_egui::{CadApp, Services, closing, menus, save_loss};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io, set_write_as};
+use snipecad_engine::doc::{Common, EntityKind, RawTag, Space, Unknown};
+use snipecad_ui_egui::save_changed::Choice;
+use snipecad_ui_egui::{CadApp, Services, closing, menus, save_loss};
 use serde_json::json;
 
 /// The same hooks the other modules of this binary install, so whichever runs first, reading and
 /// writing work the same. The Save dialog passes the default version, so SAVEAS needs the writer
 /// for options too; it writes the same bytes.
 fn hooks() {
-    set_io(IoHooks { read: |_, _| Ok(cadcraft_engine::doc::Drawing::new_metric()), write: |_, _| Ok(WRITTEN.to_vec()), plot: None });
+    set_io(IoHooks { read: |_, _| Ok(snipecad_engine::doc::Drawing::new_metric()), write: |_, _| Ok(WRITTEN.to_vec()), plot: None });
     set_write_as(|_, _, _| Ok(WRITTEN.to_vec()));
 }
 
@@ -39,7 +39,7 @@ struct Folder(std::path::PathBuf);
 
 impl Folder {
     fn new(tag: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("cadcraft-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("create the test's folder");
         Folder(dir)

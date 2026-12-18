@@ -14,7 +14,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use cadcraft_geom::{Mat3, Vec2, Vec3};
+use snipecad_geom::{Mat3, Vec2, Vec3};
 
 use super::{ActionKind, DynamicBlock, ParameterKind, Value, dynamic_block, reference};
 use crate::foreign::{ForeignExtra, ForeignObject};
@@ -180,14 +180,14 @@ fn carry_text(t: &mut Text, m: &Mat3) {
         // The point the text is placed by, before its justification changes.
         let at = after.justify_point();
         if mu.dot(u) >= 0.0 {
-            after.rotation = cadcraft_geom::norm_angle(mu.angle());
+            after.rotation = snipecad_geom::norm_angle(mu.angle());
             after.valign = match after.valign {
                 VAlign::Top => VAlign::Bottom,
                 VAlign::Bottom | VAlign::Baseline => VAlign::Top,
                 v => v,
             };
         } else {
-            after.rotation = cadcraft_geom::norm_angle((mu * -1.0).angle());
+            after.rotation = snipecad_geom::norm_angle((mu * -1.0).angle());
             match after.halign {
                 HAlign::Left => after.halign = HAlign::Right,
                 HAlign::Right => after.halign = HAlign::Left,
@@ -291,7 +291,7 @@ impl Plan {
     /// units; angles in radians, as AutoCAD writes them).
     fn cell(&mut self, m: &DynamicBlock, values: &BTreeMap<i32, Value>, node: i32, property: &str, cell: &str) -> Result<(), String> {
         let p = m.parameters.iter().find(|p| p.node == node).ok_or("A lookup table refers to a missing parameter.")?;
-        let col = column(&p.kind, property).ok_or_else(|| format!("A lookup table sets {property}, which CADCraft can't change yet."))?;
+        let col = column(&p.kind, property).ok_or_else(|| format!("A lookup table sets {property}, which SnipeCAD can't change yet."))?;
         if col == Column::Text {
             self.set.insert(node, Val::Text(cell.to_string()));
             return Ok(());
@@ -398,7 +398,7 @@ pub(super) enum Column {
 }
 
 /// The column a lookup table property (as AutoCAD names them) is for a parameter of `kind`, when
-/// CADCraft can set and read it.
+/// SnipeCAD can set and read it.
 pub(super) fn column(kind: &ParameterKind, property: &str) -> Option<Column> {
     Some(match (kind, property.to_ascii_lowercase().as_str()) {
         (ParameterKind::Lookup { .. }, "lookupstring") | (ParameterKind::Visibility { .. }, "visibilitystate") => Column::Text,
@@ -585,7 +585,7 @@ pub fn set_property(d: &mut Drawing, insert: Handle, name: &str, value: &str) ->
             }
             plan.chain(&m, &r.values, p.node)?;
         }
-        _ => return Err(format!("CADCraft can't change {name} yet.")),
+        _ => return Err(format!("SnipeCAD can't change {name} yet.")),
     }
     apply(d, insert, &r.definition, &r.values, &plan.set, p.node)
 }
@@ -905,9 +905,9 @@ fn stretch_arc(a: &mut crate::Arc, start: bool, end: bool, v: Vec2) {
         _ => {
             let (s2, e2) = (if start { s + v } else { s }, if end { e + v } else { e });
             // The height over the chord is half the chord times the bulge, tan(sweep / 4).
-            let height = s.dist(e) * 0.5 * (cadcraft_geom::ccw_sweep(a.start, a.end) / 4.0).tan();
+            let height = s.dist(e) * 0.5 * (snipecad_geom::ccw_sweep(a.start, a.end) / 4.0).tan();
             let chord = s2.dist(e2);
-            if let Some((g, _)) = (chord > 0.0).then(|| cadcraft_geom::bulge_to_arc(s2, e2, 2.0 * height / chord)).flatten() {
+            if let Some((g, _)) = (chord > 0.0).then(|| snipecad_geom::bulge_to_arc(s2, e2, 2.0 * height / chord)).flatten() {
                 *a = crate::Arc { center: Vec3::new(g.center.x, g.center.y, a.center.z), radius: g.radius, start: g.start, end: g.end };
             }
         }
@@ -1753,7 +1753,7 @@ fn refill_hatches(b: &mut Block) {
     // past this many vertices in all, the remaining loops keep the outline they have.
     const MAX_REFILLED_VERTICES: usize = 4_000_000;
     let mut budget = MAX_REFILLED_VERTICES;
-    let outlines: HashMap<Handle, Vec<cadcraft_geom::PolyVertex>> = b
+    let outlines: HashMap<Handle, Vec<snipecad_geom::PolyVertex>> = b
         .entities
         .iter()
         .filter_map(|e| match &e.kind {

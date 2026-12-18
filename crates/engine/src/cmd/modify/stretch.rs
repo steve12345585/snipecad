@@ -3,13 +3,13 @@ use super::{
     Accept, Entity, EntityKind, Handle, Input, Interactive, Mat3, Prompt, Result, SelectKind, SelectMode, Session, Step, Value, Vec2, bad, json,
     line, points_param,
 };
-use cadcraft_geom::Arc;
+use snipecad_geom::Arc;
 
 /// An area whose vertices STRETCH moves: a window's box, or a polygon closed back to its first
 /// point.
 #[derive(Clone)]
 enum StretchArea {
-    Box(cadcraft_geom::Bounds2),
+    Box(snipecad_geom::Bounds2),
     Polygon(Vec<Vec2>),
 }
 
@@ -17,7 +17,7 @@ impl StretchArea {
     fn contains(&self, p: Vec2) -> bool {
         match self {
             StretchArea::Box(bx) => bx.contains(p),
-            StretchArea::Polygon(poly) => cadcraft_geom::point_in_polygon(poly, p),
+            StretchArea::Polygon(poly) => snipecad_geom::point_in_polygon(poly, p),
         }
     }
 }
@@ -56,7 +56,7 @@ fn keep_height(bulge: f64, old_chord: f64, new_chord: f64) -> f64 {
 /// Move the vertices of `e` that lie inside any of the areas `wins` by `d` (STRETCH).
 fn stretch_entity(e: &mut Entity, wins: &[StretchArea], d: Vec2) {
     let inside = |p: Vec2| wins.iter().any(|a| a.contains(p));
-    let mv = |p: &mut cadcraft_geom::Vec3| {
+    let mv = |p: &mut snipecad_geom::Vec3| {
         if inside(p.xy()) {
             p.x += d.x;
             p.y += d.y;
@@ -92,7 +92,7 @@ fn stretch_entity(e: &mut Entity, wins: &[StretchArea], d: Vec2) {
             // AutoCAD moves the ends inside the area and keeps the arc's height (bulge × chord / 2);
             // the centre alone moves nothing. An end stretched onto the other leaves the arc as it
             // was: AutoCAD collapses it into a zero-radius arc at that point (radius 6e-16, start
-            // 180°, end 0°), an object nothing can draw or pick, which CADCraft does not make.
+            // 180°, end 0°), an object nothing can draw or pick, which SnipeCAD does not make.
             let g = Arc::new(a.center.xy(), a.radius, a.start, a.end);
             let (s0, e0) = (g.start_point(), g.end_point());
             let (s_in, e_in) = (inside(s0), inside(e0));
@@ -102,7 +102,7 @@ fn stretch_entity(e: &mut Entity, wins: &[StretchArea], d: Vec2) {
                 (a.center.x, a.center.y) = (a.center.x + d.x, a.center.y + d.y);
             } else if (s_in || e_in)
                 && let Some((r, _)) =
-                    cadcraft_geom::bulge_to_arc(s1, e1, keep_height(cadcraft_geom::arc_to_bulge(g.sweep()), s0.dist(e0), s1.dist(e1)))
+                    snipecad_geom::bulge_to_arc(s1, e1, keep_height(snipecad_geom::arc_to_bulge(g.sweep()), s0.dist(e0), s1.dist(e1)))
             {
                 (a.center.x, a.center.y) = (r.center.x, r.center.y);
                 (a.radius, a.start, a.end) = (r.radius, r.start, r.end);
@@ -157,7 +157,7 @@ pub(super) fn run_stretch(s: &mut Session, p: &Value) -> Result<Value> {
     } else {
         let w = points_param(p, "window").ok_or_else(|| bad("stretch", "`window` [[x,y],[x,y]], `polygon` or `fence` is required"))?;
         let (Some(a), Some(b)) = (w.first(), w.get(1)) else { return Err(bad("stretch", "window needs 2 corners")) };
-        let bx = cadcraft_geom::Bounds2::new(*a, *b);
+        let bx = snipecad_geom::Bounds2::new(*a, *b);
         (crate::select::select_window_in(s.doc()?, &space, s.viewport_frozen(), bx, true), StretchArea::Box(bx))
     };
     add_mline_vertex_hits(s, &area, &mut hs);
@@ -236,7 +236,7 @@ impl StretchM {
         let area = match (m.kind, m.pts.first().zip(m.pts.get(1))) {
             (SelectKind::WPolygon | SelectKind::CPolygon, _) => Some(StretchArea::Polygon(m.pts)),
             (SelectKind::Window | SelectKind::Crossing | SelectKind::Box, Some((a, b))) => {
-                Some(StretchArea::Box(cadcraft_geom::Bounds2::new(*a, *b)))
+                Some(StretchArea::Box(snipecad_geom::Bounds2::new(*a, *b)))
             }
             // A fence marks no area: what it crosses moves whole.
             _ => None,
@@ -280,7 +280,7 @@ impl StretchM {
         match i {
             Input::Point(p) => match self.corner.take() {
                 Some(c) => {
-                    let bx = cadcraft_geom::Bounds2::new(c, p);
+                    let bx = snipecad_geom::Bounds2::new(c, p);
                     let space = s.space();
                     let mut hs = crate::select::select_window_in(s.doc()?, &space, s.viewport_frozen(), bx, p.x < c.x);
                     if !self.removing {

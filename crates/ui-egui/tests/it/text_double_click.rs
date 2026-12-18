@@ -1,9 +1,9 @@
 //! Double-clicking text with no command running edits it, as in AutoCAD (#842).
 
-use cadcraft_engine::doc::EntityKind;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::doc::EntityKind;
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, ImeEvent, Key, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -17,7 +17,7 @@ fn harness() -> Harness<'static, CadApp> {
     app.canvas.zoom_pending = false;
     // 60 frames a second: the default step (0.25 s) spreads two clicks past the double-click delay.
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(

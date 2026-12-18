@@ -1,8 +1,8 @@
 //! The gear on a Tool Sets category header opens that category's options menu and no longer
 //! collapses the category it sits on.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -19,7 +19,7 @@ fn harness() -> Harness<'static, CadApp> {
     app.ui.in_window_menu = false;
     app.integrated_titlebar = true;
     let mut harness =
-        Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1280.0, 760.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1280.0, 760.0)).build_ui_state(
             |ui, app: &mut CadApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

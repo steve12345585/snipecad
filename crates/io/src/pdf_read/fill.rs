@@ -5,8 +5,8 @@
 //! and bulge arcs survive import. Crossing contours are resolved into disjoint triangles by
 //! Lyon's tessellator.
 
-use cadcraft_doc::HatchLoop;
-use cadcraft_geom::{PolyVertex, Vec2};
+use snipecad_doc::HatchLoop;
+use snipecad_geom::{PolyVertex, Vec2};
 use craft_pdf::interpret::FillRule;
 use lyon_tessellation::geometry_builder::{FillGeometryBuilder, GeometryBuilder, GeometryBuilderError};
 use lyon_tessellation::math::point;

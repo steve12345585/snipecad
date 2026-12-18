@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used)]
 use super::*;
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 fn pending() -> (CadApp, String, u64) {
     let app = CadApp::new(Session::new(), crate::Services::default());
     app.file_providers.set_session("0123456789abcdef0123456789abcdef".into()).unwrap();
@@ -55,8 +55,8 @@ fn real_dxf_delivery_failure_preserves_the_owned_drawing_and_later_edits_through
     let uid = snapshot.uid;
     let checkpoint = snapshot.saved.clone();
     // Use the actual native drawing codec without mutating process-global engine hooks.
-    let bytes = cadcraft_io::write(&snapshot.doc, "Owned.dxf").unwrap();
-    assert_eq!(cadcraft_io::read(&bytes, "Owned.dxf").unwrap().model.len(), snapshot.doc.model.len());
+    let bytes = snipecad_io::write(&snapshot.doc, "Owned.dxf").unwrap();
+    assert_eq!(snipecad_io::read(&bytes, "Owned.dxf").unwrap().model.len(), snapshot.doc.model.len());
     let request = host.begin(vec![snapshot.clone()], uid, snapshot.revision, "Owned.dxf".into(), bytes, false).unwrap();
     host.take_events();
     host.resolve_dialog(&request, "provider", "Owned.dxf").unwrap();
@@ -95,14 +95,14 @@ fn real_dxf_delivery_failure_preserves_the_owned_drawing_and_later_edits_through
     assert_eq!(failed, 1);
     assert!(!host.busy());
     let retry_snapshot = app.session.docs.iter().find(|doc| doc.uid == uid).unwrap().clone();
-    let bytes = cadcraft_io::write(&retry_snapshot.doc, "Owned.dxf").unwrap();
+    let bytes = snipecad_io::write(&retry_snapshot.doc, "Owned.dxf").unwrap();
     let retry = host.begin(vec![retry_snapshot.clone()], uid, retry_snapshot.revision, "Owned.dxf".into(), bytes, false).unwrap();
     host.take_events();
     host.resolve_dialog(&retry, "provider", "Owned.dxf").unwrap();
     assert!(!host.publish_events_with(
         |metadata, bytes| {
             assert_eq!(metadata["requestId"], retry);
-            assert_eq!(cadcraft_io::read(&bytes.unwrap(), "Owned.dxf").unwrap().model.len(), retry_snapshot.doc.model.len());
+            assert_eq!(snipecad_io::read(&bytes.unwrap(), "Owned.dxf").unwrap().model.len(), retry_snapshot.doc.model.len());
             Ok::<(), &str>(())
         },
         |_| {},

@@ -1,5 +1,5 @@
-use cadcraft_doc::{EntityKind, Handle, Space};
-use cadcraft_geom::{Arc, Polyline, Vec2};
+use snipecad_doc::{EntityKind, Handle, Space};
+use snipecad_geom::{Arc, Polyline, Vec2};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -24,7 +24,7 @@ fn pline(s: &mut Session, pts: Value, closed: bool) -> String {
     h(&s.execute("pline", &json!({"vertices": pts, "closed": closed})).unwrap())
 }
 
-fn poly(k: &EntityKind) -> cadcraft_doc::LwPolyline {
+fn poly(k: &EntityKind) -> snipecad_doc::LwPolyline {
     match k {
         EntityKind::LwPolyline(p) => p.clone(),
         k => panic!("not a polyline: {k:?}"),
@@ -399,8 +399,8 @@ fn chspace_json_and_command_line() {
     let mut s = Session::new();
     let l = h(&s.execute("line", &json!({"points": [[0, 0], [10, 0]]})).unwrap());
     // A viewport on Layout1 showing model (0,0) at paper (5,5) at scale 1:2.
-    let vp = cadcraft_doc::Viewport {
-        center: cadcraft_geom::Vec3::new(5.0, 5.0, 0.0),
+    let vp = snipecad_doc::Viewport {
+        center: snipecad_geom::Vec3::new(5.0, 5.0, 0.0),
         width: 8.0,
         height: 6.0,
         view_center: Vec2::ZERO,
@@ -558,7 +558,7 @@ fn trim_and_extend_ellipse_and_spline() {
     let nh = r["handles"][0].as_str().unwrap().to_string();
     match kind(&s, &nh) {
         EntityKind::Ellipse(x) => {
-            let ge = cadcraft_geom::Ellipse { center: x.center.xy(), major: x.major.xy(), ratio: x.ratio, start: x.start, end: x.end };
+            let ge = snipecad_geom::Ellipse { center: x.center.xy(), major: x.major.xy(), ratio: x.ratio, start: x.start, end: x.end };
             assert!((ge.sweep() - std::f64::consts::PI).abs() < 1e-6);
             assert!(ge.at_param(ge.start + ge.sweep() / 2.0).x < 0.0, "the right half was removed");
         }
@@ -572,7 +572,7 @@ fn trim_and_extend_ellipse_and_spline() {
     s2.execute("extend", &json!({"handle": ea, "pick": [0, 2]})).unwrap();
     match kind(&s2, &ea) {
         EntityKind::Ellipse(x) => {
-            let ge = cadcraft_geom::Ellipse { center: x.center.xy(), major: x.major.xy(), ratio: x.ratio, start: x.start, end: x.end };
+            let ge = snipecad_geom::Ellipse { center: x.center.xy(), major: x.major.xy(), ratio: x.ratio, start: x.start, end: x.end };
             assert!((ge.at_param(ge.start).x - 2.0).abs() < 1e-6, "{:?}", ge.at_param(ge.start));
         }
         k => panic!("{k:?}"),
@@ -820,14 +820,14 @@ fn offset_polyline_arc_bulge_follows_joined_endpoints() {
     s.execute("offset", &json!({"handle": pl, "distance": 1, "side": [12, 5]})).unwrap();
     let p = poly(&last(&s));
     let (a, b) = (p.vertices[1], p.vertices[2]);
-    let (arc, ccw) = cadcraft_geom::bulge_to_arc(a.p, b.p, a.bulge).unwrap();
+    let (arc, ccw) = snipecad_geom::bulge_to_arc(a.p, b.p, a.bulge).unwrap();
     assert!(ccw);
     assert!(near(arc.center, 10.0, 5.0), "arc centre drifted to {:?}", arc.center);
     assert!((arc.radius - 4.0).abs() < 1e-6, "radius {}", arc.radius);
 }
 
 /// Offset the polyline `pl` by 1 towards `side` with OFFSETGAPTYPE = `gap`.
-fn offset_with_gap(pts: Value, closed: bool, side: [f64; 2], gap: i64) -> cadcraft_doc::LwPolyline {
+fn offset_with_gap(pts: Value, closed: bool, side: [f64; 2], gap: i64) -> snipecad_doc::LwPolyline {
     let mut s = Session::new();
     s.execute("setvar", &json!({"name": "OFFSETGAPTYPE", "value": gap})).unwrap();
     let pl = pline(&mut s, pts, closed);
@@ -835,7 +835,7 @@ fn offset_with_gap(pts: Value, closed: bool, side: [f64; 2], gap: i64) -> cadcra
     poly(&last(&s))
 }
 
-fn area(p: &cadcraft_doc::LwPolyline) -> f64 {
+fn area(p: &snipecad_doc::LwPolyline) -> f64 {
     Polyline { vertices: p.vertices.clone(), closed: p.closed }.area()
 }
 
@@ -857,7 +857,7 @@ fn offset_gap_type_extends_fillets_or_chamfers_outside_corners() {
     assert_eq!(p.vertices.iter().filter(|v| v.bulge == 0.0).count(), 4);
     assert!((area(&p) - (140.0 + std::f64::consts::PI)).abs() < 1e-9, "area {}", area(&p));
     for v in p.vertices.iter().filter(|v| v.bulge != 0.0) {
-        let (arc, ccw) = cadcraft_geom::bulge_to_arc(v.p, p.vertices[(p.vertices.iter().position(|w| w == v).unwrap() + 1) % 8].p, v.bulge).unwrap();
+        let (arc, ccw) = snipecad_geom::bulge_to_arc(v.p, p.vertices[(p.vertices.iter().position(|w| w == v).unwrap() + 1) % 8].p, v.bulge).unwrap();
         assert!(ccw && (arc.radius - 1.0).abs() < 1e-9, "{arc:?}");
         assert!([(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)].iter().any(|&(x, y)| near(arc.center, x, y)), "{arc:?}");
     }
@@ -873,7 +873,7 @@ fn offset_gap_type_extends_fillets_or_chamfers_outside_corners() {
         let (a, b) = (p.vertices[i].p, p.vertices[(i + 1) % 8].p);
         if a.dist(b) < 2.0 {
             let c = corners.iter().min_by(|x, y| x.dist(a).total_cmp(&y.dist(a))).unwrap();
-            assert!((cadcraft_geom::Line::new(a, b).dist(*c) - 1.0).abs() < 1e-9, "chamfer {a:?}-{b:?}");
+            assert!((snipecad_geom::Line::new(a, b).dist(*c) - 1.0).abs() < 1e-9, "chamfer {a:?}-{b:?}");
         }
     }
     assert!((area(&p) - (144.0 - 2.0 * (1.0 - k) * (1.0 - k))).abs() < 1e-9, "area {}", area(&p));
@@ -888,7 +888,7 @@ fn offset_gap_type_handles_open_outside_corners_in_both_orientations() {
         let p = offset_with_gap(pts.clone(), false, side, 1);
         assert_eq!(p.vertices.len(), 4, "{:?}", p.vertices);
         assert!(near(p.vertices[1].p, 10.0, sy) && near(p.vertices[2].p, 11.0, 0.0), "{:?}", p.vertices);
-        let (arc, ccw) = cadcraft_geom::bulge_to_arc(p.vertices[1].p, p.vertices[2].p, p.vertices[1].bulge).unwrap();
+        let (arc, ccw) = snipecad_geom::bulge_to_arc(p.vertices[1].p, p.vertices[2].p, p.vertices[1].bulge).unwrap();
         assert_eq!(ccw, sy < 0.0, "{arc:?}");
         assert!(near(arc.center, 10.0, 0.0) && (arc.radius - 1.0).abs() < 1e-9, "{arc:?}");
 
@@ -897,7 +897,7 @@ fn offset_gap_type_handles_open_outside_corners_in_both_orientations() {
         assert!(p.vertices.iter().all(|v| v.bulge == 0.0));
         let (a, b) = (p.vertices[1].p, p.vertices[2].p);
         assert!(near(a, 10.0 + k, sy) && near(b, 11.0, sy * k), "{:?}", p.vertices);
-        assert!((cadcraft_geom::Line::new(a, b).dist(Vec2::new(10.0, 0.0)) - 1.0).abs() < 1e-9, "chamfer {a:?}-{b:?}");
+        assert!((snipecad_geom::Line::new(a, b).dist(Vec2::new(10.0, 0.0)) - 1.0).abs() < 1e-9, "chamfer {a:?}-{b:?}");
     }
 }
 
@@ -1110,7 +1110,7 @@ fn stretch_arcs_bulges_and_splines_match_autocad() {
         // The curve still runs through them.
         let (lo, hi) = sp.domain();
         for w in want {
-            let q = cadcraft_geom::Vec2::new(w[0], w[1]);
+            let q = snipecad_geom::Vec2::new(w[0], w[1]);
             let near = (0..=4000).map(|i| sp.eval(lo + (hi - lo) * f64::from(i) / 4000.0).dist(q)).fold(f64::INFINITY, f64::min);
             assert!(near < 1e-2, "{window:?}: {w:?} is {near} off the curve");
         }

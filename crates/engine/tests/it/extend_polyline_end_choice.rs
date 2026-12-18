@@ -4,8 +4,8 @@
 //! segment it is; from half the number of segments on, the last end extends, below it the first.
 //! Neither the end vertex nearer the pick nor the length along the polyline decides.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
 use serde_json::{Value, json};
 
 type Vertex = (f64, f64, f64);

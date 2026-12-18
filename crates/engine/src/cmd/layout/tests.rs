@@ -27,7 +27,7 @@ fn new_layout_gets_viewport_zoomed_to_extents() {
     let vps = viewports(&s, "Layout3");
     assert_eq!(vps.len(), 1);
     let (_, v) = &vps[0];
-    let sheet = cadcraft_render::sheet(s.doc().unwrap(), "Layout3").unwrap();
+    let sheet = snipecad_render::sheet(s.doc().unwrap(), "Layout3").unwrap();
     assert!((v.width - sheet.printable.width()).abs() < 1e-9 && (v.height - sheet.printable.height()).abs() < 1e-9);
     assert!(v.id >= 2);
     // Model extents (0,0)..(100,45) are centred and fully visible.
@@ -35,9 +35,9 @@ fn new_layout_gets_viewport_zoomed_to_extents() {
     let model_w = v.view_height * v.width / v.height;
     assert!(model_w >= 100.0 && v.view_height >= 45.0);
     // The render shows model geometry inside the viewport only.
-    let list = cadcraft_render::build(s.doc().unwrap(), &Space::Paper("Layout3".into()), &cadcraft_render::Options::default());
+    let list = snipecad_render::build(s.doc().unwrap(), &Space::Paper("Layout3".into()), &snipecad_render::Options::default());
     let rect = Bounds2::new(v.center.xy() - Vec2::new(v.width, v.height) / 2.0, v.center.xy() + Vec2::new(v.width, v.height) / 2.0).expand(1e-9);
-    let content: Vec<_> = list.prims.iter().filter(|p| p.handle == cadcraft_render::VIEWPORT_CONTENT).collect();
+    let content: Vec<_> = list.prims.iter().filter(|p| p.handle == snipecad_render::VIEWPORT_CONTENT).collect();
     assert!(content.len() >= 2);
     assert!(content.iter().all(|p| list.points(p).iter().all(|q| rect.contains(*q))));
     assert!(list.sheet.is_some());
@@ -287,13 +287,13 @@ fn viewport_scale_lock_and_layers() {
     assert!(s.execute("vplayer", &json!({"handle": h, "colors": {"Walls": "bylayer"}})).is_err());
     assert!(s.execute("vplayer", &json!({"handle": h, "colors": {"Walls": [1]}})).is_err());
     let vv = viewports(&s, "Layout1");
-    assert_eq!(vv[0].1.layer_colors, vec![("Walls".to_string(), cadcraft_color::Color::Index(1))]);
+    assert_eq!(vv[0].1.layer_colors, vec![("Walls".to_string(), snipecad_color::Color::Index(1))]);
     s.execute("vplayer", &json!({"handle": h, "colors": {"walls": null}})).unwrap();
     assert!(viewports(&s, "Layout1")[0].1.layer_colors.is_empty());
     assert!((v[0].1.view_height - 30.0).abs() < 1e-9);
     // Layer 0 frozen in the viewport: nothing of the model shows.
-    let list = cadcraft_render::build(s.doc().unwrap(), &Space::Paper("Layout1".into()), &cadcraft_render::Options::default());
-    assert!(list.prims.iter().all(|p| p.handle != cadcraft_render::VIEWPORT_CONTENT));
+    let list = snipecad_render::build(s.doc().unwrap(), &Space::Paper("Layout1".into()), &snipecad_render::Options::default());
+    assert!(list.prims.iter().all(|p| p.handle != snipecad_render::VIEWPORT_CONTENT));
     for bad_p in
         [json!({"handle": h, "scale": "0:0"}), json!({"handle": h, "scale": -1}), json!({"handle": h, "viewHeight": 0}), json!({"handle": "FFFFFF"})]
     {
@@ -307,9 +307,9 @@ fn viewport_scale_lock_and_layers() {
 #[test]
 fn pagesetup_paper_sets_the_layout_paper_units() {
     let mut s = Session::new();
-    assert_eq!(cadcraft_render::paper::paper_unit_mm(s.doc().unwrap()), 25.4, "a new drawing is imperial");
+    assert_eq!(snipecad_render::paper::paper_unit_mm(s.doc().unwrap()), 25.4, "a new drawing is imperial");
     let size = |s: &Session| {
-        let sheet = cadcraft_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
+        let sheet = snipecad_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
         ((sheet.size.x * 100.0).round() / 100.0, (sheet.size.y * 100.0).round() / 100.0, sheet.unit_mm)
     };
     let r = s.execute("pagesetup", &json!({"layout": "Layout1", "paper": "A0", "landscape": true})).unwrap();
@@ -324,18 +324,18 @@ fn pagesetup_paper_sets_the_layout_paper_units() {
 }
 
 /// #2836 through a device: the built-in devices list every standard size, so a paper picked in
-/// Page Setup with CADCraft PDF as the device comes from the device's list. It sets the layout's
+/// Page Setup with SnipeCAD PDF as the device comes from the device's list. It sets the layout's
 /// paper units as a paper picked with no device does.
 #[test]
 fn pagesetup_device_paper_sets_the_layout_paper_units() {
     let mut s = Session::new();
     let size = |s: &Session| {
-        let sheet = cadcraft_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
+        let sheet = snipecad_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
         ((sheet.size.x * 100.0).round() / 100.0, (sheet.size.y * 100.0).round() / 100.0, sheet.unit_mm)
     };
-    s.execute("pagesetup", &json!({"layout": "Layout1", "device": "CADCraft PDF", "landscape": true})).unwrap();
+    s.execute("pagesetup", &json!({"layout": "Layout1", "device": "SnipeCAD PDF", "landscape": true})).unwrap();
     s.execute("pagesetup", &json!({"layout": "Layout1", "paper": "ISO A0 (841.00 x 1189.00 MM)"})).unwrap();
-    assert_eq!(s.doc().unwrap().layout("Layout1").unwrap().page.device, "CADCraft PDF");
+    assert_eq!(s.doc().unwrap().layout("Layout1").unwrap().page.device, "SnipeCAD PDF");
     assert_eq!(size(&s), (1189.0, 841.0, 1.0), "ISO A0 from the device's list in millimetres");
     s.execute("pagesetup", &json!({"layout": "Layout1", "paper": "ANSI D"})).unwrap();
     assert_eq!(size(&s), (34.0, 22.0, 25.4), "ANSI D from the device's list in the drawing's inches");
@@ -349,7 +349,7 @@ fn pagesetup_paper_table() {
     let mut s = Session::new();
     let r = s.execute("pagesetup", &json!({"layout": "Layout1", "paper": "A3", "landscape": true, "margins": [5, 5, 5, 5]})).unwrap();
     assert_eq!(r["page"]["widthMm"], 297.0);
-    let sheet = cadcraft_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
+    let sheet = snipecad_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
     // An imperial drawing, but a metric paper: the layout's paper units are millimetres (#2836).
     assert!((sheet.size.x - 420.0).abs() < 1e-9 && (sheet.size.y - 297.0).abs() < 1e-9);
     assert!(s.execute("pagesetup", &json!({"layout": "Layout1", "paper": "Z12"})).is_err());
@@ -377,10 +377,10 @@ fn pagesetup_paper_units_make_an_inch_sheet_metric() {
     s.execute("units", &json!({"insunits": 4})).unwrap();
     let r = s.execute("pagesetup", &json!({"layout": "Layout1", "paper": "ARCH D", "landscape": true, "paperUnits": "mm"})).unwrap();
     assert_eq!(r["page"]["paperMm"], true);
-    let sheet = cadcraft_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
+    let sheet = snipecad_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
     assert!((sheet.size.x - 914.4).abs() < 1e-9 && (sheet.size.y - 609.6).abs() < 1e-9, "{:?}", sheet.size);
     s.execute("pagesetup", &json!({"layout": "Layout1", "paperUnits": "Inches"})).unwrap();
-    let sheet = cadcraft_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
+    let sheet = snipecad_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
     assert!((sheet.size.x - 36.0).abs() < 1e-9 && (sheet.size.y - 24.0).abs() < 1e-9, "{:?}", sheet.size);
     s.execute("pagesetup", &json!({"layout": "Layout1", "paperUnits": "millimeters"})).unwrap();
     assert_eq!(s.doc().unwrap().layout("Layout1").unwrap().page.paper_mm, Some(true));
@@ -394,12 +394,12 @@ fn pagesetup_paper_units_inches_overrides_metric_measurement() {
     s.execute("setvar", &json!({"name": "MEASUREMENT", "value": 1})).unwrap();
     s.execute("pagesetup", &json!({"layout": "Layout1", "paper": "ARCH D", "landscape": true})).unwrap();
     // Without an explicit paperUnits choice, MEASUREMENT = 1 keeps the sheet in millimetres.
-    let metric = cadcraft_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
+    let metric = snipecad_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
     assert!((metric.size.x - 914.4).abs() < 1e-9 && (metric.size.y - 609.6).abs() < 1e-9, "{:?}", metric.size);
     let r = s.execute("pagesetup", &json!({"layout": "Layout1", "paperUnits": "inches"})).unwrap();
     assert_eq!(r["page"]["paperMm"], false);
     assert_eq!(s.doc().unwrap().layout("Layout1").unwrap().page.paper_mm, Some(false));
-    let inch = cadcraft_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
+    let inch = snipecad_render::sheet(s.doc().unwrap(), "Layout1").unwrap();
     assert!((inch.size.x - 36.0).abs() < 1e-9 && (inch.size.y - 24.0).abs() < 1e-9, "{:?}", inch.size);
 }
 
@@ -480,7 +480,7 @@ fn plot_goes_through_the_hook() {
     assert!(text.contains("Paper(\"Layout1\")"), "one sheet renders that layout, not the session space: {text}");
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let path = std::env::temp_dir().join(format!("cadcraft-plot-test-{}.pdf", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipecad-plot-test-{}.pdf", std::process::id()));
         let ps = path.to_string_lossy().to_string();
         let r = s.execute("plot", &json!({"path": ps})).unwrap();
         assert!(r["bytes"].as_u64().unwrap() > 0);
@@ -550,7 +550,7 @@ fn plot_help_names_the_device_and_the_built_in_devices() {
         assert!(help.contains("device?"), "{id}: {help}");
     }
     let help = crate::find_command("plot").map(|c| c.params).unwrap_or_default();
-    for name in ["CADCraft PDF", "CADCraft PNG", "CADCraft SVG"] {
+    for name in ["SnipeCAD PDF", "SnipeCAD PNG", "SnipeCAD SVG"] {
         assert!(super::super::plotters::find_device(name).is_some(), "{name} is not a device");
         assert!(help.contains(name), "plot help lacks {name}");
     }
@@ -571,7 +571,7 @@ fn plot_path_extension_picks_the_format_like_export() {
         return; // another test installed hooks without a plotter first
     }
     let mut s = session_with_model();
-    let dir = std::env::temp_dir().join(format!("cadcraft-plot-ext-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-plot-ext-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = |n: &str| dir.join(n).to_string_lossy().to_string();
     let upper = s.execute("plot", &json!({"path": path("X.PNG")})).unwrap();
@@ -582,7 +582,7 @@ fn plot_path_extension_picks_the_format_like_export() {
     let e = s.execute("plot", &json!({"path": path("noext")})).unwrap_err().to_string();
     assert!(e.contains("png") && e.contains("svg") && e.contains("pdf"), "{e}");
     assert!(!dir.join("noext").exists());
-    let e = s.execute("plot", &json!({"path": path("y.png"), "device": "CADCraft PDF"})).unwrap_err().to_string();
+    let e = s.execute("plot", &json!({"path": path("y.png"), "device": "SnipeCAD PDF"})).unwrap_err().to_string();
     assert!(e.contains("writes pdf") && e.contains("png"), "{e}");
     // A device that resolves to none, or a null/unknown `output`, names no format: the refusal stands.
     for p in [
@@ -640,7 +640,7 @@ fn osnap_in_mspace_skips_vplayer_frozen_layers() {
     // Running osnaps through snap_cursor must also ignore the VPLAYER-frozen layer.
     s.settings.osmode = crate::snap::mode::END | crate::snap::mode::MID | crate::snap::mode::NEA;
     let cs = s.snap_cursor(
-        cadcraft_geom::Vec2::new(60.0 + d, -25.0),
+        snipecad_geom::Vec2::new(60.0 + d, -25.0),
         &crate::snap::tracking::CursorQuery { base: None, deferred: false, corner: false, aperture: ap, tol: ap, now: 0.0, shift: false },
     );
     assert!(cs.snap.is_none(), "running osnap should not snap to a VPLAYER-frozen line: {:?}", cs.snap);
@@ -664,16 +664,16 @@ fn osnap_in_mspace_skips_vplayer_frozen_layers() {
 #[test]
 fn layout_set_frames_extents_away_from_origin() {
     let mut s = Session::new();
-    s.doc_mut().unwrap().layouts.push(cadcraft_doc::Layout::new("COVER", 2));
+    s.doc_mut().unwrap().layouts.push(snipecad_doc::Layout::new("COVER", 2));
     let paper = Space::Paper("COVER".into());
     s.doc_mut()
         .unwrap()
         .add(
             &paper,
-            cadcraft_doc::Common::default(),
-            cadcraft_doc::EntityKind::Line(cadcraft_doc::Line {
-                a: cadcraft_geom::Vec3::new(12049.0, 4307.0, 0.0),
-                b: cadcraft_geom::Vec3::new(12449.0, 4594.0, 0.0),
+            snipecad_doc::Common::default(),
+            snipecad_doc::EntityKind::Line(snipecad_doc::Line {
+                a: snipecad_geom::Vec3::new(12049.0, 4307.0, 0.0),
+                b: snipecad_geom::Vec3::new(12449.0, 4594.0, 0.0),
             }),
         )
         .unwrap();
@@ -690,19 +690,19 @@ fn layout_set_ignores_off_layer_entities_far_from_visible_content() {
     let paper = Space::Paper("COVER".into());
     {
         let doc = s.doc_mut().unwrap();
-        doc.layouts.push(cadcraft_doc::Layout::new("COVER", 2));
-        let mut off_layer = cadcraft_doc::Layer::new("HIDDEN_REF");
+        doc.layouts.push(snipecad_doc::Layout::new("COVER", 2));
+        let mut off_layer = snipecad_doc::Layer::new("HIDDEN_REF");
         off_layer.on = false;
         doc.layers.push(off_layer);
         doc.add(
             &paper,
-            cadcraft_doc::Common::default(),
-            cadcraft_doc::EntityKind::Polyline3d(cadcraft_doc::Polyline3d {
+            snipecad_doc::Common::default(),
+            snipecad_doc::EntityKind::Polyline3d(snipecad_doc::Polyline3d {
                 points: vec![
-                    cadcraft_geom::Vec3::new(12000.0, 4000.0, 0.0),
-                    cadcraft_geom::Vec3::new(12400.0, 4000.0, 0.0),
-                    cadcraft_geom::Vec3::new(12400.0, 4300.0, 0.0),
-                    cadcraft_geom::Vec3::new(12000.0, 4300.0, 0.0),
+                    snipecad_geom::Vec3::new(12000.0, 4000.0, 0.0),
+                    snipecad_geom::Vec3::new(12400.0, 4000.0, 0.0),
+                    snipecad_geom::Vec3::new(12400.0, 4300.0, 0.0),
+                    snipecad_geom::Vec3::new(12000.0, 4300.0, 0.0),
                 ],
                 closed: true,
             }),
@@ -710,10 +710,10 @@ fn layout_set_ignores_off_layer_entities_far_from_visible_content() {
         .unwrap();
         doc.add(
             &paper,
-            cadcraft_doc::Common { layer: "HIDDEN_REF".into(), ..Default::default() },
-            cadcraft_doc::EntityKind::Line(cadcraft_doc::Line {
-                a: cadcraft_geom::Vec3::new(1_000_000.0, 1_000_000.0, 0.0),
-                b: cadcraft_geom::Vec3::new(1_000_100.0, 1_000_100.0, 0.0),
+            snipecad_doc::Common { layer: "HIDDEN_REF".into(), ..Default::default() },
+            snipecad_doc::EntityKind::Line(snipecad_doc::Line {
+                a: snipecad_geom::Vec3::new(1_000_000.0, 1_000_000.0, 0.0),
+                b: snipecad_geom::Vec3::new(1_000_100.0, 1_000_100.0, 0.0),
             }),
         )
         .unwrap();
@@ -737,28 +737,28 @@ fn layout_set_falls_back_to_sheet_when_all_layers_hidden() {
     let paper = Space::Paper("ALL_OFF".into());
     {
         let doc = s.doc_mut().unwrap();
-        doc.layouts.push(cadcraft_doc::Layout::new("ALL_OFF", 2));
-        let mut off_layer = cadcraft_doc::Layer::new("OFF_LAYER");
+        doc.layouts.push(snipecad_doc::Layout::new("ALL_OFF", 2));
+        let mut off_layer = snipecad_doc::Layer::new("OFF_LAYER");
         off_layer.on = false;
         doc.layers.push(off_layer);
-        let mut frozen_layer = cadcraft_doc::Layer::new("FROZEN_LAYER");
+        let mut frozen_layer = snipecad_doc::Layer::new("FROZEN_LAYER");
         frozen_layer.frozen = true;
         doc.layers.push(frozen_layer);
         doc.add(
             &paper,
-            cadcraft_doc::Common { layer: "OFF_LAYER".into(), ..Default::default() },
-            cadcraft_doc::EntityKind::Line(cadcraft_doc::Line {
-                a: cadcraft_geom::Vec3::new(12000.0, 4000.0, 0.0),
-                b: cadcraft_geom::Vec3::new(12400.0, 4300.0, 0.0),
+            snipecad_doc::Common { layer: "OFF_LAYER".into(), ..Default::default() },
+            snipecad_doc::EntityKind::Line(snipecad_doc::Line {
+                a: snipecad_geom::Vec3::new(12000.0, 4000.0, 0.0),
+                b: snipecad_geom::Vec3::new(12400.0, 4300.0, 0.0),
             }),
         )
         .unwrap();
         doc.add(
             &paper,
-            cadcraft_doc::Common { layer: "FROZEN_LAYER".into(), ..Default::default() },
-            cadcraft_doc::EntityKind::Line(cadcraft_doc::Line {
-                a: cadcraft_geom::Vec3::new(15000.0, 5000.0, 0.0),
-                b: cadcraft_geom::Vec3::new(15400.0, 5300.0, 0.0),
+            snipecad_doc::Common { layer: "FROZEN_LAYER".into(), ..Default::default() },
+            snipecad_doc::EntityKind::Line(snipecad_doc::Line {
+                a: snipecad_geom::Vec3::new(15000.0, 5000.0, 0.0),
+                b: snipecad_geom::Vec3::new(15400.0, 5300.0, 0.0),
             }),
         )
         .unwrap();
@@ -768,7 +768,7 @@ fn layout_set_falls_back_to_sheet_when_all_layers_hidden() {
         let page = doc.layout("ALL_OFF").map(|l| l.page.clone()).unwrap_or_default();
         let (w, h) = if page.landscape { (page.height_mm, page.width_mm) } else { (page.width_mm, page.height_mm) };
         let unit = if doc.header.i64("MEASUREMENT", 0) == 1 { 1.0 } else { 1.0 / 25.4 };
-        (cadcraft_geom::Vec2::new(w * unit / 2.0, h * unit / 2.0), h * unit * 1.15)
+        (snipecad_geom::Vec2::new(w * unit / 2.0, h * unit / 2.0), h * unit * 1.15)
     };
     s.execute("layout.set", &json!({"name": "ALL_OFF"})).unwrap();
     let v = s.state().unwrap().view();

@@ -9,8 +9,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use cadcraft_doc::{EntityKind, Handle};
-use cadcraft_geom::{Arc as GeoArc, EPS, Vec2};
+use snipecad_doc::{EntityKind, Handle};
+use snipecad_geom::{Arc as GeoArc, EPS, Vec2};
 use serde_json::{Value, json};
 
 use super::super::bad;

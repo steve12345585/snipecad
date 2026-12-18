@@ -7,7 +7,7 @@
 /temp/
 .DS_Store
 *.swp
-/apps/cadcraft-web/dist/
+/apps/snipecad-web/dist/
 /.claude/worktrees/
 
 # Checked out inside the workspace by the shared nightly workflows (craft-common-actions):

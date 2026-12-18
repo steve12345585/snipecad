@@ -10,7 +10,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
-use cadcraft_doc::{Block, DimStyle, Drawing, Entity, EntityKind, EntityStore, Handle, Layer, Linetype, MLeaderStyle, TableStyle, TextStyle};
+use snipecad_doc::{Block, DimStyle, Drawing, Entity, EntityKind, EntityStore, Handle, Layer, Linetype, MLeaderStyle, TableStyle, TextStyle};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -320,13 +320,13 @@ fn all_handles(d: &Drawing) -> HashSet<Handle> {
 
 /// The next handle is above every handle in use, so new objects never take an existing one.
 ///
-/// A handle at or above [`cadcraft_doc::HANDLE_LIMIT`] is the file's own and is deliberately not
+/// A handle at or above [`snipecad_doc::HANDLE_LIMIT`] is the file's own and is deliberately not
 /// followed: the seed never moves past it, and new objects take free handles in the band above
 /// the limit. Reporting it would repeat the same repair on every audit, so it is not an issue.
 /// Such a handle is left out of the maximum too, or the largest handle would hide every ordinary
 /// one behind it and the seed would never be repaired past them.
 fn handseed(d: &mut Drawing, out: &mut Vec<Issue>) {
-    let Some(max) = each_entity(d).map(|e| e.handle).filter(|h| h.0 < cadcraft_doc::HANDLE_LIMIT).max() else { return };
+    let Some(max) = each_entity(d).map(|e| e.handle).filter(|h| h.0 < snipecad_doc::HANDLE_LIMIT).max() else { return };
     if max.0 >= d.handseed {
         out.push(issue(
             "handseed",

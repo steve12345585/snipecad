@@ -1,7 +1,7 @@
 //! HATCHGENERATEBOUNDARY (#2801): closed polylines around existing hatches, which stay as they are.
 
-use cadcraft_engine::doc::{EntityKind, Handle, Hatch, LwPolyline};
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::{EntityKind, Handle, Hatch, LwPolyline};
+use snipecad_engine::{Input, Session};
 use serde_json::{Value, json};
 
 fn hatch(s: &Session, h: &str) -> Hatch {
@@ -126,7 +126,7 @@ fn a_mirrored_hatchs_boundary_keeps_its_world_height() {
     s.doc_mut()
         .unwrap()
         .modify_entity(Handle::parse_hex(&h).unwrap(), |e| {
-            e.common.extrusion = cadcraft_engine::geom::Vec3::new(0.0, 0.0, -1.0);
+            e.common.extrusion = snipecad_engine::geom::Vec3::new(0.0, 0.0, -1.0);
             if let EntityKind::Hatch(x) = &mut e.kind {
                 x.elevation = 300.0;
             }

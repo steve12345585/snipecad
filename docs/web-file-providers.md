@@ -8,8 +8,8 @@ filesystem mount or cloud vendor is built into this feature.
 
 ## Contract
 
-window.cadcraftFileProviders has protocolVersion 1 and app cadcraft. Events are dispatched on window
-as cadcraft-file-provider CustomEvents; detail contains bounded metadata and, on save,
+window.snipecadFileProviders has protocolVersion 1 and app snipecad. Events are dispatched on window
+as snipecad-file-provider CustomEvents; detail contains bounded metadata and, on save,
 a Uint8Array named bytes. The host subscribes before registering, and can discover an already-ready
 editor through the protocol object. The capability is independent of the optional control API.
 
@@ -151,11 +151,11 @@ provider_open_refuses_external_images_and_xrefs_before_native_path_loading fixtu
 Open refusals for model/layout/block images and xrefs without adding a document or binding.
 
 The actual Window fixture is in
-[browser_tests.rs](../apps/cadcraft-web/src/file_providers/browser_tests.rs). With a real browser and
+[browser_tests.rs](../apps/snipecad-web/src/file_providers/browser_tests.rs). With a real browser and
 the wasm-bindgen-test browser runner configured, run the existing WASM main harness:
 
 ```sh
-cargo test --locked --offline -j1 -p cadcraft-web --bin cadcraft-web --target wasm32-unknown-unknown file_providers::browser_tests:: -- --nocapture
+cargo test --locked --offline -j1 -p snipecad-web --bin snipecad-web --target wasm32-unknown-unknown file_providers::browser_tests:: -- --nocapture
 ```
 
 Simulated user Save/Save As uses the existing Null parameter form. JSON object parameters continue
@@ -178,8 +178,8 @@ and metadata, with no storage or authentication backend. The native label assert
 a GPU when the output variable is unset.
 
 ```sh
-CRAFT_PROVIDER_UI_FIXTURES=/absolute/output cargo test --locked -p cadcraft-ui-egui --test recent_files provider_recents_render_separately_from_device_history -- --exact --test-threads=1
+CRAFT_PROVIDER_UI_FIXTURES=/absolute/output cargo test --locked -p snipecad-ui-egui --test recent_files provider_recents_render_separately_from_device_history -- --exact --test-threads=1
 ```
 
-This saves `cadcraft-provider-recents-off.png` and `cadcraft-provider-recents-on.png` using
+This saves `snipecad-provider-recents-off.png` and `snipecad-provider-recents-on.png` using
 egui_kittest's existing offscreen renderer. Keep the generated review artifacts outside Git.

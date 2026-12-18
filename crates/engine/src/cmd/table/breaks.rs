@@ -1,7 +1,7 @@
 //! Table breaking (`table.break`) and data links (DATALINK, DATALINKUPDATE: cells filled from a
 //! CSV file).
 
-use cadcraft_doc::{BreakDirection, DataLink, EntityKind, Handle, Table, TableBreak, TableCell};
+use snipecad_doc::{BreakDirection, DataLink, EntityKind, Handle, Table, TableBreak, TableCell};
 use serde_json::{Value, json};
 
 use super::cells::cell_of;
@@ -52,7 +52,7 @@ fn run_break(s: &mut Session, p: &Value) -> Result<Value> {
         None | Some(Value::Null) => None,
         Some(Value::Array(a)) => Some(
             a.iter()
-                .take(cadcraft_doc::MAX_TABLE_PARTS)
+                .take(snipecad_doc::MAX_TABLE_PARTS)
                 .map(|v| v.as_f64().filter(|x| x.is_finite() && *x >= 0.0 && *x <= 1e12))
                 .collect::<Option<Vec<f64>>>()
                 .ok_or_else(|| bad(id, "`heights` must be non-negative numbers"))?,
@@ -431,7 +431,7 @@ mod tests {
     /// them: the ones linked last, a file linked again counting as just linked.
     #[test]
     fn remembered_links_are_the_most_recent_ones() {
-        let mut st = DocState::new(cadcraft_doc::Drawing::new_metric(), "t", None);
+        let mut st = DocState::new(snipecad_doc::Drawing::new_metric(), "t", None);
         let file = |i: usize| std::path::PathBuf::from(format!("/data/{i}.csv"));
         for i in 0..MAX_CHOSEN_LINKS {
             remember_link(&mut st, file(i));
@@ -470,7 +470,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn link_strips_utf8_bom() {
-        let path = std::env::temp_dir().join(format!("cadcraft_bom_link_{}.csv", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipecad_bom_link_{}.csv", std::process::id()));
         let mut bytes = vec![0xEF, 0xBB, 0xBF];
         bytes.extend_from_slice(b"\"Item, name\",Qty\r\nBolt,4\r\n");
         std::fs::write(&path, bytes).expect("write temp csv");

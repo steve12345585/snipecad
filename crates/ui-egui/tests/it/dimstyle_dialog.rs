@@ -1,8 +1,8 @@
 //! The Dimension Style Manager (#850): DIMSTYLE typed or from the menus opens it (JSON calls
 //! don't); Modify, New, Override, Set Current, Compare and Delete do what AutoCAD's do.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services, dialogs, menus};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services, dialogs, menus};
 use egui::{Key, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable, by};
@@ -42,7 +42,7 @@ fn harness(setup: impl FnOnce(&mut CadApp), render: bool) -> Harness<'static, Ca
     let mut h = builder.build_ui_state(
         move |ui, app: &mut CadApp| {
             if render {
-                cadcraft_ui_egui::theme::apply(ui.ctx(), egui::Theme::Dark, false);
+                snipecad_ui_egui::theme::apply(ui.ctx(), egui::Theme::Dark, false);
             }
             app.logic(&ui.ctx().clone());
             dialogs::show(app, ui.ctx());
@@ -313,10 +313,10 @@ fn shortcut_menus_save_or_discard_overrides_and_rename() {
     assert!(h.state().session.doc().unwrap().dim_style("Site").is_some());
 }
 
-/// With `CADCRAFT_DIMSTYLE_SHOTS=<directory>`, pictures of the manager's pages to look at.
+/// With `SNIPECAD_DIMSTYLE_SHOTS=<directory>`, pictures of the manager's pages to look at.
 #[test]
 fn pictures_of_the_pages() {
-    let Some(directory) = std::env::var_os("CADCRAFT_DIMSTYLE_SHOTS").map(std::path::PathBuf::from) else { return };
+    let Some(directory) = std::env::var_os("SNIPECAD_DIMSTYLE_SHOTS").map(std::path::PathBuf::from) else { return };
     std::fs::create_dir_all(&directory).unwrap();
     let setup = |app: &mut CadApp| {
         app.run("dimstyle", json!({ "name": "Plan", "DIMTXT": 0.25, "DIMBLK": "_ARCHTICK", "current": false })).unwrap();

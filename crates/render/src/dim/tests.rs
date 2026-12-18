@@ -1,5 +1,5 @@
 use super::*;
-use cadcraft_geom::Vec3;
+use snipecad_geom::Vec3;
 
 fn lin(p1: (f64, f64), p2: (f64, f64), on: (f64, f64), rot: f64) -> Dimension {
     Dimension {
@@ -29,8 +29,8 @@ fn st_with(f: impl Fn(&mut DimStyle)) -> DimStyle {
     s
 }
 
-fn bbox(pts: &[Vec<Vec2>]) -> cadcraft_geom::Bounds2 {
-    cadcraft_geom::Bounds2::from_points(pts.iter().flatten().copied())
+fn bbox(pts: &[Vec<Vec2>]) -> snipecad_geom::Bounds2 {
+    snipecad_geom::Bounds2::from_points(pts.iter().flatten().copied())
 }
 
 #[test]
@@ -87,7 +87,7 @@ fn text_after_backslash_x_goes_below_the_line() {
 }
 
 /// The boxes of the two parts of horizontal `\X` text, above and below, from what is drawn.
-fn text_rows(g: &DimGeometry) -> [cadcraft_geom::Bounds2; 2] {
+fn text_rows(g: &DimGeometry) -> [snipecad_geom::Bounds2; 2] {
     let (_, below) = g.below.clone().expect("a part below the line");
     assert!(g.text_angle.abs() < 1e-9 && !g.text.is_empty(), "horizontal strokes");
     let (lower, upper): (Vec<_>, Vec<_>) = g.text.iter().cloned().partition(|s| (s[0].y - below.y).abs() < (s[0].y - g.text_pos.y).abs());
@@ -95,7 +95,7 @@ fn text_rows(g: &DimGeometry) -> [cadcraft_geom::Bounds2; 2] {
 }
 
 /// Whether a dimension line piece runs into the box.
-fn line_enters(g: &DimGeometry, b: &cadcraft_geom::Bounds2) -> bool {
+fn line_enters(g: &DimGeometry, b: &snipecad_geom::Bounds2) -> bool {
     let inside = |p: Vec2| p.x > b.min.x && p.x < b.max.x && p.y > b.min.y && p.y < b.max.y;
     g.lines_of(LineRole::Dim).flat_map(|l| l.windows(2)).any(|w| (0..=2000).any(|i| inside(w[0] + (w[1] - w[0]) * (f64::from(i) / 2000.0))))
 }
@@ -370,7 +370,7 @@ fn negative_dimgap_draws_a_frame_around_the_text() {
     assert_eq!(framed.lines_of(LineRole::Dim).count(), plain.lines_of(LineRole::Dim).count() + 4);
     // The frame is the text box widened by 0.09 on every side, around the text.
     let frame = bbox(&frame_of(&framed));
-    let l = cadcraft_fonts::layout_mtext_with(&framed.mtext, &MTextParams { attach: 5, ..MTextParams::new(Vec2::ZERO, 0.18) });
+    let l = snipecad_fonts::layout_mtext_with(&framed.mtext, &MTextParams { attach: 5, ..MTextParams::new(Vec2::ZERO, 0.18) });
     assert!((frame.width() - (l.bounds.width() + 0.18)).abs() < 1e-9, "{frame:?}");
     assert!((frame.height() - (l.bounds.height() + 0.18)).abs() < 1e-9, "{frame:?}");
     let text = bbox(&framed.text);
@@ -387,7 +387,7 @@ fn the_dimgap_frame_holds_every_line_of_a_multi_line_text() {
     d.text = "<>\\PTYP".into();
     let g = dimension_geometry(&d, &st_with(|s| s.text_gap = -0.09), 1.0);
     let frame = bbox(&frame_of(&g));
-    let l = cadcraft_fonts::layout_mtext_with(&g.mtext, &MTextParams { attach: 5, ..MTextParams::new(Vec2::ZERO, 0.18) });
+    let l = snipecad_fonts::layout_mtext_with(&g.mtext, &MTextParams { attach: 5, ..MTextParams::new(Vec2::ZERO, 0.18) });
     assert!(l.bounds.height() > 0.18 * 1.5, "two lines: {:?}", l.bounds);
     assert!((frame.height() - (l.bounds.height() + 0.18)).abs() < 1e-9, "{frame:?}");
     assert!(frame.height() > bbox(&one).height(), "{frame:?}");
@@ -491,12 +491,12 @@ fn the_arc_symbol_and_the_frame_turn_with_a_text_angle() {
 #[test]
 fn an_inspection_frame_takes_the_place_of_the_dimgap_frame() {
     let mut d = lin((0.0, 0.0), (10.0, 0.0), (0.0, 5.0), 0.0);
-    d.marks.inspect = Some(cadcraft_doc::Inspection { shape: 0, label: "A".into(), rate: "50%".into() });
+    d.marks.inspect = Some(snipecad_doc::Inspection { shape: 0, label: "A".into(), rate: "50%".into() });
     let st = |gap: f64| st_with(|s| s.text_gap = gap);
     let inspected = dimension_geometry(&d, &st(0.09), 1.0).lines.len();
     assert_eq!(dimension_geometry(&d, &st(-0.09), 1.0).lines.len(), inspected);
     // Shape none draws no inspection frame, so DIMGAP's frame is drawn.
-    d.marks.inspect = Some(cadcraft_doc::Inspection { shape: 2, label: String::new(), rate: String::new() });
+    d.marks.inspect = Some(snipecad_doc::Inspection { shape: 2, label: String::new(), rate: String::new() });
     let none = dimension_geometry(&d, &st(0.09), 1.0).lines.len();
     assert_eq!(dimension_geometry(&d, &st(-0.09), 1.0).lines.len(), none + 4);
 }
@@ -776,7 +776,7 @@ fn radial_dimpost_keeps_jogged_radius_tolerances_and_alternate_units() {
     let mut d = lin((0.0, 0.0), (0.0, 0.0), (0.0, 0.0), 0.0);
     d.kind = DimKind::Radius;
     d.p15 = Vec3::new(5.0, 0.0, 0.0);
-    d.marks.jogged = Some(cadcraft_doc::JoggedRadius { center: Vec3::new(0.0, -4.0, 0.0), jog: Vec3::new(2.5, -2.0, 0.0) });
+    d.marks.jogged = Some(snipecad_doc::JoggedRadius { center: Vec3::new(0.0, -4.0, 0.0), jog: Vec3::new(2.5, -2.0, 0.0) });
     let st = DimStyle {
         post: "PAIR <> REF".into(),
         decimals: 1,
@@ -816,7 +816,7 @@ fn jogged_radius_with_nan_radius_draws_no_lines() {
     let mut d = lin((0.0, 0.0), (0.0, 0.0), (0.0, 0.0), 0.0);
     d.kind = DimKind::Radius;
     d.p15 = Vec3::new(10.0, 0.0, 0.0);
-    d.marks.jogged = Some(cadcraft_doc::JoggedRadius { center: Vec3::new(0.0, -4.0, 0.0), jog: Vec3::new(5.0, -2.0, 0.0) });
+    d.marks.jogged = Some(snipecad_doc::JoggedRadius { center: Vec3::new(0.0, -4.0, 0.0), jog: Vec3::new(5.0, -2.0, 0.0) });
     // Finite control: the jogged line runs from the arrowhead on the arc to the override centre.
     let g = dimension_geometry(&d, &DimStyle::default(), 1.0);
     let jog = g.lines.iter().find(|l| l.len() == 4).expect("jogged dimension line");

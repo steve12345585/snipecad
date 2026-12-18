@@ -1,8 +1,8 @@
 //! The registered applications (APPID) of a file are saved back, in DXF and in DWG, save after
 //! save, also those no xdata names.
 
-use cadcraft_doc::Drawing;
-use cadcraft_io::{read, read_dxf, write, write_dxf};
+use snipecad_doc::Drawing;
+use snipecad_io::{read, read_dxf, write, write_dxf};
 
 /// The records of a DXF: each `(code, value)` from its `0` group on.
 fn records(text: &str) -> Vec<Vec<(i32, String)>> {
@@ -79,7 +79,7 @@ fn appids(text: &str) -> usize {
 
 #[test]
 fn registered_applications_no_xdata_names_are_kept() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut d = read_dxf(source(false).as_bytes()).expect("read");
     for generation in 1..=2 {
         let text = write_dxf(&d);
@@ -96,7 +96,7 @@ fn registered_applications_no_xdata_names_are_kept() {
 /// An application both registered and named by xdata, in another case, gets one record.
 #[test]
 fn a_registered_application_xdata_names_gets_one_record() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut d = read_dxf(source(true).as_bytes()).expect("read");
     for generation in 1..=2 {
         let text = write_dxf(&d);

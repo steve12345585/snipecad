@@ -1,7 +1,7 @@
 //! Original synthetic plot subclasses covering the Autodesk DXF Reference's PLOTSETTINGS fields.
 
-use cadcraft_doc::{Drawing, NamedView};
-use cadcraft_io::{SaveOptions, Version, read, write, write_dxf, write_with};
+use snipecad_doc::{Drawing, NamedView};
+use snipecad_io::{SaveOptions, Version, read, write, write_dxf, write_with};
 use std::collections::BTreeMap;
 
 fn normalized(text: &str) -> String {
@@ -105,7 +105,7 @@ fn assert_plot_eq(expected: &BTreeMap<i32, String>, actual: &BTreeMap<i32, Strin
 
 #[test]
 fn every_layout_keeps_all_plot_settings_in_dxf_and_dwg() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     for plot_type in [0, 3, 4] {
         for flags in [11952, 11936] {
             let source = source(plot_type, flags);
@@ -137,7 +137,7 @@ fn every_layout_keeps_all_plot_settings_in_dxf_and_dwg() {
 
 #[test]
 fn changed_page_fields_override_only_their_saved_groups() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let source = source(3, 11952).replace("72\n0\n", "72\n2\n");
     let expected = expected_plots(&source);
     let mut drawing = read(source.as_bytes(), "source.dxf").unwrap();
@@ -167,7 +167,7 @@ fn changed_page_fields_override_only_their_saved_groups() {
 
 #[test]
 fn changing_only_paper_or_device_keeps_other_plot_settings() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let source = source(3, 11952);
     let expected = expected_plots(&source);
     for (code, value) in [(4, "Changed_paper"), (2, "Changed-device.pc3")] {
@@ -204,7 +204,7 @@ fn changing_only_paper_or_device_keeps_other_plot_settings() {
 
 #[test]
 fn kept_model_type_is_corrected_with_and_without_page_edits() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let source = source(0, 688);
     let source = source.replacen(&settings(2, 0, 688), &settings(2, 0, 1712), 1);
     let drawing = read(source.as_bytes(), "source.dxf").unwrap();
@@ -251,7 +251,7 @@ fn shade_plot_groups_follow_the_target_version_not_the_source() {
 
 #[test]
 fn shade_plot_handle_names_a_written_object_or_is_omitted() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let source = source(0, 688);
     let root = source.split("2\nOBJECTS\n").nth(1).unwrap().split("0\nDICTIONARY\n5\n").nth(1).unwrap().lines().next().unwrap();
     let source = source.replacen("3\nACAD_GROUP\n", "3\nDraft render\n350\nF00\n3\nACAD_GROUP\n", 1).replacen(
@@ -301,13 +301,13 @@ fn inherited_paper_units_follow_measurement_when_saved_again() {
         let reopened = read(saved.as_bytes(), "saved.dxf").unwrap();
         for layout in &reopened.layouts {
             assert_eq!(layout.page.paper_mm, None);
-            assert_eq!(cadcraft_render::paper::page_unit_mm(&reopened, &layout.page), expected_unit);
+            assert_eq!(snipecad_render::paper::page_unit_mm(&reopened, &layout.page), expected_unit);
         }
     }
 }
 
 fn pixel_paper_units(edit: Option<bool>) {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let input = source(3, 11952).replace("72\n0\n", "72\n2\n");
     let mut drawing = read(input.as_bytes(), "source.dxf").unwrap();
     for page in drawing.model_page.iter_mut().chain(drawing.layouts.iter_mut().map(|layout| &mut layout.page)) {

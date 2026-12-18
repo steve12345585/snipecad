@@ -7,8 +7,8 @@
 //! nearby geometry: a run of edges on the same circular piece becomes one bulged vertex again,
 //! and the corners move onto the exact curves (where a line or another circle crosses).
 
-use cadcraft_doc::{Entity, EntityKind, Prim};
-use cadcraft_geom::{Circle, Line, PolyVertex, Segment, Vec2, arc_to_bulge, circle_circle, line_circle, shoelace};
+use snipecad_doc::{Entity, EntityKind, Prim};
+use snipecad_geom::{Circle, Line, PolyVertex, Segment, Vec2, arc_to_bulge, circle_circle, line_circle, shoelace};
 
 /// The exact curve behind one input polyline.
 #[derive(Clone, Copy, Debug)]

@@ -2,8 +2,8 @@
 //! ($UCSORG, $UCSXDIR, $UCSYDIR, $UCSNAME) and the shown VPORT, each layout's in its LAYOUT
 //! object (groups 13, 16, 17 and 345 for a named UCS), through DXF and DWG.
 
-use cadcraft_doc::*;
-use cadcraft_geom::Vec3;
+use snipecad_doc::*;
+use snipecad_geom::Vec3;
 
 fn near3(a: Vec3, b: Vec3) -> bool {
     (a - b).len() < 1e-9
@@ -97,7 +97,7 @@ fn check(back: &Drawing) {
 #[test]
 fn model_and_layout_ucs_survive_a_dxf_save() {
     let d = drawing();
-    let text = cadcraft_io::write_dxf(&d);
+    let text = snipecad_io::write_dxf(&d);
     // The header and the shown viewport both carry model space's UCS.
     let org = header_var(&text, "UCSORG");
     assert_eq!((num(&org, "10"), num(&org, "20"), num(&org, "30")), (100.0, 50.0, 0.0));
@@ -109,7 +109,7 @@ fn model_and_layout_ucs_survive_a_dxf_save() {
     let lay = layout_record(&text, &d.layouts[0].name);
     assert_eq!((num(&lay, "13"), num(&lay, "23"), num(&lay, "16"), num(&lay, "26")), (5.0, 5.0, 0.0, 1.0));
     assert!(group(&lay, "345").is_none(), "unnamed: no UCS record");
-    check(&cadcraft_io::read_dxf(text.as_bytes()).unwrap());
+    check(&snipecad_io::read_dxf(text.as_bytes()).unwrap());
 }
 
 #[test]
@@ -118,27 +118,27 @@ fn a_layouts_named_ucs_points_at_its_record() {
     // The layout's UCS is SITE (its frame, by name).
     let site_rec = d.ucss[0].clone();
     d.layouts[0].ucs = Some(site_rec.clone());
-    let text = cadcraft_io::write_dxf(&d);
+    let text = snipecad_io::write_dxf(&d);
     let site = records(&text, "UCS").into_iter().find(|r| group(r, "2") == Some("SITE")).and_then(|r| group(&r, "5").map(str::to_string)).unwrap();
     let lay = layout_record(&text, &d.layouts[0].name);
     assert_eq!(group(&lay, "345"), Some(site.as_str()));
-    let back = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(text.as_bytes()).unwrap();
     assert_eq!(back.layouts[0].ucs.as_ref().unwrap().name, "SITE");
     // Named SITE but moved since: not pointed at SITE (reopened, the name would bring SITE's frame
     // with the moved one); the layout keeps its own frame unnamed.
     let mut moved = d.clone();
     moved.layouts[0].ucs = Some(Ucs { origin: site_rec.origin + Vec3::new(1.0, 0.0, 0.0), ..site_rec.clone() });
-    let text = cadcraft_io::write_dxf(&moved);
+    let text = snipecad_io::write_dxf(&moved);
     assert!(group(&layout_record(&text, &d.layouts[0].name), "345").is_none());
-    let u = cadcraft_io::read_dxf(text.as_bytes()).unwrap().layouts[0].ucs.clone().unwrap();
+    let u = snipecad_io::read_dxf(text.as_bytes()).unwrap().layouts[0].ucs.clone().unwrap();
     assert!(u.name.is_empty() && near3(u.origin, site_rec.origin + Vec3::new(1.0, 0.0, 0.0)), "{u:?}");
     // A deleted named UCS isn't pointed at, and the layout keeps the axes unnamed.
     let mut gone = back.clone();
     gone.ucss.clear();
-    let text = cadcraft_io::write_dxf(&gone);
+    let text = snipecad_io::write_dxf(&gone);
     let lay = layout_record(&text, &d.layouts[0].name);
     assert!(group(&lay, "345").is_none());
-    let back = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(text.as_bytes()).unwrap();
     let u = back.layouts[0].ucs.clone().unwrap();
     assert!(u.name.is_empty() && near3(u.x_axis, site_rec.x_axis));
 }
@@ -150,7 +150,7 @@ fn short_layout_axes_survive_a_save() {
     let mut d = drawing();
     let tiny = Ucs { name: String::new(), origin: Vec3::new(2.0, 3.0, 0.0), x_axis: Vec3::new(1e-7, 0.0, 0.0), y_axis: Vec3::new(0.0, 1e-7, 0.0) };
     d.layouts[0].ucs = Some(tiny.clone());
-    let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(&d).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(snipecad_io::write_dxf(&d).as_bytes()).unwrap();
     let u = back.layouts[0].ucs.clone().expect("kept");
     assert!(near3(u.x_axis, tiny.x_axis) && near3(u.y_axis, tiny.y_axis) && near3(u.origin, tiny.origin), "{u:?}");
 }
@@ -166,7 +166,7 @@ fn a_far_named_ucs_keeps_its_name_only_where_it_is() {
     d.header.set("UCSXDIR", HVal::Point(far.x_axis));
     d.header.set("UCSYDIR", HVal::Point(far.y_axis));
     d.header.set_str("UCSNAME", "FAR");
-    let read = |d: &Drawing| cadcraft_io::read_dxf(cadcraft_io::write_dxf(d).as_bytes()).unwrap().header.str("UCSNAME", "");
+    let read = |d: &Drawing| snipecad_io::read_dxf(snipecad_io::write_dxf(d).as_bytes()).unwrap().header.str("UCSNAME", "");
     assert_eq!(read(&d), "FAR");
     d.header.set("UCSORG", HVal::Point(Vec3::new(1e8 + 0.05, 0.0, 0.0)));
     assert_eq!(read(&d), "", "moved 0.05: no longer FAR");
@@ -209,22 +209,22 @@ fn replace_group(text: &str, after: (&str, &str), code: &str, value: &str) -> St
 #[test]
 fn a_stale_ucs_name_in_a_file_is_dropped_on_read() {
     // Model space: $UCSNAME SITE, but $UCSORG moved away from SITE's origin.
-    let text = cadcraft_io::write_dxf(&drawing());
+    let text = snipecad_io::write_dxf(&drawing());
     let moved = replace_group(&text, ("9", "$UCSORG"), "10", "101.0");
-    let back = cadcraft_io::read_dxf(moved.as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(moved.as_bytes()).unwrap();
     assert_eq!(back.header.str("UCSNAME", ""), "", "SITE no longer");
     assert!(near3(back.header.point("UCSORG").unwrap(), Vec3::new(101.0, 50.0, 0.0)), "the frame is kept");
-    assert_eq!(cadcraft_io::read_dxf(text.as_bytes()).unwrap().header.str("UCSNAME", ""), "SITE", "unmoved, still SITE");
+    assert_eq!(snipecad_io::read_dxf(text.as_bytes()).unwrap().header.str("UCSNAME", ""), "SITE", "unmoved, still SITE");
     // A layout: its UCS is SITE (345 written), then its origin (group 13) moved in the file.
     let mut d = drawing();
     d.layouts[0].ucs = Some(d.ucss[0].clone());
     let name = d.layouts[0].name.clone();
-    let text = cadcraft_io::write_dxf(&d);
+    let text = snipecad_io::write_dxf(&d);
     assert!(group(&layout_record(&text, &name), "345").is_some());
     let moved = replace_group(&text, ("1", &name), "13", "7.0");
-    let u = cadcraft_io::read_dxf(moved.as_bytes()).unwrap().layout(&name).unwrap().ucs.clone().unwrap();
+    let u = snipecad_io::read_dxf(moved.as_bytes()).unwrap().layout(&name).unwrap().ucs.clone().unwrap();
     assert!(u.name.is_empty() && (u.origin.x - 7.0).abs() < 1e-9, "{u:?}");
-    assert_eq!(cadcraft_io::read_dxf(text.as_bytes()).unwrap().layout(&name).unwrap().ucs.as_ref().unwrap().name, "SITE");
+    assert_eq!(snipecad_io::read_dxf(text.as_bytes()).unwrap().layout(&name).unwrap().ucs.as_ref().unwrap().name, "SITE");
 }
 
 /// The active VPORT names model space's UCS too: group 345 is the UCS record's handle while the
@@ -232,34 +232,34 @@ fn a_stale_ucs_name_in_a_file_is_dropped_on_read() {
 #[test]
 fn the_active_vport_points_at_the_named_ucs() {
     let active = |text: &str| records(text, "VPORT").into_iter().find(|r| group(r, "2") == Some("*Active")).unwrap();
-    let text = cadcraft_io::write_dxf(&drawing());
+    let text = snipecad_io::write_dxf(&drawing());
     let site = records(&text, "UCS").into_iter().find(|r| group(r, "2") == Some("SITE")).and_then(|r| group(&r, "5").map(str::to_string)).unwrap();
     assert_eq!(group(&active(&text), "345"), Some(site.as_str()));
     let mut unnamed = drawing();
     unnamed.header.set_str("UCSNAME", "");
-    assert!(group(&active(&cadcraft_io::write_dxf(&unnamed)), "345").is_none());
+    assert!(group(&active(&snipecad_io::write_dxf(&unnamed)), "345").is_none());
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn model_and_layout_ucs_survive_a_dwg_save() {
     // The drawing is the test's own, so it is converted in this process.
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let d = drawing();
-    let dwg = cadcraft_io::write(&d, "x.dwg").unwrap();
-    let back = cadcraft_io::read(&dwg, "x.dwg").unwrap();
+    let dwg = snipecad_io::write(&d, "x.dwg").unwrap();
+    let back = snipecad_io::read(&dwg, "x.dwg").unwrap();
     check(&back);
     // And a second trip.
-    let again = cadcraft_io::read(&cadcraft_io::write(&back, "x.dwg").unwrap(), "x.dwg").unwrap();
+    let again = snipecad_io::read(&snipecad_io::write(&back, "x.dwg").unwrap(), "x.dwg").unwrap();
     check(&again);
 }
 
 #[test]
 fn a_drawing_in_the_world_ucs_is_written_as_before() {
     let d = Drawing::default();
-    let text = cadcraft_io::write_dxf(&d);
+    let text = snipecad_io::write_dxf(&d);
     assert!(header_var(&text, "UCSORG").is_empty(), "nothing set, nothing written");
-    let back = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(text.as_bytes()).unwrap();
     assert!(back.layouts.iter().all(|l| l.ucs.is_none()));
     assert!(back.header.point("UCSXDIR").is_none_or(|x| near3(x, Vec3::new(1.0, 0.0, 0.0))));
 }
@@ -271,7 +271,7 @@ fn a_tilted_ucs_is_kept_as_it_is() {
     d.header.set("UCSXDIR", HVal::Point(Vec3::new(1.0, 0.0, 0.0)));
     d.header.set("UCSYDIR", HVal::Point(Vec3::new(0.0, 0.0, 1.0)));
     d.ucss.push(Ucs { name: "FRONT".into(), origin: Vec3::ZERO, x_axis: Vec3::new(1.0, 0.0, 0.0), y_axis: Vec3::new(0.0, 0.0, 1.0) });
-    let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(&d).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(snipecad_io::write_dxf(&d).as_bytes()).unwrap();
     assert!(near3(back.header.point("UCSYDIR").unwrap(), Vec3::new(0.0, 0.0, 1.0)));
     assert!(near3(back.header.point("UCSORG").unwrap(), Vec3::new(0.0, 0.0, 10.0)));
     assert!(near3(back.ucss[0].y_axis, Vec3::new(0.0, 0.0, 1.0)));
@@ -284,25 +284,25 @@ fn broken_ucs_values_are_not_written_back() {
     d.header.set("UCSXDIR", HVal::Point(Vec3::ZERO));
     d.header.set("UCSYDIR", HVal::Point(Vec3::new(f64::INFINITY, 0.0, 0.0)));
     d.layouts[0].ucs = Some(Ucs { name: "X".into(), origin: Vec3::new(f64::NAN, 0.0, 0.0), x_axis: Vec3::ZERO, y_axis: Vec3::ZERO });
-    let text = cadcraft_io::write_dxf(&d);
+    let text = snipecad_io::write_dxf(&d);
     assert!(!text.to_ascii_lowercase().contains("nan") && !text.to_ascii_lowercase().contains("inf"), "no non-finite numbers written");
     let x = header_var(&text, "UCSXDIR");
     assert_eq!((num(&x, "10"), num(&x, "20")), (1.0, 0.0), "the World UCS's axes instead");
-    let back = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(text.as_bytes()).unwrap();
     assert!(back.layouts[0].ucs.is_none());
 }
 
 /// Model space's UCS name is written only for a UCS the drawing has, with the axes it came with:
 /// a name without its record, or beside axes replaced by the World UCS's, is left out of both
-/// $UCSNAME and CADCraft's copy of it.
+/// $UCSNAME and SnipeCAD's copy of it.
 #[test]
 fn a_ucs_name_without_its_ucs_is_not_written() {
     let name_written = |d: &Drawing| {
-        let text = cadcraft_io::write_dxf(d);
-        let back = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+        let text = snipecad_io::write_dxf(d);
+        let back = snipecad_io::read_dxf(text.as_bytes()).unwrap();
         (
             group(&header_var(&text, "UCSNAME"), "2").unwrap_or_default().trim().to_string(),
-            text.contains("CADCRAFT_UCSNAME"),
+            text.contains("SNIPECAD_UCSNAME"),
             back.header.str("UCSNAME", ""),
         )
     };
@@ -330,11 +330,11 @@ fn a_ucs_name_without_its_ucs_is_not_written() {
 #[test]
 fn hostile_layout_ucs_groups_are_ignored() {
     let d = Drawing::default();
-    let text = cadcraft_io::write_dxf(&d);
+    let text = snipecad_io::write_dxf(&d);
     let name = d.layouts[0].name.clone();
     // Rewrite the layout's UCS axes (X: groups 16/26, Y: 17/27) as nonsense, each with a dangling
     // 345 handle: no length, Y along X, not a number.
-    let usable = |l: &cadcraft_doc::Layout| l.ucs.as_ref().is_none_or(|u| u.name.is_empty() && u.x_axis.cross(u.y_axis).len() > 1e-9);
+    let usable = |l: &snipecad_doc::Layout| l.ucs.as_ref().is_none_or(|u| u.name.is_empty() && u.x_axis.cross(u.y_axis).len() > 1e-9);
     for (case, [x16, x26, y17, y27], h) in [
         ("no length", ["0.0", "0.0", "0.0", "0.0"], "FFFF"),
         ("Y along X", ["1.0", "0.0", "2.0", "0.0"], "0"),
@@ -362,7 +362,7 @@ fn hostile_layout_ucs_groups_are_ignored() {
         }
         // Refusing the file is fine; reading it must leave no unusable UCS, saved and reopened too.
         // Parallel axes are plain numbers: that file must read, so the rejection below runs.
-        let back = match cadcraft_io::read_dxf(out.as_bytes()) {
+        let back = match snipecad_io::read_dxf(out.as_bytes()) {
             Ok(back) => back,
             Err(e) if case == "Y along X" => panic!("{case}: {e}"),
             Err(_) => continue,
@@ -372,16 +372,16 @@ fn hostile_layout_ucs_groups_are_ignored() {
         if case == "Y along X" {
             assert!(l.ucs.is_none(), "parallel axes are rejected: {:?}", l.ucs);
         }
-        let again = cadcraft_io::read_dxf(cadcraft_io::write_dxf(&back).as_bytes()).unwrap();
+        let again = snipecad_io::read_dxf(snipecad_io::write_dxf(&back).as_bytes()).unwrap();
         assert!(usable(again.layout(&name).unwrap()), "{case} after save and reopen");
     }
 }
 
 #[test]
 fn a_stale_ucs_name_copy_is_not_brought_back() {
-    let text = cadcraft_io::write_dxf(&drawing());
+    let text = snipecad_io::write_dxf(&drawing());
     // As another program would save it after changing the UCS: $UCSNAME cleared, the axes moved,
-    // CADCraft's copy of the old name still there.
+    // SnipeCAD's copy of the old name still there.
     let mut out = String::new();
     let mut lines = text.lines().peekable();
     let mut var = String::new();
@@ -399,7 +399,7 @@ fn a_stale_ucs_name_copy_is_not_brought_back() {
         };
         out.push_str(&format!("{c}\n{v}\n"));
     }
-    let back = cadcraft_io::read_dxf(out.as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(out.as_bytes()).unwrap();
     assert_eq!(back.header.str("UCSNAME", ""), "", "the UCS is no longer SITE");
     assert!(near3(back.header.point("UCSXDIR").unwrap(), Vec3::new(0.0, 1.0, 0.0)));
     // While it still matches, the copy names it (what a DWG round trip relies on).
@@ -413,7 +413,7 @@ fn a_stale_ucs_name_copy_is_not_brought_back() {
         let v = if var == "$UCSNAME" && c.trim() == "2" { String::new() } else { v.to_string() };
         same.push_str(&format!("{c}\n{v}\n"));
     }
-    assert_eq!(cadcraft_io::read_dxf(same.as_bytes()).unwrap().header.str("UCSNAME", ""), "SITE");
+    assert_eq!(snipecad_io::read_dxf(same.as_bytes()).unwrap().header.str("UCSNAME", ""), "SITE");
 }
 
 /// A layout's UCS far from the World origin keeps its name (and group 345) on an exact save, and
@@ -425,17 +425,17 @@ fn a_far_layout_ucs_keeps_its_name_only_where_it_is() {
     d.ucss.push(far.clone());
     d.layouts[0].ucs = Some(far.clone());
     let name = d.layouts[0].name.clone();
-    let text = cadcraft_io::write_dxf(&d);
+    let text = snipecad_io::write_dxf(&d);
     assert!(group(&layout_record(&text, &name), "345").is_some(), "exact save: pointed at FAR");
-    assert_eq!(cadcraft_io::read_dxf(text.as_bytes()).unwrap().layouts[0].ucs.as_ref().unwrap().name, "FAR");
+    assert_eq!(snipecad_io::read_dxf(text.as_bytes()).unwrap().layouts[0].ucs.as_ref().unwrap().name, "FAR");
     // Writer: the layout moved 0.5 since it was named FAR.
     d.layouts[0].ucs = Some(Ucs { origin: Vec3::new(1e12 + 0.5, 0.0, 0.0), ..far.clone() });
-    let moved = cadcraft_io::write_dxf(&d);
+    let moved = snipecad_io::write_dxf(&d);
     assert!(group(&layout_record(&moved, &name), "345").is_none(), "moved 0.5 at 1e12: not FAR");
-    assert!(cadcraft_io::read_dxf(moved.as_bytes()).unwrap().layouts[0].ucs.as_ref().unwrap().name.is_empty());
+    assert!(snipecad_io::read_dxf(moved.as_bytes()).unwrap().layouts[0].ucs.as_ref().unwrap().name.is_empty());
     // Reader: a file whose layout origin (group 13) moved but whose 345 still names FAR.
     let stale = replace_group(&text, ("1", &name), "13", "1000000000000.5");
-    let u = cadcraft_io::read_dxf(stale.as_bytes()).unwrap().layouts[0].ucs.clone().unwrap();
+    let u = snipecad_io::read_dxf(stale.as_bytes()).unwrap().layouts[0].ucs.clone().unwrap();
     assert!(u.name.is_empty(), "{u:?}");
 }
 
@@ -451,24 +451,24 @@ fn active_ucsicon(text: &str) -> Option<String> {
 fn ucsicon_survives_a_dxf_round_trip() {
     let mut d = Drawing::default();
     d.header.set_i64("UCSICON", 0);
-    let text = cadcraft_io::write_dxf(&d);
+    let text = snipecad_io::write_dxf(&d);
     assert_eq!(active_ucsicon(&text).as_deref(), Some("0"), "written to the active VPORT");
     assert!(header_var(&text, "UCSICON").is_empty(), "not a header variable");
-    let back = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(text.as_bytes()).unwrap();
     assert_eq!(back.header.i64("UCSICON", 3), 0);
     // And a value with the origin bit only.
     d.header.set_i64("UCSICON", 2);
-    let text = cadcraft_io::write_dxf(&d);
+    let text = snipecad_io::write_dxf(&d);
     assert_eq!(active_ucsicon(&text).as_deref(), Some("2"));
-    assert_eq!(cadcraft_io::read_dxf(text.as_bytes()).unwrap().header.i64("UCSICON", 3), 2);
+    assert_eq!(snipecad_io::read_dxf(text.as_bytes()).unwrap().header.i64("UCSICON", 3), 2);
 }
 
 /// A file whose `*ACTIVE` VPORT says 74 = 0 opens with the icon off.
 #[test]
 fn ucsicon_reads_from_the_active_vport_group_74() {
     let dxf = "0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nVPORT\n70\n1\n0\nVPORT\n2\n*ACTIVE\n70\n0\n10\n0.0\n20\n0.0\n11\n1.0\n21\n1.0\n12\n6.0\n22\n4.5\n40\n9.0\n41\n1.6\n74\n0\n0\nENDTAB\n0\nENDSEC\n0\nEOF\n";
-    let d = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
     assert_eq!(d.header.i64("UCSICON", 3), 0);
     let on = dxf.replace("74\n0\n", "74\n3\n");
-    assert_eq!(cadcraft_io::read_dxf(on.as_bytes()).unwrap().header.i64("UCSICON", 3), 3);
+    assert_eq!(snipecad_io::read_dxf(on.as_bytes()).unwrap().header.i64("UCSICON", 3), 3);
 }

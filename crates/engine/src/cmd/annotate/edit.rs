@@ -195,7 +195,7 @@ pub(super) fn run_dimspace(s: &mut Session, p: &Value) -> Result<Value> {
     let mut others: Vec<(Handle, f64)> = hs
         .iter()
         .filter_map(|h| match d.entity(*h).map(|e| &e.kind) {
-            Some(EntityKind::Dimension(o)) if dimension_line_direction(o).is_some_and(|target| dir.cross(target).abs() <= cadcraft_geom::EPS) => {
+            Some(EntityKind::Dimension(o)) if dimension_line_direction(o).is_some_and(|target| dir.cross(target).abs() <= snipecad_geom::EPS) => {
                 Some((*h, (o.defpt.xy() - b.defpt.xy()).dot(n) * side))
             }
             _ => None,
@@ -361,7 +361,7 @@ impl Interactive for OverrideM {
                 if t.eq_ignore_ascii_case("c") {
                     self.clear = true;
                     self.selecting = Some(crate::cmd::machines::SelectPhase::default());
-                } else if cadcraft_doc::DimStyle::field_name(&t).is_some() {
+                } else if snipecad_doc::DimStyle::field_name(&t).is_some() {
                     self.var = Some(t);
                 } else {
                     s.echo(format!("Unknown dimension variable \"{t}\"."));

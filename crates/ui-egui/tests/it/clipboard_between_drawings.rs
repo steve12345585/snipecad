@@ -1,9 +1,9 @@
 //! Ctrl+C in one open drawing, Ctrl+V in another: the objects are pasted there.
 
-use cadcraft_engine::doc::EntityKind;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::doc::EntityKind;
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -11,7 +11,7 @@ use serde_json::json;
 
 fn harness(app: CadApp) -> Harness<'static, CadApp> {
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(
@@ -28,8 +28,8 @@ fn harness(app: CadApp) -> Harness<'static, CadApp> {
 #[test]
 fn copy_in_one_drawing_and_paste_in_another() {
     // A DXF writer for the clipboard text (the app installs the real one).
-    cadcraft_engine::cmd::file::set_io(cadcraft_engine::cmd::file::IoHooks {
-        read: |_, _| Ok(cadcraft_engine::doc::Drawing::new_metric()),
+    snipecad_engine::cmd::file::set_io(snipecad_engine::cmd::file::IoHooks {
+        read: |_, _| Ok(snipecad_engine::doc::Drawing::new_metric()),
         write: |_, _| Ok(b"0\nSECTION\n0\nENDSEC\n0\nEOF\n".to_vec()),
         plot: None,
     });
@@ -45,11 +45,11 @@ fn copy_in_one_drawing_and_paste_in_another() {
     h.event(Event::Copy);
     h.run_steps(2);
     // The copy is mirrored to the system clipboard as text (what another drawing or another
-    // CADCraft window pastes): checked on a frame of its own, where egui's output is kept.
+    // SnipeCAD window pastes): checked on a frame of its own, where egui's output is kept.
     let text = {
         let ctx = egui::Context::default();
-        cadcraft_ui_egui::framework::install_headless(&ctx);
-        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| cadcraft_ui_egui::clipboard::mirror(h.state(), ui.ctx()));
+        snipecad_ui_egui::framework::install_headless(&ctx);
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| snipecad_ui_egui::clipboard::mirror(h.state(), ui.ctx()));
         out.textures_delta.clear();
         out.platform_output.commands.iter().find_map(|c| match c {
             egui::OutputCommand::CopyText(t) => Some(t.clone()),
@@ -75,7 +75,7 @@ fn copy_in_one_drawing_and_paste_in_another() {
     assert_eq!(h.state().session.active, second);
     assert_ne!(second, first);
     assert!(h.state().session.doc().unwrap().model.is_empty());
-    let drawing = h.ctx.memory(|memory| memory.has_focus(egui::Id::unique("cadcraft-drawing")));
+    let drawing = h.ctx.memory(|memory| memory.has_focus(egui::Id::unique("snipecad-drawing")));
     assert!(drawing, "the drawing has the keyboard, not the clicked tab");
     // Ctrl+V: egui reports it as a Paste event with the system clipboard's text.
     h.event(Event::Paste(text));

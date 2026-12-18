@@ -24,11 +24,11 @@ pub(super) fn draw_selection_grips(app: &mut CadApp, painter: &egui::Painter, xf
     if gdm > 0 && app.session.settings.pickstyle & 1 != 0 {
         for g in &st.doc.groups {
             if g.selectable && !g.members.is_empty() && g.members.iter().all(|h| sel.contains(h)) {
-                let mut b = cadcraft_geom::Bounds2::EMPTY;
+                let mut b = snipecad_geom::Bounds2::EMPTY;
                 for h in &g.members {
                     if let Some(e) = st.doc.entity(*h) {
                         grouped_members.insert(*h);
-                        let eb = cadcraft_engine::doc::entity_bounds(&st.doc, e, 0);
+                        let eb = snipecad_engine::doc::entity_bounds(&st.doc, e, 0);
                         b = b.union(&eb);
                     }
                 }
@@ -62,7 +62,7 @@ pub(super) fn draw_selection_grips(app: &mut CadApp, painter: &egui::Painter, xf
         if let Some(e) = st.doc.entity(*h)
             && st.shows(e)
         {
-            let grips = cadcraft_engine::grips::shown_grips(&st.doc, e, st.anno_view());
+            let grips = snipecad_engine::grips::shown_grips(&st.doc, e, st.anno_view());
             let count = grips.len();
             for (gi, g) in grips.into_iter().enumerate() {
                 let sp = xf.to_screen(g);
@@ -120,9 +120,9 @@ pub(super) fn click_grip(app: &mut CadApp, g: (Handle, usize), shift: bool) {
 }
 
 /// The multifunctional options of grip `g` (Add Vertex, Lengthen…; empty: Stretch only).
-pub(super) fn grip_options(app: &CadApp, (h, i): (Handle, usize)) -> Vec<cadcraft_engine::grips::GripAction> {
+pub(super) fn grip_options(app: &CadApp, (h, i): (Handle, usize)) -> Vec<snipecad_engine::grips::GripAction> {
     let Ok(st) = app.session.state() else { return Vec::new() };
-    st.doc.entity(h).map(|e| cadcraft_engine::grips::grip_actions(&e.kind, i)).unwrap_or_default()
+    st.doc.entity(h).map(|e| snipecad_engine::grips::grip_actions(&e.kind, i)).unwrap_or_default()
 }
 
 /// The menu of a multifunctional grip: Stretch and its options. A choice makes the grip hot and
@@ -130,10 +130,10 @@ pub(super) fn grip_options(app: &CadApp, (h, i): (Handle, usize)) -> Vec<cadcraf
 pub(super) fn grip_menu(app: &mut CadApp, resp: &egui::Response) {
     let Some(g) = app.canvas.grip_menu else { return };
     let options = grip_options(app, g);
-    let mut chosen: Option<Option<cadcraft_engine::grips::GripAction>> = None;
+    let mut chosen: Option<Option<snipecad_engine::grips::GripAction>> = None;
     let open = crate::context_menu::popup(resp)
         .show(|ui| {
-            let vertex = options.contains(&cadcraft_engine::grips::GripAction::RemoveVertex);
+            let vertex = options.contains(&snipecad_engine::grips::GripAction::RemoveVertex);
             if ui.button(crate::i18n::t(if vertex { "Stretch Vertex" } else { "Stretch" })).clicked() {
                 chosen = Some(None);
                 ui.close();
@@ -162,9 +162,9 @@ pub(super) fn grip_menu(app: &mut CadApp, resp: &egui::Response) {
 }
 
 /// Polyline segment midpoint grips are rectangular; vertex grips remain square.
-pub(super) fn grip_rect(kind: &cadcraft_doc::EntityKind, count: usize, index: usize, center: Pos2, size: f32) -> Rect {
+pub(super) fn grip_rect(kind: &snipecad_doc::EntityKind, count: usize, index: usize, center: Pos2, size: f32) -> Rect {
     // The grip list interleaves vertices and available segment midpoints, then any remaining vertices.
-    let midpoint = matches!(kind, cadcraft_doc::EntityKind::LwPolyline(p) if index % 2 == 1 && index / 2 < count.saturating_sub(p.vertices.len()));
+    let midpoint = matches!(kind, snipecad_doc::EntityKind::LwPolyline(p) if index % 2 == 1 && index / 2 < count.saturating_sub(p.vertices.len()));
     Rect::from_center_size(center, vec2(size * 2.0, if midpoint { size } else { size * 2.0 }))
 }
 
@@ -182,7 +182,7 @@ pub(super) fn grip_at(app: &CadApp, xf: &Xf, hover: Option<Pos2>) -> Option<(Han
         if !st.shows(e) || st.doc.layer(&e.common.layer).is_some_and(|l| l.locked) {
             continue;
         }
-        let grips = cadcraft_engine::grips::shown_grips(&st.doc, e, st.anno_view());
+        let grips = snipecad_engine::grips::shown_grips(&st.doc, e, st.anno_view());
         let count = grips.len();
         for (i, g) in grips.into_iter().enumerate() {
             let sp = xf.to_screen(g);

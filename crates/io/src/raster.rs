@@ -3,7 +3,7 @@
 //! before any pixel is decoded.
 
 use crate::{IoError, Result};
-use cadcraft_doc::Raster;
+use snipecad_doc::Raster;
 use craft_image_codecs::{ChannelLayout, DecodeOptions, DecodeWarning, Format, Limits, SampleType};
 
 /// Largest image file read (bytes).
@@ -62,6 +62,6 @@ pub fn decode(bytes: &[u8]) -> Result<Raster> {
 /// `raster` as a PNG file, encoded in rows to avoid a full extra image copy.
 pub fn encode_png(raster: &Raster) -> Result<Vec<u8>> {
     let mut out = Vec::new();
-    cadcraft_render::raster::write_rgba_png(&mut out, raster.width(), raster.height(), raster.rgba()).ok_or_else(|| bad("PNG encoding failed"))?;
+    snipecad_render::raster::write_rgba_png(&mut out, raster.width(), raster.height(), raster.rgba()).ok_or_else(|| bad("PNG encoding failed"))?;
     Ok(out)
 }

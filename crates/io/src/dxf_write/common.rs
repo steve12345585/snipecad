@@ -19,7 +19,7 @@ const MAX_INDEXED_TAGS: usize = 1 << 18;
 const MAX_TOO_LARGE: usize = 1 << 10;
 
 /// For each state of a block definition's entities read on this thread, by its content token
-/// ([`cadcraft_doc::EntityStore::content_token`]): the handle of the first ATTDEF of each tag
+/// ([`snipecad_doc::EntityStore::content_token`]): the handle of the first ATTDEF of each tag
 /// (upper case). A token names one state of one store, so an index is never used for another
 /// copy or another edit of the block, and blocks read in turn keep their indexes. A definition
 /// past [`MAX_INDEXED_TAGS`] has no entry here.
@@ -180,7 +180,7 @@ pub(super) fn dstyle_xdata(w: &mut W, overrides: &serde_json::Map<String, serde_
     }
 }
 
-/// Override (`ACAD` DSTYLE) and associativity (`CADCRAFT` ASSOC) xdata of a dimension.
+/// Override (`ACAD` DSTYLE) and associativity (`SNIPECAD` ASSOC) xdata of a dimension.
 pub(super) fn dim_xdata(w: &mut W, dm: &Dimension, cx: &Ctx) {
     dstyle_xdata(w, &dm.overrides, cx);
     let mut ours = Vec::new();
@@ -201,7 +201,7 @@ pub(super) fn dim_xdata(w: &mut W, dm: &Dimension, cx: &Ctx) {
 /// dimension line's (`base`), in degrees.
 pub(super) fn oblique_52(w: &mut W, dm: &Dimension, base: f64) {
     if let Some(a) = dm.marks.oblique.filter(|a| a.is_finite()) {
-        w.f(52, cadcraft_geom::norm_angle(a - base).to_degrees());
+        w.f(52, snipecad_geom::norm_angle(a - base).to_degrees());
     }
 }
 
@@ -271,7 +271,7 @@ pub(super) fn layer_and_props(w: &mut W, c: &Common, base: Option<&Common>) {
         Color::ByLayer if write(true, |b| b.color == Color::ByLayer) => w.i(62, 256),
         Color::ByLayer => {}
         Color::True(rgb) => {
-            w.i(62, i64::from(cadcraft_color::nearest_aci(rgb)));
+            w.i(62, i64::from(snipecad_color::nearest_aci(rgb)));
             w.i(420, i64::from(rgb.to_u32()));
         }
         c => w.i(62, i64::from(c.to_aci())),
@@ -337,11 +337,11 @@ fn attrib_flags(a: &Attrib) -> i64 {
 /// from DWG as is (it recomputes it only for DXF): writing the alignment point there drew centred
 /// and right-aligned text from the wrong end in AutoCAD (#1050).
 ///
-/// The stored point is kept when it is close to where CADCraft's font puts the baseline start:
+/// The stored point is kept when it is close to where SnipeCAD's font puts the baseline start:
 /// then it is AutoCAD's own (exact for its fonts). It is replaced when it is clearly stale: the
 /// alignment point itself (text made here) or a text whose length changed since. Close means
 /// along the baseline within a tenth of the text's width plus half its height (AutoCAD's fonts,
-/// or the ones CADCraft substitutes for them, differ most in width, and most on short texts) and
+/// or the ones SnipeCAD substitutes for them, differ most in width, and most on short texts) and
 /// across it within a fifth of its height: Left Middle and Left Bottom text made here, whose
 /// alignment point is only half or a third of a height from the baseline start, must not pass
 /// for AutoCAD's.
@@ -351,7 +351,7 @@ fn attrib_flags(a: &Attrib) -> i64 {
 /// changed in anything that places it gets the computed point whatever the distance, as a string
 /// a letter longer moves the baseline start by less than the tolerance (#3729); one that has not
 /// keeps its stored point whatever the distance, as an empty attribute, or a text in a font
-/// CADCraft lacks, is measured far from where its own program put it.
+/// SnipeCAD lacks, is measured far from where its own program put it.
 fn text_insert(d: &Drawing, t: &Text, since_read: Option<bool>) -> Vec3 {
     let computed = computed_text_insert(d, t);
     // At the alignment point no text that draws something starts its baseline, and so close a
@@ -370,7 +370,7 @@ fn text_insert(d: &Drawing, t: &Text, since_read: Option<bool>) -> Vec3 {
         let width = t.align_pt.map_or(0.0, |a| 2.0 * a.xy().dist(computed.xy()));
         off.len() <= 0.1 * width + 0.5 * h
     } else {
-        let width = cadcraft_fonts::line_width(&t.value, h, t.width_factor.abs());
+        let width = snipecad_fonts::line_width(&t.value, h, t.width_factor.abs());
         off.x.abs() <= 0.1 * width + 0.5 * h && off.y.abs() <= 0.2 * h
     };
     if close { t.insert } else { computed }
@@ -385,8 +385,8 @@ fn computed_text_insert(d: &Drawing, t: &Text) -> Vec3 {
     let justified = !matches!((t.halign, t.valign), (HAlign::Left, VAlign::Baseline) | (HAlign::Aligned | HAlign::Fit, _));
     let Some(a) = t.align_pt.filter(|_| justified) else { return t.insert };
     let ts = d.text_style(&t.style).cloned().unwrap_or_default();
-    let (h, v) = cadcraft_render::text_align(t.halign, t.valign);
-    let p = cadcraft_fonts::TextParams {
+    let (h, v) = snipecad_render::text_align(t.halign, t.valign);
+    let p = snipecad_fonts::TextParams {
         insert: t.insert.xy(),
         align_pt: Some(a.xy()),
         height: t.height,
@@ -399,7 +399,7 @@ fn computed_text_insert(d: &Drawing, t: &Text) -> Vec3 {
         backwards: t.backwards,
         upside_down: t.upside_down,
     };
-    let q = cadcraft_fonts::baseline_start(&cadcraft_fonts::TextFont::resolve(&ts.font), &t.value, &p);
+    let q = snipecad_fonts::baseline_start(&snipecad_fonts::TextFont::resolve(&ts.font), &t.value, &p);
     // Justification recalculates the baseline in XY; group 10 keeps its own elevation.
     if q.is_finite() { Vec3::new(q.x, q.y, t.insert.z) } else { t.insert }
 }
@@ -414,7 +414,7 @@ fn computed_text_insert(d: &Drawing, t: &Text) -> Vec3 {
 /// An attribute is looked for among the records [`records_near`] gives: it is unchanged when it
 /// is as one of them was read. That is sound whichever record it is: a record that agrees in all
 /// of this describes a text whose stored start is right for this one.
-fn changed_since_read(d: &Drawing, t: &Text, source: (cadcraft_doc::Handle, usize)) -> Option<bool> {
+fn changed_since_read(d: &Drawing, t: &Text, source: (snipecad_doc::Handle, usize)) -> Option<bool> {
     Some(!records_near(d, source)?.any(|(original, style)| as_read(d, t, original, style)))
 }
 
@@ -424,8 +424,8 @@ fn changed_since_read(d: &Drawing, t: &Text, source: (cadcraft_doc::Handle, usiz
 /// position comes first and then those around it, nearest first.
 fn records_near(
     d: &Drawing,
-    source: (cadcraft_doc::Handle, usize),
-) -> Option<impl Iterator<Item = &(Text, std::sync::Arc<cadcraft_doc::TextStyle>)>> {
+    source: (snipecad_doc::Handle, usize),
+) -> Option<impl Iterator<Item = &(Text, std::sync::Arc<snipecad_doc::TextStyle>)>> {
     let texts = d.foreign.text_fits.get(&source.0)?;
     let around = (1..=MAX_MOVED_ATTRIBS).flat_map(move |k| [source.1.checked_sub(k), source.1.checked_add(k)]).flatten();
     Some(std::iter::once(source.1).chain(around).filter_map(|i| texts.get(i)))
@@ -437,7 +437,7 @@ const MAX_MOVED_ATTRIBS: usize = 64;
 
 /// Whether `t` is as `original` was read, with the text style `style` it had then, in what
 /// places its baseline start relative to its alignment point ([`changed_since_read`]).
-fn as_read(d: &Drawing, t: &Text, original: &Text, style: &cadcraft_doc::TextStyle) -> bool {
+fn as_read(d: &Drawing, t: &Text, original: &Text, style: &snipecad_doc::TextStyle) -> bool {
     // The stored start relative to the alignment point, along and across the baseline, in heights.
     let local = |t: &Text| {
         let a = t.align_pt?;
@@ -452,7 +452,7 @@ fn as_read(d: &Drawing, t: &Text, original: &Text, style: &cadcraft_doc::TextSty
     same_offset
         && original.value == t.value
         && original.style == t.style
-        && d.text_style(&t.style).map_or_else(|| *style == cadcraft_doc::TextStyle::default(), |now| now == style)
+        && d.text_style(&t.style).map_or_else(|| *style == snipecad_doc::TextStyle::default(), |now| now == style)
         && original.halign == t.halign
         && original.valign == t.valign
         && relative_match(original.width_factor, t.width_factor)
@@ -486,11 +486,11 @@ fn imported_fit_scale(original: &Text, current: &Text) -> Option<f64> {
 /// it is as `original` was read, with the text style `style` it had then, in what the fitting
 /// depends on: its string, style, justification, obliquing and width factor, and for Fit its
 /// height. The distance between its two points may differ; the height goes with it.
-fn imported_fit_height(d: &Drawing, t: &Text, original: &Text, style: &cadcraft_doc::TextStyle) -> Option<f64> {
+fn imported_fit_height(d: &Drawing, t: &Text, original: &Text, style: &snipecad_doc::TextStyle) -> Option<f64> {
     let scale = imported_fit_scale(original, t)?;
     let same = original.value == t.value
         && original.style == t.style
-        && d.text_style(&t.style).map_or_else(|| *style == cadcraft_doc::TextStyle::default(), |now| now == style)
+        && d.text_style(&t.style).map_or_else(|| *style == snipecad_doc::TextStyle::default(), |now| now == style)
         && original.halign == t.halign
         && original.valign == t.valign
         && original.oblique == t.oblique
@@ -506,7 +506,7 @@ pub(super) fn text_tags(
     t: &Text,
     attrib: Option<(&Attrib, Version)>,
     attdef_prompt: Option<&str>,
-    source: (cadcraft_doc::Handle, usize),
+    source: (snipecad_doc::Handle, usize),
 ) {
     let fitted;
     let t = if matches!(t.halign, HAlign::Aligned | HAlign::Fit) {
@@ -518,7 +518,7 @@ pub(super) fn text_tags(
         // were moved. Only when that record is another text's are those around it looked at
         // ([`records_near`]): first for one this text is exactly as, with its two points as far
         // apart and at the same height, then for one that fits it at another distance.
-        type Record = (Text, std::sync::Arc<cadcraft_doc::TextStyle>);
+        type Record = (Text, std::sync::Arc<snipecad_doc::TextStyle>);
         let height_from = |(original, style): &Record| imported_fit_height(d, t, original, style);
         let as_now = |(original, _): &&Record| {
             relative_match(original.height, t.height) && imported_fit_scale(original, t).is_some_and(|scale| relative_match(scale, 1.0))
@@ -537,7 +537,7 @@ pub(super) fn text_tags(
                 }
             }
         } else {
-            resolved = cadcraft_render::fitted_text_entity(d, t, &t.value);
+            resolved = snipecad_render::fitted_text_entity(d, t, &t.value);
         }
         fitted = resolved;
         &fitted

@@ -89,18 +89,18 @@ pub fn dialog(app: &mut CadApp, ctx: &egui::Context, name: &str, open: &mut bool
 
 /// AI Agents tab: the shared Agents page (`craft_automation::ui::agents`) over the agent settings.
 /// Unlike the other tabs it doesn't go through OPTIONS: no command may change these settings, or an
-/// agent in the window could widen its own folders. They are saved at once for `cadcraft-cli mcp`
+/// agent in the window could widen its own folders. They are saved at once for `snipecad-cli mcp`
 /// too ([`crate::agents::Agents::set_settings`]).
 #[cfg(not(target_arch = "wasm32"))]
 fn agents(app: &mut CadApp, ui: &mut egui::Ui) {
     use craft_ui::patterns::preferences::SettingsDraft;
     if !app.agents.mcp_flag() {
-        // CADCraft had no agent consent of its own before the launcher's switch, so without the
+        // SnipeCAD had no agent consent of its own before the launcher's switch, so without the
         // flag there is nothing to set here.
         hint(
             ui,
             crate::tl!(
-                "AI apps reach the open CADCraft window once ArtCraft Launcher › Settings › AI agents is available on this computer. Until then they work with CADCraft without a window."
+                "AI apps reach the open SnipeCAD window once ArtCraft Launcher › Settings › AI agents is available on this computer. Until then they work with SnipeCAD without a window."
             ),
         );
         return;
@@ -263,7 +263,7 @@ fn display(app: &CadApp, ui: &mut egui::Ui, changes: &mut Map<String, Value>) {
     }
     hint(ui, crate::tl!("Screen magnifiers, screen readers and recorders follow the system cursor."));
     // Only where the framework's title bar carries the window buttons (GNOME on Wayland); elsewhere
-    // the desktop draws the frame. `CADCRAFT_TITLEBAR` overrides the setting, so it isn't offered then.
+    // the desktop draws the frame. `SNIPECAD_TITLEBAR` overrides the setting, so it isn't offered then.
     if app.system_title_bar_applies() {
         ui.add_space(6.0);
         let mut system = app.ui.system_title_bar;
@@ -273,7 +273,7 @@ fn display(app: &CadApp, ui: &mut egui::Ui, changes: &mut Map<String, Value>) {
         hint(
             ui,
             crate::tl!(
-                "Show a basic title bar for the window buttons above CADCraft's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme."
+                "Show a basic title bar for the window buttons above SnipeCAD's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme."
             ),
         );
     }
@@ -357,8 +357,8 @@ fn units_row(ui: &mut egui::Ui, app: &CadApp, changes: &mut Map<String, Value>) 
 
 fn autosave_row(ui: &mut egui::Ui, changes: &mut Map<String, Value>) {
     let minutes_caption = ui.label(crate::tl!("Automatic save every"));
-    let mut minutes = cadcraft_engine::autosave::savetime();
-    let max = cadcraft_engine::autosave::MAX_SAVETIME;
+    let mut minutes = snipecad_engine::autosave::savetime();
+    let max = snipecad_engine::autosave::MAX_SAVETIME;
     if ui.add(egui::DragValue::new(&mut minutes).range(0..=max).suffix(format!(" {}", crate::tl!("min")))).labelled_by(minutes_caption.id).changed() {
         changes.insert("SAVETIME".into(), json!(minutes));
     }
@@ -367,7 +367,7 @@ fn autosave_row(ui: &mut egui::Ui, changes: &mut Map<String, Value>) {
 /// ISAVEBAK: keep the previous file as `<name>.bak` when saving over a drawing.
 fn backup_row(ui: &mut egui::Ui, changes: &mut Map<String, Value>) {
     ui.label(crate::tl!("Backup copy"));
-    let mut bak = cadcraft_engine::autosave::isavebak();
+    let mut bak = snipecad_engine::autosave::isavebak();
     if ui.checkbox(&mut bak, crate::tl!("Create backup copy with each save")).changed() {
         changes.insert("ISAVEBAK".into(), json!(i32::from(bak)));
     }
@@ -396,7 +396,7 @@ fn savefile_row(ui: &mut egui::Ui, changes: &mut Map<String, Value>) {
     let savefile_label = ui.label(crate::tl!("Automatic save file location"));
     // Edited as text; the folder changes when the field loses focus.
     let id = egui::Id::unique("cc_options_savefilepath");
-    let current = cadcraft_engine::autosave::savefilepath();
+    let current = snipecad_engine::autosave::savefilepath();
     let mut path = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| current.clone());
     let r = ui.add(egui::TextEdit::singleline(&mut path).desired_width(330.0)).labelled_by(savefile_label.id);
     if r.changed() {
@@ -560,7 +560,7 @@ fn heading(ui: &mut egui::Ui, text: &str) -> egui::Response {
 /// or redrawn in the selection colour), the selection area (window and crossing fills) and the
 /// objects the cursor never highlights (PREVIEWFILTER). Changes apply at once, as on the Options
 /// tabs.
-fn visual_effects(ctx: &egui::Context, st: &cadcraft_engine::Settings, open: &mut bool, changes: &mut Map<String, Value>) {
+fn visual_effects(ctx: &egui::Context, st: &snipecad_engine::Settings, open: &mut bool, changes: &mut Map<String, Value>) {
     let mut close = false;
     egui::Window::new(crate::tl!("Visual Effect Settings"))
         .id(egui::Id::unique("cc_visual_effects"))
@@ -643,7 +643,7 @@ fn visual_effects(ctx: &egui::Context, st: &cadcraft_engine::Settings, open: &mu
 /// A colour by its index (ACI 1-255): a swatch and the number; a change goes into `changes`.
 fn aci_row(ui: &mut egui::Ui, current: u8, key: &str, changes: &mut Map<String, Value>, label: egui::Id) {
     ui.horizontal(|ui| {
-        let c = cadcraft_color::aci_rgb(current);
+        let c = snipecad_color::aci_rgb(current);
         let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), egui::Sense::hover());
         ui.painter().rect_filled(r, 2.0, Color32::from_rgb(c.0, c.1, c.2));
         let mut v = current;
@@ -698,10 +698,10 @@ fn preferences(app: &CadApp, ui: &mut egui::Ui, changes: &mut Map<String, Value>
     if !cfg!(target_arch = "wasm32") {
         ui.add_space(6.0);
         let mut check = app.options.check_updates_at_start;
-        if ui.checkbox(&mut check, crate::tl!("Check for updates when CADCraft starts")).changed() {
+        if ui.checkbox(&mut check, crate::tl!("Check for updates when SnipeCAD starts")).changed() {
             changes.insert("checkUpdatesAtStart".into(), json!(check));
         }
-        hint(ui, crate::tl!("Turned off, CADCraft never offers an update on its own; Help ▸ Check for Updates… still looks."));
+        hint(ui, crate::tl!("Turned off, SnipeCAD never offers an update on its own; Help ▸ Check for Updates… still looks."));
     }
     ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(RIGHT_CLICK), right_click));
 }
@@ -801,7 +801,7 @@ fn right_click_window(o: &super::UiOptions, ctx: &egui::Context, open: &mut bool
 
 fn profiles(app: &CadApp, ui: &mut egui::Ui, changes: &mut Map<String, Value>) {
     ui.label(crate::tl!(
-        "CADCraft keeps these preferences, object snap modes and drafting toggles for your user account and restores them when it starts."
+        "SnipeCAD keeps these preferences, object snap modes and drafting toggles for your user account and restores them when it starts."
     ));
     ui.add_space(8.0);
     ui.horizontal(|ui| {

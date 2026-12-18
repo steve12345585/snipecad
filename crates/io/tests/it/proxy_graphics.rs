@@ -1,9 +1,9 @@
 //! ACAD_PROXY_ENTITY draws its proxy graphics (#2646): read from DXF with the table indices of the
 //! file, measured in the extents, and written back unchanged.
 
-use cadcraft_doc::color::Color;
-use cadcraft_doc::{EntityKind, Space};
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_doc::color::Color;
+use snipecad_doc::{EntityKind, Space};
+use snipecad_io::{read_dxf, write_dxf};
 
 /// A proxy graphics chunk of type `kind`, its data padded to four bytes.
 fn chunk(kind: u32, data: &[u8]) -> Vec<u8> {
@@ -47,7 +47,7 @@ fn balloon() -> Vec<u8> {
     out
 }
 
-/// A DXF whose LAYER table holds 0 and BALLOONS only (CADCraft keeps Defpoints at index 1 of
+/// A DXF whose LAYER table holds 0 and BALLOONS only (SnipeCAD keeps Defpoints at index 1 of
 /// its own table), a text style on isocp.shx, a line and one proxy balloon.
 fn file() -> String {
     let graphics = balloon();
@@ -113,7 +113,7 @@ fn a_proxy_draws_its_graphics_with_the_files_table_indices() {
     let proxy = d.model.iter().find(|e| matches!(e.kind, EntityKind::Unknown(_))).expect("proxy");
     let EntityKind::Unknown(u) = &proxy.kind else { unreachable!() };
     let kinds: Vec<(&str, &str, Color)> = u.graphics.iter().map(|g| (g.kind.dxf_name(), g.common.layer.as_str(), g.common.color)).collect();
-    // Layer index 1 is BALLOONS, the file's second layer, not CADCraft's Defpoints.
+    // Layer index 1 is BALLOONS, the file's second layer, not SnipeCAD's Defpoints.
     assert_eq!(kinds, [("CIRCLE", "BALLOONS", Color::Index(1)), ("LINE", "BALLOONS", Color::Index(1)), ("TEXT", "BALLOONS", Color::Index(1))]);
     assert!(matches!(&u.graphics[2].kind, EntityKind::Text(t) if t.value == "1" && t.style == "ISO"));
     // The extents reach the balloon (the line alone ends at 150, 90).
@@ -125,7 +125,7 @@ fn a_proxy_draws_its_graphics_with_the_files_table_indices() {
 fn a_proxy_is_written_back_unchanged_and_draws_again() {
     let d = read_dxf(file().as_bytes()).expect("read");
     let again = read_dxf(write_dxf(&d).as_bytes()).expect("reopen");
-    let graphics = |d: &cadcraft_doc::Drawing| {
+    let graphics = |d: &snipecad_doc::Drawing| {
         d.model.iter().find_map(|e| match &e.kind {
             EntityKind::Unknown(u) => Some((u.proxy_graphics_bytes(), u.graphics.len())),
             _ => None,
@@ -133,9 +133,9 @@ fn a_proxy_is_written_back_unchanged_and_draws_again() {
     };
     assert_eq!(graphics(&again), graphics(&d));
     assert_eq!(graphics(&d).map(|g| g.1), Some(3));
-    // The saved LAYER table keeps the file's order, so index 1 is still BALLOONS (CADCraft's
+    // The saved LAYER table keeps the file's order, so index 1 is still BALLOONS (SnipeCAD's
     // Defpoints comes after it) and the reopened graphics stay on that layer.
-    let layers = |d: &cadcraft_doc::Drawing| -> Vec<String> {
+    let layers = |d: &snipecad_doc::Drawing| -> Vec<String> {
         d.model
             .iter()
             .find_map(|e| match &e.kind {
@@ -150,13 +150,13 @@ fn a_proxy_is_written_back_unchanged_and_draws_again() {
 }
 
 /// A proxy text takes the first style on its font. With ISO and then Standard both on
-/// isocp.shx, it is ISO, and stays ISO after a save: CADCraft's own Standard, which the file's
+/// isocp.shx, it is ISO, and stays ISO after a save: SnipeCAD's own Standard, which the file's
 /// replaces, would otherwise come first in the saved STYLE table.
 #[test]
 fn a_proxy_text_keeps_its_style_after_a_save() {
     let iso = "0\nSTYLE\n5\n12\n2\nISO\n3\nisocp.shx\n";
     let src = file().replacen(iso, &format!("{iso}0\nSTYLE\n5\n13\n2\nStandard\n3\nisocp.shx\n"), 1);
-    let style = |d: &cadcraft_doc::Drawing| {
+    let style = |d: &snipecad_doc::Drawing| {
         d.model.iter().find_map(|e| match &e.kind {
             EntityKind::Unknown(u) => u.graphics.iter().find_map(|g| match &g.kind {
                 EntityKind::Text(t) => Some(t.style.clone()),

@@ -10,15 +10,15 @@
 //!   round or diamond joins. "Use object" ends and joins stay round, as lines are drawn anyway;
 //! - a filled area whose style sets a fill pattern is filled with that pattern instead.
 //!
-//! The patterns are CADCraft's own definitions, measured in millimetres on paper and anchored to
+//! The patterns are SnipeCAD's own definitions, measured in millimetres on paper and anchored to
 //! the paper origin. Layouts apply them while building (paper units are known); a model-space
 //! plot applies them once its plot scale is known.
 //!
 //! This geometry is made after the build, outside its budgets, so the list stops at the build's
 //! point limit, [`MAX_DISPLAY_POINTS`] (see [`apply`]).
 
-use cadcraft_doc::{EndStyle, FillStyle, JoinStyle};
-use cadcraft_geom::Vec2;
+use snipecad_doc::{EndStyle, FillStyle, JoinStyle};
+use snipecad_geom::Vec2;
 
 use crate::{DisplayList, Kind, MAX_DISPLAY_POINTS};
 
@@ -33,7 +33,7 @@ pub struct Pen {
 
 impl Pen {
     /// Pen of a plot style.
-    pub fn of(s: &cadcraft_doc::PlotStyle) -> Pen {
+    pub fn of(s: &snipecad_doc::PlotStyle) -> Pen {
         Pen { end: s.end, join: s.join, fill: s.fill }
     }
     /// Whether [`apply`] has nothing to do for this pen.
@@ -431,8 +431,8 @@ mod tests {
     /// Three 10-unit lines and a filled triangle 0.5 mm wide at 1 mm per unit, printed with `pens`.
     fn styled(pens: [Pen; 4]) -> DisplayList {
         let prim = |kind, start, len| crate::DPrim {
-            handle: cadcraft_doc::Handle(1),
-            color: cadcraft_color::Rgb(255, 0, 0),
+            handle: snipecad_doc::Handle(1),
+            color: snipecad_color::Rgb(255, 0, 0),
             aci7: false,
             lw: 0.5,
             transparency: 0,

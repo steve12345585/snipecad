@@ -1,9 +1,9 @@
 //! An AutoLISP expression typed at a command's prompt, in a host that draws frames (#3666): it
 //! runs a slice per frame, so Esc stops it, and nothing else about its answer changes.
 
-use cadcraft_engine::doc::EntityKind;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::EntityKind;
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
 
 /// A loop that never ends within any allowance, counting in `i`.
 const ENDLESS: &str = "(setq i 0) (while (< i 2000000000) (setq i (1+ i)))";

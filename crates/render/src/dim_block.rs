@@ -1,6 +1,6 @@
 //! The contents of a dimension's anonymous `*D` block: the dimension's graphics as plain objects.
 
-use cadcraft_doc::{Common, Dimension, Line, MText, Solid};
+use snipecad_doc::{Common, Dimension, Line, MText, Solid};
 
 use super::{Color, DimGeometry, Drawing, Entity, EntityKind, Handle, LineRole, Vec2, dimension_in};
 

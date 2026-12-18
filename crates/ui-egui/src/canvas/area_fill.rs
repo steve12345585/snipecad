@@ -1,7 +1,7 @@
 //! Temporary AREA command fill. Never changes saved geometry, the reported area, or snap behavior.
 
 use super::Xf;
-use cadcraft_geom::Vec2;
+use snipecad_geom::Vec2;
 use egui::Color32;
 
 /// True if two nonadjacent edges cross or touch, or their arithmetic overflows.
@@ -141,12 +141,12 @@ fn area_preview_boundary_is_simple(boundary: &[Vec2]) -> bool {
 }
 
 /// Screen-only AREA rubber-band shading. This is not a HATCH and never enters the drawing.
-pub(super) fn area_preview_fill(command: Option<&str>, ents: &[cadcraft_doc::Entity], xf: &Xf, cache: &mut AreaPreviewCache) -> Option<egui::Mesh> {
+pub(super) fn area_preview_fill(command: Option<&str>, ents: &[snipecad_doc::Entity], xf: &Xf, cache: &mut AreaPreviewCache) -> Option<egui::Mesh> {
     if command != Some("area") {
         cache.clear();
         return None;
     }
-    let cadcraft_doc::EntityKind::LwPolyline(poly) = &ents.first()?.kind else {
+    let snipecad_doc::EntityKind::LwPolyline(poly) = &ents.first()?.kind else {
         return None;
     };
     // This runs on pointer movement; keep triangulation and mesh allocation bounded.
@@ -165,7 +165,7 @@ pub(super) fn area_preview_fill(command: Option<&str>, ents: &[cadcraft_doc::Ent
         boundary.pop();
     }
     // Use the existing even-odd renderer for simple concave polygons (not a triangle fan).
-    let triangles = cadcraft_render::triangulate_evenodd(&[boundary]);
+    let triangles = snipecad_render::triangulate_evenodd(&[boundary]);
     if triangles.len() > 24_000 || triangles.iter().any(|p| !p.is_finite()) {
         return None;
     }
@@ -185,17 +185,17 @@ pub(super) fn area_preview_fill(command: Option<&str>, ents: &[cadcraft_doc::Ent
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use cadcraft_engine::Input;
+    use snipecad_engine::Input;
     use egui::{Rect, pos2};
 
-    fn preview_fill(command: Option<&str>, ents: &[cadcraft_doc::Entity], xf: &Xf) -> Option<egui::Mesh> {
+    fn preview_fill(command: Option<&str>, ents: &[snipecad_doc::Entity], xf: &Xf) -> Option<egui::Mesh> {
         area_preview_fill(command, ents, xf, &mut AreaPreviewCache::default())
     }
 
     /// A regular AREA rectangle shades only the transient mesh, not the saved drawing.
     #[test]
     fn area_preview_fills_rectangle_without_changing_drawing() {
-        let mut s = cadcraft_engine::Session::new();
+        let mut s = snipecad_engine::Session::new();
         let initial = s.doc().unwrap().model.len();
         s.start("area").unwrap();
         for p in [Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)] {
@@ -216,7 +216,7 @@ mod tests {
     /// A simple concave boundary shades its notch correctly without filling its bounding box.
     #[test]
     fn area_preview_concave_polygon_respects_notch() {
-        let mut s = cadcraft_engine::Session::new();
+        let mut s = snipecad_engine::Session::new();
         s.start("area").unwrap();
         for p in [Vec2::new(0.0, 0.0), Vec2::new(6.0, 0.0), Vec2::new(6.0, 2.0), Vec2::new(2.0, 2.0), Vec2::new(2.0, 6.0)] {
             s.input(Input::Point(p)).unwrap();
@@ -245,7 +245,7 @@ mod tests {
     /// Collinear AREA points create no triangles, even though the outline remains.
     #[test]
     fn area_preview_collinear_points_have_no_fill() {
-        let mut s = cadcraft_engine::Session::new();
+        let mut s = snipecad_engine::Session::new();
         s.start("area").unwrap();
         s.input(Input::Point(Vec2::new(0.0, 0.0))).unwrap();
         s.input(Input::Point(Vec2::new(2.0, 0.0))).unwrap();
@@ -258,7 +258,7 @@ mod tests {
     /// A stationary cursor repeats only the temporary preview vertex; the valid triangle stays shaded.
     #[test]
     fn area_preview_keeps_fill_when_cursor_equals_last_selected_point() {
-        let mut s = cadcraft_engine::Session::new();
+        let mut s = snipecad_engine::Session::new();
         let initial = s.doc().unwrap().model.len();
         s.start("area").unwrap();
         for p in [Vec2::new(0.0, 0.0), Vec2::new(4.0, 0.0), Vec2::new(0.0, 3.0)] {
@@ -277,7 +277,7 @@ mod tests {
     /// Revisit the first or an interior selected point without hiding a valid AREA fill.
     #[test]
     fn area_preview_keeps_fill_when_cursor_returns_to_earlier_selected_points() {
-        let mut s = cadcraft_engine::Session::new();
+        let mut s = snipecad_engine::Session::new();
         let initial = s.doc().unwrap().model.len();
         s.start("area").unwrap();
         for p in [Vec2::new(0.0, 0.0), Vec2::new(4.0, 0.0), Vec2::new(4.0, 3.0), Vec2::new(0.0, 3.0)] {
@@ -296,7 +296,7 @@ mod tests {
     /// A repeated earlier *selected* point remains invalid even if the temporary cursor repeats it.
     #[test]
     fn area_preview_rejects_real_duplicate_earlier_selected_point() {
-        let mut s = cadcraft_engine::Session::new();
+        let mut s = snipecad_engine::Session::new();
         s.start("area").unwrap();
         for p in [Vec2::new(0.0, 0.0), Vec2::new(4.0, 0.0), Vec2::new(4.0, 3.0), Vec2::new(0.0, 3.0), Vec2::new(4.0, 0.0)] {
             s.input(Input::Point(p)).unwrap();
@@ -311,7 +311,7 @@ mod tests {
     /// Real duplicate clicks remain invalid even when the cursor repeats the final selected point.
     #[test]
     fn area_preview_still_rejects_duplicate_selected_points() {
-        let mut s = cadcraft_engine::Session::new();
+        let mut s = snipecad_engine::Session::new();
         s.start("area").unwrap();
         for p in [Vec2::new(0.0, 0.0), Vec2::new(4.0, 0.0), Vec2::new(0.0, 3.0), Vec2::new(0.0, 3.0)] {
             s.input(Input::Point(p)).unwrap();
@@ -326,7 +326,7 @@ mod tests {
     /// A self-crossing bowtie has zero signed shoelace area; its two visual lobes must not be shaded.
     #[test]
     fn area_preview_bowtie_does_not_show_misleading_fill() {
-        let mut s = cadcraft_engine::Session::new();
+        let mut s = snipecad_engine::Session::new();
         let initial = s.doc().unwrap().model.len();
         s.start("area").unwrap();
         for p in [Vec2::new(0.0, 0.0), Vec2::new(2.0, 2.0), Vec2::new(2.0, 0.0)] {

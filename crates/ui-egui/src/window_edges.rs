@@ -1,6 +1,6 @@
 //! Resize edges for the framework's integrated frame ([`crate::title_bar`]: GNOME on Wayland, where the desktop draws
 //! no frame). The framework gives the window buttons and the move band, but only a window built from its own shell
-//! gets its resize grips; CADCraft hosts its own egui UI, so thin zones along the window's edges start the desktop's
+//! gets its resize grips; SnipeCAD hosts its own egui UI, so thin zones along the window's edges start the desktop's
 //! resize here. The resize goes through the framework (`WindowAction::StartResize`), which gives the button release
 //! back after the desktop's grab.
 
@@ -63,7 +63,7 @@ pub(crate) fn show(ctx: &egui::Context) {
     }
     let screen = ctx.content_rect();
     let dark = crate::theme::active() == egui::Theme::Dark;
-    egui::Area::new(egui::Id::unique("cadcraft_window_edges")).order(egui::Order::Foreground).fixed_pos(screen.min).interactable(true).show(
+    egui::Area::new(egui::Id::unique("snipecad_window_edges")).order(egui::Order::Foreground).fixed_pos(screen.min).interactable(true).show(
         ctx,
         |ui| {
             ui.set_min_size(Vec2::ZERO);

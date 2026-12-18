@@ -2,8 +2,8 @@
 //! only. Where the crossing came out a hair before the arc's start angle it was also put at the
 //! arc's far end, round the circle, and TRIM took out the arc alone.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
 use serde_json::json;
 
 fn handle(v: serde_json::Value) -> String {

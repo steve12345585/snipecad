@@ -1,9 +1,9 @@
 //! A TEXT or MTEXT whose file stores a height of 0 (the DXF reader keeps it as 1e-9) is drawn and
 //! measured at the height a new text gets: its style's fixed height, else TEXTSIZE.
 
-use cadcraft_doc::{AnnoScale, Common, Drawing, EntityKind, MLeader, MText, MTextBackground, Space, Text, TextStyle};
-use cadcraft_geom::{Bounds2, Vec3};
-use cadcraft_render::{Options, build};
+use snipecad_doc::{AnnoScale, Common, Drawing, EntityKind, MLeader, MText, MTextBackground, Space, Text, TextStyle};
+use snipecad_geom::{Bounds2, Vec3};
+use snipecad_render::{Options, build};
 
 fn text(height: f64, style: &str) -> EntityKind {
     EntityKind::Text(Text {

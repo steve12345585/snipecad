@@ -41,10 +41,10 @@ class NightlyMetadata(unittest.TestCase):
         for key in POLICY.ASSOCIATIONS:
             self.assertNotIn(key, rendered)
         self.assertNotEqual(rendered["CFBundleIdentifier"], stable["CFBundleIdentifier"])
-        self.assertEqual(rendered["CFBundleIdentifier"], "ai.storyteller.cadcraft.nightly")
-        self.assertEqual(rendered["CFBundleExecutable"], "CADCraft")
-        self.assertEqual(rendered["CADCraftVersion"], VERSION)
-        self.assertEqual(rendered["CADCraftBuildCommit"], COMMIT)
+        self.assertEqual(rendered["CFBundleIdentifier"], "com.snipebrowser.snipecad.nightly")
+        self.assertEqual(rendered["CFBundleExecutable"], "SnipeCAD")
+        self.assertEqual(rendered["SnipeCADVersion"], VERSION)
+        self.assertEqual(rendered["SnipeCADBuildCommit"], COMMIT)
         self.assertTrue(VERSION.startswith(rendered["CFBundleVersion"] + "-nightly."))
         for key in ("LSMinimumSystemVersion", "LSApplicationCategoryType", "NSHighResolutionCapable", "NSHumanReadableCopyright"):
             self.assertEqual(rendered[key], stable[key])
@@ -69,8 +69,8 @@ class NightlyMetadata(unittest.TestCase):
         with mock.patch.object(sys, "argv", argv):
             runpy.run_path(str(helper), run_name="__main__")
         result = plistlib.loads(self.output.read_bytes())
-        self.assertEqual(result["CADCraftVersion"], VERSION)
-        self.assertEqual(result["CADCraftBuildCommit"], COMMIT)
+        self.assertEqual(result["SnipeCADVersion"], VERSION)
+        self.assertEqual(result["SnipeCADBuildCommit"], COMMIT)
         self.assertEqual(self.template.read_bytes(), self.original)
 
     def test_template_alias_or_nonfile_refuses_before_output(self):
@@ -195,7 +195,7 @@ class NightlyMetadata(unittest.TestCase):
             with mock.patch.object(POLICY.OwnedBuildRoot, "_parent", swap_after_parent_open):
                 POLICY.write_plist(self.template, destination, VERSION, COMMIT)
             self.assertFalse((Path(external) / "Info.plist").exists())
-            self.assertEqual(plistlib.loads((retained / "Info.plist").read_bytes())["CADCraftVersion"], VERSION)
+            self.assertEqual(plistlib.loads((retained / "Info.plist").read_bytes())["SnipeCADVersion"], VERSION)
 
 
 if __name__ == "__main__":

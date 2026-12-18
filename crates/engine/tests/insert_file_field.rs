@@ -4,11 +4,11 @@
 
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::doc::foreign::{ForeignExtra, ForeignObject};
-use cadcraft_engine::doc::{Attrib, Drawing, Entity, EntityKind, Handle, RawTag, Text};
-use cadcraft_engine::geom::Vec3;
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::foreign::{ForeignExtra, ForeignObject};
+use snipecad_engine::doc::{Attrib, Drawing, Entity, EntityKind, Handle, RawTag, Text};
+use snipecad_engine::geom::Vec3;
 use serde_json::json;
 
 #[path = "support/temp_dir.rs"]

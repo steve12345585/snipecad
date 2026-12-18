@@ -1,8 +1,8 @@
 //! The Parametric category of the Tool Sets offers the constraint tools that only Tools ›
 //! Parametric used to reach: Fix, Symmetric, Delete Constraints and the rest (#1134).
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
@@ -14,7 +14,7 @@ fn harness() -> Harness<'static, CadApp> {
     app.integrated_titlebar = true;
     // Tall enough that the Parametric category, last in Drafting, is on screen.
     let mut harness =
-        Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1280.0, 1600.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1280.0, 1600.0)).build_ui_state(
             |ui, app: &mut CadApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -27,7 +27,7 @@ fn harness() -> Harness<'static, CadApp> {
 
 #[test]
 fn the_parametric_category_lists_fix_symmetric_and_delete_constraints() {
-    let parametric = cadcraft_ui_egui::palettes::DRAFTING.iter().find(|(name, _, _)| *name == "Parametric").unwrap();
+    let parametric = snipecad_ui_egui::palettes::DRAFTING.iter().find(|(name, _, _)| *name == "Parametric").unwrap();
     let ids: Vec<&str> = parametric.1.iter().chain(parametric.2).map(|(_, cmd, _)| *cmd).collect();
     for id in [
         "gcfix",

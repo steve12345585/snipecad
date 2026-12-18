@@ -1,11 +1,11 @@
 //! Integration tests for the WBLOCK dialog's confirm() path: verify that the file is written and
 //! contains the expected entities for Entire Drawing and Objects modes.
 
-use cadcraft_doc::{Common, Drawing, EntityKind, Line, Space};
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_geom::Vec3;
-use cadcraft_ui_egui::{CadApp, Services, wblock};
+use snipecad_doc::{Common, Drawing, EntityKind, Line, Space};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_geom::Vec3;
+use snipecad_ui_egui::{CadApp, Services, wblock};
 use serde_json::json;
 
 fn setup_io() {
@@ -36,14 +36,14 @@ fn setup_io() {
     });
 }
 
-fn app_with_two_entities() -> (CadApp, cadcraft_doc::Handle, cadcraft_doc::Handle) {
+fn app_with_two_entities() -> (CadApp, snipecad_doc::Handle, snipecad_doc::Handle) {
     let mut s = Session::new();
     // h1: line from (0,0) to (10,0) — used in the Objects test.
     let r1 = s.execute("line", &json!({ "points": [[0, 0], [10, 0]] })).unwrap();
-    let h1 = cadcraft_doc::Handle::parse_hex(r1["handles"][0].as_str().unwrap()).unwrap();
+    let h1 = snipecad_doc::Handle::parse_hex(r1["handles"][0].as_str().unwrap()).unwrap();
     // h2: second model-space line.
     let r2 = s.execute("line", &json!({ "points": [[0, 5], [10, 5]] })).unwrap();
-    let h2 = cadcraft_doc::Handle::parse_hex(r2["handles"][0].as_str().unwrap()).unwrap();
+    let h2 = snipecad_doc::Handle::parse_hex(r2["handles"][0].as_str().unwrap()).unwrap();
     // Add one paper-space entity to verify the whole-drawing mode writes layouts too.
     s.doc_mut()
         .unwrap()
@@ -54,7 +54,7 @@ fn app_with_two_entities() -> (CadApp, cadcraft_doc::Handle, cadcraft_doc::Handl
 }
 
 fn out_path(label: &str) -> String {
-    std::env::temp_dir().join(format!("cadcraft-wblock-{label}-{}.json", std::process::id())).to_string_lossy().into_owned()
+    std::env::temp_dir().join(format!("snipecad-wblock-{label}-{}.json", std::process::id())).to_string_lossy().into_owned()
 }
 
 fn read_json(path: &str) -> serde_json::Value {
@@ -146,7 +146,7 @@ fn open_on_a_then_switch_to_b(source: wblock::Source, label: &str) -> (CadApp, S
 /// One frame of the whole interface.
 fn frame(app: &mut CadApp) {
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 1000.0))), ..Default::default() };
     app.logic(&ctx);
     let mut output = ctx.run_ui(input, |ui| app.ui(ui));

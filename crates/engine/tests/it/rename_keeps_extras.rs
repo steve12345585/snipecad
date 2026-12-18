@@ -1,10 +1,10 @@
-//! RENAME keeps what a renamed layer, block or style carries beyond what CADCraft models, as
+//! RENAME keeps what a renamed layer, block or style carries beyond what SnipeCAD models, as
 //! AutoCAD does: other applications' xdata, its extension dictionary and reactors. A renamed
 //! dynamic block stays dynamic, and saving writes the kept data on the new name.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::Drawing;
-use cadcraft_engine::doc::dynblock::dynamic_block;
+use snipecad_engine::Session;
+use snipecad_engine::doc::Drawing;
+use snipecad_engine::doc::dynblock::dynamic_block;
 use serde_json::json;
 
 /// DXF text from lines of `code value` (the value may be empty).
@@ -28,7 +28,7 @@ fn session() -> Session {
         &format!("{layer}0 TABLE\n2 BLOCK_RECORD\n"),
         1,
     );
-    let d = cadcraft_io::read_dxf(dxf(&src).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf(&src).as_bytes()).unwrap();
     let mut s = Session::empty();
     s.open_drawing(d, "rename", None);
     s
@@ -40,7 +40,7 @@ fn layer_xdata(d: &Drawing, name: &str) -> Vec<(i32, String)> {
 }
 
 fn saved_and_read(s: &Session) -> Drawing {
-    cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap()
+    snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap()
 }
 
 fn acme() -> Vec<(i32, String)> {

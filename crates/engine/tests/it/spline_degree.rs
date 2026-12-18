@@ -1,8 +1,8 @@
 //! Programmatic SPLINE keeps the degree within 1..=10 like the Degree prompt (issue #268): a high
 //! degree on many control points made tessellation and extents take minutes.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
 use serde_json::json;
 
 #[test]
@@ -41,7 +41,7 @@ fn cv_degree_prompt_retries_a_fractional_degree() {
         s.cmdline("2.5").unwrap();
         assert_eq!(s.current_prompt().unwrap().message, degree_prompt.message, "{command}");
         s.cmdline("2 0,0 1,1 2,0 3,1").unwrap();
-        s.input(cadcraft_engine::Input::Enter).unwrap();
+        s.input(snipecad_engine::Input::Enter).unwrap();
         let d = s.doc().unwrap();
         assert!(matches!(&d.model.iter().last().unwrap().kind, EntityKind::Spline(sp) if sp.degree == 2));
     }

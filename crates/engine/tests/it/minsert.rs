@@ -4,8 +4,8 @@
 
 use std::f64::consts::PI;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Insert};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Insert};
 use serde_json::{Value, json};
 
 fn handle(v: &Value) -> String {

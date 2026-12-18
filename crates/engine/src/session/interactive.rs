@@ -684,7 +684,7 @@ impl Session {
 
     /// The multiline text the running command is collecting, for the in-place editor
     /// ([`Interactive::editing_mtext`]).
-    pub fn editing_mtext(&self) -> Option<cadcraft_doc::MText> {
+    pub fn editing_mtext(&self) -> Option<snipecad_doc::MText> {
         self.running.as_ref().and_then(|r| r.machine.editing_mtext())
     }
 
@@ -737,7 +737,7 @@ impl Session {
 
     /// The selected annotative objects at their other scales, drawn faded while they are selected
     /// (SELECTIONANNODISPLAY): each at that scale's size and position, as
-    /// [`cadcraft_doc::anno_others`] gives them. In model space the current scale is CANNOSCALE;
+    /// [`snipecad_doc::anno_others`] gives them. In model space the current scale is CANNOSCALE;
     /// inside an active viewport it is the viewport's scale. Empty with SELECTIONANNODISPLAY 0. At
     /// most [`MAX_ANNO_OTHERS`] selected objects are looked at, and at most [`MAX_ANNO_FADED`]
     /// representations made for all of them together.
@@ -757,7 +757,7 @@ impl Session {
             match vp_scale {
                 Some(f) => {
                     if let Some(e) = d.model.get(*h) {
-                        out.extend(cadcraft_doc::anno_others(e, f, d.anno_all_visible(), &mut budget));
+                        out.extend(snipecad_doc::anno_others(e, f, d.anno_all_visible(), &mut budget));
                     }
                 }
                 None => {
@@ -800,7 +800,7 @@ impl Session {
             (None, None) => (Vec::new(), Vec::new()),
         };
         if !out.is_empty() {
-            common.color = cadcraft_doc::color::Color::True(cadcraft_doc::color::Rgb(0x2f, 0x6b, 0xff));
+            common.color = snipecad_doc::color::Color::True(snipecad_doc::color::Rgb(0x2f, 0x6b, 0xff));
         }
         out.extend(kinds.into_iter().map(|k| Entity { handle: Handle(0), common: common.clone(), kind: k }));
         out

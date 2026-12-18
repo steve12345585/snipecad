@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use cadcraft_doc::{Block, Common, Drawing, Entity, EntityKind, Insert, Line, Space};
-use cadcraft_geom::Vec3;
+use snipecad_doc::{Block, Common, Drawing, Entity, EntityKind, Insert, Line, Space};
+use snipecad_geom::Vec3;
 
 fn drawing(refs: &[Insert]) -> Drawing {
     let mut d = Drawing::new_metric();
@@ -48,7 +48,7 @@ fn inserts(d: &Drawing) -> Vec<Insert> {
 fn minsert_is_written_with_the_minsert_marker() {
     let columns = Insert { block: "MP".into(), cols: 6, col_spacing: 2.5, ..Insert::default() };
     let rows = Insert { block: "MP".into(), insert: Vec3::new(0.0, 20.0, 0.0), rows: 3, row_spacing: 5.0, ..Insert::default() };
-    let text = cadcraft_io::write_dxf(&drawing(&[columns, rows]));
+    let text = snipecad_io::write_dxf(&drawing(&[columns, rows]));
     let markers = insert_markers(&text);
     assert_eq!(markers.len(), 2, "{markers:?}");
     for m in &markers {
@@ -59,7 +59,7 @@ fn minsert_is_written_with_the_minsert_marker() {
 #[test]
 fn plain_insert_keeps_the_block_reference_marker() {
     let plain = Insert { block: "MP".into(), insert: Vec3::new(30.0, 0.0, 0.0), ..Insert::default() };
-    let text = cadcraft_io::write_dxf(&drawing(&[plain]));
+    let text = snipecad_io::write_dxf(&drawing(&[plain]));
     assert_eq!(insert_markers(&text), [["AcDbEntity", "AcDbBlockReference"]]);
 }
 
@@ -70,8 +70,8 @@ fn minsert_array_reads_back_from_its_own_dxf() {
         Insert { block: "MP".into(), insert: Vec3::new(0.0, 20.0, 0.0), cols: 2, rows: 3, col_spacing: 4.0, row_spacing: 5.0, ..Insert::default() },
         Insert { block: "MP".into(), insert: Vec3::new(30.0, 0.0, 0.0), ..Insert::default() },
     ];
-    let text = cadcraft_io::write_dxf(&drawing(&refs));
-    let back = inserts(&cadcraft_io::read_dxf(text.as_bytes()).unwrap());
+    let text = snipecad_io::write_dxf(&drawing(&refs));
+    let back = inserts(&snipecad_io::read_dxf(text.as_bytes()).unwrap());
     let got: Vec<_> = back.iter().map(|i| (i.block.as_str(), i.insert, i.cols, i.rows, i.col_spacing, i.row_spacing)).collect();
     let want: Vec<_> = refs.iter().map(|i| (i.block.as_str(), i.insert, i.cols, i.rows, i.col_spacing, i.row_spacing)).collect();
     assert_eq!(got, want);

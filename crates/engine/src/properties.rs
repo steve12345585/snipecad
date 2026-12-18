@@ -10,7 +10,7 @@
 
 use std::collections::HashSet;
 
-use cadcraft_doc::{DimKind, DimStyle, Dimension, Drawing, Entity, EntityKind, HAlign, Handle, Lineweight, MText, Text, Transparency, VAlign};
+use snipecad_doc::{DimKind, DimStyle, Dimension, Drawing, Entity, EntityKind, HAlign, Handle, Lineweight, MText, Text, Transparency, VAlign};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -20,7 +20,7 @@ use crate::units;
 pub const VARIES: &str = "*VARIES*";
 
 /// MTEXT line pitch per unit of text height at line spacing factor 1 (the layout's 5/3 in
-/// `cadcraft_fonts`): Line space distance = factor × text height × `LINE_PITCH`.
+/// `snipecad_fonts`): Line space distance = factor × text height × `LINE_PITCH`.
 pub const LINE_PITCH: f64 = 5.0 / 3.0;
 
 /// Above this many dimensions, their measurement and text position aren't worked out (each
@@ -276,7 +276,7 @@ fn general(c: &Ctx, ents: &[&Entity]) -> Group {
 }
 
 fn annotative(c: &Ctx, ents: &[&Entity]) -> Row {
-    c.row("annotative", "Annotative", Kind::Bool, ents.iter().map(|e| json!(cadcraft_doc::is_annotative(e)))).quick()
+    c.row("annotative", "Annotative", Kind::Bool, ents.iter().map(|e| json!(snipecad_doc::is_annotative(e)))).quick()
 }
 
 /// TEXT justifications as `properties.set` takes them, with their labels.
@@ -353,7 +353,7 @@ fn text_groups(c: &Ctx, ents: &[&Entity], texts: &[&Text]) -> Vec<Group> {
         c.row("oblique", "Obliquing", Kind::Angle, texts.iter().map(|t| json!(t.oblique.to_degrees()))),
     ];
     // Aligned and fit text sit between two points: the second is the text alignment point.
-    let second: Option<Vec<cadcraft_geom::Vec3>> =
+    let second: Option<Vec<snipecad_geom::Vec3>> =
         texts.iter().map(|t| if matches!(t.halign, HAlign::Aligned | HAlign::Fit) { t.align_pt } else { None }).collect();
     if let Some(pts) = second {
         text.push(c.row("alignmentX", "Text alignment X", Kind::Distance, pts.iter().map(|p| json!(p.x))));
@@ -378,8 +378,8 @@ fn mtext_groups(c: &Ctx, ents: &[&Entity], mts: &[&MText]) -> Vec<Group> {
     let columns = |t: &MText| match &t.columns {
         None => "None".to_string(),
         Some(col) => match col.kind {
-            cadcraft_doc::MTextColumnType::Static => format!("Static ({})", col.count.max(1)),
-            cadcraft_doc::MTextColumnType::Dynamic => "Dynamic".to_string(),
+            snipecad_doc::MTextColumnType::Static => format!("Static ({})", col.count.max(1)),
+            snipecad_doc::MTextColumnType::Dynamic => "Dynamic".to_string(),
         },
     };
     let text = vec![
@@ -635,7 +635,7 @@ fn arrow_key(name: &str) -> String {
 pub fn dim_value(p: &DimProp, st: &Value) -> Value {
     let v = st.get(p.field).cloned().unwrap_or(Value::Null);
     match p.kind {
-        DimPropKind::Color => serde_json::from_value::<cadcraft_color::Color>(v).map(|c| json!(c.name())).unwrap_or(Value::Null),
+        DimPropKind::Color => serde_json::from_value::<snipecad_color::Color>(v).map(|c| json!(c.name())).unwrap_or(Value::Null),
         DimPropKind::Linetype => match v.as_str() {
             Some("") | None => json!("ByBlock"),
             Some(_) => v,
@@ -678,9 +678,9 @@ fn measurement_text(dm: &Dimension, st: &DimStyle, meas: f64) -> String {
     match dm.kind {
         // As the renderer writes angles: DIMAUNIT, DIMADEC, and DIMAZIN's leading and trailing zeros.
         DimKind::Angular | DimKind::Angular3P => {
-            cadcraft_render::units::format_angle(meas, st.angular_unit, st.angular_decimals, (st.angular_zero_suppression & 3) * 4)
+            snipecad_render::units::format_angle(meas, st.angular_unit, st.angular_decimals, (st.angular_zero_suppression & 3) * 4)
         }
-        _ => cadcraft_render::format_linear_value(meas, st),
+        _ => snipecad_render::format_linear_value(meas, st),
     }
 }
 
@@ -688,8 +688,8 @@ fn dimension_groups(c: &Ctx, ents: &[&Entity], dims: &[&Dimension]) -> Vec<Group
     let styles: Vec<DimStyle> = dims.iter().map(|dm| c.d.dim_style(&dm.style).cloned().unwrap_or_default().with_overrides(&dm.overrides)).collect();
     let values: Vec<Value> = styles.iter().map(|st| serde_json::to_value(st).unwrap_or(Value::Null)).collect();
     // Measurement and text position need each dimension's geometry.
-    let geometry: Option<Vec<cadcraft_render::DimGeometry>> =
-        (dims.len() <= GEOMETRY_CAP).then(|| dims.iter().map(|dm| cadcraft_render::dimension_in(c.d, dm)).collect());
+    let geometry: Option<Vec<snipecad_render::DimGeometry>> =
+        (dims.len() <= GEOMETRY_CAP).then(|| dims.iter().map(|dm| snipecad_render::dimension_in(c.d, dm)).collect());
     let mut groups = vec![Group {
         name: "Misc",
         rows: vec![

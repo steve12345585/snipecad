@@ -6,7 +6,7 @@
 //!
 //! An egui font provider closes that gap: egui asks it once per family and character no
 //! installed font has, and it answers with the face drawing text takes for that character
-//! ([`cadcraft_fonts::ttf::fallback_for`]), so the interface shows what the canvas shows. The
+//! ([`snipecad_fonts::ttf::fallback_for`]), so the interface shows what the canvas shows. The
 //! provider hands egui the font table's own bytes: nothing is bundled, read again or copied.
 //!
 //! A fallback face is sized to the interface text, not to its own em: the Thai faces drawings use
@@ -16,16 +16,16 @@
 
 use std::sync::Arc;
 
-use cadcraft_fonts::ttf::Face;
+use snipecad_fonts::ttf::Face;
 
 /// Let egui ask the drawing-text fallback for characters no interface font has. Once per
 /// context: providers outlive the `set_fonts` of [`crate::theme::install_fonts`], so a second
 /// call (a language change) adds nothing.
 pub(crate) fn install(ctx: &egui::Context) {
-    let id = egui::Id::unique("cadcraft::drawing_fonts");
+    let id = egui::Id::unique("snipecad::drawing_fonts");
     let installed = ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or_default::<bool>(id), true));
     if !installed {
-        ctx.add_font_provider(Arc::new(|request: &egui::FallbackRequest<'_>| font_for(request.cluster, cadcraft_fonts::ttf::fallback_for)));
+        ctx.add_font_provider(Arc::new(|request: &egui::FallbackRequest<'_>| font_for(request.cluster, snipecad_fonts::ttf::fallback_for)));
     }
 }
 
@@ -119,7 +119,7 @@ mod tests {
     #[test]
     fn thai_faces_draw_their_consonants_at_the_interface_x_height() {
         let names = ["Cordia New", "Angsana New", "Browallia New", "Noto Sans Thai", "IBM Plex Sans Thai", "Leelawadee UI", "Tahoma"];
-        let faces = names.iter().filter_map(|n| cadcraft_fonts::ttf::find(n)).chain(cadcraft_fonts::ttf::fallback_for('ก'));
+        let faces = names.iter().filter_map(|n| snipecad_fonts::ttf::find(n)).chain(snipecad_fonts::ttf::fallback_for('ก'));
         for face in faces.filter(|f| f.has_glyph('ก')) {
             let height = face.glyph_height('ก').unwrap_or_default();
             let drawn = height * f64::from(font_insert(&face, 'ก').data.tweak.scale);

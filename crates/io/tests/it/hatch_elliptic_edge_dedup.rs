@@ -2,7 +2,7 @@
 //! that shared vertex twice, in either traversal direction (CCW or CW). Otherwise the resulting
 //! polyline boundary contains consecutive duplicate vertices.
 
-use cadcraft_doc::EntityKind;
+use snipecad_doc::EntityKind;
 
 fn dxf_hatch_with_elliptic_edge(ccw: bool) -> String {
     // Closed D-shaped boundary:
@@ -33,7 +33,7 @@ fn dxf_hatch_with_elliptic_edge(ccw: bool) -> String {
 }
 
 fn assert_no_consecutive_duplicate_vertices(dxf: &str) {
-    let doc = cadcraft_io::read(dxf.as_bytes(), "elliptic.dxf").expect("read DXF");
+    let doc = snipecad_io::read(dxf.as_bytes(), "elliptic.dxf").expect("read DXF");
     let EntityKind::Hatch(h) = &doc.model.iter().find(|e| matches!(e.kind, EntityKind::Hatch(_))).expect("hatch").kind else {
         panic!("expected hatch");
     };
@@ -53,8 +53,8 @@ fn ccw_elliptic_edge_does_not_duplicate_shared_start_vertex() {
     assert_no_consecutive_duplicate_vertices(&dxf);
 
     // Round-trip through DXF write -> read keeps the polyline boundary free of duplicate vertices.
-    let doc = cadcraft_io::read(dxf.as_bytes(), "elliptic.dxf").unwrap();
-    let saved = cadcraft_io::write_dxf(&doc);
+    let doc = snipecad_io::read(dxf.as_bytes(), "elliptic.dxf").unwrap();
+    let saved = snipecad_io::write_dxf(&doc);
     assert_no_consecutive_duplicate_vertices(&saved);
 }
 

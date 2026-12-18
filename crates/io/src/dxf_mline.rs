@@ -7,12 +7,12 @@
 
 use std::collections::HashMap;
 
-use cadcraft_color::Color;
-use cadcraft_doc::{
+use snipecad_color::Color;
+use snipecad_doc::{
     Drawing, Entity, EntityKind, EntityStore, MAX_MLINE_CUTS, MAX_MLINE_ELEMENTS, MAX_MLINE_VERTICES, MLine, MLineCaps, MLineCut, MLineElement,
     MLineJust, MLineStyle, MLineVertex, STANDARD_MLINE_STYLE,
 };
-use cadcraft_geom::{Vec2, Vec3};
+use snipecad_geom::{Vec2, Vec3};
 use craft_dxf::{SectionRef, Tag};
 
 /// Most groups 41 kept per element and vertex (start, then break pairs).
@@ -366,7 +366,7 @@ pub(crate) fn resolve(secs: &[SectionRef<'_>], d: &mut Drawing) {
 }
 
 fn fill(store: &mut EntityStore, by_name: &HashMap<String, MLineStyle>) {
-    let hs: Vec<cadcraft_doc::Handle> = store.iter().filter(|e| matches!(e.kind, EntityKind::MLine(_))).map(|e| e.handle).collect();
+    let hs: Vec<snipecad_doc::Handle> = store.iter().filter(|e| matches!(e.kind, EntityKind::MLine(_))).map(|e| e.handle).collect();
     for h in hs {
         store.modify(h, |e| {
             if let EntityKind::MLine(m) = &mut e.kind

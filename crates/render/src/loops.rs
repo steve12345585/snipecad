@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use cadcraft_doc::{Block, Drawing, Entity, EntityKind};
+use snipecad_doc::{Block, Drawing, Entity, EntityKind};
 
 /// The most blocks, and objects in them, that the search from a dimension's block looks at before
 /// the whole block graph is searched instead: room for a dimension's block and the blocks of its

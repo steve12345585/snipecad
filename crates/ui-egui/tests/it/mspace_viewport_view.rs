@@ -4,11 +4,11 @@
 //! realtime navigation changes the viewport's view without a new revision, and the layout's list
 //! kept showing the old view until some command rebuilt it.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Circle, Common, Drawing, EntityKind, Line, Space, Viewport};
-use cadcraft_engine::geom::{Bounds2, Vec2, Vec3};
-use cadcraft_engine::render::VIEWPORT_CONTENT;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Circle, Common, Drawing, EntityKind, Line, Space, Viewport};
+use snipecad_engine::geom::{Bounds2, Vec2, Vec3};
+use snipecad_engine::render::VIEWPORT_CONTENT;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::vec2;
 use egui_kittest::Harness;
 use serde_json::json;
@@ -51,7 +51,7 @@ fn harness(clipped: bool) -> Harness<'static, CadApp> {
     session.execute("mspace", &json!({})).unwrap();
     let mut app = CadApp::new(session, Services::default());
     app.canvas.zoom_pending = false;
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(ui.ctx());
             app.ui(ui);
@@ -92,7 +92,7 @@ fn revision(h: &Harness<'_, CadApp>) -> u64 {
 fn pan(h: &mut Harness<'_, CadApp>, dx: f64) {
     let st = h.state_mut().session.state_mut().unwrap();
     let v = st.view();
-    st.set_view_quiet(cadcraft_engine::View { center: v.center - Vec2::new(dx, 0.0), height: v.height, twist: v.twist });
+    st.set_view_quiet(snipecad_engine::View { center: v.center - Vec2::new(dx, 0.0), height: v.height, twist: v.twist });
 }
 
 /// A wheel step zooming in by `f` about the viewport's view centre.

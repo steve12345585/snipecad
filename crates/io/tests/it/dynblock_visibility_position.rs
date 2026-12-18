@@ -5,10 +5,10 @@
 //! The fixture is the synthetic DOOR block of `dynblock_read`, with Visibility1 (at (18, 40))
 //! given a grip and put in the Width stretch's selection, whose frame is widened to hold it.
 
-use cadcraft_doc::dynblock::{GripShape, grips, reference, set_property};
-use cadcraft_doc::geom::{Vec2, Vec3};
-use cadcraft_doc::{Drawing, EntityKind, Handle};
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_doc::dynblock::{GripShape, grips, reference, set_property};
+use snipecad_doc::geom::{Vec2, Vec3};
+use snipecad_doc::{Drawing, EntityKind, Handle};
+use snipecad_io::{read_dxf, write_dxf};
 
 fn dxf(src: &str) -> String {
     src.lines()
@@ -29,7 +29,7 @@ fn door() -> (Drawing, Handle) {
         .replace("71 1\n330 30\n1010 40", "71 2\n330 30\n330 62\n1010 40")
         .replace("1011 34\n1021 -2\n1011 38\n1021 2\n", "1011 10\n1021 -2\n1011 38\n1021 50\n");
     let mut d = read_dxf(dxf(&src).as_bytes()).unwrap();
-    let ins = cadcraft_doc::Insert {
+    let ins = snipecad_doc::Insert {
         block: "Door".into(),
         insert: Vec3::new(100.0, 0.0, 0.0),
         scale: Vec3::new(1.0, 1.0, 1.0),
@@ -41,7 +41,7 @@ fn door() -> (Drawing, Handle) {
         row_spacing: 0.0,
         clip: None,
     };
-    let r = d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
+    let r = d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
     (d, r)
 }
 

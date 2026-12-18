@@ -2,8 +2,8 @@
 //! through its start vertex, whichever point comes first, and leaves one open polyline from the
 //! later point round to the earlier one (#1173; AutoCAD 2024, accoreconsole).
 
-use cadcraft_doc::{EntityKind, LwPolyline};
-use cadcraft_engine::Session;
+use snipecad_doc::{EntityKind, LwPolyline};
+use snipecad_engine::Session;
 use serde_json::{Value, json};
 
 fn polys(s: &Session) -> Vec<LwPolyline> {

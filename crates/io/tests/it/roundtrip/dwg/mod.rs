@@ -7,7 +7,7 @@
 //! explicitly. Other differences fail.
 //! Native-object conformance checks bypass one bridge direction, not the underlying codec.
 //!
-//! Run `cargo test -p cadcraft-io --test it roundtrip::dwg`; add `-- --ignored` to reproduce
+//! Run `cargo test -p snipecad-io --test it roundtrip::dwg`; add `-- --ignored` to reproduce
 //! pending defects. No DWG bytes are imported from another application or kept as fixtures.
 
 mod conformance;
@@ -15,9 +15,9 @@ mod dimensions;
 mod entities;
 mod extended;
 
-use cadcraft_color::Color;
-use cadcraft_doc::{Drawing, EntityKind, Transparency};
-use cadcraft_io::{SaveOptions, Version, read, write_with};
+use snipecad_color::Color;
+use snipecad_doc::{Drawing, EntityKind, Transparency};
+use snipecad_io::{SaveOptions, Version, read, write_with};
 
 use super::{cases, compare};
 
@@ -59,7 +59,7 @@ fn check_version_with(case: &str, original: &Drawing, expected: &Drawing, versio
 fn check_version_using(case: &str, original: &Drawing, expected: &Drawing, version: Version, verify: impl Fn(&Drawing, &Drawing, &str)) {
     let expected_dimensions = compare::authored_text_dimensions(expected);
     let expected = &expected_dimensions;
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let options = SaveOptions { version: Some(version), binary: false };
     let mut current = original.clone();
     for pass in 1..=2 {

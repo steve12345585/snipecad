@@ -1,13 +1,13 @@
 //! Groups (#417) survive a DWG round trip through the DXF bridge (the DXF round trip is in
 //! `tables_objects_roundtrip`).
 
-use cadcraft_doc::{Common, Drawing, EntityKind, Group, Line, Space};
-use cadcraft_geom::Vec3;
+use snipecad_doc::{Common, Drawing, EntityKind, Group, Line, Space};
+use snipecad_geom::Vec3;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn groups_survive_dwg_round_trip() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut d = Drawing::new_imperial();
     let mut line = |x: f64| {
         d.add(&Space::Model, Common::default(), EntityKind::Line(Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 10.0, 0.0) })).expect("line")
@@ -15,8 +15,8 @@ fn groups_survive_dwg_round_trip() {
     let (a, b) = (line(0.0), line(5.0));
     d.groups.push(Group { name: "Doors".into(), description: "front".into(), selectable: false, members: vec![b, a] });
     d.groups.push(Group { name: "*A1".into(), description: String::new(), selectable: true, members: vec![a] });
-    let bytes = cadcraft_io::write(&d, "groups.dwg").expect("write dwg");
-    let r = cadcraft_io::read(&bytes, "groups.dwg").expect("read dwg");
+    let bytes = snipecad_io::write(&d, "groups.dwg").expect("write dwg");
+    let r = snipecad_io::read(&bytes, "groups.dwg").expect("read dwg");
     let got: Vec<(&str, &str, bool, Vec<f64>)> = r
         .groups
         .iter()
@@ -57,7 +57,7 @@ fn groups_dxf(n: usize, named: &[(&str, &str, &str)]) -> String {
 fn many_anonymous_groups_read_and_names_merge_case_insensitively() {
     const N: usize = 20_000;
     let dxf = groups_dxf(N, &[("Doors", "100", "first"), ("DOORS", "101", "second")]);
-    let d = cadcraft_io::read_dxf(dxf.as_bytes()).expect("read");
+    let d = snipecad_io::read_dxf(dxf.as_bytes()).expect("read");
     assert_eq!(d.groups.len(), N + 1);
     assert!(d.groups.iter().take(N).enumerate().all(|(i, g)| g.name == format!("*A{}", i + 1) && g.members.is_empty()));
     let doors: Vec<(&str, &str, usize)> = d
@@ -80,7 +80,7 @@ fn reading_groups_scales_linearly() {
         (0..3)
             .map(|_| {
                 let t = std::time::Instant::now();
-                let d = cadcraft_io::read_dxf(dxf.as_bytes()).expect("read");
+                let d = snipecad_io::read_dxf(dxf.as_bytes()).expect("read");
                 assert_eq!(d.groups.len(), n);
                 t.elapsed()
             })

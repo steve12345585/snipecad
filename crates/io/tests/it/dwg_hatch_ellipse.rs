@@ -6,7 +6,7 @@
 
 use acadrust::entities::{BoundaryEdge, BoundaryPath, BoundaryPathFlags, EllipticArcEdge, EntityType, Hatch, LineEdge};
 use acadrust::types::Vector2;
-use cadcraft_doc::EntityKind;
+use snipecad_doc::EntityKind;
 
 fn line(a: (f64, f64), b: (f64, f64)) -> BoundaryEdge {
     BoundaryEdge::Line(LineEdge { start: Vector2::new(a.0, a.1), end: Vector2::new(b.0, b.1) })
@@ -43,11 +43,11 @@ fn dwg_with_elliptic_hole(start: f64, end: f64, ratio: f64) -> Vec<u8> {
 
 /// The x range of the hatch's hole, from the bulge polyline the drawing keeps for it.
 fn hole_extent(dwg: &[u8]) -> (f64, f64) {
-    cadcraft_io::dwg_worker::allow_in_process();
-    let d = cadcraft_io::read(dwg, "hole.dwg").unwrap();
+    snipecad_io::dwg_worker::allow_in_process();
+    let d = snipecad_io::read(dwg, "hole.dwg").unwrap();
     let EntityKind::Hatch(h) = &d.model.iter().find(|e| matches!(e.kind, EntityKind::Hatch(_))).expect("the hatch").kind else { panic!("hatch") };
     let hole = h.loops.iter().find(|l| !l.outer).expect("the hole's loop");
-    let pl = cadcraft_geom::Polyline { vertices: hole.vertices.clone(), closed: true };
+    let pl = snipecad_geom::Polyline { vertices: hole.vertices.clone(), closed: true };
     let mut pts = Vec::new();
     for s in pl.segments() {
         s.tessellate(0.01, &mut pts);

@@ -1,6 +1,6 @@
 //! DIMASSOC 1 creates dimension objects without coupling them to source geometry; 2 couples them.
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Dimension, EntityKind, Handle};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Dimension, EntityKind, Handle};
 use serde_json::{Value, json};
 
 /// Read the single entity handle returned by a dimension command.
@@ -42,16 +42,16 @@ fn linear_dimensions_respect_the_mode_through_edits_and_dxf() {
                 handle(&s.execute("dimlinear", &json!({"p1": [0, 0], "p2": [10, 0], "at": [5, 4]})).unwrap())
             };
             assert_eq!(dimension(&s, d).assoc.len(), if n == 2 { 2 } else { 0 }, "mode{n}, typed{typed}");
-            let saved = cadcraft_io::write_dxf(s.doc().unwrap());
+            let saved = snipecad_io::write_dxf(s.doc().unwrap());
             let has_link = saved.lines().any(|l| l.trim() == "DIMASSOC");
             assert_eq!(has_link, n == 2, "mode{n}: only associative dimensions save a DIMASSOC object");
             let mut reopened = Session::new();
-            reopened.open_drawing(cadcraft_io::read_dxf(saved.as_bytes()).unwrap(), "roundtrip.dxf", None);
+            reopened.open_drawing(snipecad_io::read_dxf(saved.as_bytes()).unwrap(), "roundtrip.dxf", None);
             for session in [&mut s, &mut reopened] {
                 session.execute("properties.set", &json!({"handles": [source.hex()], "end": [15, 0]})).unwrap();
                 let edited = dimension(session, d);
                 assert_eq!(edited.p14.x, if n == 2 { 15.0 } else { 10.0 });
-                assert_eq!(cadcraft_engine::render::dimension_in(session.doc().unwrap(), &edited).measurement, if n == 2 { 15.0 } else { 10.0 });
+                assert_eq!(snipecad_engine::render::dimension_in(session.doc().unwrap(), &edited).measurement, if n == 2 { 15.0 } else { 10.0 });
                 session.undo().unwrap();
                 assert_eq!(dimension(session, d).p14.x, 10.0);
                 session.redo().unwrap();

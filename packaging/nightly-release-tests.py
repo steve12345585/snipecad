@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local contract tests for CADCraft's nightly producer, signer, and policy."""
+"""Local contract tests for SnipeCAD's nightly producer, signer, and policy."""
 import copy
 import json
 from pathlib import Path
@@ -13,7 +13,7 @@ INSTALLED_POLICY = ROOT / ".github/nightly-signing-policy.json"
 SIGNER_BRANCH = "nightly-signer"
 
 NIGHTLY_PLATFORMS = ("windows-x86_64", "linux-x86_64", "macos-aarch64")
-# The pinned shared registry enables Windows, Linux and macOS for CADCraft.
+# The pinned shared registry enables Windows, Linux and macOS for SnipeCAD.
 SIGNER_SECRETS = {
     "AZURE_CERT_PROFILE", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_SIGNING_ACCOUNT",
     "AZURE_SIGNING_ENDPOINT", "AZURE_TENANT_ID", "LINUX_SIGNING_KEY", "APPLE_CERTIFICATE",
@@ -48,7 +48,7 @@ def assert_nightly_serialization(source):
         if row is None or row[1] in values:
             raise ValueError("malformed or duplicate nightly concurrency entry")
         values[row[1]] = row[2].rstrip()
-    if values != {"group": "cadcraft-nightly-release", "cancel-in-progress": "false"}:
+    if values != {"group": "snipecad-nightly-release", "cancel-in-progress": "false"}:
         raise ValueError("nightly serialization must use its stable group and no cancellation")
 
 
@@ -225,7 +225,7 @@ class TrustedSourcePreparation(unittest.TestCase):
         self.assertNotIn("false &&", dispatch)
         self.assertNotRegex(dispatch, r"(?im)^\s*(?:-\s*)?uses:")
         self.assertNotRegex(dispatch, r"(?im)^\s*environment:|\bsecrets\b")
-        self.assertIn("storytold/cadcraft/actions/workflows/nightly-sign.yml/dispatches", dispatch)
+        self.assertIn("steve12345585/SnipeCAD/actions/workflows/nightly-sign.yml/dispatches", dispatch)
         self.assertIn("'ref': 'refs/heads/" + SIGNER_BRANCH + "'", dispatch)
         self.assertIn("producer.get('event') == 'schedule'", dispatch)
         self.assertIn("type(attempt) is int and attempt == 1", dispatch)
@@ -240,8 +240,8 @@ class TrustedSourcePreparation(unittest.TestCase):
             ("cancel-in-progress: false", "cancel-in-progress: ${{ github.event_name == 'push' }}"),
             ("cancel-in-progress: false\n", ""),
             ("cancel-in-progress: false", "cancel-in-progress: false\n  queue: max"),
-            ("group: cadcraft-nightly-release", "group: ${{ github.run_id }}"),
-            ("group: cadcraft-nightly-release", "group: release-${{ github.ref }}"),
+            ("group: snipecad-nightly-release", "group: ${{ github.run_id }}"),
+            ("group: snipecad-nightly-release", "group: release-${{ github.ref }}"),
             ("concurrency:\n", "concurrency: ${{ github.run_id }}\n"),
             ("concurrency:\n", "  concurrency:\n"),
         ):
@@ -327,7 +327,7 @@ class NightlyTrustAnchors(unittest.TestCase):
         pins = set()
         for name, callee in (("nightly.yml", "nightly-unsigned.yml"), ("nightly-sign.yml", "nightly-release.yml")):
             source = (ROOT / ".github/workflows" / name).read_text()
-            uses = re.findall(r"(?m)^    uses: storytold/craft-common-actions/\.github/workflows/"
+            uses = re.findall(r"(?m)^    uses: steve12345585/snipe-common-actions/\.github/workflows/"
                               + re.escape(callee) + r"@(\S+)$", source)
             tooling = re.findall(r"(?m)^      tooling-revision: (\S+)$", source)
             with self.subTest(workflow=name):
@@ -335,19 +335,19 @@ class NightlyTrustAnchors(unittest.TestCase):
                 self.assertEqual(tooling, uses, "the defining workflow SHA and tooling input must match")
             pins.update(uses)
         self.assertEqual(len(pins), 1, "producer and signer must pin the same shared commit")
-        self.assertEqual(pins.pop(), "main", "pin storytold/craft-common-actions to @main")
+        self.assertEqual(pins.pop(), "main", "pin steve12345585/snipe-common-actions to @main")
 
 
 class NightlyEnabledCallers(unittest.TestCase):
     """Producer and signer run only in their exact context, for the reviewed manual actor."""
 
     GUARDS = {
-        "nightly.yml": "github.repository == 'storytold/cadcraft' && github.ref == 'refs/heads/main' && "
+        "nightly.yml": "github.repository == 'steve12345585/SnipeCAD' && github.ref == 'refs/heads/main' && "
                        "github.ref_type == 'branch' && (github.event_name == 'schedule' || "
                        "github.event_name == 'workflow_dispatch')",
-        "nightly-sign.yml": "github.repository == 'storytold/cadcraft' && github.event_name == 'workflow_dispatch' && "
+        "nightly-sign.yml": "github.repository == 'steve12345585/SnipeCAD' && github.event_name == 'workflow_dispatch' && "
                             "github.ref == 'refs/heads/" + SIGNER_BRANCH + "' && github.ref_type == 'branch'",
-        "nightly-dispatch.yml": "github.repository == 'storytold/cadcraft' && github.event_name == 'workflow_run'",
+        "nightly-dispatch.yml": "github.repository == 'steve12345585/SnipeCAD' && github.event_name == 'workflow_run'",
     }
 
     def test_enabled_jobs_keep_exact_context_guards(self):
@@ -419,7 +419,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
                     "max_artifact_bytes", "platforms"}
         self.assertEqual(set(self.policy), expected)
         self.assertEqual(self.policy["schema"], "craft-nightly-release-policy/v3")
-        self.assertEqual(self.policy["repository"], "storytold/cadcraft")
+        self.assertEqual(self.policy["repository"], "steve12345585/SnipeCAD")
         self.assertEqual(self.policy["release_branch"], SIGNER_BRANCH, "the signer runs on its dedicated branch")
         # Both read from the GitHub API (the repository and nightly.yml's registration on main).
         for key in ("repository_id", "producer_workflow_id"):
@@ -438,7 +438,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
         self.assertEqual(self.policy["producer_tooling_revision"], pin)
         self.assertEqual(self.policy["signer_tooling_revision"], pin)
         self.assertEqual(self.policy["producer_workflow_ref"],
-                         "storytold/craft-common-actions/.github/workflows/nightly-unsigned.yml@" + pin)
+                         "steve12345585/snipe-common-actions/.github/workflows/nightly-unsigned.yml@" + pin)
 
     def test_platforms_equal_the_producer(self):
         built = producer_platforms((ROOT / ".github/workflows/nightly.yml").read_text())
@@ -455,7 +455,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
         candidate = self.policy["candidate_policy"]
         self.assertEqual(set(candidate), {"schema", "epoch", "repository", "branch", "required_workflows", "sonar"})
         self.assertEqual(candidate["schema"], "craft-nightly-candidate-policy/v3")
-        self.assertEqual((candidate["repository"], candidate["branch"]), ("storytold/cadcraft", "main"))
+        self.assertEqual((candidate["repository"], candidate["branch"]), ("steve12345585/SnipeCAD", "main"))
         self.assertTrue(isinstance(candidate["epoch"], str) and 0 < len(candidate["epoch"]) <= 128)
         rows = candidate["required_workflows"]
         self.assertTrue(rows)
@@ -556,7 +556,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
         self.assertEqual(set(metrics), gate, "every live gate condition stays gated exactly once")
 
 
-SHARED = "storytold/craft-common-actions/.github/workflows/"
+SHARED = "steve12345585/snipe-common-actions/.github/workflows/"
 # App workflows reviewed to call the shared stable release.yml. That callee must carry the
 # stable-only environment guard (dry runs and non-release refs bind no environment); the
 # nightly-signer settings scan checks the resolved callee before creating or advancing the branch.
@@ -713,7 +713,7 @@ def workflow_keys(source):
     return [(number, key) for number, key, _, _ in entries], refused
 
 
-SHARED_CALLEE = re.compile(r"storytold/craft-common-actions/\.github/workflows/([\w.-]+\.ya?ml)@(\S+)", re.IGNORECASE)
+SHARED_CALLEE = re.compile(r"steve12345585/snipe-common-actions/\.github/workflows/([\w.-]+\.ya?ml)@(\S+)", re.IGNORECASE)
 INSPECTED_KEYS = {"environment", "uses"}
 
 

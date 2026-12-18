@@ -14,7 +14,7 @@ use crate::CadApp;
 use crate::theme::Tokens;
 
 /// Open the dialog for a typed or menu-invoked STYLESMANAGER (no parameters), with the plot style
-/// folder read again so files added outside CADCraft show.
+/// folder read again so files added outside SnipeCAD show.
 pub fn route(app: &mut CadApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if !params.is_null() || id != "stylesmanager" {
         return None;
@@ -38,13 +38,13 @@ pub(crate) enum Assign {
 /// Closing the manager brings back `back`, the dialog the menu is in.
 pub(crate) fn open_from(app: &mut CadApp, ctx: &egui::Context, table: Option<&str>, new_for: Option<Assign>, back: Option<&str>) {
     let _ = app.run("stylesmanager", json!({ "action": "reload" }));
-    if let Some(n) = table.filter(|n| !cadcraft_doc::no_plot_style_table(n)) {
+    if let Some(n) = table.filter(|n| !snipecad_doc::no_plot_style_table(n)) {
         set_temp(ctx, "pstyle_sel", n.trim().to_string());
         // The drawing's table when it has one: the one the menu's layout plots with.
         set_temp(ctx, "pstyle_where", DRAWING.to_string());
     }
     if let Some(assign) = new_for {
-        let has_folder = cadcraft_engine::cmd::plotstyle_folder::location().is_some();
+        let has_folder = snipecad_engine::cmd::plotstyle_folder::location().is_some();
         set_temp(ctx, POP, Pop::New(NewForm { folder: has_folder, assign: Some(assign), ..NewForm::default() }));
     }
     app.ui.dialog = Some(match back {
@@ -149,7 +149,7 @@ pub fn dialog(app: &mut CadApp, ctx: &egui::Context, name: &str, open: &mut bool
                     // A Plot dialog waiting for the manager follows its table's new name. The
                     // drawing's table is the one a name both hold plots with: a folder rename that
                     // leaves a table of the old name keeps Plot on it.
-                    let gone = |f: &String| !folder || app.session.doc().is_ok_and(|d| cadcraft_doc::plot_style_table(d, f).is_none());
+                    let gone = |f: &String| !folder || app.session.doc().is_ok_and(|d| snipecad_doc::plot_style_table(d, f).is_none());
                     if let Some(from) = renamed.filter(gone) {
                         crate::managers::rename_plot_style_table(ctx, &from, n);
                     }
@@ -188,13 +188,13 @@ fn pop_window(app: &mut CadApp, ctx: &egui::Context) -> Action {
         return None;
     }
     let t = Tokens::get();
-    let names = app.session.doc().map(cadcraft_doc::plot_style_table_names).unwrap_or_default();
+    let names = app.session.doc().map(snipecad_doc::plot_style_table_names).unwrap_or_default();
     let kinds: Vec<(String, bool)> = app
         .session
         .doc()
-        .map(|d| names.iter().filter_map(|n| cadcraft_doc::plot_style_table(d, n)).map(|x| (x.name.clone(), !x.is_color_dependent())).collect())
+        .map(|d| names.iter().filter_map(|n| snipecad_doc::plot_style_table(d, n)).map(|x| (x.name.clone(), !x.is_color_dependent())).collect())
         .unwrap_or_default();
-    let has_folder = cadcraft_engine::cmd::plotstyle_folder::location().is_some();
+    let has_folder = snipecad_engine::cmd::plotstyle_folder::location().is_some();
     let mut action: Action = None;
     let mut next = pop.clone();
     let mut close = false;
@@ -373,19 +373,19 @@ fn window(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) -> Action {
         return None;
     };
     // Read the folder again every 2 s while the window is open, so a file added, removed or
-    // edited outside CADCraft shows without closing it.
+    // edited outside SnipeCAD shows without closing it.
     let now = crate::now_ms();
     match temp::<f64>(ctx, "pstyle_read_at") {
         Some(at) if now - at < FOLDER_READ_MS => {}
         Some(_) => {
-            cadcraft_engine::cmd::plotstyle_folder::reload();
+            snipecad_engine::cmd::plotstyle_folder::reload();
             set_temp(ctx, "pstyle_read_at", now);
         }
         // Opening the window has just read it.
         None => set_temp(ctx, "pstyle_read_at", now),
     }
     ctx.request_repaint_after(std::time::Duration::from_millis(FOLDER_READ_MS as u64));
-    let names = cadcraft_doc::plot_style_table_names(d);
+    let names = snipecad_doc::plot_style_table_names(d);
     let space = app.session.layout_space();
     let layout = space.layout().and_then(|n| d.layout(n).map(|l| (n.to_string(), l.page.plot_style_table.clone(), l.page.show_plot_styles)));
     // In Model, the table Model remembers (its only page setting).
@@ -398,7 +398,7 @@ fn window(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) -> Action {
             if d.plot_style_tables.iter().any(|x| x.name.eq_ignore_ascii_case(n)) {
                 v.push((n.clone(), DRAWING));
             }
-            if cadcraft_doc::plot_style_folder_table(n).is_some() {
+            if snipecad_doc::plot_style_folder_table(n).is_some() {
                 v.push((n.clone(), FOLDER));
             }
             if v.is_empty() {
@@ -421,14 +421,14 @@ fn window(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) -> Action {
         .unwrap_or((wanted, BUILTIN));
     let table = match place {
         DRAWING => d.plot_style_tables.iter().find(|x| x.name.eq_ignore_ascii_case(&sel)).cloned(),
-        FOLDER => cadcraft_doc::plot_style_folder_table(&sel),
-        _ => cadcraft_doc::plot_style_table(d, &sel),
+        FOLDER => snipecad_doc::plot_style_folder_table(&sel),
+        _ => snipecad_doc::plot_style_table(d, &sel),
     };
     let in_drawing = place == DRAWING;
     let in_folder = place == FOLDER;
-    let also_in_folder = in_drawing && cadcraft_doc::plot_style_folder_table(&sel).is_some();
-    let folder = cadcraft_engine::cmd::plotstyle_folder::location();
-    let warnings = cadcraft_engine::cmd::plotstyle_folder::warnings();
+    let also_in_folder = in_drawing && snipecad_doc::plot_style_folder_table(&sel).is_some();
+    let folder = snipecad_engine::cmd::plotstyle_folder::location();
+    let warnings = snipecad_engine::cmd::plotstyle_folder::warnings();
     let source = |w: &str| match w {
         DRAWING => crate::tl!("drawing"),
         FOLDER => crate::tl!("folder"),
@@ -558,7 +558,7 @@ fn window(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) -> Action {
                         if let Some(c) = st.color {
                             let mut rgb = [c.0, c.1, c.2];
                             if ui.color_edit_button_srgb(&mut rgb).changed() {
-                                action = set(&table.name, style("color", json!(cadcraft_color::Rgb(rgb[0], rgb[1], rgb[2]).hex())));
+                                action = set(&table.name, style("color", json!(snipecad_color::Rgb(rgb[0], rgb[1], rgb[2]).hex())));
                             }
                         }
                     });
@@ -601,7 +601,7 @@ fn window(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) -> Action {
                     });
                     lineweight.response.accessible_name(cell(crate::tl!("Lineweight")));
                     if named {
-                        let normal = st.name.eq_ignore_ascii_case(cadcraft_doc::NORMAL_STYLE);
+                        let normal = st.name.eq_ignore_ascii_case(snipecad_doc::NORMAL_STYLE);
                         if ui.add_enabled(!normal, egui::Button::new(crate::tl!("Remove"))).clicked() {
                             action = Some(("stylesmanager", json!({ "action": "set", "name": table.name, "removeStyle": st.name })));
                         }

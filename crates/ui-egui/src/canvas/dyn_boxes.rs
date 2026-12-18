@@ -87,7 +87,7 @@ pub(super) fn dynamic_input(app: &mut CadApp, p: &egui::Painter, hover: Pos2, fi
 /// What the scale factor box shows with the cursor at `c` and `typed` on the command line: the
 /// typed text, or else the command's live factor ([`factor_text`]); and beside it the size of the
 /// selection at that factor, when the factor and the size are known and the result is finite.
-fn factor_box_texts(session: &cadcraft_engine::Session, prompt: &cadcraft_engine::Prompt, typed: &str, c: Vec2) -> (String, Option<String>) {
+fn factor_box_texts(session: &snipecad_engine::Session, prompt: &snipecad_engine::Prompt, typed: &str, c: Vec2) -> (String, Option<String>) {
     let live = session.live_factor(c);
     let (value, factor) =
         if typed.is_empty() { (live.map(factor_text).unwrap_or_default(), live) } else { (typed.to_owned(), crate::cmdline::typed_factor(typed)) };
@@ -107,14 +107,14 @@ fn factor_text(f: f64) -> String {
 }
 
 /// The drawing's length units: (LUNITS, LUPREC).
-pub(crate) fn length_units(session: &cadcraft_engine::Session) -> (i64, i64) {
+pub(crate) fn length_units(session: &snipecad_engine::Session) -> (i64, i64) {
     session.doc().map(|d| (d.header.i64("LUNITS", 2), d.header.i64("LUPREC", 4))).unwrap_or((2, 4))
 }
 
 /// A distance in the drawing's length units.
-fn distance_text(session: &cadcraft_engine::Session, v: f64) -> String {
+fn distance_text(session: &snipecad_engine::Session, v: f64) -> String {
     let (lu, lp) = length_units(session);
-    cadcraft_engine::units::format_distance(v, lu, lp)
+    snipecad_engine::units::format_distance(v, lu, lp)
 }
 
 /// Room for the down-arrow sign that a prompt has options.
@@ -233,7 +233,7 @@ fn dynamic_input_boxes(
     use crate::dyninput::Format;
     let t = Tokens::get();
     let font = crate::theme::small();
-    let dist = |v: f64| cadcraft_engine::units::format_distance(v, lu, lp);
+    let dist = |v: f64| snipecad_engine::units::format_distance(v, lu, lp);
     let (live_first, live_second) = f.live(e.format, cursor);
     let live_second = match e.format {
         Format::Cartesian => dist(live_second),
@@ -323,8 +323,8 @@ mod tests {
     use super::*;
 
     /// A 2000 x 1000 frame, SCALE of it at "Specify scale factor" with the base point at the origin.
-    fn at_factor() -> cadcraft_engine::Session {
-        let mut s = cadcraft_engine::Session::new();
+    fn at_factor() -> snipecad_engine::Session {
+        let mut s = snipecad_engine::Session::new();
         for line in ["LINE 0,0 2000,0 2000,1000", "", "SCALE", "ALL", "", "0,0"] {
             s.cmdline(line).unwrap();
         }
@@ -370,7 +370,7 @@ mod tests {
         // Just above 1e-12 SCALE applies the factor, so its size shows.
         assert_eq!(factor_box_texts(&s, &prompt, "2e-12", c).1, Some(format!("{} × {}", d(2000.0 * 2e-12), d(1000.0 * 2e-12))));
         // No size known (nothing but construction lines): the factor alone.
-        let no_size = cadcraft_engine::Prompt { factor_size: None, ..prompt };
+        let no_size = snipecad_engine::Prompt { factor_size: None, ..prompt };
         assert_eq!(factor_box_texts(&s, &no_size, "", c).1, None);
     }
 

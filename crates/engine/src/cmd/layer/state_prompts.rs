@@ -2,7 +2,7 @@
 //! AutoCAD 2024's prompts and messages (measured). Save, Restore, Name and Delete run the
 //! `layerstate.*` commands; Edit changes the state's mask in place.
 
-use cadcraft_doc::LayerState as LS;
+use snipecad_doc::LayerState as LS;
 use serde_json::{Value, json};
 
 use super::prompts::{KW, NAME, call, message, retry};
@@ -192,7 +192,7 @@ fn pick(s: &mut Session, p: Pick, n: &str) -> Stage {
 /// Name's new name. A name some state has in any case, the state's own too, is refused with
 /// AutoCAD 2024's two lines (measured `S2` onto `S2`, `S1` onto `s1`). A name with a character
 /// AutoCAD refuses leaves the state as it is with no message, as AutoCAD does (measured `a,b`,
-/// `a<b`); AutoCAD renames to a name starting with "*" as an anonymous `*A1`, and CADCraft leaves
+/// `a<b`); AutoCAD renames to a name starting with "*" as an anonymous `*A1`, and SnipeCAD leaves
 /// that state as it is too.
 fn rename(s: &mut Session, from: &str, to: &str) {
     if taken(s, to) {

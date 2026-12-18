@@ -2,10 +2,10 @@
 //! app says so and writes a report, and a panic that keeps coming back leaves only a way to close
 //! with the recovery copies kept. The panic hook is process-wide, so everything runs in one test.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::doc::Drawing;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::Drawing;
+use snipecad_ui_egui::{CadApp, Services};
 
 fn panic_in_a_nested_ui(app: &mut CadApp, ctx: &egui::Context, text: &'static str) -> String {
     let mut painted = String::new();
@@ -55,18 +55,18 @@ fn recovery_copies(dir: &std::path::Path) -> usize {
 #[test]
 fn a_panic_saves_the_work_and_reports_and_repeated_ones_close_safely() {
     set_io(IoHooks { read: |_, _| Ok(Drawing::new_metric()), write: |_, _| Ok(b"0\nEOF\n".to_vec()), plot: None });
-    let root = std::env::temp_dir().join(format!("cadcraft-ui-faults-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("snipecad-ui-faults-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let (auto, reports) = (root.join("autosave"), root.join("crash-reports"));
     // A downstream build says so in the report people attach to a bug.
-    cadcraft_ui_egui::dialogs::set_build_version("0.21.0+custom.7");
-    cadcraft_ui_egui::fault::install_report_hook(reports.clone());
+    snipecad_ui_egui::dialogs::set_build_version("0.21.0+custom.7");
+    snipecad_ui_egui::fault::install_report_hook(reports.clone());
 
     let mut app = CadApp::new(Session::new(), Services::default());
     app.enable_autosave(&auto);
     app.run("circle", serde_json::json!({"center": [0, 0], "radius": 1})).unwrap();
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
 
     // One panic: the drawing has a whole recovery copy by the time the frame goes on.
     panic_in_a_nested_ui(&mut app, &ctx, "a bug in a panel");
@@ -79,7 +79,7 @@ fn a_panic_saves_the_work_and_reports_and_repeated_ones_close_safely() {
     let report = std::fs::read_dir(&reports).unwrap().flatten().next().expect("a report").path();
     let report = std::fs::read_to_string(report).unwrap();
     assert!(report.contains("Message: a bug in a panel") && report.contains("ui_faults.rs"), "{report}");
-    assert!(report.starts_with("CADCraft 0.21.0+custom.7 on "), "{report}");
+    assert!(report.starts_with("SnipeCAD 0.21.0+custom.7 on "), "{report}");
 
     // The app still works after it.
     app.run("circle", serde_json::json!({"center": [5, 0], "radius": 1})).unwrap();

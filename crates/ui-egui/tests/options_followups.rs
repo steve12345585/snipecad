@@ -2,9 +2,9 @@
 //! default save version, User Preferences the time-sensitive right-click, all in the JSON form.
 //! (Its own test binary: SAVETIME and SAVEFILEPATH are process-wide.)
 
-use cadcraft_engine::Session;
-use cadcraft_engine::autosave;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::autosave;
+use snipecad_ui_egui::{CadApp, Services};
 use serde_json::json;
 
 fn app() -> CadApp {
@@ -85,7 +85,7 @@ fn autosave_save_version_and_right_click_in_options() {
 
     // The tabs show the settings.
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     a.run("options", json!({"QNEWTEMPLATE": "Forgiarini.dwt"})).unwrap();
     a.ui.dialog = Some("options:files".into());
     frame(&mut a, &ctx, Vec::new(), 0.0);
@@ -101,7 +101,7 @@ fn autosave_save_version_and_right_click_in_options() {
     // Turned off, a quick right-click during a command opens the menu instead of acting as Enter.
     a.ui.dialog = None;
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     frame(&mut a, &ctx, Vec::new(), 0.0);
     let at = egui::pos2(800.0, 500.0);
     let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed, modifiers: egui::Modifiers::NONE };
@@ -122,7 +122,7 @@ fn interface_scale_in_options() {
     let r = a.run("options", json!({"interfaceScale": 1.5})).unwrap();
     assert_eq!(r["interfaceScale"], json!(1.5));
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     frame(&mut a, &ctx, Vec::new(), 0.0);
     // egui applies a newly requested zoom factor at the start of the next pass.
     frame(&mut a, &ctx, Vec::new(), 0.1);

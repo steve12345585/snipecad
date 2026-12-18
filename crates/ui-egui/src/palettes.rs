@@ -1,7 +1,7 @@
 //! Tool Sets (left) and the Layers / Properties palettes (right).
 
-use cadcraft_color::{Color, Rgb};
-use cadcraft_doc::EntityKind;
+use snipecad_color::{Color, Rgb};
+use snipecad_doc::EntityKind;
 use egui::{Color32, Rect, Sense, Stroke, pos2, vec2};
 use serde_json::{Value, json};
 
@@ -138,7 +138,7 @@ pub const DRAFTING: &[(&str, &[Tool], &[Tool])] = &[
 ];
 
 fn command_known(id: &str) -> bool {
-    cadcraft_engine::find_command(id).is_some() || crate::menus::is_ui_command(id)
+    snipecad_engine::find_command(id).is_some() || crate::menus::is_ui_command(id)
 }
 
 /// Tool Sets strip with Drafting/Modeling tabs, their command buttons and the collapse control.
@@ -647,7 +647,7 @@ fn edit_field(ui: &mut egui::Ui, id: egui::Id, value: String) -> Option<String> 
 /// justification, style or their own overrides, which a reorder of the block's definitions swaps.
 #[derive(Clone)]
 struct PendingAttr {
-    row: cadcraft_engine::AttributeRow,
+    row: snipecad_engine::AttributeRow,
     text: String,
 }
 
@@ -656,7 +656,7 @@ struct PendingAttr {
 /// apart), so the pending text stays bound to the attribute it was typed into: when the place
 /// holds another one — any stored property differs, not only the tag, value and insertion point —
 /// the text is dropped (and `stale` set) rather than written to it.
-fn attr_field(ui: &mut egui::Ui, id: egui::Id, a: &cadcraft_engine::AttributeRow, stale: &mut bool) -> Option<String> {
+fn attr_field(ui: &mut egui::Ui, id: egui::Id, a: &snipecad_engine::AttributeRow, stale: &mut bool) -> Option<String> {
     if take_stale_pending(ui, id, Some(a), stale) {
         let te = id.with("te");
         // The field had another attribute when this frame's input was queued, so take none of it:
@@ -682,7 +682,7 @@ fn attr_field(ui: &mut egui::Ui, id: egui::Id, a: &cadcraft_engine::AttributeRow
 }
 
 /// Drop pending text when the row changed or disappeared. Return true if the field must ignore this frame's input.
-fn take_stale_pending(ui: &mut egui::Ui, id: egui::Id, current: Option<&cadcraft_engine::AttributeRow>, stale: &mut bool) -> bool {
+fn take_stale_pending(ui: &mut egui::Ui, id: egui::Id, current: Option<&snipecad_engine::AttributeRow>, stale: &mut bool) -> bool {
     let pending = ui.data(|d| d.get_temp::<PendingAttr>(id));
     if let Some(row) = current
         && pending.as_ref().is_none_or(|p| p.row == *row)
@@ -717,7 +717,7 @@ fn discard_removed_attr_fields(ui: &mut egui::Ui, count_id: egui::Id, field_id: 
 /// `6 1/2`). Text it can't read goes to `bad`, to be reported rather than dropped.
 fn number(typed: Option<String>, bad: &mut Option<String>) -> Option<f64> {
     let typed = typed?;
-    let v = cadcraft_engine::units::parse_distance(&typed);
+    let v = snipecad_engine::units::parse_distance(&typed);
     if v.is_none() {
         *bad = Some(typed);
     }
@@ -764,17 +764,17 @@ fn unavailable(ui: &mut egui::Ui, text: &str) {
     value_box(ui, crate::i18n::t(text), false, false).on_hover_text(crate::tl!("Not available yet"));
 }
 
-type Custom = Option<(String, Vec<cadcraft_engine::doc::dynblock::CustomProperty>)>;
+type Custom = Option<(String, Vec<snipecad_engine::doc::dynblock::CustomProperty>)>;
 
 /// The dynamic block name and custom properties of block reference `h`, worked out once per
 /// drawing revision.
-fn custom_properties(ui: &egui::Ui, app: &CadApp, h: cadcraft_engine::doc::Handle) -> Custom {
+fn custom_properties(ui: &egui::Ui, app: &CadApp, h: snipecad_engine::doc::Handle) -> Custom {
     let st = app.session.state().ok()?;
     let id = egui::Id::unique(("dynamic-block-custom", st.uid, st.revision, h));
     if let Some(c) = ui.data(|d| d.get_temp::<Custom>(id)) {
         return c;
     }
-    let c = cadcraft_engine::doc::dynblock::custom_properties(&st.doc, h);
+    let c = snipecad_engine::doc::dynblock::custom_properties(&st.doc, h);
     ui.data_mut(|d| d.insert_temp(id, c.clone()));
     c
 }
@@ -794,12 +794,12 @@ fn segment_halves(right: f32, top: f32, all_width: f32, my_width: f32) -> (Rect,
 }
 
 /// The selected handles by object type.
-type SelectedTypes = std::sync::Arc<Vec<(&'static str, Vec<cadcraft_engine::doc::Handle>)>>;
+type SelectedTypes = std::sync::Arc<Vec<(&'static str, Vec<snipecad_engine::doc::Handle>)>>;
 
 /// The objects in `sel` by type, in first-seen order, worked out again only when the drawing, its
 /// revision or the selection changes: with thousands of objects selected, looking each of them up
 /// every frame is slow.
-fn selected_types(ui: &egui::Ui, app: &CadApp, sel: &[cadcraft_engine::doc::Handle]) -> Option<SelectedTypes> {
+fn selected_types(ui: &egui::Ui, app: &CadApp, sel: &[snipecad_engine::doc::Handle]) -> Option<SelectedTypes> {
     use std::hash::{Hash, Hasher};
     let st = app.session.state().ok()?;
     let mut hasher = std::hash::DefaultHasher::new();
@@ -811,7 +811,7 @@ fn selected_types(ui: &egui::Ui, app: &CadApp, sel: &[cadcraft_engine::doc::Hand
     {
         return Some(types);
     }
-    let mut types: Vec<(&'static str, Vec<cadcraft_engine::doc::Handle>)> = Vec::new();
+    let mut types: Vec<(&'static str, Vec<snipecad_engine::doc::Handle>)> = Vec::new();
     for h in sel {
         if let Some(e) = st.doc.entity(*h) {
             let n = e.kind.type_name();
@@ -926,7 +926,7 @@ impl SelectionMemo {
 
 /// The memo for the current drawing revision and selection; `extra` holds whatever else the shown
 /// values depend on (units, angle settings).
-fn selection_memo(ui: &egui::Ui, app: &CadApp, sel: &[cadcraft_engine::doc::Handle], extra: impl std::hash::Hash) -> SelectionMemo {
+fn selection_memo(ui: &egui::Ui, app: &CadApp, sel: &[snipecad_engine::doc::Handle], extra: impl std::hash::Hash) -> SelectionMemo {
     use std::hash::{Hash, Hasher};
     let fresh = || {
         let ids = sel.iter().map(|h| h.hex()).collect();
@@ -975,7 +975,7 @@ fn shown_part(s: &str) -> String {
 /// sheet a new table is for.
 fn plot_style_table_row(
     ui: &mut egui::Ui,
-    d: &cadcraft_doc::Drawing,
+    d: &snipecad_doc::Drawing,
     sheet: &str,
     current: &str,
     act: &mut dyn FnMut(&'static str, Value),
@@ -985,14 +985,14 @@ fn plot_style_table_row(
     prop_row(ui, "Plot style table", |ui| {
         let shown = if current.is_empty() { "None".to_string() } else { current.to_string() };
         let new_item = crate::tl!("New...").to_string();
-        let items = std::iter::once("None".to_string()).chain(cadcraft_doc::plot_style_table_names(d)).chain(std::iter::once(new_item.clone()));
+        let items = std::iter::once("None".to_string()).chain(snipecad_doc::plot_style_table_names(d)).chain(std::iter::once(new_item.clone()));
         match pick_menu(ui, &shown, items) {
             Some(n) if n == new_item => manager = Some((None, Some(crate::plotstyles::Assign::Page(sheet.to_string())))),
             Some(n) => act("pagesetup", json!({ "layout": sheet, "plotStyleTable": n })),
             None => {}
         }
         let edit = ui
-            .add_enabled(!current.is_empty() && !cadcraft_doc::no_plot_style_table(current), egui::Button::new(crate::tl!("Edit...")).small())
+            .add_enabled(!current.is_empty() && !snipecad_doc::no_plot_style_table(current), egui::Button::new(crate::tl!("Edit...")).small())
             .on_hover_text(crate::tl!("Edit this plot style table in the Plot Style Manager"));
         if edit.clicked() {
             manager = Some((Some(current.to_string()), None));
@@ -1012,7 +1012,7 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
     let h = &d.header;
     // Lengths are shown as the drawing's units say (UNITS), and read back in any format.
     let (lu, lp) = (h.i64("LUNITS", 2), h.i64("LUPREC", 4));
-    let len = |v: f64| cadcraft_engine::units::format_distance(v, lu, lp);
+    let len = |v: f64| snipecad_engine::units::format_distance(v, lu, lp);
     let lenx = |v: f64| exact(len(v), v);
     let mut bad: Option<String> = None;
     if sel.is_empty() {
@@ -1081,14 +1081,14 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
             }
         });
         prop_row(ui, "Lineweight", |ui| {
-            ui.menu_button(crate::i18n::t(&cadcraft_doc::Lineweight::from_dxf(h.i64("CELWEIGHT", -1) as i16).name()), |ui| {
+            ui.menu_button(crate::i18n::t(&snipecad_doc::Lineweight::from_dxf(h.i64("CELWEIGHT", -1) as i16).name()), |ui| {
                 for n in ["ByLayer", "ByBlock", "Default"] {
                     if ui.button(crate::i18n::t(n)).clicked() {
                         act("lweight", json!({ "lineweight": n }));
                         ui.close();
                     }
                 }
-                for v in cadcraft_doc::Lineweight::STANDARD {
+                for v in snipecad_doc::Lineweight::STANDARD {
                     if ui.button(format!("{:.2} mm", f64::from(v) / 100.0)).clicked() {
                         act("lweight", json!({ "lineweight": f64::from(v) / 100.0 }));
                         ui.close();
@@ -1134,7 +1134,7 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
             .layout()
             .and_then(|n| d.layout(n).map(|l| (n.to_string(), l.page.plot_style_table.clone())))
             .unwrap_or_else(|| ("Model".to_string(), d.model_page.as_ref().map(|m| m.plot_style_table.clone()).unwrap_or_default()));
-        let table = cadcraft_doc::plot_style_table(d, &current);
+        let table = snipecad_doc::plot_style_table(d, &current);
         match table.as_ref().filter(|t| !t.is_color_dependent()) {
             Some(t) => prop_row(ui, "Plot style", |ui| {
                 let items = ["ByLayer", "ByBlock"].map(String::from).into_iter().chain(t.styles.iter().map(|s| s.name.clone()));
@@ -1170,7 +1170,7 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
     // stay as they are: with thousands of objects selected, redoing it every frame is slow.
     let memo =
         selection_memo(ui, app, &sel, (lu, lp, app.session.angle_settings().shown(0.0).to_bits(), app.session.angle_settings().shown(1.0).to_bits()));
-    let same = |key: &'static str, f: &dyn Fn(&cadcraft_doc::Entity) -> String| -> String {
+    let same = |key: &'static str, f: &dyn Fn(&snipecad_doc::Entity) -> String| -> String {
         memo.get(key, || {
             let vals: Vec<String> = sel.iter().filter_map(|h| d.entity(*h)).map(|e| f(e)).collect();
             match vals.first() {
@@ -1181,7 +1181,7 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
     };
     let selected_color = memo.get("color", || Some(e.common.color).filter(|c| sel.iter().filter_map(|h| d.entity(*h)).all(|e| e.common.color == *c)));
     let color = selected_color.map_or_else(|| VARIES.into(), Color::name);
-    let effective_color = |e: &cadcraft_doc::Entity| {
+    let effective_color = |e: &snipecad_doc::Entity| {
         let layer = d.layer(&e.common.layer).map_or(Color::WHITE, |l| l.color);
         e.common.color.resolve(layer, Color::WHITE)
     };
@@ -1263,7 +1263,7 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
                     ui.close();
                 }
             }
-            for v in cadcraft_doc::Lineweight::STANDARD {
+            for v in snipecad_doc::Lineweight::STANDARD {
                 if ui.button(format!("{:.2} mm", f64::from(v) / 100.0)).clicked() {
                     set = Some(json!({ "handles": ids, "lineweight": f64::from(v) / 100.0 }));
                     ui.close();
@@ -1385,7 +1385,7 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
             }
             EntityKind::LwPolyline(pl) => {
                 num(ui, "Global width", "width", len(pl.const_width), &mut set, &mut bad, ids);
-                let g = cadcraft_geom::Polyline { vertices: pl.vertices.clone(), closed: pl.closed };
+                let g = snipecad_geom::Polyline { vertices: pl.vertices.clone(), closed: pl.closed };
                 prop_row(ui, "Length", |ui| read_only(ui, &len(g.len())));
                 if pl.closed {
                     prop_row(ui, "Area", |ui| read_only(ui, &format!("{:.4}", g.area().abs())));
@@ -1439,7 +1439,7 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
                         });
                     }
                 }
-                let atts = cadcraft_engine::attributes(d, e.handle);
+                let atts = snipecad_engine::attributes(d, e.handle);
                 // Handles repeat across drawings. Use the same field IDs for display and cleanup.
                 let scope = ui.scope_id();
                 let field_id = |i| scope.with(("attval", uid, e.handle, i));
@@ -1483,7 +1483,7 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
         // Several dimensions: every property of one dimension, `*VARIES*` where they differ; an
         // edit applies to all of them.
         group(ui, "Geometry");
-        let shared = |key: &'static str, f: &dyn Fn(&cadcraft_doc::Dimension, &cadcraft_doc::DimStyle) -> String| -> String {
+        let shared = |key: &'static str, f: &dyn Fn(&snipecad_doc::Dimension, &snipecad_doc::DimStyle) -> String| -> String {
             memo.get(key, || {
                 let vals: Vec<String> = dims
                     .iter()
@@ -1627,7 +1627,7 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
             }
             EntityKind::LwPolyline(_) => {
                 // Only Length and Area need the vertices; the other rows read one field.
-                let geom = |p: &cadcraft_doc::LwPolyline| cadcraft_geom::Polyline { vertices: p.vertices.clone(), closed: p.closed };
+                let geom = |p: &snipecad_doc::LwPolyline| snipecad_geom::Polyline { vertices: p.vertices.clone(), closed: p.closed };
                 let width = shared("poly.width", &|k| if let EntityKind::LwPolyline(p) = k { Some(lenx(p.const_width)) } else { None });
                 num(ui, "Global width", "width", width, &mut set, &mut bad, ids);
                 let length = shared("poly.length", &|k| if let EntityKind::LwPolyline(p) = k { Some(lenx(geom(p).len())) } else { None });
@@ -1678,7 +1678,7 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
                         _ => VARIES.to_string(),
                     }
                 });
-                let position = |key: &'static str, f: fn(&cadcraft_doc::Insert) -> f64| {
+                let position = |key: &'static str, f: fn(&snipecad_doc::Insert) -> f64| {
                     shared(key, &|k| if let EntityKind::Insert(i) = k { Some(len(f(i))) } else { None })
                 };
                 for (label, value) in [
@@ -1728,7 +1728,7 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
 mod tests {
     use super::*;
     use crate::Services;
-    use cadcraft_engine::Session;
+    use snipecad_engine::Session;
     use egui::{Color32, Shape};
     use egui_kittest::kittest::Queryable;
 
@@ -1812,7 +1812,7 @@ mod tests {
         hs.push(app.run("attdef", json!({ "tag": "To", "default": "T-201", "at": [0, 1] })).unwrap()["handle"].clone());
         app.run("block", json!({ "name": "B", "base": [0, 0], "handles": hs, "keep": "delete" })).unwrap();
         let r = app.run("insert", json!({ "name": "B", "at": [0, 0] })).unwrap();
-        let h = cadcraft_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
+        let h = snipecad_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
         // Set here: a file can hold what the commands would not create (a mixed-case tag).
         app.session
             .doc_mut()
@@ -1952,7 +1952,7 @@ mod tests {
         let d = app.session.doc().unwrap();
         handles
             .iter()
-            .filter_map(|h| d.entity(cadcraft_doc::Handle::parse_hex(h)?))
+            .filter_map(|h| d.entity(snipecad_doc::Handle::parse_hex(h)?))
             .filter_map(|e| if let EntityKind::Circle(c) = &e.kind { Some(c.radius) } else { None })
             .collect()
     }
@@ -2013,9 +2013,9 @@ mod tests {
         h.run_steps(2);
         h.key_press(egui::Key::Enter);
         h.run_steps(3);
-        let h0 = cadcraft_engine::doc::Handle::parse_hex(&handle).unwrap();
+        let h0 = snipecad_engine::doc::Handle::parse_hex(&handle).unwrap();
         let shown = h.state().session.doc().unwrap().entity(h0).map(|e| e.common.transparency);
-        assert_eq!(shown, Some(cadcraft_engine::doc::Transparency::Percent(50)), "the typed percentage reaches the line");
+        assert_eq!(shown, Some(snipecad_engine::doc::Transparency::Percent(50)), "the typed percentage reaches the line");
     }
 
     /// A value typed into the palette goes to every selected object, not just the first.
@@ -2096,7 +2096,7 @@ mod tests {
         let sel = app.session.selection();
         let line = sel.iter().map(|h| h.hex()).find(|h| !circles.contains(h)).unwrap();
         let ctx = egui::Context::default();
-        let frame = |app: &CadApp, sel: &[cadcraft_engine::doc::Handle]| {
+        let frame = |app: &CadApp, sel: &[snipecad_engine::doc::Handle]| {
             let mut types = None;
             let mut output = ctx.run_ui(egui::RawInput::default(), |ui| types = selected_types(ui, app, sel));
             output.textures_delta.clear();

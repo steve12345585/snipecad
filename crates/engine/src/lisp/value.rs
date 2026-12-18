@@ -15,7 +15,7 @@ use std::cell::Cell;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use cadcraft_doc::Handle;
+use snipecad_doc::Handle;
 
 use super::LispError;
 

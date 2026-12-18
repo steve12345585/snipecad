@@ -1,8 +1,8 @@
 //! Double-clicking a name in the Parameters Manager edits it in place, as in AutoCAD (#1134):
 //! the keys go to the name field, not to the command line, and Enter renames the parameter.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, vec2};
 use egui_kittest::Harness;
@@ -16,7 +16,7 @@ fn harness() -> Harness<'static, CadApp> {
     app.ui.dialog = Some("parameters".into());
     // 60 frames a second: the default step (0.25 s) spreads two clicks past the double-click delay.
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1280.0, 760.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(

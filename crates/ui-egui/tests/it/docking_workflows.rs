@@ -1,7 +1,7 @@
 //! Panel moves use the real app shell, retain commands, and survive a complete UI-state reload.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services, UiState, docking::Panel, menus};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services, UiState, docking::Panel, menus};
 use craft_behavior::dock::{Action, Column, DockEdge, Layout, Node};
 use egui::{Event, Modifiers, PointerButton, Rect, vec2};
 use egui_kittest::Harness;
@@ -20,7 +20,7 @@ fn harness(state: Option<UiState>, width: f32, scale: f32) -> Harness<'static, C
     app.ui.in_window_menu = false;
     app.integrated_titlebar = true;
     let mut harness = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(width, 760.0))
         .with_pixels_per_point(scale)
         .build_ui_state(
@@ -87,7 +87,7 @@ fn frames(layout: &Layout<Panel>) -> Vec<Vec<Panel>> {
 
 #[test]
 fn default_layout_is_tool_sets_left_and_the_palettes_right_in_dock_columns() {
-    use cadcraft_ui_egui::docking::{PALETTES_WIDTH, TOOL_SETS_WIDTH, default_workspace, validate};
+    use snipecad_ui_egui::docking::{PALETTES_WIDTH, TOOL_SETS_WIDTH, default_workspace, validate};
     let workspace = default_workspace();
     validate(&workspace).unwrap();
     let layout = workspace.layout();
@@ -241,7 +241,7 @@ fn automation_reaches_column_and_group_resizes_tab_reorder_and_minimize_through_
 
 #[test]
 fn grouped_restore_preserves_order_and_rectangle_in_both_close_orders_after_reload() {
-    use cadcraft_ui_egui::docking::{default_workspace, permissions, reveal_panel};
+    use snipecad_ui_egui::docking::{default_workspace, permissions, reveal_panel};
     use craft_behavior::dock::DockPlacement;
     for order in [[Panel::Layers, Panel::Properties], [Panel::Properties, Panel::Layers]] {
         let mut workspace = default_workspace();
@@ -293,7 +293,7 @@ fn palettes_off_and_on_restore_the_right_dock_column() {
 
 #[test]
 fn window_menu_reopens_closed_and_new_palettes_in_their_dock_groups() {
-    use cadcraft_ui_egui::docking::{PALETTES_WIDTH, TOOL_SETS_WIDTH};
+    use snipecad_ui_egui::docking::{PALETTES_WIDTH, TOOL_SETS_WIDTH};
     let mut h = harness(None, 1280.0, 1.0);
     // A closed palette comes back where it was.
     h.state_mut().run("ui.dock", json!({"operation":"close","panel":"layers"})).unwrap();
@@ -319,10 +319,10 @@ fn window_menu_reopens_closed_and_new_palettes_in_their_dock_groups() {
         [vec![vec![Panel::Layers], vec![Panel::Properties], vec![Panel::ExternalRefs]]]
     );
     // Tool Sets with no recorded place and no left dock makes one at its width.
-    let mut workspace = cadcraft_ui_egui::docking::default_workspace();
-    workspace.apply(Action::close(Panel::ToolSets), false, cadcraft_ui_egui::docking::permissions).unwrap();
+    let mut workspace = snipecad_ui_egui::docking::default_workspace();
+    workspace.apply(Action::close(Panel::ToolSets), false, snipecad_ui_egui::docking::permissions).unwrap();
     // Nothing records where Tool Sets was.
-    let workspace = cadcraft_ui_egui::docking::Workspace::from_parts(workspace.layout().clone(), Vec::new(), workspace.floated().to_vec());
+    let workspace = snipecad_ui_egui::docking::Workspace::from_parts(workspace.layout().clone(), Vec::new(), workspace.floated().to_vec());
     h.state_mut().ui.docking = workspace;
     h.state_mut().ui.show_toolsets = false;
     menus::activate(h.state_mut(), "ui.toggle.toolsets");
@@ -419,7 +419,7 @@ fn reset_typed_in_canvas_preserves_authoritative_workspace_replacement() {
     h.run_steps(3);
     let drawing = h.state().session.doc().unwrap().clone();
     type_command(&mut h, "ui.dock.reset");
-    let expected = cadcraft_ui_egui::docking::default_workspace();
+    let expected = snipecad_ui_egui::docking::default_workspace();
     assert_eq!(h.state().ui.docking.layout(), expected.layout());
     assert_eq!(h.state().ui.docking.hidden(), expected.hidden());
     assert_eq!(h.state().session.doc().unwrap(), &drawing);

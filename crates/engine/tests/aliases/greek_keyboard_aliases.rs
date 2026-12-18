@@ -2,8 +2,8 @@
 //! alias, not the Latin name its keys type. The aliases are process-wide, so this file keeps to
 //! one test at a time (the binary's one lock, `main.rs`).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
 use serde_json::json;
 
 use crate::ONE_AT_A_TIME;

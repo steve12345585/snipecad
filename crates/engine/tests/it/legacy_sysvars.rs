@@ -4,8 +4,8 @@
 //! `(setq o (getvar "DIMASO")) … (setvar "DIMASO" o)` failed and the routine left the drawing's
 //! associativity changed.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::lisp::value::{Value as LispValue, to_text};
+use snipecad_engine::Session;
+use snipecad_engine::lisp::value::{Value as LispValue, to_text};
 use serde_json::{Value, json};
 
 fn getvar(s: &mut Session, name: &str) -> Value {
@@ -72,7 +72,7 @@ fn fresh_values_are_integers_a_routine_reads() {
         assert_eq!(to_text(&kind, true), "INT", "{name} is an integer to LISP");
     }
     // The list a routine sees (`SETVAR ?`) carries them too.
-    let all = cadcraft_engine::sysvars::list(&s);
+    let all = snipecad_engine::sysvars::list(&s);
     for name in ["DIMASO", "TEXTEVAL", "REGENMODE", "POPUPS"] {
         assert_eq!(all.get(name), Some(&getvar(&mut s, name)), "{name} listed");
     }
@@ -209,7 +209,7 @@ fn a_new_drawing_writes_regenmode() {
         if let Some(metric) = metric {
             s.new_drawing(metric);
         }
-        let text = cadcraft_io::write_dxf(s.doc().unwrap());
+        let text = snipecad_io::write_dxf(s.doc().unwrap());
         assert_eq!(header_int(&text, "REGENMODE"), Some((70, "1".to_string())), "new drawing, metric {metric:?}");
     }
 }
@@ -262,7 +262,7 @@ fn hostile_values_are_refused_and_change_nothing() {
 #[test]
 fn popups_is_read_only() {
     let mut s = Session::new();
-    assert!(cadcraft_engine::sysvars::is_read_only("popups"));
+    assert!(snipecad_engine::sysvars::is_read_only("popups"));
     for v in [json!(1), json!(0), json!("1")] {
         let e = s.execute("setvar", &json!({ "name": "POPUPS", "value": v })).unwrap_err().to_string();
         assert!(e.contains("read-only"), "{v}: {e}");
@@ -275,14 +275,14 @@ fn popups_is_read_only() {
 fn regenmode_is_saved_in_the_dxf_header_and_read_back() {
     let mut s = Session::new();
     assert!(setvar(&mut s, "REGENMODE", json!(0)));
-    let text = cadcraft_io::write_dxf(s.doc().unwrap());
+    let text = snipecad_io::write_dxf(s.doc().unwrap());
     assert!(header_names(&text).contains(&"REGENMODE".to_string()), "$REGENMODE is in the header (has {:?})", header_names(&text));
     assert_eq!(header_int(&text, "REGENMODE"), Some((70, "0".to_string())), "$REGENMODE is group 70, 0");
     // A reopened drawing has the value it was saved with, and saves it back.
     let mut back = Session::new();
-    back.open_drawing(cadcraft_io::read_dxf(text.as_bytes()).unwrap(), "regenmode.dxf", None);
+    back.open_drawing(snipecad_io::read_dxf(text.as_bytes()).unwrap(), "regenmode.dxf", None);
     assert_eq!(getvar(&mut back, "REGENMODE"), json!(0));
-    let again = cadcraft_io::write_dxf(back.doc().unwrap());
+    let again = snipecad_io::write_dxf(back.doc().unwrap());
     assert_eq!(header_int(&again, "REGENMODE"), Some((70, "0".to_string())));
 }
 
@@ -290,13 +290,13 @@ fn regenmode_is_saved_in_the_dxf_header_and_read_back() {
 fn texteval_dimaso_and_popups_are_not_saved() {
     let mut s = Session::new();
     assert!(setvar(&mut s, "TEXTEVAL", json!(1)));
-    let text = cadcraft_io::write_dxf(s.doc().unwrap());
+    let text = snipecad_io::write_dxf(s.doc().unwrap());
     let names = header_names(&text);
     for name in ["TEXTEVAL", "DIMASO", "POPUPS"] {
         assert!(!names.contains(&name.to_string()), "{name} is not a header variable (has {names:?})");
     }
     // TEXTEVAL is the session's: a drawing opened in this session does not bring its own value.
-    s.open_drawing(cadcraft_io::read_dxf(text.as_bytes()).unwrap(), "no_legacy_vars.dxf", None);
+    s.open_drawing(snipecad_io::read_dxf(text.as_bytes()).unwrap(), "no_legacy_vars.dxf", None);
     assert_eq!(getvar(&mut s, "TEXTEVAL"), json!(1), "opening a drawing leaves the session's value");
 }
 
@@ -331,7 +331,7 @@ fn the_dollar_forms_are_the_same_variables() {
         assert_eq!(getvar(&mut s, &dollar), plain, "{dollar} reads like {name}");
         let typed = format!("  ${}  ", name.to_ascii_lowercase());
         assert_eq!(getvar(&mut s, &typed), plain, "{typed:?} reads like {name}");
-        assert_eq!(cadcraft_engine::sysvars::is_read_only(&dollar), cadcraft_engine::sysvars::is_read_only(name), "{dollar} read-only as {name}");
+        assert_eq!(snipecad_engine::sysvars::is_read_only(&dollar), snipecad_engine::sysvars::is_read_only(name), "{dollar} read-only as {name}");
     }
     // DIMASO through its DXF name still turns DIMASSOC off and puts its mode back.
     assert!(setvar(&mut s, "DIMASSOC", json!(1)));
@@ -395,7 +395,7 @@ fn repeated_dollars_are_the_same_variables() {
     assert!(!lisp_setvar(&mut s, "$$REGENMODE", "2"), "out of range under any number of $");
     assert_eq!(getvar(&mut s, "REGENMODE"), json!(1), "a refused $$REGENMODE changed nothing");
     assert!(!setvar(&mut s, "$$$POPUPS", json!(0)), "read-only under any number of $");
-    assert!(cadcraft_engine::sysvars::is_read_only("$$POPUPS"));
+    assert!(snipecad_engine::sysvars::is_read_only("$$POPUPS"));
 }
 
 #[test]
@@ -411,14 +411,14 @@ fn the_remembered_mode_is_not_a_variable_and_is_not_reported_lost() {
     let mut s = Session::new();
     assert!(setvar(&mut s, "DIMASSOC", json!(1)));
     assert!(setvar(&mut s, "DIMASO", json!(0)));
-    for name in ["CADCRAFT_DIMASO_MODE", "$CADCRAFT_DIMASO_MODE", "cadcraft_dimaso_mode"] {
+    for name in ["SNIPECAD_DIMASO_MODE", "$SNIPECAD_DIMASO_MODE", "snipecad_dimaso_mode"] {
         assert!(s.execute("getvar", &json!({ "name": name })).is_err(), "{name} is not a variable");
         assert!(!setvar(&mut s, name, json!(2)), "{name} cannot be set");
     }
-    assert!(eval(&mut s, "(getvar \"CADCRAFT_DIMASO_MODE\")").map_or(true, |v| to_text(&v, false) == "nil"));
+    assert!(eval(&mut s, "(getvar \"SNIPECAD_DIMASO_MODE\")").map_or(true, |v| to_text(&v, false) == "nil"));
     // Saved and read back, the drawing has lost nothing a save keeps.
     let before = s.doc().unwrap().clone();
-    let after = cadcraft_io::read_dxf(cadcraft_io::write_dxf(&before).as_bytes()).unwrap();
-    let cmp = cadcraft_io::roundtrip::compare(&before, &after, &cadcraft_io::roundtrip::Options::default());
+    let after = snipecad_io::read_dxf(snipecad_io::write_dxf(&before).as_bytes()).unwrap();
+    let cmp = snipecad_io::roundtrip::compare(&before, &after, &snipecad_io::roundtrip::Options::default());
     assert!(!cmp.differences.iter().any(|d| d.place.contains("DIMASO")), "{:?}", cmp.differences.iter().map(|d| &d.place).collect::<Vec<_>>());
 }

@@ -1,10 +1,10 @@
 //! BLOCKREPLACE (Express Tools): every reference of one block, in model space, the layouts and
 //! other blocks, becomes a reference of another at the same insertion point, scale and rotation.
 
-use cadcraft_engine::doc::foreign::{Foreign, ForeignExtra, ForeignObject};
-use cadcraft_engine::doc::geom::Vec3;
-use cadcraft_engine::doc::{Block, Common, Entity, EntityKind, Handle, Insert, RawTag, Space};
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::foreign::{Foreign, ForeignExtra, ForeignObject};
+use snipecad_engine::doc::geom::Vec3;
+use snipecad_engine::doc::{Block, Common, Entity, EntityKind, Handle, Insert, RawTag, Space};
+use snipecad_engine::{Input, Session};
 use serde_json::{Value, json};
 
 /// Make block `name` from what is in model space now (the objects are removed).

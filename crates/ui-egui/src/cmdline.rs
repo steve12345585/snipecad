@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use cadcraft_engine::Input;
+use snipecad_engine::Input;
 use egui::{Key, Pos2, Rect, Sense, Stroke, pos2, vec2};
 
 use crate::CadApp;
@@ -13,7 +13,7 @@ use crate::theme::Tokens;
 pub struct CmdLine {
     pub buffer: String,
     /// The selection as of the last frame, to notice when it changes.
-    seen_selection: Vec<cadcraft_doc::Handle>,
+    seen_selection: Vec<snipecad_doc::Handle>,
     /// Something was typed at the command line since the selection was made.
     typed_since_selection: bool,
     pub history: Vec<String>,
@@ -70,21 +70,21 @@ pub fn entry_frame(app: &CadApp) -> Option<crate::dyninput::Frame> {
     if !st.dynmode || app.session.pending_window.is_some() {
         return None;
     }
-    let p = app.session.current_prompt().filter(cadcraft_engine::pointmod::accepts)?;
+    let p = app.session.current_prompt().filter(snipecad_engine::pointmod::accepts)?;
     let ucs = app.session.input_ucs();
     Some(crate::dyninput::Frame { base: p.base, cartesian: st.dynpi_cartesian || p.xy, absolute: st.dynpi_absolute, ucs })
 }
 
 /// Whether the prompt on screen shows Dynamic Input's scale factor box
-/// ([`cadcraft_engine::Prompt::factor`]): Dynamic Input on, no pending selection window.
+/// ([`snipecad_engine::Prompt::factor`]): Dynamic Input on, no pending selection window.
 pub fn factor_box(app: &CadApp) -> bool {
     app.session.settings.dynmode && app.session.pending_window.is_none() && app.session.current_prompt().is_some_and(|p| p.factor)
 }
 
 /// The factor typed in the scale factor box: the command line's `text` read as SCALE reads a
-/// typed factor, when it is one SCALE applies ([`cadcraft_engine::cmd::applied_scale_factor`]).
+/// typed factor, when it is one SCALE applies ([`snipecad_engine::cmd::applied_scale_factor`]).
 pub fn typed_factor(text: &str) -> Option<f64> {
-    cadcraft_engine::units::parse_distance(text.trim()).and_then(cadcraft_engine::cmd::applied_scale_factor)
+    snipecad_engine::units::parse_distance(text.trim()).and_then(snipecad_engine::cmd::applied_scale_factor)
 }
 
 /// Whether Tab on the command line has something to act on: a running command or LISP prompt, typed
@@ -148,7 +148,7 @@ pub struct Suggestion {
 
 /// [`suggestions`] for what `session` can run: a Greek word that is a command of its own there (an
 /// alias, a command the drawing's LISP defines) stays as typed.
-fn suggestions_in(session: &cadcraft_engine::Session, prefix: &str) -> Vec<Suggestion> {
+fn suggestions_in(session: &snipecad_engine::Session, prefix: &str) -> Vec<Suggestion> {
     suggestions(prefix, &|word| session.greek_word_is_a_command(word))
 }
 
@@ -161,18 +161,18 @@ fn suggestions(prefix: &str, is_own_command: &dyn Fn(&str) -> bool) -> Vec<Sugge
     // Typed with the Greek keyboard layout (ΛΙΝ), it completes as the Latin name (LINE), unless the word
     // as typed already names a command, alias or LISP command: that is what Enter runs.
     let typed = prefix.to_ascii_lowercase();
-    let p = if cadcraft_engine::cmd::find_command(&cadcraft_engine::cmd::resolve_alias(&typed)).is_some() {
+    let p = if snipecad_engine::cmd::find_command(&snipecad_engine::cmd::resolve_alias(&typed)).is_some() {
         typed
     } else {
-        cadcraft_engine::keyboard::latin_keys(prefix).filter(|_| !is_own_command(prefix)).unwrap_or(typed)
+        snipecad_engine::keyboard::latin_keys(prefix).filter(|_| !is_own_command(prefix)).unwrap_or(typed)
     };
 
     let mut out: Vec<Suggestion> = Vec::new();
     let mut seen_ids: HashSet<&'static str> = HashSet::new();
 
     // 1. Exact match: alias resolution or exact command name match.
-    let resolved = cadcraft_engine::cmd::resolve_alias(&p);
-    if let Some(spec) = cadcraft_engine::cmd::find_command(&resolved)
+    let resolved = snipecad_engine::cmd::resolve_alias(&p);
+    if let Some(spec) = snipecad_engine::cmd::find_command(&resolved)
         && !spec.id.contains('.')
     {
         let display =
@@ -182,8 +182,8 @@ fn suggestions(prefix: &str, is_own_command: &dyn Fn(&str) -> bool) -> Vec<Sugge
     }
 
     // 2. Command ID prefix matches (excluding already matched exact command).
-    let mut id_matches: Vec<&'static cadcraft_engine::CommandSpec> =
-        cadcraft_engine::command_specs().iter().filter(|c| !c.id.contains('.') && !seen_ids.contains(c.id) && c.id.starts_with(&p)).collect();
+    let mut id_matches: Vec<&'static snipecad_engine::CommandSpec> =
+        snipecad_engine::command_specs().iter().filter(|c| !c.id.contains('.') && !seen_ids.contains(c.id) && c.id.starts_with(&p)).collect();
     id_matches.sort_by_key(|c| (c.id.len(), c.id));
     for c in id_matches {
         out.push(Suggestion { id: c.id.to_ascii_uppercase(), display: c.id.to_ascii_uppercase(), label: c.label });
@@ -191,8 +191,8 @@ fn suggestions(prefix: &str, is_own_command: &dyn Fn(&str) -> bool) -> Vec<Sugge
     }
 
     // 3. Command alias prefix matches (for commands not yet added).
-    let mut alias_matches: Vec<(&'static str, &'static cadcraft_engine::CommandSpec)> = Vec::new();
-    for c in cadcraft_engine::command_specs() {
+    let mut alias_matches: Vec<(&'static str, &'static snipecad_engine::CommandSpec)> = Vec::new();
+    for c in snipecad_engine::command_specs() {
         if c.id.contains('.') || seen_ids.contains(c.id) {
             continue;
         }
@@ -222,7 +222,7 @@ impl CmdLine {
     }
 
     /// Track the selection: a new selection starts with nothing typed since.
-    pub fn watch_selection(&mut self, sel: &[cadcraft_doc::Handle]) {
+    pub fn watch_selection(&mut self, sel: &[snipecad_doc::Handle]) {
         if self.seen_selection != sel {
             self.seen_selection = sel.to_vec();
             self.typed_since_selection = false;
@@ -932,7 +932,7 @@ fn history_window(app: &CadApp, ui: &mut egui::Ui, r: Rect) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cadcraft_engine::Session;
+    use snipecad_engine::Session;
     use egui::{Event, PointerButton};
 
     #[test]
@@ -1015,7 +1015,7 @@ mod tests {
 
     #[test]
     fn ime_preedit_is_shown_and_its_commit_is_inserted_once() {
-        use cadcraft_engine::geom::Vec2;
+        use snipecad_engine::geom::Vec2;
         // TEXT's own text prompt: the command line collects it (TEXTEDIT on a TEXT edits it in
         // place instead, #842, with the IME going into that box).
         let mut app = CadApp::new(Session::new(), crate::Services::default());
@@ -1041,7 +1041,7 @@ mod tests {
         let enter = |pressed| Event::Key { key: Key::Enter, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
         frame(&mut app, &ctx, vec![enter(true), enter(false)]);
         let text = app.session.doc().unwrap().model.iter().next().map(|e| match &e.kind {
-            cadcraft_engine::doc::EntityKind::Text(t) => t.value.clone(),
+            snipecad_engine::doc::EntityKind::Text(t) => t.value.clone(),
             _ => String::new(),
         });
         assert_eq!(text.as_deref(), Some("中文"));
@@ -1110,7 +1110,7 @@ mod tests {
 #[cfg(test)]
 mod delete_key_tests {
     use super::*;
-    use cadcraft_doc::Handle;
+    use snipecad_doc::Handle;
 
     const PRESS: KeyPress = KeyPress { repeat: false, plain: true };
 
@@ -1192,7 +1192,7 @@ mod autocomplete_tests {
 
     #[test]
     fn tab_autocompletes_alias_to_resolved_command() {
-        let mut app = CadApp::new(cadcraft_engine::Session::empty(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::empty(), crate::Services::default());
         app.cmd.buffer = "rec".to_string();
         tab(&mut app);
         assert_eq!(app.cmd.buffer, "RECTANG");
@@ -1256,7 +1256,7 @@ mod autocomplete_tests {
     }
 
     fn app() -> CadApp {
-        let mut app = CadApp::new(cadcraft_engine::Session::empty(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::empty(), crate::Services::default());
         app.start("ui.sample");
         app
     }
@@ -1294,12 +1294,12 @@ mod autocomplete_tests {
 #[cfg(test)]
 mod dyn_tab_tests {
     use super::*;
-    use cadcraft_doc::EntityKind;
-    use cadcraft_geom::Vec2;
+    use snipecad_doc::EntityKind;
+    use snipecad_geom::Vec2;
 
     /// LINE with Dynamic Input on, at its second point (from the origin).
     fn line_from_origin() -> CadApp {
-        let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         app.session.settings.dynmode = true;
         app.cmdline("line");
         app.cmdline("0,0");
@@ -1377,7 +1377,7 @@ mod dyn_tab_tests {
     #[test]
     fn escape_forgets_the_first_box() {
         // Retyping the text the first box was active at must not reactivate it without Tab.
-        let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         app.session.settings.dynmode = true;
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
@@ -1410,7 +1410,7 @@ mod dyn_tab_tests {
     #[test]
     fn dynamic_input_off_edits_the_end_of_the_command_line() {
         // F12 with the first box active: Backspace and typing must edit the end again.
-        let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         app.session.settings.dynmode = true;
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
@@ -1444,7 +1444,7 @@ mod dyn_tab_tests {
         // #3201: `40` Tab `90` Tab, erase the 40: the angle box keeps its lock, so the canvas
         // cursor lies along 90 degrees at the pointer's distance, and a click places the line's
         // end there.
-        let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         app.session.settings.dynmode = true;
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
@@ -1489,7 +1489,7 @@ mod dyn_tab_tests {
     /// A 10-long line from the origin, SCALE of it at "Specify scale factor" with the base point
     /// at the origin, Dynamic Input on and the pointer over the canvas.
     fn scale_at_factor() -> (CadApp, egui::Context, egui::Pos2) {
-        let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         app.session.settings.dynmode = true;
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
@@ -1534,7 +1534,7 @@ mod dyn_tab_tests {
         // As the pointer boxes read it: `4<90` is 4 from the base point (here at 100,0), not the
         // absolute point 4<90. So the factor is 4, or with reLative 4 over the 10-long line, 0.4.
         for (relative, factor) in [(false, 4.0), (true, 0.4)] {
-            let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+            let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
             app.session.settings.dynmode = true;
             app.cmdline("line 100,0 110,0");
             app.cmdline("");
@@ -1590,7 +1590,7 @@ mod dyn_tab_tests {
 
     #[test]
     fn other_point_prompts_keep_the_pointer_boxes() {
-        let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         app.session.settings.dynmode = true;
         app.cmdline("line 0,0 10,0");
         app.cmdline("");
@@ -1640,7 +1640,7 @@ mod dyn_tab_tests {
     fn a_canvas_click_drops_the_second_value_lock() {
         // #3231: the click is taken when the button goes down; using up the typed `40<90` there
         // must drop the Tab lock too, or retyping `40<90` comes back locked without Tab.
-        let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         app.session.settings.dynmode = true;
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
@@ -1668,8 +1668,8 @@ mod dyn_tab_tests {
 #[cfg(test)]
 mod lisp_space_tests {
     use super::*;
-    use cadcraft_doc::EntityKind;
-    use cadcraft_geom::Vec2;
+    use snipecad_doc::EntityKind;
+    use snipecad_geom::Vec2;
 
     fn run_frame(app: &mut CadApp, ctx: &egui::Context, events: Vec<egui::Event>) {
         let raw = egui::RawInput {
@@ -1686,7 +1686,7 @@ mod lisp_space_tests {
 
     #[test]
     fn space_types_inside_an_open_lisp_expression_and_submits_once_closed() {
-        let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         app.session.settings.dynmode = true;
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);

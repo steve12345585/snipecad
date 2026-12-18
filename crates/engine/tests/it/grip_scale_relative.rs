@@ -5,9 +5,9 @@
 //! factor and the scaled result agree. Without the option a point's factor is its distance from
 //! the base grip, as before; typed factors and Reference work as before either way.
 
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
 /// A selected line from (0,0) to (2000,1000), its start grip hot and the grip edit at

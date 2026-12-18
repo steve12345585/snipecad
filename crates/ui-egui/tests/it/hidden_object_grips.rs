@@ -1,9 +1,9 @@
 //! An ordinary hidden object restored to the selection must not paint grips.
 
-use cadcraft_engine::doc::Handle;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Session, View};
-use cadcraft_ui_egui::{CadApp, Services, theme::Tokens};
+use snipecad_engine::doc::Handle;
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Session, View};
+use snipecad_ui_egui::{CadApp, Services, theme::Tokens};
 use serde_json::json;
 
 /// An app with two lines, the second hidden by HIDEOBJECTS, and an empty selection.
@@ -53,7 +53,7 @@ fn painted_grips(app: &mut CadApp, ctx: &egui::Context) -> usize {
 fn a_hidden_selection_paints_no_grips_while_an_ordinary_selection_does() {
     let (mut app, regular, hidden) = drawing_with_hidden_object();
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     // Settle the dock layout, then keep both objects comfortably within the canvas.
     painted_grips(&mut app, &ctx);
     painted_grips(&mut app, &ctx);

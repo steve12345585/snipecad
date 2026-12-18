@@ -1,7 +1,7 @@
-use cadcraft_doc::Space;
-use cadcraft_engine::doc::Handle;
-use cadcraft_engine::{ArrayLiveKind, Session};
-use cadcraft_geom::Vec2;
+use snipecad_doc::Space;
+use snipecad_engine::doc::Handle;
+use snipecad_engine::{ArrayLiveKind, Session};
+use snipecad_geom::Vec2;
 use serde_json::json;
 
 use super::*;
@@ -87,7 +87,7 @@ fn ok_commits_the_running_array() {
     assert!(app.array_dlg.is_none());
     assert!(app.session.running.is_none());
     assert!(app.session.array_live().is_none());
-    let n = app.session.doc().unwrap().model.iter().filter(|e| matches!(&e.kind, cadcraft_doc::EntityKind::Insert(_))).count();
+    let n = app.session.doc().unwrap().model.iter().filter(|e| matches!(&e.kind, snipecad_doc::EntityKind::Insert(_))).count();
     assert_eq!(n, 1, "the array was not created");
 }
 
@@ -248,7 +248,7 @@ fn pick_center_asks_the_command_and_keeps_the_window() {
     frames(&mut app);
     assert_eq!(app.ui.dialog.as_deref(), Some("array"));
     // The command asks for the point; feeding it moves it on and the window follows.
-    app.session.input(cadcraft_engine::Input::Point(Vec2::new(3.0, 4.0))).unwrap();
+    app.session.input(snipecad_engine::Input::Point(Vec2::new(3.0, 4.0))).unwrap();
     assert_eq!(app.session.array_live().unwrap().center, Some(Vec2::new(3.0, 4.0)));
     assert_eq!(app.ui.dialog.as_deref(), Some("array"));
 }
@@ -312,7 +312,7 @@ fn ok_commits_once_the_polar_centre_is_given() {
     assert!(app.array_dlg.as_ref().unwrap().hint.is_some());
     // Give the centre on the canvas: the stage advances, so OK commits and the window closes.
     app.session.array_pick_center();
-    app.session.input(cadcraft_engine::Input::Point(Vec2::new(3.0, 4.0))).unwrap();
+    app.session.input(snipecad_engine::Input::Point(Vec2::new(3.0, 4.0))).unwrap();
     assert!(ok(&mut app), "the array commits once the centre is given");
     assert!(app.array_dlg.is_none());
     assert!(app.session.running.is_none());
@@ -350,8 +350,8 @@ fn resumed_array_restores_the_window_with_the_same_values() {
     frames(&mut app);
     assert!(app.session.array_live().is_none());
     // 'ZOOM Enter (realtime) then Enter (end).
-    app.session.input(cadcraft_engine::Input::Enter).unwrap();
-    app.session.input(cadcraft_engine::Input::Enter).unwrap();
+    app.session.input(snipecad_engine::Input::Enter).unwrap();
+    app.session.input(snipecad_engine::Input::Enter).unwrap();
     assert!(app.session.suspended.is_none());
     assert_eq!(app.session.array_live().unwrap(), before);
     frames(&mut app);
@@ -498,7 +498,7 @@ fn repeat_of_line_still_starts_line() {
 fn app_with_selected_line() -> CadApp {
     let mut app = CadApp::new(Session::new(), Services::default());
     let r = app.session.execute("line", &json!({ "points": [[0, 0], [10, 0]] })).unwrap();
-    let h = cadcraft_doc::Handle::parse_hex(r["handles"][0].as_str().unwrap()).unwrap();
+    let h = snipecad_doc::Handle::parse_hex(r["handles"][0].as_str().unwrap()).unwrap();
     app.session.set_selection(vec![h]);
     app
 }

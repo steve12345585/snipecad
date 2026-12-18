@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use cadcraft_color::{Color, Rgb};
-use cadcraft_doc::*;
-use cadcraft_geom::Vec3;
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_color::{Color, Rgb};
+use snipecad_doc::*;
+use snipecad_geom::Vec3;
+use snipecad_io::{read_dxf, write_dxf};
 
 fn text(x: f64, value: &str) -> Text {
     Text {
@@ -152,7 +152,7 @@ fn many_attributes_are_written_without_comparing_every_pair_with_the_definitions
         block: Some(ins.clone()),
     };
     // A version with native multileaders: R2000 writes one as a leader and a block reference.
-    let opts = cadcraft_io::SaveOptions { version: Some(cadcraft_io::Version::R2007), binary: false };
+    let opts = snipecad_io::SaveOptions { version: Some(snipecad_io::Version::R2007), binary: false };
     // The reference and the multileader each look for the attributes' definitions in code of their
     // own, so each is written alone and counted alone: a scan in one would hide behind the other's
     // indexed lookups in a combined count.
@@ -162,7 +162,7 @@ fn many_attributes_are_written_without_comparing_every_pair_with_the_definitions
         // Count the tag comparisons between the two sets rather than timing the write: a scan
         // compares every pair (N x N), the ordered lookup about log N per attribute, and none
         // means the matching was bypassed.
-        let (dxf, cross_probes) = cadcraft_doc::TagKey::with_cross_probes(150, || cadcraft_io::write_with(&d, "x.dxf", &opts).expect("write"));
+        let (dxf, cross_probes) = snipecad_doc::TagKey::with_cross_probes(150, || snipecad_io::write_with(&d, "x.dxf", &opts).expect("write"));
         let probes = cross_probes[0] + cross_probes[1];
         assert!((N..N * N / 8).contains(&probes), "{name}: expected indexed cross-set work, got {cross_probes:?}");
         // Building the index once costs about N log N comparisons within a set; rebuilding it for
@@ -194,7 +194,7 @@ fn layers_and_colors(d: &Drawing) -> Vec<(Option<String>, Option<Color>)> {
 /// and saved again, as DXF and as DWG; layer 0 means the reference's layer only for a definition.
 #[test]
 fn attribute_on_layer_zero_stays_on_layer_zero() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let attrib = |layer: &str, color: &str| format!("0\nATTRIB\n8\n{layer}\n{color}10\n0\n20\n1\n30\n0\n40\n1\n1\nv\n2\nT1\n70\n0\n");
     let insert = |x: u32, attrib: String| format!("0\nINSERT\n8\nA\n66\n1\n2\nBLK\n10\n{x}\n20\n0\n30\n0\n{attrib}0\nSEQEND\n8\nA\n");
     let dxf = format!(
@@ -208,15 +208,15 @@ fn attribute_on_layer_zero_stays_on_layer_zero() {
         insert(10, attrib("B", "")),
         insert(20, attrib("0", "62\n1\n")),
     );
-    let d = cadcraft_io::read(dxf.as_bytes(), "t.dxf").expect("read");
+    let d = snipecad_io::read(dxf.as_bytes(), "t.dxf").expect("read");
     let read = layers_and_colors(&d);
     assert_eq!(read.len(), 3);
     let layers: Vec<Option<&str>> = read.iter().map(|(l, _)| l.as_deref()).collect();
     assert_eq!(layers, [Some("0"), Some("B"), Some("0")], "as the file says");
     assert_eq!(read[2].1, Some(Color::Index(1)));
     for name in ["t.dxf", "t.dwg"] {
-        let saved = cadcraft_io::write(&d, name).expect("write");
-        let back = cadcraft_io::read(&saved, name).expect("reopen");
+        let saved = snipecad_io::write(&d, name).expect("write");
+        let back = snipecad_io::read(&saved, name).expect("reopen");
         assert_eq!(layers_and_colors(&back), read, "{name}: attribute layers or colours changed");
     }
 }
@@ -242,21 +242,21 @@ fn attrib_layer_names(d: &Drawing) -> Vec<Option<String>> {
 /// An ATTRIB on its reference's layer stays on it when its definition is on another layer.
 #[test]
 fn attribute_on_its_references_layer_does_not_follow_its_definition() {
-    let d = cadcraft_io::read(attrib_layer_dxf("A", &["0", "A", "C"]).as_bytes(), "t.dxf").expect("read");
+    let d = snipecad_io::read(attrib_layer_dxf("A", &["0", "A", "C"]).as_bytes(), "t.dxf").expect("read");
     let read = attrib_layer_names(&d);
     assert_eq!(read, [Some("A".to_string())], "its own layer, not the definition's C");
-    let back = cadcraft_io::read(&cadcraft_io::write(&d, "t.dxf").expect("write"), "t.dxf").expect("reopen");
+    let back = snipecad_io::read(&snipecad_io::write(&d, "t.dxf").expect("write"), "t.dxf").expect("reopen");
     assert_eq!(attrib_layer_names(&back), read, "changed by a save");
 }
 
 /// A layer only an ATTRIB names is added to the layer table, and the attribute stays on it.
 #[test]
 fn layer_only_an_attribute_names_is_added() {
-    let d = cadcraft_io::read(attrib_layer_dxf("ONLYHERE", &["0", "A", "C"]).as_bytes(), "t.dxf").expect("read");
+    let d = snipecad_io::read(attrib_layer_dxf("ONLYHERE", &["0", "A", "C"]).as_bytes(), "t.dxf").expect("read");
     assert!(d.layer("ONLYHERE").is_some(), "layer missing from the table");
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     for name in ["t.dxf", "t.dwg"] {
-        let back = cadcraft_io::read(&cadcraft_io::write(&d, name).expect("write"), name).expect("reopen");
+        let back = snipecad_io::read(&snipecad_io::write(&d, name).expect("write"), name).expect("reopen");
         assert!(back.layer("ONLYHERE").is_some(), "{name}: layer lost");
         assert_eq!(attrib_layer_names(&back), [Some("ONLYHERE".to_string())], "{name}");
     }
@@ -270,7 +270,7 @@ fn attribute_is_compared_with_the_block_definition_that_is_kept() {
     let second = "0\nBLOCK\n8\n0\n2\nBLK\n70\n2\n10\n0\n20\n0\n30\n0\n3\nBLK\n\
 0\nATTDEF\n8\n0\n10\n0\n20\n1\n30\n0\n40\n1\n1\nx\n3\n\n2\nT1\n70\n0\n0\nENDBLK\n8\n0\n";
     let dxf = attrib_layer_dxf("A", &["0", "A", "C"]).replacen("0\nENDBLK\n8\n0\n", &format!("0\nENDBLK\n8\n0\n{second}"), 1);
-    let d = cadcraft_io::read(dxf.as_bytes(), "t.dxf").expect("read");
+    let d = snipecad_io::read(dxf.as_bytes(), "t.dxf").expect("read");
     let kept: Vec<&str> = d.blocks.get("BLK").expect("block").entities.iter().map(|e| e.common.layer.as_str()).collect();
     assert_eq!(kept, ["0"], "the last record is the block");
     assert_eq!(attrib_layer_names(&d), [None], "follows its reference, as its definition is on layer 0");
@@ -307,11 +307,11 @@ fn block_and_paper_layers(d: &Drawing) -> Vec<(String, Vec<Option<String>>)> {
 }
 
 fn check_layer_kept(dxf: &str, want_entity_layer: &str, want_attrib: Option<&str>) {
-    cadcraft_io::dwg_worker::allow_in_process();
-    let d = cadcraft_io::read(dxf.as_bytes(), "t.dxf").expect("read");
+    snipecad_io::dwg_worker::allow_in_process();
+    let d = snipecad_io::read(dxf.as_bytes(), "t.dxf").expect("read");
     assert!(d.layer("ONLYHERE").is_some(), "layer missing from the table after reading");
     for name in ["t.dxf", "t.dwg"] {
-        let back = cadcraft_io::read(&cadcraft_io::write(&d, name).expect("write"), name).expect("reopen");
+        let back = snipecad_io::read(&snipecad_io::write(&d, name).expect("write"), name).expect("reopen");
         assert!(back.layer("ONLYHERE").is_some(), "{name}: layer lost");
         let found = block_and_paper_layers(&back);
         let hit = found.iter().any(|(l, a)| l == want_entity_layer && want_attrib.is_none_or(|w| a.iter().any(|x| x.as_deref() == Some(w))));

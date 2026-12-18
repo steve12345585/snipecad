@@ -8,8 +8,8 @@
 //! a message and the question is asked again, so nothing is accepted without effect. Nothing
 //! changes before the last question is answered: Esc leaves the drawing and the disk as they were.
 
-use cadcraft_doc::{Orientation, PageSetup, PlotOutput, PlotterConfig, Space};
-use cadcraft_geom::{Bounds2, Vec2};
+use snipecad_doc::{Orientation, PageSetup, PlotOutput, PlotterConfig, Space};
+use snipecad_geom::{Bounds2, Vec2};
 use serde_json::{Map, Value, json};
 
 use super::super::plotters::{device_names, device_paper, find_device, landscape_margins, path_refusal, plot_options, portrait_margins};
@@ -33,7 +33,7 @@ const VALUE: Accept = Accept { point: false, number: true, text: true, select: f
 const YES_NO: &[&str] = &["Yes", "No"];
 
 /// The largest plot offset the plotter takes, in millimetres.
-const MAX_OFFSET_MM: f64 = cadcraft_render::paper::MAX_PLOT_OFFSET_MM;
+const MAX_OFFSET_MM: f64 = snipecad_render::paper::MAX_PLOT_OFFSET_MM;
 
 /// Which command the questions belong to.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -266,23 +266,23 @@ fn parse_offset(t: &str) -> Option<(f64, f64)> {
 
 /// Whether two paper names are the same paper: the same text, or the same standard size.
 fn same_paper(a: &str, b: &str) -> bool {
-    let standard = |n: &str| cadcraft_render::paper_size(n).map(|p| p.name);
+    let standard = |n: &str| snipecad_render::paper_size(n).map(|p| p.name);
     a.trim().eq_ignore_ascii_case(b.trim()) || standard(a).is_some_and(|n| standard(b) == Some(n))
 }
 
 /// Millimetres per paper unit of the sheet a Model plot with the resolved options `opts` draws
 /// on: the plotter reads it from the paper, so a device's paper given by size is a millimetre
 /// sheet and a standard size named alone has its own units.
-fn model_sheet_unit_mm(d: &cadcraft_doc::Drawing, opts: &Value) -> f64 {
-    let mut page = cadcraft_render::paper::model_page(d);
-    if let Some(ps) = opts.get("paper").and_then(Value::as_str).and_then(cadcraft_render::paper_size) {
+fn model_sheet_unit_mm(d: &snipecad_doc::Drawing, opts: &Value) -> f64 {
+    let mut page = snipecad_render::paper::model_page(d);
+    if let Some(ps) = opts.get("paper").and_then(Value::as_str).and_then(snipecad_render::paper_size) {
         page.paper = ps.name.into();
     }
     let size = |k: &str| opts.get(k).and_then(Value::as_f64).filter(|v| v.is_finite() && *v > 0.0);
     if let (Some(w), Some(h)) = (size("width"), size("height")) {
         page.paper = format!("User ({w:.2} x {h:.2} MM)");
     }
-    cadcraft_render::paper::model_unit_mm(&page)
+    snipecad_render::paper::model_unit_mm(&page)
 }
 
 impl PlotM {
@@ -383,9 +383,9 @@ impl PlotM {
         if let (Some(page), Some(name), Ok(d)) = (self.page(s), paper.as_deref(), s.doc())
             && same_paper(&page.paper, name)
         {
-            return cadcraft_render::paper::page_unit_mm(d, &page) == 1.0;
+            return snipecad_render::paper::page_unit_mm(d, &page) == 1.0;
         }
-        !paper.as_deref().and_then(cadcraft_render::paper_size).is_some_and(|p| p.imperial)
+        !paper.as_deref().and_then(snipecad_render::paper_size).is_some_and(|p| p.imperial)
     }
 
     /// The paper units `pagesetup` leaves `page` with when it is given the answers without
@@ -394,10 +394,10 @@ impl PlotM {
     fn implicit_millimeters(&self, s: &Session, page: &PageSetup) -> bool {
         let Ok(d) = s.doc() else { return true };
         let name = self.paper_name(s);
-        let old = cadcraft_render::paper_size(&page.paper).map(|p| p.name);
-        match name.as_deref().and_then(cadcraft_render::paper_size) {
-            Some(new) if old != Some(new.name) => !new.imperial || cadcraft_render::paper::paper_unit_mm(d) == 1.0,
-            _ => cadcraft_render::paper::page_unit_mm(d, page) == 1.0,
+        let old = snipecad_render::paper_size(&page.paper).map(|p| p.name);
+        match name.as_deref().and_then(snipecad_render::paper_size) {
+            Some(new) if old != Some(new.name) => !new.imperial || snipecad_render::paper::paper_unit_mm(d) == 1.0,
+            _ => snipecad_render::paper::page_unit_mm(d, page) == 1.0,
         }
     }
 
@@ -440,7 +440,7 @@ impl PlotM {
         }
         match (self.page(s), s.doc()) {
             (Some(p), Ok(d)) if !p.scale_to_fit && p.scale.is_finite() && p.scale > 0.0 => {
-                Scale::Ratio(p.scale * cadcraft_render::paper::page_unit_mm(d, &p) / self.unit_mm(s))
+                Scale::Ratio(p.scale * snipecad_render::paper::page_unit_mm(d, &p) / self.unit_mm(s))
             }
             _ => Scale::Fit,
         }
@@ -461,7 +461,7 @@ impl PlotM {
     /// stores when that is a real one and the device places it, else its sheet. Another stored
     /// area (extents, display, limits) changes nothing in a plot.
     fn plotted_area(&self, s: &Session) -> &'static str {
-        let window = self.page(s).is_some_and(|p| cadcraft_render::paper::saved_plot(&p).window.is_some());
+        let window = self.page(s).is_some_and(|p| snipecad_render::paper::saved_plot(&p).window.is_some());
         // An SVG plot of a layout shows its whole sheet.
         if window && self.device(s).is_none_or(|d| d.output != PlotOutput::Svg) { "Window" } else { "Layout" }
     }
@@ -521,7 +521,7 @@ impl PlotM {
     fn list_papers(&self, s: &mut Session) {
         let names: Vec<String> = match self.device(s) {
             Some(d) => d.papers.iter().map(|p| p.name.clone()).collect(),
-            None => cadcraft_render::PAPER_SIZES.iter().map(|p| p.name.to_string()).collect(),
+            None => snipecad_render::PAPER_SIZES.iter().map(|p| p.name.to_string()).collect(),
         };
         for n in names {
             s.echo(format!("Paper: {n}"));
@@ -533,7 +533,7 @@ impl PlotM {
     fn paper_named(&self, s: &Session, name: &str) -> Result<String> {
         let found = match self.device(s) {
             Some(d) => device_paper(&d, name).map(|p| p.name.clone()),
-            None => cadcraft_render::paper_size(name).map(|p| p.name.to_string()),
+            None => snipecad_render::paper_size(name).map(|p| p.name.to_string()),
         };
         found.ok_or_else(|| refuse(format!("No paper size named \"{name}\" (enter ? for a list).")))
     }
@@ -698,7 +698,7 @@ impl PlotM {
         {
             let d = s.doc()?;
             let sheet = match self.page(s) {
-                Some(p) => cadcraft_render::paper::page_unit_mm(d, &p),
+                Some(p) => snipecad_render::paper::page_unit_mm(d, &p),
                 None => model_sheet_unit_mm(d, &opts),
             };
             if let Some(o) = opts.as_object_mut() {
@@ -982,13 +982,13 @@ impl Interactive for PlotM {
             Ask::Styles => self.a.styles = Some(yes_no(&i, true)?),
             Ask::Table => match text.as_deref() {
                 Some("?") => {
-                    for n in cadcraft_doc::plot_style_table_names(s.doc()?) {
+                    for n in snipecad_doc::plot_style_table_names(s.doc()?) {
                         s.echo(format!("Plot style table: {n}"));
                     }
                     return Ok(Step::Continue);
                 }
-                Some(t) if t == "." || cadcraft_doc::no_plot_style_table(t) => self.a.table = Some(NO_DEVICE.into()),
-                Some(t) => match cadcraft_doc::plot_style_table(s.doc()?, t) {
+                Some(t) if t == "." || snipecad_doc::no_plot_style_table(t) => self.a.table = Some(NO_DEVICE.into()),
+                Some(t) => match snipecad_doc::plot_style_table(s.doc()?, t) {
                     Some(table) => self.a.table = Some(table.name),
                     // A table that is not there ends the command; nothing was plotted or stored.
                     None => {

@@ -1,10 +1,10 @@
 //! The Array window (ARRAYRECT, ARRAYPOLAR): a second view of the **running** command. The command
 //! line keeps its prompts and the canvas keeps its preview; the window reads and writes the live
-//! parameters ([`cadcraft_engine::ArrayLive`]), so an edit on either side shows on the other.
+//! parameters ([`snipecad_engine::ArrayLive`]), so an edit on either side shows on the other.
 
-use cadcraft_doc::Space;
-use cadcraft_engine::{ArrayLive, ArrayLiveKind};
-use cadcraft_geom::Vec2;
+use snipecad_doc::Space;
+use snipecad_engine::{ArrayLive, ArrayLiveKind};
+use snipecad_geom::Vec2;
 
 use crate::CadApp;
 use crate::theme::Tokens;

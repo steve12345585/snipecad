@@ -1,9 +1,9 @@
 //! Esc in the window stops an AutoLISP expression typed at a command's prompt (#3666): the
 //! expression runs a slice per frame, so the key is read while it runs.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::control::{ControlRequest, Outcome, handle};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::control::{ControlRequest, Outcome, handle};
+use snipecad_ui_egui::{CadApp, Services};
 use serde_json::{Value, json};
 
 /// Send one control request and return its result.
@@ -36,7 +36,7 @@ fn frame(app: &mut CadApp, ctx: &egui::Context) {
 #[test]
 fn esc_stops_an_expression_typed_at_a_prompt() {
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     let mut app = CadApp::new(Session::new(), Services::default());
     for _ in 0..3 {
         frame(&mut app, &ctx);
@@ -63,16 +63,16 @@ fn esc_stops_an_expression_typed_at_a_prompt() {
 /// drawing was then clicked on the new circle: through the window's own click (`control` false)
 /// or the control channel's pointer call. With `wait` the frames finish the expression before the
 /// click; without it the click comes while the value is still being worked out.
-fn selected_by_a_click_after_the_radius(wait: bool, control: bool) -> Vec<cadcraft_doc::Handle> {
+fn selected_by_a_click_after_the_radius(wait: bool, control: bool) -> Vec<snipecad_doc::Handle> {
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     let mut app = CadApp::new(Session::new(), Services::default());
     for _ in 0..3 {
         frame(&mut app, &ctx);
     }
     let xf = app.canvas.xf.unwrap();
     let radius = f64::from(xf.rect.height()) / xf.scale / 8.0;
-    let on_circle = cadcraft_geom::Vec2::new(xf.center.x + radius, xf.center.y);
+    let on_circle = snipecad_geom::Vec2::new(xf.center.x + radius, xf.center.y);
     call(&mut app, &ctx, "cmdline.input", json!({"text": format!("circle {},{}", xf.center.x, xf.center.y)}));
     call(&mut app, &ctx, "cmdline.input", json!({"text": format!("(progn (setq i 0) (while (< i 400000) (setq i (1+ i))) {radius})")}));
     frame(&mut app, &ctx);

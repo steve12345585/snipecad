@@ -2,8 +2,8 @@
 //! (DXF Reference, WIPEOUT / IMAGE groups 71, 91 and 14). It is read as the whole rectangle,
 //! placed by the image's u and v vectors like a polygonal boundary.
 
-use cadcraft_doc::EntityKind;
-use cadcraft_geom::Vec2;
+use snipecad_doc::EntityKind;
+use snipecad_geom::Vec2;
 
 /// Model space with one WIPEOUT at `o`, with pixel vectors `u` and `v` (image size 1 x 1) and the
 /// clip boundary `corners` of type `kind`.
@@ -19,7 +19,7 @@ fn dxf(o: Vec2, u: Vec2, v: Vec2, kind: i32, corners: &[(f64, f64)]) -> String {
 }
 
 fn boundary(text: &str) -> Vec<Vec2> {
-    let d = cadcraft_io::read(text.as_bytes(), "w.dxf").unwrap();
+    let d = snipecad_io::read(text.as_bytes(), "w.dxf").unwrap();
     let Some(EntityKind::Wipeout(w)) = d.model.iter().map(|e| e.kind.clone()).next() else { panic!("no wipeout") };
     w.vertices().to_vec()
 }

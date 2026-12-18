@@ -1,13 +1,13 @@
 //! Drafting Settings stays on a short screen and scrolls to its last options, and shows them all
 //! without scrolling when the screen has room (#2339).
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services, dialogs, theme};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services, dialogs, theme};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 
-/// The smallest window the app allows (`with_min_inner_size` in `apps/cadcraft`).
+/// The smallest window the app allows (`with_min_inner_size` in `apps/snipecad`).
 const SHORT: egui::Vec2 = egui::vec2(900.0, 560.0);
 /// Room for the whole dialog.
 const TALL: egui::Vec2 = egui::vec2(900.0, 1000.0);

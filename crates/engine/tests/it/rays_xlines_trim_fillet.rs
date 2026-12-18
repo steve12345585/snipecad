@@ -1,8 +1,8 @@
 //! TRIM, FILLET and CHAMFER on rays and xlines (#1235): what is left of a ray with a finite end
 //! is a line, what is left of an xline is a ray, as in AutoCAD. EXTEND moves a ray's base (#1236).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
 
 fn r(v: f64) -> f64 {
     (v * 1e6).round() / 1e6 + 0.0
@@ -167,7 +167,7 @@ fn a_ray_left_by_trim_does_not_see_its_own_edge_as_a_cut() {
 
 #[test]
 fn preselected_xline_is_the_cutting_edge_in_both_modes() {
-    use cadcraft_engine::Input;
+    use snipecad_engine::Input;
     use serde_json::json;
     for mode in [0, 1] {
         let mut s = Session::new();
@@ -175,13 +175,13 @@ fn preselected_xline_is_the_cutting_edge_in_both_modes() {
         let target = s.execute("xline", &json!({"base":[0,0], "through":[1,0]})).unwrap()["handle"].as_str().unwrap().to_owned();
         // This unselected edge must not cut the target.
         s.execute("xline", &json!({"base":[20,0], "through":[20,1]})).unwrap();
-        let edge = cadcraft_engine::doc::Handle::parse_hex(&edge).unwrap();
-        let target = cadcraft_engine::doc::Handle::parse_hex(&target).unwrap();
+        let edge = snipecad_engine::doc::Handle::parse_hex(&edge).unwrap();
+        let target = snipecad_engine::doc::Handle::parse_hex(&target).unwrap();
         s.doc_mut().unwrap().header.set_i64("TRIMEXTENDMODE", mode);
         s.set_selection(vec![edge]);
         s.start("trim").unwrap();
         assert!(s.prompt_text().contains("Select object to trim"), "{}", s.prompt_text());
-        s.input(Input::Point(cadcraft_engine::geom::Vec2::new(15.0, 0.0))).unwrap();
+        s.input(Input::Point(snipecad_engine::geom::Vec2::new(15.0, 0.0))).unwrap();
         let d = s.doc().unwrap();
         assert!(matches!(d.entity(edge).unwrap().kind, EntityKind::XLine(_)));
         let EntityKind::Ray(ray) = &d.entity(target).unwrap().kind else { panic!("trim must preserve the target handle and leave a ray") };
@@ -213,7 +213,7 @@ fn picking_the_cut_leaves_the_xline_unchanged() {
     s.execute("line", &json!({"points":[[10,-10],[10,10]]})).unwrap();
     let target = s.execute("xline", &json!({"base":[0,0],"through":[1,0]})).unwrap()["handle"].clone();
     assert!(s.execute("trim", &json!({"handle":target,"pick":[10,0],"mode":"quick"})).is_err());
-    let h = cadcraft_engine::doc::Handle::parse_hex(target.as_str().unwrap()).unwrap();
+    let h = snipecad_engine::doc::Handle::parse_hex(target.as_str().unwrap()).unwrap();
     assert!(matches!(s.doc().unwrap().entity(h).unwrap().kind, EntityKind::XLine(_)));
 }
 

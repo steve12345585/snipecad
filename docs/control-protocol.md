@@ -1,6 +1,6 @@
-# CADCraft control protocol
+# SnipeCAD control protocol
 
-Start the desktop app with `--control PORT` (or `CADCRAFT_CONTROL_PORT=PORT`). It listens on
+Start the desktop app with `--control PORT` (or `SNIPECAD_CONTROL_PORT=PORT`). It listens on
 `127.0.0.1:PORT` for JSON lines: one request per line, one reply per line. A port given with
 `--control` wins over the variable; a bare `--control` keeps the variable's port.
 
@@ -12,10 +12,10 @@ Start the desktop app with `--control PORT` (or `CADCRAFT_CONTROL_PORT=PORT`). I
 Every request must carry the session `token`. Because loopback TCP cannot tell local operating
 system users apart, the app writes an unguessable per-session token to an owner-only file when the
 control server starts, and refuses (`unauthorized`) any request without a matching token. The file
-is `cadcraft-control-<port>.token` in the per-user runtime directory (`$XDG_RUNTIME_DIR`, else
+is `snipecad-control-<port>.token` in the per-user runtime directory (`$XDG_RUNTIME_DIR`, else
 `~/.cache`; `%LOCALAPPDATA%` on Windows); its path is logged at startup. A client reads the token
 from that file — which requires the desktop user's own filesystem access — and includes it on each
-line. The MCP bridge (`cadcraft-cli mcp --connect`) does this automatically.
+line. The MCP bridge (`snipecad-cli mcp --connect`) does this automatically.
 
 The server checks the token only once it has read the whole line, so until a request on a
 connection has carried the right token, a line may be at most 64 KiB; a longer one gets an error
@@ -70,7 +70,7 @@ field. `engine.commands` returns a separate command catalog, not a list of addit
 | `ui.screenshot` | `{path?}` | PNG of the window (needs a presented frame). Bounded: at most 4 queued/in-flight/completed requests, 64 MiB per image and 64 MiB total (completed but undrained images still count), an 8 s deadline, and cancellation when the document or keyboard focus changes while the request is outstanding. A queued request adopts the settled window size when issued. After issue, a change in window size, scale, OS window focus, minimization or occlusion cancels it. Every reply carries `request`; failures include `ok:false,error`. Files are written only after the deadline and identity checks pass. Without `path`, each request gets a unique PNG in a private owner-only per-process directory under the temp dir (created exclusively; an existing symlink is never followed), so concurrent app instances cannot collide; the caller owns those files and should remove them when done. In the web build there is no file system: `path` is ignored and the PNG comes back inline (`pngBase64`, `width`, `height`, `bytes`). |
 | `ui.render` | `{path?, width?, height?, fit?, window?, background?, plot_style?}` | Headless render. `fit` (default true) frames the whole drawing; `false` uses the current view; `window` `[[x0, y0], [x1, y1]]` shows just that area (drawing units). `background`: `"dark"` (the canvas; the default without a plot style), `"white"` (the default with one, as a plot prints on paper), `"paper"` or `"#rrggbb"`; colour 7 is drawn white on a dark background and black on a light one, as on a plot. `plot_style`: a plot style table, built-in (`monochrome.ctb` prints every colour black, `grayscale.ctb` grey; `default.ctb`, `default.stb`, `monochrome.stb`) or one the drawing holds; `"none"` (or `""`) draws every object with its own properties, also in a layout whose page setup shows plot styles (without `plot_style` such a layout draws with its table, as on screen). An unknown `background` or `plot_style` is refused. Replies `{pngBase64, width, height, bytes, path?}`. |
 | `app.open` / `app.save` / `app.quit` | `{path}` | File operations. |
-| `control.methods` | | Every method this server answers: `{method, params, description}`. Headless (`cadcraft-cli mcp`) lists only the methods it serves. |
+| `control.methods` | | Every method this server answers: `{method, params, description}`. Headless (`snipecad-cli mcp`) lists only the methods it serves. |
 | `ping` | | Replies `"pong"`. A cheap health check. |
 
 To run a command listed by `engine.commands`, put its id in `params.command` and its arguments
@@ -116,7 +116,7 @@ contents or undo history. `entities` is a command, not a top-level protocol meth
 
 ## The agent server
 
-While the ArtCraft Launcher's switch lets agents use CADCraft, the app runs a second server for them
+While the ArtCraft Launcher's switch lets agents use SnipeCAD, the app runs a second server for them
 on `127.0.0.1` (Options › AI Agents › Control Port; 0 is any free port) and publishes it in
 `agent-connection.json` in the settings folder: `{"version", "pid", "port", "tokenFile", "app"}`.
 The token is in `agent-control.token` beside it, kept across launches. This server is the shared one
@@ -154,8 +154,8 @@ objects it reports.
 `properties.set` takes the same form: each application named is replaced by the groups given
 (their `1001` left out) or removed by `null` (or an empty list); applications not named stay.
 Names, codes, value types and ranges, brace nesting and sizes (16,384 groups per object, 255
-bytes per string) are checked and a bad `xdata` changes nothing. The applications CADCraft
-writes from its own model (`CADCRAFT`, `AcadAnnotative`, the layer transparency and
+bytes per string) are checked and a bad `xdata` changes nothing. The applications SnipeCAD
+writes from its own model (`SNIPECAD`, `AcadAnnotative`, the layer transparency and
 description applications) can't be set this way, nor can `ACAD` on a dimension, whose `ACAD`
 run holds its dimension-style overrides (set those through `textHeight`, `arrowSize` and the
 other dimension properties). On a leader the `DSTYLE` list of its `ACAD` run (a `1000 DSTYLE`
@@ -165,8 +165,8 @@ be set and is kept beside the overrides. `ACAD` data on any other object is kept
 one undo step, like any other property edit. In AutoLISP the same data is the `-3` group of `entget`, `entmod` and `entmake`
 (see [autolisp.md](autolisp.md)).
 
-The MCP server (`cadcraft-cli mcp --connect 127.0.0.1:PORT`) wraps this protocol; headless
-(`cadcraft-cli mcp`) it serves the same methods from an in-process session.
+The MCP server (`snipecad-cli mcp --connect 127.0.0.1:PORT`) wraps this protocol; headless
+(`snipecad-cli mcp`) it serves the same methods from an in-process session.
 MCP tool names are another interface: `execute` maps to `engine.execute`, `list_commands` to
 `engine.commands`, and the MCP `open` tool to `app.open`. See [mcp.md](mcp.md).
 
@@ -179,9 +179,9 @@ acceptance. Unregistered controls still report their actual focus ID, with a nul
 The native host restores layout choices from `workspace.json` and saves changes atomically.
 It stores palette/toolset visibility, selected toolset, collapsed groups, command-line history
 height and related chrome choices. It does not store drawings, command buffers, dialogs or the
-current Start tab. The default directory is `~/Library/Application Support/CADCraft` on macOS,
-`%APPDATA%/CADCraft` on Windows, and `$XDG_CONFIG_HOME/cadcraft` or `~/.config/cadcraft` elsewhere.
-Set `CADCRAFT_CONFIG_DIR` to a private directory for an isolated profile; an explicitly empty
+current Start tab. The default directory is `~/Library/Application Support/SnipeCAD` on macOS,
+`%APPDATA%/SnipeCAD` on Windows, and `$XDG_CONFIG_HOME/snipecad` or `~/.config/snipecad` elsewhere.
+Set `SNIPECAD_CONFIG_DIR` to a private directory for an isolated profile; an explicitly empty
 value disables all settings reads and writes (workspace, logs, autosave, plotters). An invalid, oversized or newer-version file is
 reported and left untouched, with persistence disabled for that launch. Repair or move that
 file before restarting to resume saving workspace choices.

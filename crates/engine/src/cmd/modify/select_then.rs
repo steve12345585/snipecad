@@ -61,7 +61,7 @@ pub(super) struct SelectThen {
     /// SCALE: the extents of what the scale changes ([`Self::measure`]), measured when the selection
     /// is done and again when Copy is chosen, for the size Dynamic Input shows beside the factor and
     /// for reLative's unit.
-    extents: Option<cadcraft_geom::Bounds2>,
+    extents: Option<snipecad_geom::Bounds2>,
     /// SCALE reLative, for this run only: a point's factor is measured against the selection
     /// ([`Self::point_unit`]) instead of being its distance from the base point.
     relative: bool,
@@ -257,10 +257,10 @@ impl SelectThen {
                 // ARRAY's own limit, whatever MAXARRAY says, so a large selection can't run out of
                 // memory.
                 let copies = u64::from(n - 1).saturating_mul(u64::try_from(self.objs.len()).unwrap_or(u64::MAX));
-                if copies > cadcraft_doc::MAX_ARRAY_ITEMS {
+                if copies > snipecad_doc::MAX_ARRAY_ITEMS {
                     return Err(EngineError::Other(format!(
                         "The array would create {copies} objects; the limit is {}. Use fewer items or select fewer objects.",
-                        cadcraft_doc::MAX_ARRAY_ITEMS
+                        snipecad_doc::MAX_ARRAY_ITEMS
                     )));
                 }
                 self.copy_array = CopyArray::Items { n, fit: false };
@@ -598,7 +598,7 @@ pub(crate) fn scale_preview_factor(unit: Option<f64>, base: Vec2, c: Vec2) -> f6
 /// (`relative`), the unit radius ([`scale_unit_radius`]) of the selection's `extents`, so its
 /// farthest corner gives 1 whatever the drawing's units and size. Otherwise, or with no unit
 /// radius, there is none, and a point's factor is its distance from the base.
-pub(crate) fn scale_point_unit(relative: bool, extents: Option<cadcraft_geom::Bounds2>, base: Vec2) -> Option<f64> {
+pub(crate) fn scale_point_unit(relative: bool, extents: Option<snipecad_geom::Bounds2>, base: Vec2) -> Option<f64> {
     if relative { scale_unit_radius(extents, base) } else { None }
 }
 
@@ -607,14 +607,14 @@ pub(crate) fn scale_point_unit(relative: bool, extents: Option<cadcraft_geom::Bo
 /// than rounding (the selection is a point at the base point, or a rounding error away from it).
 /// The extents run along the world axes (and text boxes are estimated), so for a selection turned
 /// off those axes that corner can lie outside the objects.
-pub(crate) fn scale_unit_radius(extents: Option<cadcraft_geom::Bounds2>, base: Vec2) -> Option<f64> {
+pub(crate) fn scale_unit_radius(extents: Option<snipecad_geom::Bounds2>, base: Vec2) -> Option<f64> {
     let r = extents?.corners().iter().map(|c| base.dist(*c)).fold(0.0, f64::max);
     let rounding = UNIT_RADIUS_ROUNDING_EPSILONS * f64::EPSILON * base.x.abs().max(base.y.abs()).max(1.0);
     (r.is_finite() && r > rounding).then_some(r)
 }
 
 /// The width and height of a selection's `extents`, for Dynamic Input at a scale factor prompt.
-pub(crate) fn extents_size(extents: Option<cadcraft_geom::Bounds2>) -> Option<[f64; 2]> {
+pub(crate) fn extents_size(extents: Option<snipecad_geom::Bounds2>) -> Option<[f64; 2]> {
     extents.map(|b| [b.width(), b.height()])
 }
 
@@ -622,13 +622,13 @@ pub(crate) fn extents_size(extents: Option<cadcraft_geom::Bounds2>) -> Option<[f
 /// empty (a selection of nothing but construction lines has none). An edit in place leaves an
 /// object on a locked layer alone, so it is left out here too, unless the edit makes `copy`ies
 /// (a copy of a locked object is scaled). One block-bounds cache serves the whole selection.
-pub(crate) fn selection_extents(d: &cadcraft_doc::Drawing, hs: &[Handle], copy: bool) -> Option<cadcraft_geom::Bounds2> {
-    let mut cache = cadcraft_doc::BlockBoundsCache::default();
+pub(crate) fn selection_extents(d: &snipecad_doc::Drawing, hs: &[Handle], copy: bool) -> Option<snipecad_geom::Bounds2> {
+    let mut cache = snipecad_doc::BlockBoundsCache::default();
     let b = hs
         .iter()
         .filter_map(|h| d.entity(*h))
         .filter(|e| copy || !d.layer(&e.common.layer).is_some_and(|l| l.locked))
-        .fold(cadcraft_geom::Bounds2::EMPTY, |b, e| b.union(&cadcraft_doc::entity_bounds_cached(d, e, 0, &mut cache)));
+        .fold(snipecad_geom::Bounds2::EMPTY, |b, e| b.union(&snipecad_doc::entity_bounds_cached(d, e, 0, &mut cache)));
     (!b.is_empty()).then_some(b)
 }
 
@@ -826,7 +826,7 @@ impl Interactive for SelectThen {
                 Ok(Step::Done)
             }
             (Op::Mirror, 1, Input::Point(p)) => {
-                if p.near(self.pts[0], cadcraft_geom::EPS) {
+                if p.near(self.pts[0], snipecad_geom::EPS) {
                     return Err(EngineError::Other("Mirror line points must differ.".into()));
                 }
                 self.pts.push(p);

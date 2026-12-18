@@ -2,8 +2,8 @@
 //! scale, show only at scales they support unless ANNOALLVISIBLE is 1, and the scale list,
 //! OBJECTSCALE, ANNOAUTOSCALE and ANNOUPDATE manage the scales.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{AnnoDraw, Drawing, Entity, EntityKind, Handle, Space, entity_bounds};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{AnnoDraw, Drawing, Entity, EntityKind, Handle, Space, entity_bounds};
 use serde_json::{Value, json};
 
 fn setvar(s: &mut Session, name: &str, value: Value) {
@@ -34,8 +34,8 @@ fn height(d: &Drawing, h: Handle) -> f64 {
 
 /// Height of what the renderer draws for `h` in model space.
 fn drawn_height(d: &Drawing, h: Handle) -> Option<f64> {
-    let list = cadcraft_engine::render::build(d, &Space::Model, &Default::default());
-    let mut b = cadcraft_engine::geom::Bounds2::EMPTY;
+    let list = snipecad_engine::render::build(d, &Space::Model, &Default::default());
+    let mut b = snipecad_engine::geom::Bounds2::EMPTY;
     for p in list.prims.iter().filter(|p| p.handle == h) {
         for q in list.points(p) {
             b.add(*q);
@@ -81,7 +81,7 @@ fn unsupported_scale_hides_unless_annoallvisible() {
     let (mut s, h) = with_text();
     setvar(&mut s, "CANNOSCALE", json!("1:20"));
     // ANNOALLVISIBLE 1 (the default): shown, at the object's own scale.
-    assert_eq!(s.doc().unwrap().anno_draw(&entity(&s, h)), AnnoDraw::Scaled { factor: 1.0, by: cadcraft_engine::geom::Vec2::ZERO });
+    assert_eq!(s.doc().unwrap().anno_draw(&entity(&s, h)), AnnoDraw::Scaled { factor: 1.0, by: snipecad_engine::geom::Vec2::ZERO });
     assert!(drawn_height(s.doc().unwrap(), h).is_some());
     s.execute("annovisible.current", &json!({})).unwrap();
     assert_eq!(s.doc().unwrap().header.i64("ANNOALLVISIBLE", 1), 0);
@@ -210,7 +210,7 @@ fn annotative_multileader_and_hatch() {
     // At 1:2 the hatch pattern doubles: fewer, longer lines over the same area.
     let count = |s: &Session| {
         let d = s.doc().unwrap();
-        let list = cadcraft_engine::render::build(d, &Space::Model, &Default::default());
+        let list = snipecad_engine::render::build(d, &Space::Model, &Default::default());
         list.prims.iter().filter(|p| p.handle == hh).count()
     };
     let n1 = count(&s);
@@ -314,7 +314,7 @@ fn annotative_mtext_columns_follow_the_scale() {
         k => panic!("{k:?}"),
     };
     let ml = Entity {
-        kind: EntityKind::MLeader(cadcraft_engine::doc::MLeader {
+        kind: EntityKind::MLeader(snipecad_engine::doc::MLeader {
             leaders: Vec::new(),
             landing: Default::default(),
             dogleg: 1.0,
@@ -327,7 +327,7 @@ fn annotative_mtext_columns_follow_the_scale() {
         ..e.clone()
     };
     for e in [e, ml] {
-        let t = match cadcraft_engine::doc::anno_scaled(&e, 2.0).kind {
+        let t = match snipecad_engine::doc::anno_scaled(&e, 2.0).kind {
             EntityKind::MText(t) => t,
             EntityKind::MLeader(m) => m.text.unwrap(),
             k => panic!("{k:?}"),
@@ -349,7 +349,7 @@ fn the_text_edit_box_of_annotative_text_is_as_drawn() {
     let drawn = drawn_height(s.doc().unwrap(), h).unwrap();
     assert!(drawn > 5.0, "drawn {drawn}");
     s.cmdline("TEXTEDIT").unwrap();
-    s.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(0.0, 0.0))).unwrap();
+    s.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(0.0, 0.0))).unwrap();
     let ed = s.text_editor().expect("the editor opens on the text");
     assert!((ed.mtext.height - 12.5).abs() < 1e-9, "box height {}", ed.mtext.height);
     let b = ed.extents.unwrap();
@@ -422,7 +422,7 @@ fn the_text_edit_box_of_stored_zero_height_text_is_as_drawn() {
     let drawn = drawn_height(s.doc().unwrap(), h).unwrap();
     assert!(drawn > 150.0, "drawn {drawn}");
     s.cmdline("TEXTEDIT").unwrap();
-    s.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(0.0, 0.0))).unwrap();
+    s.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(0.0, 0.0))).unwrap();
     let ed = s.text_editor().expect("the editor opens on the text");
     assert!((ed.mtext.height - 300.0).abs() < 1e-9, "box height {}", ed.mtext.height);
     let b = ed.extents.unwrap();
@@ -442,8 +442,8 @@ fn stretching_a_shape_grip_keeps_a_stored_zero_text_height() {
     let ml = Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
     s.execute("objectscale", &json!({ "handles": [ml.hex()], "add": "1:100" })).unwrap();
     store_zero_height(&mut s, ml);
-    let to = cadcraft_engine::geom::Vec2::new(2.0, 3.0);
-    s.grip_edit(ml, 0, to, cadcraft_engine::grips::GripMode::Stretch).unwrap();
+    let to = snipecad_engine::geom::Vec2::new(2.0, 3.0);
+    s.grip_edit(ml, 0, to, snipecad_engine::grips::GripMode::Stretch).unwrap();
     let e = entity(&s, ml);
     let EntityKind::MLeader(m) = &e.kind else { panic!("multileader") };
     assert!(m.leaders[0][0].xy().near(to, 1e-9), "arrow at {:?}", m.leaders[0][0]);

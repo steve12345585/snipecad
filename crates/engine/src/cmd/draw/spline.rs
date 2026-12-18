@@ -32,7 +32,7 @@ pub(in crate::cmd) struct SplineM {
     /// Both entry points share Method and Object; CV handles its own points and degree.
     cv: Option<SplineCvM>,
     /// Knots, end tangents and fit tolerance chosen so far.
-    opts: cadcraft_geom::FitOptions,
+    opts: snipecad_geom::FitOptions,
     /// An option asking a further question (Knots, Tangency, toLerance, Object).
     ask: Option<crate::cmd::spline_opts::SplineAsk>,
 }

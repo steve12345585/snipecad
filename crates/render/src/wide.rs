@@ -1,7 +1,7 @@
 //! Wide polylines with a linetype: each dash is a filled piece of the band, gaps are empty.
 
-use cadcraft_doc::{Linetype, LwPolyline};
-use cadcraft_geom::{MAX_TESSELLATED_POINTS, Polyline, Vec2};
+use snipecad_doc::{Linetype, LwPolyline};
+use snipecad_geom::{MAX_TESSELLATED_POINTS, Polyline, Vec2};
 
 use crate::linetype::{self, Layout};
 

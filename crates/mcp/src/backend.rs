@@ -5,12 +5,12 @@ use std::net::{Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::Duration;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::file_access::{self, AutomationRoots};
+use snipecad_engine::Session;
+use snipecad_engine::file_access::{self, AutomationRoots};
 use serde_json::{Value, json};
 
 /// Something that answers control-channel methods (`engine.execute`, `cmdline.input`,
-/// `drawing.inspect`, `ui.render`…). See `cadcraft_ui_egui::control` for the full list.
+/// `drawing.inspect`, `ui.render`…). See `snipecad_ui_egui::control` for the full list.
 pub trait Backend {
     /// Invoke a control method and return its result or a descriptive error.
     fn call(&mut self, method: &str, params: Value) -> Result<Value, String>;
@@ -23,7 +23,7 @@ pub trait Backend {
     fn agent_folders(&mut self) -> Result<Value, String>;
 }
 
-/// A running CADCraft app reached through its loopback control port.
+/// A running SnipeCAD app reached through its loopback control port.
 pub struct Remote {
     addr: String,
     conn: Option<(BufReader<TcpStream>, TcpStream)>,
@@ -74,7 +74,7 @@ fn read_reply_line(reader: &mut impl BufRead, reply: &mut String, max: usize) ->
     if n > max && !reply.ends_with('\n') {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
-            format!("reply from the control port is longer than {max} bytes; is that CADCraft's control server?"),
+            format!("reply from the control port is longer than {max} bytes; is that SnipeCAD's control server?"),
         ));
     }
     Ok(n)
@@ -148,7 +148,7 @@ impl Remote {
         Err(std::io::Error::new(
             std::io::ErrorKind::TimedOut,
             format!(
-                "CADCraft was opened but its control port {} did not answer; if it was already open without the port, quit it and try again",
+                "SnipeCAD was opened but its control port {} did not answer; if it was already open without the port, quit it and try again",
                 self.addr
             ),
         ))
@@ -181,7 +181,7 @@ impl Remote {
         use craft_automation::security::{AUTH_METHOD, CHALLENGE_METHOD, ProofRole, generate_nonce, handshake_proof, proof_matches};
         let addr = self.addr.clone();
         let refused =
-            |why: &str| std::io::Error::new(std::io::ErrorKind::PermissionDenied, format!("CADCraft at {addr} refused the agent connection: {why}"));
+            |why: &str| std::io::Error::new(std::io::ErrorKind::PermissionDenied, format!("SnipeCAD at {addr} refused the agent connection: {why}"));
         let client_nonce = generate_nonce().map_err(|e| std::io::Error::other(e.to_string()))?;
         let challenge = self.sign_in_frame(CHALLENGE_METHOD, json!({"clientNonce": client_nonce}))?;
         if challenge.get("ok") != Some(&Value::Bool(true)) {
@@ -192,7 +192,7 @@ impl Remote {
         if !proof_matches(token, ProofRole::Server, &client_nonce, &server_nonce, &server_proof) {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
-                format!("the program on {addr} did not prove it is the CADCraft that published the agent connection; start CADCraft again"),
+                format!("the program on {addr} did not prove it is the SnipeCAD that published the agent connection; start SnipeCAD again"),
             ));
         }
         let proof = handshake_proof(token, ProofRole::Client, &client_nonce, &server_nonce).map_err(|e| std::io::Error::other(e.to_string()))?;
@@ -217,7 +217,7 @@ impl Remote {
             return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, format!("{addr} closed the connection during the sign-in")));
         }
         serde_json::from_str(&reply).map_err(|_| {
-            std::io::Error::new(std::io::ErrorKind::InvalidData, format!("{addr} did not answer the sign-in; is that CADCraft's agent connection?"))
+            std::io::Error::new(std::io::ErrorKind::InvalidData, format!("{addr} did not answer the sign-in; is that SnipeCAD's agent connection?"))
         })
     }
     /// On failure the flag says whether the request may already have reached the server.
@@ -250,14 +250,14 @@ impl Remote {
 
 /// The `window` of a `ui.render` request: two finite corners [[x0, y0], [x1, y1]] around an area
 /// (`None` when absent or unusable).
-fn render_window(p: &Value) -> Option<cadcraft_engine::geom::Bounds2> {
+fn render_window(p: &Value) -> Option<snipecad_engine::geom::Bounds2> {
     let a = p.get("window")?.as_array().filter(|a| a.len() == 2)?;
-    let pt = |v: &Value| -> Option<cadcraft_engine::geom::Vec2> {
+    let pt = |v: &Value| -> Option<snipecad_engine::geom::Vec2> {
         let c = v.as_array().filter(|c| c.len() == 2)?;
         let (x, y) = (c[0].as_f64()?, c[1].as_f64()?);
-        (x.is_finite() && y.is_finite()).then(|| cadcraft_engine::geom::Vec2::new(x, y))
+        (x.is_finite() && y.is_finite()).then(|| snipecad_engine::geom::Vec2::new(x, y))
     };
-    let b = cadcraft_engine::geom::Bounds2::new(pt(&a[0])?, pt(&a[1])?);
+    let b = snipecad_engine::geom::Bounds2::new(pt(&a[0])?, pt(&a[1])?);
     (b.width() > 0.0 && b.height() > 0.0).then_some(b)
 }
 
@@ -266,19 +266,19 @@ fn not_open(addr: &str, e: std::io::Error) -> std::io::Error {
     std::io::Error::new(
         e.kind(),
         format!(
-            "CADCraft is not answering at {addr} ({e}). Open CADCraft with its control port (`--control PORT` or CADCRAFT_CONTROL_PORT), then try again"
+            "SnipeCAD is not answering at {addr} ({e}). Open SnipeCAD with its control port (`--control PORT` or SNIPECAD_CONTROL_PORT), then try again"
         ),
     )
 }
 
-/// Open the app with the control port of `addr` (macOS: `open -a CADCraft`).
+/// Open the app with the control port of `addr` (macOS: `open -a SnipeCAD`).
 fn launch_app(addr: &str) -> std::io::Result<()> {
     let port = addr.rsplit(':').next().filter(|p| p.parse::<u16>().is_ok()).ok_or_else(|| std::io::Error::other(format!("no port in {addr}")))?;
     if cfg!(target_os = "macos") {
-        let ok = std::process::Command::new("open").args(["-a", "CADCraft", "--args", "--control", port]).status()?.success();
-        if ok { Ok(()) } else { Err(std::io::Error::other("could not open CADCraft (is it in Applications?)")) }
+        let ok = std::process::Command::new("open").args(["-a", "SnipeCAD", "--args", "--control", port]).status()?.success();
+        if ok { Ok(()) } else { Err(std::io::Error::other("could not open SnipeCAD (is it in Applications?)")) }
     } else {
-        Err(std::io::Error::other(format!("CADCraft is not running; start it with `cadcraft --control {port}`")))
+        Err(std::io::Error::other(format!("SnipeCAD is not running; start it with `snipecad --control {port}`")))
     }
 }
 
@@ -354,7 +354,7 @@ impl Remote {
                 self.sign_and_send(req).map_err(|(e, sent)| {
                     self.token = None;
                     self.conn = None;
-                    if sent && !is_read_only(method) { maybe_applied(&self.addr, method, &e) } else { format!("CADCraft at {}: {e}", self.addr) }
+                    if sent && !is_read_only(method) { maybe_applied(&self.addr, method, &e) } else { format!("SnipeCAD at {}: {e}", self.addr) }
                 })?
             }
         };
@@ -366,7 +366,7 @@ impl Remote {
 
 /// The error for a mutation that may have reached the app but whose reply was lost.
 fn maybe_applied(addr: &str, method: &str, e: &std::io::Error) -> String {
-    format!("CADCraft at {addr}: {e}; the reply was lost, so `{method}` may or may not have been applied. Inspect the drawing first")
+    format!("SnipeCAD at {addr}: {e}; the reply was lost, so `{method}` may or may not have been applied. Inspect the drawing first")
 }
 
 /// An `unauthorized` reply (the app also closes the connection).
@@ -406,7 +406,7 @@ impl Backend for Remote {
             }
             // A timeout says whether the request can still have run (#345).
             Err(match v.get("state").and_then(Value::as_str) {
-                Some("not-run") => format!("{e}: CADCraft did not start `{method}` and won't; it is safe to send again"),
+                Some("not-run") => format!("{e}: SnipeCAD did not start `{method}` and won't; it is safe to send again"),
                 Some("may-have-run") => format!("{e}: `{method}` may or may not have been applied. Inspect the drawing first"),
                 _ => e.to_string(),
             })
@@ -418,15 +418,15 @@ impl Backend for Remote {
     /// What this backend talks to, for messages.
     fn describe(&self) -> String {
         if self.handshake.is_some() {
-            format!("the open CADCraft window at {}", self.addr)
+            format!("the open SnipeCAD window at {}", self.addr)
         } else {
-            format!("connected to CADCraft at {}", self.addr)
+            format!("connected to SnipeCAD at {}", self.addr)
         }
     }
     /// The window's agent server holds requests to Options › AI Agents' folders; `--control` to none.
     fn agent_folders(&mut self) -> Result<Value, String> {
         if self.handshake.is_some() {
-            return Err("the window holds agents to the folders of Options › AI Agents; `cadcraft-cli mcp` answers `agent_folders` for it".into());
+            return Err("the window holds agents to the folders of Options › AI Agents; `snipecad-cli mcp` answers `agent_folders` for it".into());
         }
         Ok(crate::live::folders_reply(&craft_control::agents::AgentFolders::default(), false))
     }
@@ -466,7 +466,7 @@ impl Headless {
     }
 }
 
-/// The command-line state, with the same fields as the app's (`cadcraft_ui_egui::control`). There
+/// The command-line state, with the same fields as the app's (`snipecad_ui_egui::control`). There
 /// is no command-line widget here: nothing is typed (`buffer`) and the history isn't expanded.
 fn state(s: &Session) -> Value {
     let p = s.current_prompt();
@@ -524,7 +524,7 @@ impl Headless {
                     s.cancel();
                     Ok(())
                 } else {
-                    let r = s.input(cadcraft_engine::Input::Enter);
+                    let r = s.input(snipecad_engine::Input::Enter);
                     // Enter can repeat a LISP command or answer a routine's prompt.
                     s.lisp_run_until_input();
                     r
@@ -546,7 +546,7 @@ impl Headless {
             }
             "cmdline.state" => Ok(state(s)),
             "engine.commands" => {
-                Ok(Value::Array(cadcraft_engine::command_specs().iter().map(|c| serde_json::to_value(c.info(s)).unwrap_or_default()).collect()))
+                Ok(Value::Array(snipecad_engine::command_specs().iter().map(|c| serde_json::to_value(c.info(s)).unwrap_or_default()).collect()))
             }
             "drawing.inspect" | "document.inspect" => s.execute("drawing.inspect", p).map_err(|e| e.to_string()),
             "ui.render" => {
@@ -555,33 +555,33 @@ impl Headless {
                 let st = s.state().map_err(|e| e.to_string())?;
                 let window = render_window(p);
                 // `background` and `plot_style` (#803), read as the app reads them.
-                let look = cadcraft_engine::render_look::RenderLook::from_params(&st.doc, p)?;
-                let opts = cadcraft_render::Options {
+                let look = snipecad_engine::render_look::RenderLook::from_params(&st.doc, p)?;
+                let opts = snipecad_render::Options {
                     view: window,
                     transparency: s.settings.transparency_display,
                     plot_style_table: look.plot_style_table.clone(),
                     ..Default::default()
                 };
-                let list = cadcraft_render::build(&st.doc, &st.space, &opts);
+                let list = snipecad_render::build(&st.doc, &st.space, &opts);
                 let fit = p.get("fit").and_then(Value::as_bool).unwrap_or(true);
                 let side = |k: &str| p.get(k).and_then(Value::as_f64).map(|x| x as u32);
                 let view = if let Some(win) = &window {
-                    cadcraft_render::raster::View::of_window(win, side("width"), side("height"))
+                    snipecad_render::raster::View::of_window(win, side("width"), side("height"))
                 } else if fit {
-                    cadcraft_render::raster::View::fit(&list.bounds, w, h, 0.05)
+                    snipecad_render::raster::View::fit(&list.bounds, w, h, 0.05)
                 } else {
                     let v = st.view();
-                    cadcraft_render::raster::View { center: v.center, scale: f64::from(h) / v.height.max(1e-12), width: w, height: h }
+                    snipecad_render::raster::View { center: v.center, scale: f64::from(h) / v.height.max(1e-12), width: w, height: h }
                 };
                 let (w, h) = (view.width, view.height);
-                let png = cadcraft_render::raster::render_png(&list, &view, &look.raster()).ok_or("render failed")?;
+                let png = snipecad_render::raster::render_png(&list, &view, &look.raster()).ok_or("render failed")?;
                 let mut r =
-                    json!({"pngBase64": cadcraft_engine::cmd::file::base64_encode(&png), "width": w, "height": h, "truncated": list.truncated});
+                    json!({"pngBase64": snipecad_engine::cmd::file::base64_encode(&png), "width": w, "height": h, "truncated": list.truncated});
                 if let Some(path) = str_p("path") {
                     file_access::check_write(&path)?;
                     let file = std::path::Path::new(&path);
-                    let folder = cadcraft_engine::atomic_write::missing_folder(file);
-                    cadcraft_engine::atomic_write::write_atomic_making_folders(file, &png).map_err(|e| format!("{path}: {e}"))?;
+                    let folder = snipecad_engine::atomic_write::missing_folder(file);
+                    snipecad_engine::atomic_write::write_atomic_making_folders(file, &png).map_err(|e| format!("{path}: {e}"))?;
                     if let Some(folder) = folder {
                         r["createdFolder"] = json!(folder.display().to_string());
                     }
@@ -618,7 +618,7 @@ impl Backend for Headless {
     }
     /// What this backend talks to, for messages.
     fn describe(&self) -> String {
-        "headless CADCraft session".into()
+        "headless SnipeCAD session".into()
     }
     /// The automation roots it runs in, if any.
     fn agent_folders(&mut self) -> Result<Value, String> {

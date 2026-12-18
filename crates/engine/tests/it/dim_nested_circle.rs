@@ -2,9 +2,9 @@
 //! references too, as AutoCAD does (#1967). A pick on a block's line, or on a circle the reference
 //! scales unevenly (drawn as an ellipse), is not a circle or arc.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{DimKind, Dimension, EntityKind};
-use cadcraft_engine::geom::Vec2;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{DimKind, Dimension, EntityKind};
+use snipecad_engine::geom::Vec2;
 use serde_json::json;
 
 /// A drawing with block "P": a circle of radius 5 and an arc of radius 3 from 0° to 90° at its
@@ -217,14 +217,14 @@ fn a_circle_on_a_layer_frozen_in_the_viewport_is_not_taken() {
 /// dimension, whether it is picked directly or inside a block.
 #[test]
 fn a_zero_radius_circle_is_refused() {
-    let zero = || EntityKind::Circle(cadcraft_engine::doc::Circle { center: cadcraft_engine::geom::Vec3::new(50.0, 50.0, 0.0), radius: 0.0 });
+    let zero = || EntityKind::Circle(snipecad_engine::doc::Circle { center: snipecad_engine::geom::Vec3::new(50.0, 50.0, 0.0), radius: 0.0 });
     let mut s = Session::new();
-    s.doc_mut().unwrap().add(&cadcraft_engine::doc::Space::Model, Default::default(), zero()).unwrap();
+    s.doc_mut().unwrap().add(&snipecad_engine::doc::Space::Model, Default::default(), zero()).unwrap();
     s.script("dimradius 50,50\n").unwrap();
     assert_eq!(s.log.last().map(String::as_str), Some("Object selected is not a circle or arc."), "{:?}", s.log);
     s.cancel();
     let mut s = nested(|s| {
-        s.doc_mut().unwrap().add(&cadcraft_engine::doc::Space::Model, Default::default(), zero()).unwrap();
+        s.doc_mut().unwrap().add(&snipecad_engine::doc::Space::Model, Default::default(), zero()).unwrap();
     });
     s.script("dimdiameter 50,50\n").unwrap();
     assert_eq!(s.log.last().map(String::as_str), Some("Object selected is not a circle or arc."), "{:?}", s.log);

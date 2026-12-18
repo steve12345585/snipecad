@@ -1,6 +1,6 @@
 //! A lightweight polyline keeps its vertex identifiers (LWPOLYLINE group 91 after a vertex, DXF
 //! 2010 and later) through a save while its vertices are where they were read.
-//! Geometric constraints name a polyline's segments by these identifiers. CADCraft's polyline has
+//! Geometric constraints name a polyline's segments by these identifiers. SnipeCAD's polyline has
 //! none, so every save wrote the polyline without them, and what the constraints name was gone.
 //!
 //! The DWG is written here with acadrust, the identifiers out of order and the first vertex not
@@ -10,7 +10,7 @@ use std::io::Cursor;
 
 use acadrust::entities::{EntityType, LwPolyline, LwVertex};
 use acadrust::{CadDocument, DxfVersion, Vector2};
-use cadcraft_io::{SaveOptions, Version, read, write_with};
+use snipecad_io::{SaveOptions, Version, read, write_with};
 
 const VERTEX_IDS: [i32; 4] = [2, 5, 7, 1];
 
@@ -51,13 +51,13 @@ fn dxf_vertex_ids(dxf: &[u8]) -> Vec<String> {
     record.take_while(|(code, _)| *code != "0").filter(|(code, _)| *code == "91").map(|(_, value)| value.to_string()).collect()
 }
 
-fn save(d: &cadcraft_doc::Drawing, name: &str, version: Version) -> Vec<u8> {
+fn save(d: &snipecad_doc::Drawing, name: &str, version: Version) -> Vec<u8> {
     write_with(d, name, &SaveOptions { version: Some(version), binary: false }).unwrap()
 }
 
 #[test]
 fn a_polyline_keeps_its_vertex_identifiers_through_a_save() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dwg = polyline_dwg();
     assert_eq!(vertex_ids_of(&dwg), VERTEX_IDS, "the fixture as acadrust reads it");
     let d = read(&dwg, "polyline.dwg").unwrap();
@@ -75,12 +75,12 @@ fn a_polyline_keeps_its_vertex_identifiers_through_a_save() {
 /// say which vertex is which: none are written.
 #[test]
 fn an_edited_polyline_drops_its_vertex_identifiers() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut d = read(&polyline_dwg(), "polyline.dwg").unwrap();
-    let handle = d.model.iter().find(|e| matches!(e.kind, cadcraft_doc::EntityKind::LwPolyline(_))).map(|e| e.handle).unwrap();
-    let mut after = |edit: fn(&mut cadcraft_doc::LwPolyline)| {
-        assert!(d.model.modify(handle, |e: &mut cadcraft_doc::Entity| {
-            if let cadcraft_doc::EntityKind::LwPolyline(p) = &mut e.kind {
+    let handle = d.model.iter().find(|e| matches!(e.kind, snipecad_doc::EntityKind::LwPolyline(_))).map(|e| e.handle).unwrap();
+    let mut after = |edit: fn(&mut snipecad_doc::LwPolyline)| {
+        assert!(d.model.modify(handle, |e: &mut snipecad_doc::Entity| {
+            if let snipecad_doc::EntityKind::LwPolyline(p) = &mut e.kind {
                 edit(p);
             }
         }));
@@ -94,7 +94,7 @@ fn an_edited_polyline_drops_its_vertex_identifiers() {
 /// A polyline whose normal points down is read mirrored in x; untouched, it keeps its identifiers.
 #[test]
 fn a_polyline_facing_down_keeps_its_vertex_identifiers() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let d = read(&polyline_dwg_with([(0.0, 0.0), (40.0, 0.0), (40.0, 25.0), (0.0, 25.0)], -1.0), "down.dwg").unwrap();
     assert_eq!(vertex_ids_of(&save(&d, "saved.dwg", Version::R2018)), VERTEX_IDS);
 }
@@ -103,11 +103,11 @@ fn a_polyline_facing_down_keeps_its_vertex_identifiers() {
 /// no longer say which vertex is which.
 #[test]
 fn a_reversed_symmetric_polyline_drops_its_vertex_identifiers() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut d = read(&polyline_dwg_with([(-20.0, 0.0), (-20.0, 25.0), (20.0, 25.0), (20.0, 0.0)], 1.0), "sym.dwg").unwrap();
-    let handle = d.model.iter().find(|e| matches!(e.kind, cadcraft_doc::EntityKind::LwPolyline(_))).map(|e| e.handle).unwrap();
-    assert!(d.model.modify(handle, |e: &mut cadcraft_doc::Entity| {
-        if let cadcraft_doc::EntityKind::LwPolyline(p) = &mut e.kind {
+    let handle = d.model.iter().find(|e| matches!(e.kind, snipecad_doc::EntityKind::LwPolyline(_))).map(|e| e.handle).unwrap();
+    assert!(d.model.modify(handle, |e: &mut snipecad_doc::Entity| {
+        if let snipecad_doc::EntityKind::LwPolyline(p) = &mut e.kind {
             p.vertices.reverse();
         }
     }));
@@ -117,7 +117,7 @@ fn a_reversed_symmetric_polyline_drops_its_vertex_identifiers() {
 /// A group 91 inside an application's `102 {` group of the record is not a vertex identifier.
 #[test]
 fn a_91_inside_an_application_group_is_not_an_identifier() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let d = read(&polyline_dwg(), "polyline.dwg").unwrap();
     let dxf = String::from_utf8(save(&d, "saved.dxf", Version::R2018)).unwrap();
     let mut lines: Vec<&str> = dxf.lines().collect();

@@ -7,8 +7,8 @@
 //! integrated along it (the same arc lengths LENGTHEN uses); a fine flattening only finds where
 //! to start looking for a closest point.
 
-use cadcraft_doc::{Entity, EntityKind};
-use cadcraft_geom::{Arc as GArc, Ellipse as GEllipse, Spline as GSpline, Vec2, bulge_to_arc};
+use snipecad_doc::{Entity, EntityKind};
+use snipecad_geom::{Arc as GArc, Ellipse as GEllipse, Spline as GSpline, Vec2, bulge_to_arc};
 
 use super::LispError;
 use super::builtins::args_err;

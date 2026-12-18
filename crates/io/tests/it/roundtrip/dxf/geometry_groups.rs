@@ -3,9 +3,9 @@
 //! the other. Group meanings: https://ezdxf.readthedocs.io/en/stable/dxfentities/index.html
 
 use super::super::{cases, compare};
-use cadcraft_doc::{Arc, Common, Ellipse, EntityKind, LwPolyline, MText, Point, RayLine};
-use cadcraft_geom::{PolyVertex, Vec2, Vec3};
-use cadcraft_io::{SaveOptions, Version, read, write_with};
+use snipecad_doc::{Arc, Common, Ellipse, EntityKind, LwPolyline, MText, Point, RayLine};
+use snipecad_geom::{PolyVertex, Vec2, Vec3};
+use snipecad_io::{SaveOptions, Version, read, write_with};
 use craft_dxf::{Tag, records, sections};
 
 struct Fixture {

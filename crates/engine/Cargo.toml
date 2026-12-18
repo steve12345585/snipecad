@@ -1,6 +1,6 @@
 [package]
-name = "cadcraft-engine"
-description = "CADCraft engine: sessions, commands, the command line and prompts, snaps, selection, undo"
+name = "snipecad-engine"
+description = "SnipeCAD engine: sessions, commands, the command line and prompts, snaps, selection, undo"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,18 +9,18 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-cadcraft-geom = { workspace = true }
+snipecad-geom = { workspace = true }
 chrono = { workspace = true }
-cadcraft-color = { workspace = true }
-cadcraft-doc = { workspace = true }
+snipecad-color = { workspace = true }
+snipecad-doc = { workspace = true }
 craft-mime = { workspace = true }
 craft-dxf = { workspace = true }
 craft-csv = { workspace = true }
-cadcraft-constraints = { workspace = true }
-cadcraft-fonts = { workspace = true }
-cadcraft-render = { workspace = true }
+snipecad-constraints = { workspace = true }
+snipecad-fonts = { workspace = true }
+snipecad-render = { workspace = true }
 craft-docpath = { workspace = true }
-# The agent settings (Options › AI Agents) the app and `cadcraft-cli mcp` share.
+# The agent settings (Options › AI Agents) the app and `snipecad-cli mcp` share.
 craft-control = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -38,4 +38,4 @@ chrono = { workspace = true, features = ["clock"] }
 
 [dev-dependencies]
 # Real DXF files for the external reference tests (io is a lower layer).
-cadcraft-io = { workspace = true }
+snipecad-io = { workspace = true }

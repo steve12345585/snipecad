@@ -1,9 +1,9 @@
 //! #1658: `attdef` takes a justification and a text style, as `text` and `mtext` do, so a
 //! title-block attribute can be built centred or right-aligned in its style without an `entmod`.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Attrib, EntityKind, HAlign, Handle, VAlign};
-use cadcraft_engine::geom::Vec3;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Attrib, EntityKind, HAlign, Handle, VAlign};
+use snipecad_engine::geom::Vec3;
 use serde_json::{Value, json};
 
 fn h(v: &Value) -> Handle {
@@ -95,7 +95,7 @@ fn a_block_and_a_saved_file_keep_them() {
         (att.text.halign, att.text.valign, att.text.style.as_str(), att.text.value.as_str()),
         (HAlign::Center, VAlign::Middle, "ROMANS", "PLAN")
     );
-    let read = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+    let read = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
     let def =
         read.block("TB").unwrap().entities.iter().find_map(|e| if let EntityKind::AttDef(a) = &e.kind { Some(a.clone()) } else { None }).unwrap();
     assert_eq!((def.text.halign, def.text.valign, def.text.style.as_str()), (HAlign::Center, VAlign::Middle, "ROMANS"), "reopened definition");

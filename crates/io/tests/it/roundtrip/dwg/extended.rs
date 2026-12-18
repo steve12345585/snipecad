@@ -5,7 +5,7 @@
 use super::super::cases::{Case, blocks, complex, geometry, properties};
 use super::super::collections;
 use super::check;
-use cadcraft_io::Version;
+use snipecad_io::Version;
 
 // DWG references a table record by handle, not by an independently spelled name. These
 // explicit expected spellings test resolution, not a blanket case-folding comparator.
@@ -18,7 +18,7 @@ fn canonical_reference(kind: &str, name: &str) {
                 "layer" => e.common.layer = name.into(),
                 "linetype" => e.common.linetype = name.into(),
                 "style" => {
-                    let cadcraft_doc::EntityKind::Text(t) = &mut e.kind else { panic!("expected TEXT") };
+                    let snipecad_doc::EntityKind::Text(t) = &mut e.kind else { panic!("expected TEXT") };
                     t.style = name.into();
                 }
                 _ => panic!("unknown reference family"),
@@ -187,9 +187,9 @@ fn closed_fit_splines() {
         let bits = x.to_bits() as i64;
         if bits < 0 { -(bits & i64::MAX) } else { bits }
     }
-    let controls = |d: &cadcraft_doc::Drawing| -> Vec<cadcraft_geom::Vec2> {
+    let controls = |d: &snipecad_doc::Drawing| -> Vec<snipecad_geom::Vec2> {
         let splines = d.model.iter().filter_map(|e| match &e.kind {
-            cadcraft_doc::EntityKind::Spline(s) => Some(s.control.clone()),
+            snipecad_doc::EntityKind::Spline(s) => Some(s.control.clone()),
             _ => None,
         });
         splines.flatten().collect()
@@ -354,7 +354,7 @@ fn dimensions() {
     super::dimensions::check();
 }
 
-fn collection(case: Case, verify: fn(&cadcraft_doc::Drawing, &cadcraft_doc::Drawing, &str)) {
+fn collection(case: Case, verify: fn(&snipecad_doc::Drawing, &snipecad_doc::Drawing, &str)) {
     for version in Version::ALL {
         super::check_version_with(&case.name, &case.drawing, &case.drawing, version, verify);
     }
@@ -414,10 +414,10 @@ fn layouts_and_paperspace() {
                 let handles: Vec<_> = layout.entities.iter().map(|e| e.handle).collect();
                 for handle in handles {
                     layout.entities.modify(handle, |e| {
-                        if let cadcraft_doc::EntityKind::Viewport(v) = &mut e.kind {
+                        if let snipecad_doc::EntityKind::Viewport(v) = &mut e.kind {
                             v.extra = [(292, "1"), (282, "1"), (141, "0.0"), (142, "0.0")]
                                 .into_iter()
-                                .map(|(code, value)| cadcraft_doc::RawTag { code, value: value.into() })
+                                .map(|(code, value)| snipecad_doc::RawTag { code, value: value.into() })
                                 .collect();
                         }
                     });

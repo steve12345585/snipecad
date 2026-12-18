@@ -2,8 +2,8 @@
 //! dashing the whole object made one shape per 10 points of it on screen. Zoomed to the limit
 //! that was billions of shapes, so the app froze and then ran out of memory.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use serde_json::json;
 
 /// One frame of the app; the number of shapes it painted.
@@ -25,7 +25,7 @@ fn zooming_far_in_on_a_hovered_line_paints_what_shows() {
     app.run("line", json!({"points": [[0, 0], [100, 100]]})).unwrap();
     app.run("line", json!({"points": [[0, 100], [100, 0]]})).unwrap();
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     frame(&mut app, &ctx, Vec::new());
     let over = app.canvas.rect.unwrap().center();
     // The smaller zoom first, so a regression fails there instead of filling memory at the limit.

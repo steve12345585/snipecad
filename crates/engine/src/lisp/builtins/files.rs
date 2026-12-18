@@ -195,7 +195,7 @@ mod tests {
     fn write_to_a_fifo_without_a_reader_does_not_block() {
         // A fresh directory: `create_dir` fails if the name exists, so no stale pipe or planted symlink is reused.
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let dir = std::env::temp_dir().join(format!("cadcraft-lispfifo-{}-{nanos}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-lispfifo-{}-{nanos}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         let fifo = dir.join("pipe");
         assert!(std::process::Command::new("mkfifo").arg(&fifo).status().unwrap().success());

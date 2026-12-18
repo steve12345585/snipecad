@@ -1,6 +1,6 @@
 //! Capture a rectangular tile from the active drawing space as reusable PAT text.
-use cadcraft_doc::{Drawing, EntityKind, Space, library::PatternLine};
-use cadcraft_geom::Vec2;
+use snipecad_doc::{Drawing, EntityKind, Space, library::PatternLine};
+use snipecad_geom::Vec2;
 use serde_json::{Value, json};
 
 use crate::cmd::{bad, point_param};
@@ -21,7 +21,7 @@ pub(super) fn run(s: &mut Session, p: &Value) -> Result<Value> {
     if name.is_empty()
         || name.len() > 31
         || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
-        || cadcraft_doc::library::is_reserved_pattern_name(&name)
+        || snipecad_doc::library::is_reserved_pattern_name(&name)
     {
         return Err(bad(COMMAND, "use a custom pattern name of 1 to 31 letters, digits or underscores"));
     }

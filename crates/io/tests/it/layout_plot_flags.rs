@@ -1,9 +1,9 @@
-//! #3227: saving kept the layout's plot flags only for the bits CADCraft models and forced 512
+//! #3227: saving kept the layout's plot flags only for the bits SnipeCAD models and forced 512
 //! (plot paper space last), 32 (plot with plot styles) and 16 (standard scale) on, so a layout
 //! with flags 0 came back as 560, in DXF and in DWG.
 
-use cadcraft_doc::{Drawing, Layout, PageSetup};
-use cadcraft_io::{read, write};
+use snipecad_doc::{Drawing, Layout, PageSetup};
+use snipecad_io::{read, write};
 
 /// A drawing with layout SHEET read with plot layout `flags` (lineweights, centring and display
 /// plot styles follow them, as the reader sets them).
@@ -30,7 +30,7 @@ fn flags_after_save(d: &Drawing, name: &str) -> Option<i64> {
 
 #[test]
 fn plot_layout_flags_are_saved_as_read() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     for name in ["sheet.dxf", "sheet.dwg"] {
         for flags in [0, 176, 560, 688] {
             assert_eq!(flags_after_save(&drawing(flags), name), Some(flags), "{name}: flags {flags}");
@@ -40,7 +40,7 @@ fn plot_layout_flags_are_saved_as_read() {
 
 #[test]
 fn an_unchanged_standard_scale_keeps_its_flag_and_choice() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     // Flags 176 with standard scale 25 (1:50): the scale is 0.02, not 1:1, and still standard.
     let mut d = drawing(176);
     let page = &mut d.layouts.last_mut().unwrap().page;
@@ -58,7 +58,7 @@ fn an_unchanged_standard_scale_keeps_its_flag_and_choice() {
 }
 
 #[test]
-fn the_page_still_decides_the_bits_cadcraft_models() {
+fn the_page_still_decides_the_bits_snipecad_models() {
     // Lineweights turned on and a custom scale chosen after reading flags 16: 128 is set and the
     // standard scale bit cleared, the rest kept.
     let mut d = drawing(16 | 512);
@@ -66,7 +66,7 @@ fn the_page_still_decides_the_bits_cadcraft_models() {
     page.lineweights = true;
     page.scale = 0.02;
     assert_eq!(flags_after_save(&d, "sheet.dxf"), Some(512 | 128));
-    // A page made in CADCraft keeps the defaults (plot paper space last, plot with plot styles,
+    // A page made in SnipeCAD keeps the defaults (plot paper space last, plot with plot styles,
     // standard scale, lineweights).
     let mut d = drawing(0);
     d.layouts.last_mut().unwrap().page = PageSetup::default();

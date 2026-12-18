@@ -6,9 +6,9 @@
 //! The fonts are tiny synthetic TrueType files built by the shared test helper in
 //! `crates/fonts/tests/support/sfnt.rs` (no font files in the repository).
 
-use cadcraft_doc::{Common, Drawing, EntityKind, Space, Text, TextStyle, Viewport};
-use cadcraft_geom::{Vec2, Vec3};
-use cadcraft_io::plot;
+use snipecad_doc::{Common, Drawing, EntityKind, Space, Text, TextStyle, Viewport};
+use snipecad_geom::{Vec2, Vec3};
+use snipecad_io::plot;
 use serde_json::json;
 
 use crate::pdf_read;
@@ -46,10 +46,10 @@ const THAI: [char; 5] = ['\u{0E19}', '\u{0E32}', '\u{0E33}', '\u{0E49}', '\u{0E4
 fn fonts() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        cadcraft_fonts::ttf::register("cadcraft-pdf-test.ttf", test_font(0, 3));
-        cadcraft_fonts::ttf::register("cadcraft-pdf-restricted.ttf", test_font(0x0002, 3));
-        cadcraft_fonts::ttf::register("cadcraft-pdf-short-hmtx.ttf", test_font(0, 1));
-        cadcraft_fonts::ttf::register("cadcraft-pdf-thai.ttf", font_of(0, THAI.len() + 1, &THAI));
+        snipecad_fonts::ttf::register("snipecad-pdf-test.ttf", test_font(0, 3));
+        snipecad_fonts::ttf::register("snipecad-pdf-restricted.ttf", test_font(0x0002, 3));
+        snipecad_fonts::ttf::register("snipecad-pdf-short-hmtx.ttf", test_font(0, 1));
+        snipecad_fonts::ttf::register("snipecad-pdf-thai.ttf", font_of(0, THAI.len() + 1, &THAI));
     });
 }
 
@@ -80,10 +80,10 @@ fn text(d: &mut Drawing, space: &Space, style: &str, at: (f64, f64), value: &str
 fn drawing() -> Drawing {
     fonts();
     let mut d = Drawing::new_metric();
-    style(&mut d, "Real", "cadcraft-pdf-test.ttf");
-    style(&mut d, "Locked", "cadcraft-pdf-restricted.ttf");
-    style(&mut d, "Short", "cadcraft-pdf-short-hmtx.ttf");
-    style(&mut d, "Thai", "cadcraft-pdf-thai.ttf");
+    style(&mut d, "Real", "snipecad-pdf-test.ttf");
+    style(&mut d, "Locked", "snipecad-pdf-restricted.ttf");
+    style(&mut d, "Short", "snipecad-pdf-short-hmtx.ttf");
+    style(&mut d, "Thai", "snipecad-pdf-thai.ttf");
     d
 }
 
@@ -160,8 +160,8 @@ fn the_subset_is_a_valid_truetype_font() {
     text(&mut d, &Space::Model, "Real", (0.0, 0.0), "A", (0.0, 1.0, 0.0));
     let doc = pdf(&d, &Space::Model, json!({}));
     let file = doc.pages[0].fonts[0].font_file.clone().expect("an embedded font file");
-    let face = cadcraft_fonts::ttf::Face::new(std::sync::Arc::new(file.clone()), 0).expect("the subset parses");
-    assert_eq!(cadcraft_fonts::subset::embedding(&face), cadcraft_fonts::subset::Embedding::Allowed);
+    let face = snipecad_fonts::ttf::Face::new(std::sync::Arc::new(file.clone()), 0).expect("the subset parses");
+    assert_eq!(snipecad_fonts::subset::embedding(&face), snipecad_fonts::subset::Embedding::Allowed);
     // Glyph A kept, B (unused) left out: the subset is smaller than the font.
     assert!(file.len() < test_font(0, 3).len());
 }
@@ -332,12 +332,12 @@ fn pdf_culls_text_in_paper_margin_outside_aspect_mismatched_window() {
 fn pdf_plots_raster_image_xobject() {
     let mut d = drawing();
     let rgba = [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255];
-    d.rasters.insert("test.png", std::sync::Arc::new(cadcraft_doc::Raster::new(2, 2, rgba.to_vec()).unwrap()));
-    let img = cadcraft_doc::Image {
+    d.rasters.insert("test.png", std::sync::Arc::new(snipecad_doc::Raster::new(2, 2, rgba.to_vec()).unwrap()));
+    let img = snipecad_doc::Image {
         insert: Vec3::new(0.0, 0.0, 0.0),
         u: Vec3::new(10.0, 0.0, 0.0),
         v: Vec3::new(0.0, 5.0, 0.0),
-        size: cadcraft_geom::Vec2::new(2.0, 2.0),
+        size: snipecad_geom::Vec2::new(2.0, 2.0),
         path: "test.png".into(),
         name: "test".into(),
         clip: Vec::new(),
@@ -346,7 +346,7 @@ fn pdf_plots_raster_image_xobject() {
         brightness: 50,
         contrast: 50,
         fade: 0,
-        pixel_size: cadcraft_geom::Vec2::ZERO,
+        pixel_size: snipecad_geom::Vec2::ZERO,
         resolution_units: 0,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Image(img)).unwrap();
@@ -358,11 +358,11 @@ fn pdf_plots_raster_image_xobject() {
 #[test]
 fn pdf_plots_crossed_frame_when_image_file_is_missing() {
     let mut d = drawing();
-    let img = cadcraft_doc::Image {
+    let img = snipecad_doc::Image {
         insert: Vec3::new(0.0, 0.0, 0.0),
         u: Vec3::new(10.0, 0.0, 0.0),
         v: Vec3::new(0.0, 5.0, 0.0),
-        size: cadcraft_geom::Vec2::new(2.0, 2.0),
+        size: snipecad_geom::Vec2::new(2.0, 2.0),
         path: "missing.png".into(),
         name: "missing".into(),
         clip: Vec::new(),
@@ -371,7 +371,7 @@ fn pdf_plots_crossed_frame_when_image_file_is_missing() {
         brightness: 50,
         contrast: 50,
         fade: 0,
-        pixel_size: cadcraft_geom::Vec2::ZERO,
+        pixel_size: snipecad_geom::Vec2::ZERO,
         resolution_units: 0,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Image(img)).unwrap();
@@ -387,13 +387,13 @@ fn pdf_keeps_distinct_xobjects_for_2x1_and_1x2_transparent_rasters() {
     let mut d = drawing();
     // Same RGBA bytes, different dimensions (2x1 vs 1x2) with alpha < 255.
     let rgba = vec![255, 0, 0, 128, 0, 0, 255, 128];
-    d.rasters.insert("r2x1.png", std::sync::Arc::new(cadcraft_doc::Raster::new(2, 1, rgba.clone()).unwrap()));
-    d.rasters.insert("r1x2.png", std::sync::Arc::new(cadcraft_doc::Raster::new(1, 2, rgba).unwrap()));
-    let make_img = |path: &str, x: f64| cadcraft_doc::Image {
+    d.rasters.insert("r2x1.png", std::sync::Arc::new(snipecad_doc::Raster::new(2, 1, rgba.clone()).unwrap()));
+    d.rasters.insert("r1x2.png", std::sync::Arc::new(snipecad_doc::Raster::new(1, 2, rgba).unwrap()));
+    let make_img = |path: &str, x: f64| snipecad_doc::Image {
         insert: Vec3::new(x, 0.0, 0.0),
         u: Vec3::new(10.0, 0.0, 0.0),
         v: Vec3::new(0.0, 10.0, 0.0),
-        size: cadcraft_geom::Vec2::new(1.0, 1.0),
+        size: snipecad_geom::Vec2::new(1.0, 1.0),
         path: path.into(),
         name: path.into(),
         clip: Vec::new(),
@@ -402,7 +402,7 @@ fn pdf_keeps_distinct_xobjects_for_2x1_and_1x2_transparent_rasters() {
         brightness: 50,
         contrast: 50,
         fade: 0,
-        pixel_size: cadcraft_geom::Vec2::ZERO,
+        pixel_size: snipecad_geom::Vec2::ZERO,
         resolution_units: 0,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Image(make_img("r2x1.png", 0.0))).unwrap();

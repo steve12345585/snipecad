@@ -1,6 +1,6 @@
 //! Asking before a save replaces a drawing file that another program changed. The engine refuses
 //! to save over the drawing's own file when it no longer holds what was opened or last saved here
-//! (`cadcraft_engine::cmd::file::on_disk`), and automation passes `overwrite: true` to save anyway.
+//! (`snipecad_engine::cmd::file::on_disk`), and automation passes `overwrite: true` to save anyway.
 //! A user has no way to pass that, so a user's save asks instead: File ▸ Save, its shortcut or
 //! typed QSAVE, Save As onto the drawing's own file, Save in the close prompt, and Save Anyway in
 //! the lossy-save warning ([`crate::save_loss`], which asks first). The choices are Save As... /
@@ -16,8 +16,8 @@
 use egui::{RichText, vec2};
 use serde_json::{Value, json};
 
-use cadcraft_engine::cmd::file::on_disk;
-use cadcraft_engine::disk_stamp::OnDisk;
+use snipecad_engine::cmd::file::on_disk;
+use snipecad_engine::disk_stamp::OnDisk;
 
 use crate::CadApp;
 use crate::theme::Tokens;

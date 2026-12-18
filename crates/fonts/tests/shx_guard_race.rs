@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use cadcraft_fonts::shx;
+use snipecad_fonts::shx;
 
 const FONT: &str = "*0,4,race\n6,2,0,0\n*65,7,UCA\n1,064,040,06C,2,020,0\n";
 
@@ -26,7 +26,7 @@ impl Drop for TestDir {
 fn fresh_dir(tag: &str) -> TestDir {
     let mut n = 0u32;
     loop {
-        let dir = std::env::temp_dir().join(format!("cadcraft-shx-{tag}-{}-{n}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-shx-{tag}-{}-{n}", std::process::id()));
         match std::fs::create_dir(&dir) {
             Ok(()) => return TestDir(dir),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
@@ -57,11 +57,11 @@ fn a_guard_given_during_a_search_refuses_the_font_it_was_reading() {
     let bytes = shx::compile(FONT).unwrap();
     let owner = fresh_dir("race");
     let dir = owner.0.clone();
-    std::fs::write(dir.join("cadcraft-race.shx"), &bytes).unwrap();
+    std::fs::write(dir.join("snipecad-race.shx"), &bytes).unwrap();
     shx::set_font_dirs(vec![dir.clone()]);
-    assert!(shx::find("cadcraft-race.shx").is_some(), "found while nothing guards the folder");
+    assert!(shx::find("snipecad-race.shx").is_some(), "found while nothing guards the folder");
     shx::set_provider(Some(Arc::new(LateGuard { dir: dir.clone(), fired: AtomicBool::new(false) })));
-    assert!(shx::find("cadcraft-race.shx").is_none(), "a font the folder's new guard refuses was given");
+    assert!(shx::find("snipecad-race.shx").is_none(), "a font the folder's new guard refuses was given");
     // Asked again, the guard still holds.
-    assert!(shx::find("cadcraft-race.shx").is_none());
+    assert!(shx::find("snipecad-race.shx").is_none());
 }

@@ -1,6 +1,6 @@
 # AutoLISP
 
-CADCraft runs AutoLISP routines (`.lsp` files). What is here and what is not yet:
+SnipeCAD runs AutoLISP routines (`.lsp` files). What is here and what is not yet:
 [gaps.md](gaps.md) (E1).
 
 ## Loading and running
@@ -36,9 +36,9 @@ CADCraft runs AutoLISP routines (`.lsp` files). What is here and what is not yet
 
 ### At startup
 
-CADCraft loads LISP from its **support folder**, `support` in the settings folder (on Windows
-`%APPDATA%\CADCraft\support`, on macOS `~/Library/Application Support/CADCraft/support`, on
-Linux `~/.config/cadcraft/support`; created at first start):
+SnipeCAD loads LISP from its **support folder**, `support` in the settings folder (on Windows
+`%APPDATA%\SnipeCAD\support`, on macOS `~/Library/Application Support/SnipeCAD/support`, on
+Linux `~/.config/snipecad/support`; created at first start):
 
 - `acad.lsp` once per session, into the first drawing; with `ACADLSPASDOC` set to 1, into every
   drawing;
@@ -55,10 +55,10 @@ it runs. A routine that waits for input (`getpoint`, `pause`) lets the window wo
 Esc stops it with "Function cancelled", which `*error*` receives. A long loop runs a slice per
 frame, so the window stays live and Esc stops it too.
 
-A script (SCRIPT, `cadcraft-cli run --script`, the control channel's and MCP's `script`) lets a
+A script (SCRIPT, `snipecad-cli run --script`, the control channel's and MCP's `script`) lets a
 routine it starts or answers run on to its end, or to the input it waits for, before it gives its
 next input, since that input answers the routine or comes after it. The headless MCP server
-(`cadcraft-cli mcp`), which has no frames, runs a routine typed at its command line on the same
+(`snipecad-cli mcp`), which has no frames, runs a routine typed at its command line on the same
 way. Nothing can stop such a routine by hand, so one that takes more than 500 million steps stops
 with an error, as a programmatic call does. In the window, a script holds the window until it
 ends, its routines included.
@@ -107,7 +107,7 @@ reached", malformed source is a reader error, and every built-in checks its argu
   argument) `vl-file-delete vl-file-rename vl-file-size vl-file-systime` (local time: 7 elements on Windows,
   8 with milliseconds elsewhere) `vl-file-directory-p vl-directory-files` (sorted) `vl-mkdir`. On the web, where there is no
   file system, they answer nil.
-- **Environment:** `getenv setenv`. What `setenv` sets lasts while CADCraft runs; `getenv` falls
+- **Environment:** `getenv setenv`. What `setenv` sets lasts while SnipeCAD runs; `getenv` falls
   back to the operating system's variables.
 - **Object snaps:** `osnap` (`"_end,_mid"`, the same names as at a prompt), within the aperture.
 - **Names:** `getcname` (`"line"` gives `"_LINE"`, `"_line"` gives `"LINE"`), `snvalid`,
@@ -132,7 +132,7 @@ reached", malformed source is a reader error, and every built-in checks its argu
 - **No-ops:** `vl-load-com gc redraw textscr graphscr textpage acad-push-dbmod acad-pop-dbmod`;
   `ver`
 
-Entity lists use the DXF group codes of CADCraft's DXF files: what `entget` returns is what a
+Entity lists use the DXF group codes of SnipeCAD's DXF files: what `entget` returns is what a
 DXF file holds for the object, plus `-1` (its name) and `410` (its layout). Angles (groups 50–58)
 are in radians, as in AutoCAD, where the file holds degrees; `entmake`, `entmod` and `ssget`
 filters take radians too. A block reference's list doesn't hold its attributes, and `entmod` of
@@ -179,7 +179,7 @@ An INSERT in the drawing (not one inside a block definition) has its attributes 
 after it, and `entnext` reaches them: from the block reference to its first ATTRIB, from an
 ATTRIB to the next, and from the last one to the SEQEND (group `-2`, its reference's name), then
 on to the next main entity or nil. `entget` of an ATTRIB lists its groups with `-2` (its
-reference) beside its name (group `-1`). CADCraft keeps no handle of its own for these records (a
+reference) beside its name (group `-1`). SnipeCAD keeps no handle of its own for these records (a
 DXF file's are the writer's), so their names are not handles: such a name is an entity name
 (`type` gives `ENAME`) that no object of any drawing can ever have, printed as the reference's
 handle, a dot and a number (`<Entity name: 2a.5>`). `handent` never returns one, and its list has
@@ -212,6 +212,6 @@ only until the drawing changes, after which the old name finds nothing. These li
 
 ## Testing against the corpus
 
-The AutoLISP conformance corpus (#648) lives in its own repository. Point `CADCRAFT_LISP_CORPUS`
-at it and run `cargo test -p cadcraft-engine --test it lisp_corpus::`; without the variable the test
+The AutoLISP conformance corpus (#648) lives in its own repository. Point `SNIPECAD_LISP_CORPUS`
+at it and run `cargo test -p snipecad-engine --test it lisp_corpus::`; without the variable the test
 says it was skipped.

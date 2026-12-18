@@ -1,10 +1,10 @@
 //! A `W`, `C` or `BOX` typed at "Select objects" draws its rectangle from the first corner to the
 //! cursor, in the look of the implied window a click on empty space opens (#3667).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Drawing, Handle, Space};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Drawing, Handle, Space};
+use snipecad_engine::geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Color32, Event, Modifiers, PointerButton, Pos2, Rect, Shape, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -51,7 +51,7 @@ fn harness_with(osmode: u32, extra: Option<[Vec2; 2]>) -> (Harness<'static, CadA
     let mut app = CadApp::new(session, Services::default());
     app.canvas.zoom_pending = false;
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(
@@ -239,7 +239,7 @@ fn hover_snapped(h: &mut Harness<'_, CadApp>, raw: Vec2) {
 #[test]
 fn a_typed_window_draws_its_rectangle_to_the_snapped_corner() {
     let between = [Vec2::new(79.75, 40.0), Vec2::new(79.75, 60.0)];
-    let (mut h, ids) = harness_with(cadcraft_engine::snap::mode::END, Some(between));
+    let (mut h, ids) = harness_with(snipecad_engine::snap::mode::END, Some(between));
     let (window, _) = implied_looks(&mut h);
     typed(&mut h, "W");
     click(&mut h, FIRST);
@@ -258,7 +258,7 @@ fn a_typed_window_draws_its_rectangle_to_the_snapped_corner() {
 #[test]
 fn a_typed_box_takes_its_direction_from_the_snapped_corner() {
     let between = [Vec2::new(80.1, 40.0), Vec2::new(80.1, 60.0)];
-    let (mut h, ids) = harness_with(cadcraft_engine::snap::mode::END, Some(between));
+    let (mut h, ids) = harness_with(snipecad_engine::snap::mode::END, Some(between));
     let (_, crossing) = implied_looks(&mut h);
     typed(&mut h, "BOX");
     let first = Vec2::new(80.25, 20.0);

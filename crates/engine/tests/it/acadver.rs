@@ -2,12 +2,12 @@
 //! "ACADVER"))` reads a number from it. It is read-only, and the drawing's `$ACADVER` stays the
 //! file version a save writes, so a drawing read from a 2000 DXF saves as one.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::lisp::value::Value;
+use snipecad_engine::Session;
+use snipecad_engine::lisp::value::Value;
 use serde_json::json;
 
 /// The release text `getvar` and `(getvar "ACADVER")` report.
-const RELEASE: &str = "24.3s (CADCraft)";
+const RELEASE: &str = "24.3s (SnipeCAD)";
 
 /// A 2000 DXF (`$ACADVER` `AC1015`) holding one line.
 const DXF: &str = "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n0\nENDSEC\n\
@@ -70,9 +70,9 @@ fn a_2000_drawing_saves_as_2000() {
     let path = dir.join("r2000.dxf");
     let name = path.to_string_lossy().into_owned();
     let mut s = Session::empty();
-    s.open_drawing(cadcraft_io::read_dxf(DXF.as_bytes()).unwrap(), "r2000.dxf", Some(name.clone()));
+    s.open_drawing(snipecad_io::read_dxf(DXF.as_bytes()).unwrap(), "r2000.dxf", Some(name.clone()));
     assert_eq!(s.state().unwrap().doc.header.str("ACADVER", ""), "AC1015", "read as 2000");
-    assert_eq!(cadcraft_io::save_version(&s.state().unwrap().doc), cadcraft_io::Version::R2000);
+    assert_eq!(snipecad_io::save_version(&s.state().unwrap().doc), snipecad_io::Version::R2000);
     assert_eq!(getvar(&mut s, "ACADVER"), json!(RELEASE), "still the release text");
 
     s.execute("qsave", &json!({})).unwrap();
@@ -80,7 +80,7 @@ fn a_2000_drawing_saves_as_2000() {
     assert_eq!(file_version(&saved).as_deref(), Some("AC1015"), "the file keeps its 2000 version");
     assert_eq!(s.state().unwrap().doc.header.str("ACADVER", ""), "AC1015");
     assert_eq!(getvar(&mut s, "ACADVER"), json!(RELEASE));
-    assert_eq!(cadcraft_io::read_dxf(saved.as_bytes()).unwrap().header.str("ACADVER", ""), "AC1015", "and reopens as 2000");
+    assert_eq!(snipecad_io::read_dxf(saved.as_bytes()).unwrap().header.str("ACADVER", ""), "AC1015", "and reopens as 2000");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -91,7 +91,7 @@ fn a_dollar_name_cannot_change_the_file_version() {
     assert!(e.contains("read-only"), "{e}");
     assert!(lisp(&mut s, "(setvar \"$ACADVER\" \"AC1015\")").is_err(), "AutoLISP's setvar too");
     assert_eq!(s.state().unwrap().doc.header.str("ACADVER", ""), "AC1032", "the save version did not move");
-    assert!(cadcraft_engine::sysvars::is_read_only("$acadver"), "SETVAR's prompt sees it as read-only too");
+    assert!(snipecad_engine::sysvars::is_read_only("$acadver"), "SETVAR's prompt sees it as read-only too");
     // Other `$` names still reach the header as before, in LISP's units.
     assert!(lisp(&mut s, "(setvar \"$ANGBASE\" (/ pi 2))").is_ok());
     assert!(matches!(lisp(&mut s, "(getvar \"$ANGBASE\")"), Ok(Value::Real(r)) if (r - std::f64::consts::FRAC_PI_2).abs() < 1e-9));

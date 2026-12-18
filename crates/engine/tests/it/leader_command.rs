@@ -2,8 +2,8 @@
 //! DIMTAD 1, DIMGAP 0.625, DIMASZ 2.5, DIMSCALE 1 and DIMTXT 2.5 unless a case sets another, and
 //! the drawing read back afterwards).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Insert, Leader, MText};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Insert, Leader, MText};
 use serde_json::json;
 
 fn near(a: f64, b: f64) -> bool {
@@ -390,10 +390,10 @@ fn a_new_leaders_overrides_are_saved_as_one_dstyle_list() {
     s.cmdline("(command \"_.LEADER\" '(0.0 0.0) '(20.0 15.0) '(35.0 30.0) \"\" \"ABC\" \"\")").unwrap();
     let want = leaders(&s).remove(0).overrides;
     assert_eq!(want.get("arrowSize"), Some(&json!(1.5)));
-    let bytes = cadcraft_io::write(s.doc().unwrap(), "out.dxf").unwrap();
+    let bytes = snipecad_io::write(s.doc().unwrap(), "out.dxf").unwrap();
     let text = String::from_utf8(bytes.clone()).unwrap();
     assert_eq!(text.lines().filter(|l| l.trim() == "DSTYLE").count(), 1, "one DSTYLE list in the drawing, the leader's");
-    let back = cadcraft_io::read(&bytes, "out.dxf").unwrap();
+    let back = snipecad_io::read(&bytes, "out.dxf").unwrap();
     let l = back.model.iter().find_map(|e| if let EntityKind::Leader(l) = &e.kind { Some(l.clone()) } else { None }).unwrap();
     assert_eq!(l.overrides.get("arrowSize"), Some(&json!(1.5)));
     let was = s.doc().unwrap().dim_style(&l.style).unwrap().with_overrides(&want);

@@ -1,8 +1,8 @@
 //! Raster image files decoded to pixels (IMAGEATTACH): round trip through PNG, and hostile files
 //! (truncated, random, absurd sizes) refused without a panic.
 
-use cadcraft_doc::Raster;
-use cadcraft_io::raster::{MAX_IMAGE_PIXELS, decode, encode_png, probe};
+use snipecad_doc::Raster;
+use snipecad_io::raster::{MAX_IMAGE_PIXELS, decode, encode_png, probe};
 
 /// A 3 x 2 image with a different colour per pixel, one of them half transparent.
 fn sample() -> Raster {
@@ -142,8 +142,8 @@ fn damaged_files_of_every_format_do_not_panic() {
 
 #[test]
 fn the_pixels_never_reach_the_drawing_file() {
-    use cadcraft_doc::{Common, Drawing, EntityKind, Image, Space};
-    use cadcraft_geom::{Vec2, Vec3};
+    use snipecad_doc::{Common, Drawing, EntityKind, Image, Space};
+    use snipecad_geom::{Vec2, Vec3};
     let mut d = Drawing::new_metric();
     let i = Image {
         insert: Vec3::new(3.0, 4.0, 0.0),
@@ -156,9 +156,9 @@ fn the_pixels_never_reach_the_drawing_file() {
     };
     d.add(&Space::Model, Common::default(), EntityKind::Image(i.clone())).unwrap();
     d.rasters.insert("maps/site.png", std::sync::Arc::new(sample()));
-    let text = cadcraft_io::write_dxf(&d);
+    let text = snipecad_io::write_dxf(&d);
     assert!(text.contains("maps/site.png"));
-    let back = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(text.as_bytes()).unwrap();
     assert!(back.rasters.is_empty(), "a drawing just read has no pixels");
     let got: Vec<&Image> = back.model.iter().filter_map(|e| if let EntityKind::Image(i) = &e.kind { Some(i) } else { None }).collect();
     // An unclipped image is written with the boundary of the whole image, switched off.
@@ -172,7 +172,7 @@ fn the_pixels_never_reach_the_drawing_file() {
 }
 
 #[test]
-fn long_narrow_bmp_uses_cadcrafts_pixel_limit() {
+fn long_narrow_bmp_uses_snipecads_pixel_limit() {
     let mut file = std::io::Cursor::new(Vec::new());
     image::write_buffer_with_format(&mut file, &vec![0; 60_000 * 3], 1, 60_000, image::ExtendedColorType::Rgb8, image::ImageFormat::Bmp).unwrap();
     assert_eq!(probe(&file.into_inner()).unwrap(), (1, 60_000));

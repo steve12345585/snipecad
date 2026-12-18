@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::foreign::{Foreign, ForeignExtra, ForeignObject};
-use cadcraft_engine::doc::{Handle, RawTag};
+use snipecad_engine::Session;
+use snipecad_engine::doc::foreign::{Foreign, ForeignExtra, ForeignObject};
+use snipecad_engine::doc::{Handle, RawTag};
 use serde_json::json;
 
 fn obj(handle: u64, kind: &str, tags: &[(i32, &str)]) -> ForeignObject {
@@ -26,7 +26,7 @@ fn session_with(attribute: bool) -> Session {
     }
     s.execute("block", &json!({ "name": "Door", "base": [0, 0], "handles": hs })).unwrap();
     let b = s.doc().unwrap().block("Door").unwrap().clone();
-    let line = b.entities.iter().find(|e| matches!(e.kind, cadcraft_engine::doc::EntityKind::Line(_))).unwrap().handle.hex();
+    let line = b.entities.iter().find(|e| matches!(e.kind, snipecad_engine::doc::EntityKind::Line(_))).unwrap().handle.hex();
     let mut f = Foreign::default();
     f.records.insert(("BLOCK_RECORD".into(), "DOOR".into()), ForeignExtra { xdict: Some(Handle(0xF00)), ..Default::default() });
     f.objects.push(obj(0xF00, "DICTIONARY", &[(100, "AcDbDictionary"), (3, "ACAD_ENHANCEDBLOCK"), (360, "F01")]));
@@ -129,7 +129,7 @@ fn a_visibility_state_is_changed_in_one_undo_step() {
     let r = s.execute("blocks.reference.set", &json!({ "handle": insert, "name": "Visibility1", "value": "Closed" })).unwrap();
     assert_eq!(r["properties"][0]["value"], "Closed");
     let block = |s: &Session| match s.doc().unwrap().model.iter().next().map(|e| e.kind.clone()) {
-        Some(cadcraft_engine::doc::EntityKind::Insert(i)) => i.block,
+        Some(snipecad_engine::doc::EntityKind::Insert(i)) => i.block,
         other => panic!("{other:?}"),
     };
     assert!(block(&s).starts_with("*U"));
@@ -157,14 +157,14 @@ fn a_dynamic_block_references_attributes_are_edited_and_refedit_says_why_not() {
     let mut s = session_with(true);
     let insert = s.doc().unwrap().model.handles()[0];
     let value = |s: &Session| match s.doc().unwrap().entity(insert).map(|e| e.kind.clone()) {
-        Some(cadcraft_engine::doc::EntityKind::Insert(i)) => (i.block, i.attribs.iter().map(|a| a.text.value.clone()).collect::<Vec<_>>()),
+        Some(snipecad_engine::doc::EntityKind::Insert(i)) => (i.block, i.attribs.iter().map(|a| a.text.value.clone()).collect::<Vec<_>>()),
         other => panic!("{other:?}"),
     };
     assert_eq!(value(&s).1, ["1"]);
     // A visibility state change makes the reference show an anonymous copy (*U).
     s.execute("blocks.reference.set", &json!({ "handle": insert.hex(), "name": "Visibility1", "value": "Closed" })).unwrap();
     assert!(value(&s).0.starts_with("*U"));
-    let rows = cadcraft_engine::attributes(s.doc().unwrap(), insert);
+    let rows = snipecad_engine::attributes(s.doc().unwrap(), insert);
     assert_eq!((rows[0].tag.as_str(), rows[0].prompt.as_str(), rows[0].editable), ("NO", "Door number", true));
 
     let r = s.execute("attedit", &json!({ "handle": insert.hex(), "values": { "no": "12" } })).unwrap();

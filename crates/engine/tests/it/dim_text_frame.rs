@@ -1,8 +1,8 @@
 //! A negative DIMGAP draws a frame around the dimension text: SETVAR takes the negative value, a
 //! new dimension draws the frame, and EXPLODE turns it into four lines.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
 use serde_json::json;
 
 /// Draw a linear dimension with DIMGAP `gap`, explode it, and return the number of lines the
@@ -13,7 +13,7 @@ fn explode_with_gap(gap: f64) -> (usize, usize) {
     let r = s.execute("dimlinear", &json!({ "p1": [0, 0], "p2": [30, 0], "at": [15, 5] })).unwrap();
     let h = Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
     let drawn = match &s.doc().unwrap().entity(h).unwrap().kind {
-        EntityKind::Dimension(dm) => cadcraft_engine::render::dimension_in(s.doc().unwrap(), dm).lines.len(),
+        EntityKind::Dimension(dm) => snipecad_engine::render::dimension_in(s.doc().unwrap(), dm).lines.len(),
         k => panic!("not a dimension: {k:?}"),
     };
     s.execute("explode", &json!({ "handles": [h.hex()] })).unwrap();

@@ -10,11 +10,11 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use cadcraft_color::Rgb;
-use cadcraft_doc::{Drawing, Entity, EntityKind, Space};
-use cadcraft_geom::{Bounds2, Mat3, Vec2};
-use cadcraft_render::paper::{self, Sheet};
-use cadcraft_render::raster::{RasterOptions, View};
+use snipecad_color::Rgb;
+use snipecad_doc::{Drawing, Entity, EntityKind, Space};
+use snipecad_geom::{Bounds2, Mat3, Vec2};
+use snipecad_render::paper::{self, Sheet};
+use snipecad_render::raster::{RasterOptions, View};
 use serde_json::{Value, json};
 
 use super::file::{base64_decode, base64_encode, io};
@@ -69,7 +69,7 @@ pub fn specs() -> Vec<CommandSpec> {
         })
         .params("not available yet")
         .noundo(),
-        CommandSpec::new("3dorbit", "Orbit", |_, _| Err(EngineError::Other("3DORBIT is not available yet: CADCraft draws in 2D (plan view) only".into())))
+        CommandSpec::new("3dorbit", "Orbit", |_, _| Err(EngineError::Other("3DORBIT is not available yet: SnipeCAD draws in 2D (plan view) only".into())))
             .alias(&["3do", "orbit"])
             .params("not available yet")
             .noundo(),
@@ -85,7 +85,7 @@ fn write_file(cmd: &str, path: &str, bytes: &[u8]) -> Result<()> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         // Exclusively create a fresh temporary file and rename it into place so a planted
-        // `<path>.cadcraft-tmp` symlink cannot redirect the export write (CWE-59).
+        // `<path>.snipecad-tmp` symlink cannot redirect the export write (CWE-59).
         crate::file_access::check_write(path).map_err(|e| bad(cmd, e))?;
         crate::atomic_write::write_atomic_making_folders(std::path::Path::new(path), bytes).map_err(|e| bad(cmd, format!("{path}: {e}")))
     }
@@ -348,12 +348,12 @@ fn import_drawing(s: &mut Session, src: &Drawing, at: Vec2, scale: f64, file: &s
     s.set_selection(handles.clone());
     // The objects as ZOOM Extents counts them: none on a frozen layer.
     let d = s.doc()?;
-    let mut cache = cadcraft_doc::BlockBoundsCache::default();
+    let mut cache = snipecad_doc::BlockBoundsCache::default();
     let boxes: Vec<Bounds2> = handles
         .iter()
         .filter_map(|h| d.entity(*h))
         .filter(|e| d.in_extents(e))
-        .map(|e| cadcraft_doc::extent_bounds_cached(d, e, &mut cache))
+        .map(|e| snipecad_doc::extent_bounds_cached(d, e, &mut cache))
         .collect();
     let zoomed = super::view::bring_into_view(s, &boxes)?;
     Ok(json!({
@@ -463,7 +463,7 @@ fn run_preview(s: &mut Session, p: &Value) -> Result<Value> {
     // A layout's saved page setup (plot window, scale to fit, scale, centring) applies unless the call says otherwise (#2493).
     // An explicit `fit: false` without a `scale` asks for the plain 1:1 plot.
     let plain = p.get("fit").and_then(Value::as_bool) == Some(false) && p.get("scale").is_none();
-    let saved = if space.is_paper() && !plain { cadcraft_render::paper::saved_plot(&page) } else { Default::default() };
+    let saved = if space.is_paper() && !plain { snipecad_render::paper::saved_plot(&page) } else { Default::default() };
     let sheet = Sheet::from_page(&page, paper::page_unit_mm(d, &page));
     let lineweights = p.get("lineweights").and_then(Value::as_bool).unwrap_or(if space.is_paper() { page.lineweights } else { true });
     let transparency = super::plotters::plot_transparency(s, p).unwrap_or(page.plot_transparency);
@@ -478,7 +478,7 @@ fn run_preview(s: &mut Session, p: &Value) -> Result<Value> {
     // Curves are flattened to about half a pixel.
     let est = plot_scale(&saved.window.unwrap_or_else(|| d.extents(&space)), &sheet, fit, scale);
     let tol = 0.5 / (px_per_paper_unit * est);
-    let ropts = cadcraft_render::Options {
+    let ropts = snipecad_render::Options {
         tolerance: if tol.is_finite() && tol > 0.0 { tol } else { 0.01 },
         min_dash: 0.0,
         text: true,
@@ -487,7 +487,7 @@ fn run_preview(s: &mut Session, p: &Value) -> Result<Value> {
         transparency,
         ..Default::default()
     };
-    let list = cadcraft_render::build_plot(d, &space, &ropts);
+    let list = snipecad_render::build_plot(d, &space, &ropts);
     let b = saved.window.unwrap_or(list.bounds);
     // Paper point q shows drawing point (q - to) / k + from.
     let (from, k, to) = if saved.window.is_some() {
@@ -512,7 +512,7 @@ fn run_preview(s: &mut Session, p: &Value) -> Result<Value> {
         px_per_mm: if lineweights && px_per_mm.is_finite() { px_per_mm } else { 0.0 },
         antialias: true,
     };
-    let mut pm = cadcraft_render::raster::render(&list, &view, &ro).ok_or_else(|| bad("preview", "rendering the preview failed"))?;
+    let mut pm = snipecad_render::raster::render(&list, &view, &ro).ok_or_else(|| bad("preview", "rendering the preview failed"))?;
     // A placed plot (fitted, or a saved window) shows only inside the printable area, as the PDF and PNG plots clip it.
     if fit || saved.window.is_some() || space == Space::Model {
         // The view may scale and centre the sheet (the height cap), so map the printable corners
@@ -530,9 +530,9 @@ fn run_preview(s: &mut Session, p: &Value) -> Result<Value> {
             max = p.max(q).min(max).max(min);
         }
         let (a, b) = (screen(Vec2::new(min.x, max.y)), screen(Vec2::new(max.x, min.y)));
-        cadcraft_render::raster::blank_outside_pixels(&mut pm, a, b);
+        snipecad_render::raster::blank_outside_pixels(&mut pm, a, b);
     }
-    let png = cadcraft_render::raster::encode_png(&pm).ok_or_else(|| bad("preview", "rendering the preview failed"))?;
+    let png = snipecad_render::raster::encode_png(&pm).ok_or_else(|| bad("preview", "rendering the preview failed"))?;
     let layout = space.tab_name();
     Ok(json!({ "data": base64_encode(&png), "width": w, "height": h, "layout": layout, "paper": page.paper, "landscape": page.landscape }))
 }
@@ -613,7 +613,7 @@ struct Frame {
 /// The standard paper (ISO, JIS or ANSI) a frame of `w` x `h` mm fits (either orientation), and whether
 /// it is landscape.
 fn paper_for(w: f64, h: f64) -> Option<(&'static str, bool)> {
-    cadcraft_render::PAPER_SIZES.iter().find_map(|p| {
+    snipecad_render::PAPER_SIZES.iter().find_map(|p| {
         let (pw, ph) = (p.width_mm, p.height_mm);
         if (pw - w).abs() <= FRAME_TOL_MM && (ph - h).abs() <= FRAME_TOL_MM {
             Some((p.name, false))
@@ -634,7 +634,7 @@ fn frame_books(d: &Drawing, frame_height: f64, unit: f64) -> (Vec<Vec<Frame>>, u
         if !pl.closed {
             continue;
         }
-        let b = cadcraft_doc::entity_bounds(d, e, 0);
+        let b = snipecad_doc::entity_bounds(d, e, 0);
         if b.is_empty() || !b.width().is_finite() || !b.height().is_finite() {
             continue;
         }
@@ -715,8 +715,8 @@ fn run_pdfbook(s: &mut Session, p: &Value) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
-    use cadcraft_doc::{Block, Circle, Common, Handle, Insert, Layer, Line};
-    use cadcraft_geom::Vec3;
+    use snipecad_doc::{Block, Circle, Common, Handle, Insert, Layer, Line};
+    use snipecad_geom::Vec3;
 
     use super::super::file::{IoHooks, set_io};
 
@@ -800,7 +800,7 @@ mod tests {
     }
 
     fn temp(name: &str) -> std::path::PathBuf {
-        std::env::temp_dir().join(format!("cadcraft-exchange-{}-{name}", std::process::id()))
+        std::env::temp_dir().join(format!("snipecad-exchange-{}-{name}", std::process::id()))
     }
 
     #[test]
@@ -972,7 +972,7 @@ mod tests {
         let before = s.state().unwrap().view();
         let mut src = Drawing::new_imperial();
         let at = Vec2::new(-3000.0, 7000.0);
-        let point = cadcraft_doc::Point { p: Vec3::new(at.x, at.y, 0.0), angle: 0.0 };
+        let point = snipecad_doc::Point { p: Vec3::new(at.x, at.y, 0.0), angle: 0.0 };
         src.add(&Space::Model, Common::default(), EntityKind::Point(point)).unwrap();
         let r = import_drawing(&mut s, &src, Vec2::ZERO, 1.0, "point.dxf").unwrap();
         let v = s.state().unwrap().view();
@@ -983,7 +983,7 @@ mod tests {
         let mut s = start(0.0);
         let before = s.state().unwrap().view();
         let mut src = Drawing::new_imperial();
-        let mut frozen = cadcraft_doc::Layer::new("FROZEN");
+        let mut frozen = snipecad_doc::Layer::new("FROZEN");
         frozen.frozen = true;
         src.layers.push(frozen);
         let on_frozen = Common { layer: "FROZEN".into(), ..Common::default() };

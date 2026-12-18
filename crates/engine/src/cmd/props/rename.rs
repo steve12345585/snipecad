@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use cadcraft_doc::foreign::Foreign;
-use cadcraft_doc::{Drawing, EntityKind, EntityStore, Handle};
+use snipecad_doc::foreign::Foreign;
+use snipecad_doc::{Drawing, EntityKind, EntityStore, Handle};
 use serde_json::json;
 
 use super::super::bad;

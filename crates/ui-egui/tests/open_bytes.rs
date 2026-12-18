@@ -1,10 +1,10 @@
 //! Opening a drawing from its contents, where the file has no path (the web's File > Open… picker
 //! and files dropped on the page, #55).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::doc::Drawing;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::Drawing;
+use snipecad_ui_egui::{CadApp, Services};
 
 #[test]
 fn open_bytes_opens_the_named_drawing_and_reports_failures() {
@@ -31,9 +31,9 @@ fn open_bytes_opens_the_named_drawing_and_reports_failures() {
     // Too large to hold in memory: refused before anything is read, with the limit named.
     assert!(CadApp::open_size_error("big.dwg", CadApp::MAX_OPEN_BYTES).is_none());
     let e = CadApp::open_size_error("huge.dwg", CadApp::MAX_OPEN_BYTES * 2);
-    assert_eq!(e.as_deref(), Some("Open: huge.dwg is 512.0 MB, larger than the 256 MB CADCraft opens in the browser"));
+    assert_eq!(e.as_deref(), Some("Open: huge.dwg is 512.0 MB, larger than the 256 MB SnipeCAD opens in the browser"));
     app.open_failed(e.unwrap_or_default());
-    assert_eq!(app.session.log.last().map(String::as_str), Some("Open: huge.dwg is 512.0 MB, larger than the 256 MB CADCraft opens in the browser"));
+    assert_eq!(app.session.log.last().map(String::as_str), Some("Open: huge.dwg is 512.0 MB, larger than the 256 MB SnipeCAD opens in the browser"));
     assert_eq!(app.session.docs.len(), 1);
 }
 
@@ -67,7 +67,7 @@ fn a_failed_open_is_reported_once() {
 /// eliets2's case on #1627: a failure nobody read yet, then a drawing that opens. The later open
 /// is the result: the shell must not report the earlier failure as if this open had failed. (The
 /// web shell reads the error after every file, so it posts the failure before the next file
-/// opens; see `report_open_error` in apps/cadcraft-web.)
+/// opens; see `report_open_error` in apps/snipecad-web.)
 #[test]
 fn a_drawing_that_opens_clears_an_unread_failure() {
     set_io(IoHooks {
@@ -99,7 +99,7 @@ fn a_drawing_that_opens_clears_an_unread_failure() {
 #[test]
 fn a_background_open_that_fails_is_recorded_once() {
     let mut app = CadApp::new(Session::empty(), Services::default());
-    let missing = std::env::temp_dir().join(format!("cadcraft-open-error-{}-missing.dxf", std::process::id()));
+    let missing = std::env::temp_dir().join(format!("snipecad-open-error-{}-missing.dxf", std::process::id()));
     assert!(!missing.exists());
 
     app.open_path(&missing);

@@ -28,7 +28,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock};
 
-use cadcraft_geom::{Bounds2, Vec2};
+use snipecad_geom::{Bounds2, Vec2};
 use skrifa::instance::{LocationRef, Size};
 use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::raw::FileRef;
@@ -561,11 +561,11 @@ fn shx_dirs(_dirs: &[PathBuf]) -> Vec<PathBuf> {
     Vec::new()
 }
 
-/// A font file CADCraft can use, for font lists.
+/// A font file SnipeCAD can use, for font lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FontFile {
     /// The name a text style stores: the file name (`arial.ttf`), or the name of a font built
-    /// into CADCraft.
+    /// into SnipeCAD.
     pub name: String,
     /// The family name inside the file, read for fonts in the user's folders.
     pub family: Option<String>,
@@ -573,7 +573,7 @@ pub struct FontFile {
     pub user: bool,
 }
 
-/// The fonts CADCraft can use: those in the user's folders first (with their family names),
+/// The fonts SnipeCAD can use: those in the user's folders first (with their family names),
 /// then the installed and built-in ones, by name.
 pub fn installed() -> Vec<FontFile> {
     /// Fonts whose family name is read for the list.
@@ -605,11 +605,11 @@ pub fn installed() -> Vec<FontFile> {
         .collect()
 }
 
-/// Whether a text style font is drawn as named: a font CADCraft found, or its own stroke font.
+/// Whether a text style font is drawn as named: a font SnipeCAD found, or its own stroke font.
 /// Other names (an SHX file, a missing TTF) are drawn with a substitute ([`crate::TextFont::resolve`]).
 pub fn available(name: &str) -> bool {
     let k = key(name);
-    // The built-in stroke font is CADCraft's own stand-in for the basic stroke fonts.
+    // The built-in stroke font is SnipeCAD's own stand-in for the basic stroke fonts.
     let stand_in = matches!(k.trim_end_matches(".shx"), "txt" | "simplex" | "romans");
     k.is_empty() || stand_in || k == crate::BUILTIN_FONT.to_ascii_lowercase() || crate::shx::find(name).is_some() || find(name).is_some()
 }
@@ -1234,7 +1234,7 @@ pub fn descent_ratio(face: &Face) -> Option<f64> {
     (r.is_finite() && r > 0.0 && r < 2.0).then_some(r)
 }
 
-/// Cap heights the installation pins for metric-compatible substitutes, from `CADCRAFT_CAP_HEIGHT`
+/// Cap heights the installation pins for metric-compatible substitutes, from `SNIPECAD_CAP_HEIGHT`
 /// (`LiberationSans=715.8;LiberationSans-Bold=715.8`): a substitute keeps the advance widths of
 /// the font it stands in for but not its cap height, so scaling by the substitute's own OS/2
 /// value draws text the size of the substitute, not of the requested font. Each entry names a
@@ -1242,7 +1242,7 @@ pub fn descent_ratio(face: &Face) -> Option<f64> {
 /// cap height of the font it replaces, not its own.
 fn cap_height_overrides() -> &'static HashMap<String, f64> {
     static OVERRIDES: OnceLock<HashMap<String, f64>> = OnceLock::new();
-    OVERRIDES.get_or_init(|| parse_cap_height_overrides(&std::env::var("CADCRAFT_CAP_HEIGHT").unwrap_or_default()))
+    OVERRIDES.get_or_init(|| parse_cap_height_overrides(&std::env::var("SNIPECAD_CAP_HEIGHT").unwrap_or_default()))
 }
 
 /// Parse a `Name=height;…` list; entries without a name or with a height below 1 unit or not
@@ -1258,7 +1258,7 @@ fn parse_cap_height_overrides(spec: &str) -> HashMap<String, f64> {
         .collect()
 }
 
-/// Cap height of a font in font units at 1000 units per em: the value `CADCRAFT_CAP_HEIGHT`
+/// Cap height of a font in font units at 1000 units per em: the value `SNIPECAD_CAP_HEIGHT`
 /// pins for this font's PostScript name, else the OS/2 value, else the height of its "H",
 /// else an estimate from the ascent.
 fn cap_height(f: &FontRef) -> f64 {
@@ -1553,7 +1553,7 @@ mod family_tests {
         let many: Vec<String> = (0..40).map(|i| format!("/fonts/{i}")).collect();
         assert_eq!(clean_dirs(&["  /a ", "", "/a", "/b", long.as_str(), "bad\u{0}dir"]), vec!["/a".to_string(), "/b".to_string()]);
         assert_eq!(clean_dirs(&many).len(), MAX_FONT_DIRS);
-        assert!(!available("gost_cadcraft.shx"));
+        assert!(!available("gost_snipecad.shx"));
         assert!(available("txt.shx") && available("SIMPLEX.SHX"), "the built-in stroke font stands in for these");
         assert!(available(""));
         assert!(available(crate::BUILTIN_FONT));
@@ -1603,7 +1603,7 @@ mod family_tests {
         }
         let mut attempt = 0u32;
         let dir = loop {
-            let dir = std::env::temp_dir().join(format!("cadcraft-face-names-{}-{attempt}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("snipecad-face-names-{}-{attempt}", std::process::id()));
             match std::fs::create_dir(&dir) {
                 Ok(()) => break TestDir(dir),
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => attempt += 1,
@@ -1672,7 +1672,7 @@ mod family_tests {
     #[cfg(unix)]
     #[test]
     fn linked_font_folders_are_followed_once() {
-        let root = std::env::temp_dir().join(format!("cadcraft-fontlinks-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("snipecad-fontlinks-{}", std::process::id()));
         let real = root.join("real");
         let _ = std::fs::create_dir_all(&real);
         let Ok(()) = std::fs::write(real.join("LinkedFace.ttf"), b"x") else { return };
@@ -1779,7 +1779,7 @@ mod cap_height_override_tests {
     /// With no override for the face, `cap_height` walks its chain: the OS/2 value when the face
     /// has one, else the height of its "H", else an estimate from the ascent. Uses the first of
     /// these common fonts that is installed (Windows, macOS and Linux each have one); skips
-    /// without any. No override is in play: `CADCRAFT_CAP_HEIGHT` names other faces, and the
+    /// without any. No override is in play: `SNIPECAD_CAP_HEIGHT` names other faces, and the
     /// test binary's env is read once — a face this test does not name stays unoverridden.
     #[test]
     fn cap_height_without_an_override_follows_the_fallback_chain() {
@@ -1938,7 +1938,7 @@ mod scan_tests {
     #[cfg(unix)]
     #[test]
     fn a_symlink_back_up_the_tree_does_not_hide_the_other_font_directories() {
-        let root = std::env::temp_dir().join(format!("cadcraft-font-walk-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("snipecad-font-walk-{}", std::process::id()));
         let (looped, other) = (root.join("looped"), root.join("other"));
         std::fs::create_dir_all(&looped).unwrap();
         std::fs::create_dir_all(&other).unwrap();

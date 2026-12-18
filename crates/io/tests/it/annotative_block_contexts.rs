@@ -7,9 +7,9 @@
 //! The fixture is synthetic: block SIGN (metres) with one line, a reference at (10, 20) scaled 5,
 //! and its contexts for 1:5 (default, scale 5) and 1:1 (scale 1).
 
-use cadcraft_doc::geom::Vec2;
-use cadcraft_doc::{Drawing, Handle};
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_doc::geom::Vec2;
+use snipecad_doc::{Drawing, Handle};
+use snipecad_io::{read_dxf, write_dxf};
 
 const FIXTURE: &str = "
 0 SECTION
@@ -367,11 +367,11 @@ fn an_attribute_s_contexts_follow_its_reference() {
     let mut d = read();
     let r = Handle::parse_hex("40").unwrap();
     d.modify_entity(r, |e| {
-        if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind {
-            i.insert = i.insert + cadcraft_doc::geom::Vec3::new(5.0, 0.0, 0.0);
+        if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind {
+            i.insert = i.insert + snipecad_doc::geom::Vec3::new(5.0, 0.0, 0.0);
             i.scale = i.scale * 2.0;
             for a in &mut i.attribs {
-                a.text.insert = cadcraft_doc::geom::Vec3::new(25.0, 40.0, 0.0);
+                a.text.insert = snipecad_doc::geom::Vec3::new(25.0, 40.0, 0.0);
                 a.text.align_pt = Some(a.text.insert);
             }
         }
@@ -390,8 +390,8 @@ fn a_reference_s_contexts_follow_it_when_it_is_moved_turned_and_scaled() {
     let mut d = read();
     let r = Handle::parse_hex("40").unwrap();
     d.modify_entity(r, |e| {
-        if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind {
-            i.insert = i.insert + cadcraft_doc::geom::Vec3::new(5.0, 0.0, 0.0);
+        if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind {
+            i.insert = i.insert + snipecad_doc::geom::Vec3::new(5.0, 0.0, 0.0);
             i.rotation = 30f64.to_radians();
             i.scale = i.scale * 2.0;
         }
@@ -409,30 +409,30 @@ fn a_reference_s_contexts_follow_it_when_it_is_moved_turned_and_scaled() {
     assert_eq!(ctx.len(), 2);
 }
 
-/// A reference's annotation contexts as CADCraft's model keeps them: (scale's SCALE handle,
+/// A reference's annotation contexts as SnipeCAD's model keeps them: (scale's SCALE handle,
 /// rotation, x scale) of each, by the order kept.
 fn kept_contexts(d: &Drawing) -> Vec<(f64, f64)> {
-    let num = |o: &cadcraft_doc::foreign::ForeignObject, c: i32| {
+    let num = |o: &snipecad_doc::foreign::ForeignObject, c: i32| {
         o.tags.iter().find(|t| t.code == c).and_then(|t| t.value.trim().parse::<f64>().ok()).unwrap_or(f64::NAN)
     };
     d.foreign.objects.iter().filter(|o| o.kind == "ACDB_BLKREFOBJECTCONTEXTDATA_CLASS").map(|o| (num(o, 50), num(o, 41))).collect()
 }
 
 /// A DWG save leaves the reference's contexts out, and the block's annotative flag with them:
-/// the DWG bridge doesn't convert block reference contexts yet (storytold/craft-libs#2005), and
+/// the DWG bridge doesn't convert block reference contexts yet (steve12345585/snipe-libs#2005), and
 /// the flag without them would have AutoCAD scale the reference by the annotation scale once
 /// more. The reference comes back at its own scale; DXF keeps both.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_dwg_save_leaves_the_reference_s_contexts_out() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let d = read();
     let r = Handle::parse_hex("40").unwrap();
     let scale = |d: &Drawing| match d.entity(r).map(|e| &e.kind) {
-        Some(cadcraft_doc::EntityKind::Insert(i)) => i.scale.x,
+        Some(snipecad_doc::EntityKind::Insert(i)) => i.scale.x,
         _ => f64::NAN,
     };
-    let back = cadcraft_io::read(&cadcraft_io::write(&d, "x.dwg").unwrap(), "x.dwg").unwrap();
+    let back = snipecad_io::read(&snipecad_io::write(&d, "x.dwg").unwrap(), "x.dwg").unwrap();
     assert!(kept_contexts(&back).is_empty(), "{:?}", kept_contexts(&back));
     assert!((scale(&back) - scale(&d)).abs() < 1e-9, "{} vs {}", scale(&back), scale(&d));
     assert!(!kept_contexts(&read_dxf(write_dxf(&d).as_bytes()).unwrap()).is_empty(), "DXF keeps them");
@@ -470,11 +470,11 @@ fn a_context_whose_scale_was_deleted_is_not_written() {
 
 #[test]
 fn an_annotative_reference_s_contexts_follow_its_scales() {
-    // CADCraft's model makes the reference annotative at 1:5 and a new 1:2 (1:1 no longer):
+    // SnipeCAD's model makes the reference annotative at 1:5 and a new 1:2 (1:1 no longer):
     // the 1:1 contexts go, 1:2 ones are made from the default 1:5 ones, scaled 2/5 about the
     // reference's insertion point.
     let mut d = read();
-    let half = cadcraft_doc::AnnoScale::new("1:2", 1.0, 2.0);
+    let half = snipecad_doc::AnnoScale::new("1:2", 1.0, 2.0);
     d.scales.push(half.clone());
     let five = d.scales.iter().find(|s| s.name == "1:5").cloned().unwrap();
     d.modify_entity(Handle::parse_hex("40").unwrap(), |e| e.common.anno_scales = vec![five, half]).unwrap();
@@ -521,7 +521,7 @@ fn new_contexts_get_their_own_handles_when_the_file_s_are_above_2_pow_48() {
     // As in the test above, but every file handle is above 2^48: the new 1:2 contexts and their
     // scale take handles no other object has.
     let mut d = read_dxf(dxf(&far_handles(FIXTURE)).as_bytes()).unwrap();
-    let half = cadcraft_doc::AnnoScale::new("1:2", 1.0, 2.0);
+    let half = snipecad_doc::AnnoScale::new("1:2", 1.0, 2.0);
     d.scales.push(half.clone());
     let five = d.scales.iter().find(|s| s.name == "1:5").cloned().unwrap();
     let reference = Handle::parse_hex("1000000000001").unwrap();
@@ -605,7 +605,7 @@ fn new_contexts_come_from_one_whose_scale_remains() {
     // new 1:2: the 1:2 contexts are made from the 1:1 ones (scale 1 → 2 about the insertion
     // point), and 1:1 becomes the default.
     let mut d = read();
-    let half = cadcraft_doc::AnnoScale::new("1:2", 1.0, 2.0);
+    let half = snipecad_doc::AnnoScale::new("1:2", 1.0, 2.0);
     d.scales.retain(|s| s.name != "1:5");
     d.scales.push(half.clone());
     let one = d.scales.iter().find(|s| s.name == "1:1").cloned().unwrap();
@@ -648,10 +648,10 @@ fn a_context_s_own_offset_scales_turns_and_mirrors_with_the_reference() {
     // The 1:1 context sits 2 to the right of the reference. Scaled 2 and turned 90°, it is 4
     // above; mirrored (x scale -5), 2 to the left.
     let src = FIXTURE.replace("340 51\n50 0\n10 10", "340 51\n50 0\n10 12");
-    let edit = |f: &dyn Fn(&mut cadcraft_doc::Insert)| {
+    let edit = |f: &dyn Fn(&mut snipecad_doc::Insert)| {
         let mut d = read_dxf(dxf(&src).as_bytes()).unwrap();
         d.modify_entity(Handle::parse_hex("40").unwrap(), |e| {
-            if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind {
+            if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind {
                 f(i);
             }
         })
@@ -682,10 +682,10 @@ fn the_default_context_is_the_one_whose_first_290_is_1() {
     let mut d = read_dxf(dxf(&src).as_bytes()).unwrap();
     // Moved, so the attribute contexts are brought up to date.
     d.modify_entity(Handle::parse_hex("40").unwrap(), |e| {
-        if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind {
-            i.insert = i.insert + cadcraft_doc::geom::Vec3::new(5.0, 0.0, 0.0);
+        if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind {
+            i.insert = i.insert + snipecad_doc::geom::Vec3::new(5.0, 0.0, 0.0);
             for a in &mut i.attribs {
-                a.text.insert = a.text.insert + cadcraft_doc::geom::Vec3::new(5.0, 0.0, 0.0);
+                a.text.insert = a.text.insert + snipecad_doc::geom::Vec3::new(5.0, 0.0, 0.0);
                 a.text.align_pt = Some(a.text.insert);
             }
         }
@@ -730,7 +730,7 @@ fn an_attribute_s_contexts_stay_when_the_reference_s_attributes_are_reordered() 
     let src = FIXTURE.replacen("1 X\n100 AcDbAttribute\n2 TAG\n70 0\n", other, 1);
     let mut d = read_dxf(dxf(&src).as_bytes()).unwrap();
     d.modify_entity(Handle::parse_hex("40").unwrap(), |e| {
-        if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind {
+        if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind {
             assert_eq!(i.attribs.len(), 2);
             i.attribs.reverse();
         }
@@ -766,7 +766,7 @@ fn a_reference_moved_only_in_elevation_takes_its_contexts_along_at_their_own_hei
     let mut d = read_dxf(dxf(&src).as_bytes()).unwrap();
     let r = Handle::parse_hex("40").unwrap();
     d.modify_entity(r, |e| {
-        if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind {
+        if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind {
             i.insert.z += 3.0;
         }
     })

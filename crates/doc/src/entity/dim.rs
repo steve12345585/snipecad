@@ -102,7 +102,7 @@ impl DimMarks {
         if let Some(a) = &mut self.oblique {
             // A mirror reflects a direction about the mirror line: `rot` is the transformed X
             // axis (twice the mirror line's angle), so a direction `a` lands at `rot - a`.
-            *a = cadcraft_geom::norm_angle(if mirror { rot - *a } else { *a + rot });
+            *a = snipecad_geom::norm_angle(if mirror { rot - *a } else { *a + rot });
         }
         if let Some(j) = &mut self.jog_line {
             t3(j);

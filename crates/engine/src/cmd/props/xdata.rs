@@ -4,7 +4,7 @@
 //! for 1010–1013 (its 1020 and 1030 groups folded in), numbers for 1040–1042, integers for
 //! 1070 and 1071. Setting takes the same form; `null` for an application removes its data.
 
-use cadcraft_doc::{MAX_XDATA_GROUPS, RawTag, check_xdata_app_name, check_xdata_groups, is_reserved_xdata_app, set_xdata_app, xdata_apps};
+use snipecad_doc::{MAX_XDATA_GROUPS, RawTag, check_xdata_app_name, check_xdata_groups, is_reserved_xdata_app, set_xdata_app, xdata_apps};
 use serde_json::{Map, Value, json};
 
 /// Most applications one `properties.set` call may set.
@@ -127,7 +127,7 @@ pub(crate) fn xdata_from_json(v: &Value) -> Result<Vec<(String, Option<Vec<RawTa
     for (app, groups) in obj {
         check_xdata_app_name(app).map_err(|e| e.to_string())?;
         if is_reserved_xdata_app(app) {
-            return Err(format!("xdata application `{app}` is reserved: CADCraft writes its data itself"));
+            return Err(format!("xdata application `{app}` is reserved: SnipeCAD writes its data itself"));
         }
         let groups = match groups {
             Value::Null => None,
@@ -259,7 +259,7 @@ mod tests {
         for bad in [
             json!([]),
             json!({"": [[1000, "x"]]}),
-            json!({"CADCRAFT": [[1000, "x"]]}),
+            json!({"SNIPECAD": [[1000, "x"]]}),
             json!({"A": [[1000, 5]]}),
             json!({"A": [[1001, "B"]]}),
             json!({"A": [[8, "layer"]]}),

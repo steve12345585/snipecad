@@ -2,10 +2,10 @@
 //! holding the angle the cursor would give as Properties will show it. The drawing is the
 //! synthetic Symbol block of the io tests (Angle1 about its base, its grip at the radius' end).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::Handle;
-use cadcraft_engine::doc::dynblock::GripPart;
-use cadcraft_engine::geom::Vec2;
+use snipecad_engine::Session;
+use snipecad_engine::doc::Handle;
+use snipecad_engine::doc::dynblock::GripPart;
+use snipecad_engine::geom::Vec2;
 use serde_json::json;
 
 fn dxf(src: &str) -> String {
@@ -22,7 +22,7 @@ fn dxf(src: &str) -> String {
 /// A session with Symbol and a reference to it at (100, 100).
 fn session() -> (Session, Handle) {
     let src = include_str!("../../../io/tests/data/dynblock_symbol.txt").replace("\r\n", "\n");
-    let d = cadcraft_io::read_dxf(dxf(&src).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf(&src).as_bytes()).unwrap();
     let mut s = Session::empty();
     s.open_drawing(d, "symbol", None);
     let r = s.execute("insert", &json!({ "name": "Symbol", "at": [100, 100] })).unwrap();

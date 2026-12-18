@@ -15,9 +15,9 @@
 
 use std::collections::BTreeMap;
 
-use cadcraft_color::Color;
-use cadcraft_doc::{Circle, Common, Drawing, Ellipse, EntityKind, Layer, Line, LwPolyline, Space};
-use cadcraft_geom::{Mat3, PolyVertex, Spline, Vec2, Vec3, bulge_to_arc};
+use snipecad_color::Color;
+use snipecad_doc::{Circle, Common, Drawing, Ellipse, EntityKind, Layer, Line, LwPolyline, Space};
+use snipecad_geom::{Mat3, PolyVertex, Spline, Vec2, Vec3, bulge_to_arc};
 
 use crate::{IoError, Result};
 
@@ -116,7 +116,7 @@ impl Parser {
         let mut notes = Vec::new();
         if !self.left_out.is_empty() {
             let list: Vec<String> = self.left_out.iter().map(|(k, n)| k.describe(*n)).collect();
-            notes.push(format!("SVG: CADCraft doesn't read these yet, so they were left out: {}", list.join(", ")));
+            notes.push(format!("SVG: SnipeCAD doesn't read these yet, so they were left out: {}", list.join(", ")));
         }
         match self.too_large {
             0 => {}
@@ -403,7 +403,7 @@ fn finite(kind: &EntityKind) -> bool {
         EntityKind::Circle(c) => {
             c.center.is_finite()
                 && c.radius.is_finite()
-                && cadcraft_geom::Circle::new(c.center.xy(), c.radius).bounds().corners().iter().all(|p| p.is_finite())
+                && snipecad_geom::Circle::new(c.center.xy(), c.radius).bounds().corners().iter().all(|p| p.is_finite())
         }
         EntityKind::Ellipse(e) => {
             // Half the box is `hypot` of the major axis and the minor axis (`ratio` times it, turned).
@@ -515,7 +515,7 @@ fn elliptical_params(p0: Vec2, p1: Vec2, rx: f64, ry: f64, phi: f64, large: bool
         .map(|(p, start, sweep)| (Vec2::new(p.x, p.y), start, sweep))
 }
 
-/// Convert shared SVG path segments to CADCraft's geometry types.
+/// Convert shared SVG path segments to SnipeCAD's geometry types.
 #[cfg(test)]
 fn parse_path(d: &str) -> Result<Vec<Subpath>> {
     use craft_svg::path_data::{Point, Segment};

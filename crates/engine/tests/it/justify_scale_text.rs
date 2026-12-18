@@ -1,8 +1,8 @@
 //! JUSTIFYTEXT keeps the text where it is drawn; SCALETEXT scales its height about a base point (#3033).
 
-use cadcraft_doc::{Drawing, EntityKind, HAlign, Handle, MText, Text, VAlign};
-use cadcraft_engine::Session;
-use cadcraft_geom::Vec2;
+use snipecad_doc::{Drawing, EntityKind, HAlign, Handle, MText, Text, VAlign};
+use snipecad_engine::Session;
+use snipecad_geom::Vec2;
 use serde_json::{Value, json};
 
 const ALL: [&str; 15] = ["Left", "Align", "Fit", "Center", "Middle", "Right", "TL", "TC", "TR", "ML", "MC", "MR", "BL", "BC", "BR"];
@@ -54,11 +54,11 @@ fn mtext_of(s: &Session, h: Handle) -> MText {
 
 /// Every point of what the TEXT draws.
 fn ink(d: &Drawing, t: &Text) -> Vec<Vec2> {
-    cadcraft_render::place_text_entity(d, t, &t.value).0.strokes.into_iter().flatten().collect()
+    snipecad_render::place_text_entity(d, t, &t.value).0.strokes.into_iter().flatten().collect()
 }
 
 fn mink(d: &Drawing, m: &MText) -> Vec<Vec2> {
-    cadcraft_render::layout_mtext_entity(d, m).strokes.into_iter().flatten().collect()
+    snipecad_render::layout_mtext_entity(d, m).strokes.into_iter().flatten().collect()
 }
 
 fn same(a: &[Vec2], b: &[Vec2], what: &str) {
@@ -126,7 +126,7 @@ fn justifytext_moves_the_alignment_point_not_the_text() {
     let (mut s, h) = session_with_text(json!({"at": [10, 5], "text": "ABCD", "height": 2}));
     let w = {
         let t = text_of(&s, h);
-        cadcraft_render::place_text_entity(s.doc().unwrap(), &t, &t.value).0.width
+        snipecad_render::place_text_entity(s.doc().unwrap(), &t, &t.value).0.width
     };
     let r = s.execute("justifytext", &json!({"handles": [h.hex()], "justify": "TR"})).unwrap();
     assert_eq!(r["changed"], 1);
@@ -144,7 +144,7 @@ fn justifytext_leaves_fit_text_drawn_as_it_was() {
         .unwrap()
         .modify_entity(h, |e| {
             if let EntityKind::Text(t) = &mut e.kind {
-                t.align_pt = Some(cadcraft_geom::Vec3::new(30.0, 40.0, 0.0));
+                t.align_pt = Some(snipecad_geom::Vec3::new(30.0, 40.0, 0.0));
             }
         })
         .unwrap();
@@ -197,7 +197,7 @@ fn justifytext_keeps_wrapped_mtext_lines_where_they_are() {
 /// The block of MTEXT in columns is all its columns and gutters, not one column.
 #[test]
 fn justifytext_keeps_mtext_in_columns_where_it_is() {
-    use cadcraft_doc::{MTextColumnType, MTextColumns};
+    use snipecad_doc::{MTextColumnType, MTextColumns};
     let columns = |kind| MTextColumns { kind, count: 2, gutter: 2.0, height: 4.0, auto_height: true, ..MTextColumns::default() };
     for kind in [MTextColumnType::Static, MTextColumnType::Dynamic] {
         let mut s = Session::new();
@@ -207,7 +207,7 @@ fn justifytext_keeps_mtext_in_columns_where_it_is() {
         s.doc_mut()
             .unwrap()
             .modify_entity(h, |e| {
-                if let cadcraft_doc::EntityKind::MText(m) = &mut e.kind {
+                if let snipecad_doc::EntityKind::MText(m) = &mut e.kind {
                     m.columns = Some(columns(kind));
                 }
             })
@@ -215,7 +215,7 @@ fn justifytext_keeps_mtext_in_columns_where_it_is() {
         let before = mink(s.doc().unwrap(), &mtext_of(&s, h));
         let m = mtext_of(&s, h);
         let probe = MText { rotation: 0.0, ..m.clone() };
-        let block = cadcraft_render::layout_mtext_entity(s.doc().unwrap(), &probe).bounds;
+        let block = snipecad_render::layout_mtext_entity(s.doc().unwrap(), &probe).bounds;
         assert!(block.width() > 1.5 * m.width, "{kind:?}: the text runs into a second column");
         for name in ["TC", "BR", "MC", "TL"] {
             s.execute("justifytext", &json!({"handles": [h.hex()], "justify": name})).unwrap();
@@ -297,7 +297,7 @@ fn justifytext_counts_what_a_block_reference_leaves_unchanged() {
         .modify_entity(ins, |e| {
             if let EntityKind::Insert(i) = &mut e.kind {
                 let mut two = i.attribs[0].clone();
-                two.multiline = Some(cadcraft_doc::MultilineAttrib { mtext: m, read_as: "M".into() });
+                two.multiline = Some(snipecad_doc::MultilineAttrib { mtext: m, read_as: "M".into() });
                 i.attribs.push(two);
             }
         })
@@ -346,7 +346,7 @@ fn scaletext_named_base_point_stays_put() {
     let (mut s, h) = session_with_text(json!({"at": [10, 5], "text": "ABCD", "height": 2}));
     let t0 = text_of(&s, h);
     let before = ink(s.doc().unwrap(), &t0);
-    let w = cadcraft_render::place_text_entity(s.doc().unwrap(), &t0, &t0.value).0.width;
+    let w = snipecad_render::place_text_entity(s.doc().unwrap(), &t0, &t0.value).0.width;
     let centre = Vec2::new(10.0 + w / 2.0, 5.0);
     let r = s.execute("scaletext", &json!({"handles": [h.hex()], "base": "Center", "factor": 2.5})).unwrap();
     assert_eq!(r["changed"], 1);

@@ -4,12 +4,12 @@
 //! dialog belongs to the command that asked for it: a confirmation meant for the dialog a command
 //! replaced never finishes the replacement.
 
-use cadcraft_engine::Input;
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_ui_egui::control::ControlRequest;
-use cadcraft_ui_egui::{CadApp, Services, dialogs, menus};
+use snipecad_engine::Input;
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
+use snipecad_engine::geom::Vec2;
+use snipecad_ui_egui::control::ControlRequest;
+use snipecad_ui_egui::{CadApp, Services, dialogs, menus};
 use egui::accesskit::Role;
 use egui::{Key, vec2};
 use egui_kittest::Harness;
@@ -81,7 +81,7 @@ fn control_harness() -> (Harness<'static, CadApp>, std::sync::mpsc::Sender<Contr
     insert(&mut a);
     let (tx, rx) = std::sync::mpsc::channel();
     // The app's own frame: `logic` drains the control requests, then the UI draws the dialog.
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(900.0, 700.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(900.0, 700.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
@@ -110,7 +110,7 @@ fn pointer(h: &mut Harness<'static, CadApp>, pos: egui::Pos2, pressed: bool) {
 /// The control batch the app drains in one go: cancel the old INSERT, start another INSERT of the
 /// same block up to its attribute prompts, then `confirmation` — the input meant for the old
 /// dialog — queued for the frames after it.
-fn replacement(tx: &std::sync::mpsc::Sender<ControlRequest>, confirmation: Option<(&str, Value)>) -> Vec<cadcraft_ui_egui::control::PendingReply> {
+fn replacement(tx: &std::sync::mpsc::Sender<ControlRequest>, confirmation: Option<(&str, Value)>) -> Vec<snipecad_ui_egui::control::PendingReply> {
     let mut requests = vec![
         ("cmdline.key", json!({ "key": "escape" })),
         ("cmdline.input", json!({ "text": "insert" })),
@@ -347,7 +347,7 @@ fn a_person_replacing_paused_lisp_keeps_their_insert_dialog() {
     assert!(a.session.attribute_entry().is_some(), "the person's INSERT asks in the dialog: {}", a.session.prompt_text());
     let h = harness(a);
     h.get_by_label("Edit Attributes");
-    assert_eq!(h.state().session.command_origin(), cadcraft_engine::Origin::Person);
+    assert_eq!(h.state().session.command_origin(), snipecad_engine::Origin::Person);
 }
 
 #[test]
@@ -359,7 +359,7 @@ fn a_person_replacing_paused_lisp_keeps_their_minsert_dialog() {
     assert!(a.session.attribute_entry().is_some(), "the person's MINSERT asks in the dialog: {}", a.session.prompt_text());
     let h = harness(a);
     h.get_by_label("Edit Attributes");
-    assert_eq!(h.state().session.command_origin(), cadcraft_engine::Origin::Person);
+    assert_eq!(h.state().session.command_origin(), snipecad_engine::Origin::Person);
 }
 
 #[test]
@@ -401,7 +401,7 @@ fn a_canvas_click_does_not_take_the_first_value_or_close_the_dialog() {
     insert(&mut a);
     // A full frame, not only the dialog, so the click goes through the canvas.
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(900.0, 700.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(

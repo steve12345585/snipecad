@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use cadcraft_doc::TagKey;
+use snipecad_doc::TagKey;
 
 use super::draw::entity;
 use super::props::{resolve, resolve_common, transparency};
@@ -54,8 +54,8 @@ pub(crate) fn sub_ctx<'a>(ctx: &Ctx<'a>, e: &Entity, m: Mat3) -> Ctx<'a> {
 /// layer 0 and ByBlock in the picture stand for the proxy's own layer and properties. Other
 /// unknown records draw nothing. `own` is the proxy's transparency without its locked-layer fade,
 /// as for a block reference.
-pub(crate) fn proxy(b: &mut Builder, ctx: &Ctx, e: &Entity, u: &cadcraft_doc::Unknown, own: u8) {
-    if u.graphics.is_empty() || ctx.depth >= cadcraft_doc::MAX_BLOCK_DEPTH {
+pub(crate) fn proxy(b: &mut Builder, ctx: &Ctx, e: &Entity, u: &snipecad_doc::Unknown, own: u8) {
+    if u.graphics.is_empty() || ctx.depth >= snipecad_doc::MAX_BLOCK_DEPTH {
         return;
     }
     let sub = Ctx { block_pstyle: b.named, block_transparency: own, ..sub_ctx(ctx, e, Mat3::IDENTITY) };
@@ -69,8 +69,8 @@ pub(crate) fn proxy(b: &mut Builder, ctx: &Ctx, e: &Entity, u: &cadcraft_doc::Un
 
 /// `own` is the reference's resolved transparency without its locked-layer fade: what ByBlock
 /// children inherit (a child fades only for its own layer).
-pub(crate) fn insert(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &cadcraft_doc::Insert, rgb: Ink, own: u8) {
-    if ctx.depth >= cadcraft_doc::MAX_BLOCK_DEPTH {
+pub(crate) fn insert(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &snipecad_doc::Insert, rgb: Ink, own: u8) {
+    if ctx.depth >= snipecad_doc::MAX_BLOCK_DEPTH {
         return;
     }
     if let Some(blk) = ctx.d.block(&ins.block) {
@@ -78,7 +78,7 @@ pub(crate) fn insert(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &cadcraft_doc:
         // contents, draws its stored path at the insertion point instead of nothing (its
         // attributes, if it has any, follow as for any reference).
         if let Some(path) = blk.xref_path.as_deref()
-            && matches!(blk.xref_status, cadcraft_doc::XrefStatus::NotFound | cadcraft_doc::XrefStatus::Unresolved)
+            && matches!(blk.xref_status, snipecad_doc::XrefStatus::NotFound | snipecad_doc::XrefStatus::Unresolved)
             && blk.entities.is_empty()
         {
             missing_xref(b, ctx, e, ins, path);
@@ -154,7 +154,7 @@ pub(crate) fn insert(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &cadcraft_doc:
 /// path is shown as stored: `%` and `\` are written as text codes, so a `%%d` or `\U+` in it is
 /// not read as one. Control characters (a line break, a tab, an escape) are left out. A path
 /// longer than 260 characters shows its last 257 after `...`, so the file name stays.
-fn missing_xref(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &cadcraft_doc::Insert, path: &str) {
+fn missing_xref(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &snipecad_doc::Insert, path: &str) {
     const MAX: usize = 260;
     let shown: Vec<char> = path.chars().filter(|c| !c.is_control()).collect();
     let (dots, tail) = match shown.len().checked_sub(MAX) {
@@ -165,7 +165,7 @@ fn missing_xref(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &cadcraft_doc::Inse
     let size = if size.is_finite() && size > 0.0 { size } else { 2.5 };
     let scale = ins.scale.x.abs().max(ins.scale.y.abs());
     let scale = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
-    let text = cadcraft_doc::Text {
+    let text = snipecad_doc::Text {
         insert: ins.insert,
         align_pt: None,
         height: size * scale,
@@ -180,8 +180,8 @@ fn missing_xref(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &cadcraft_doc::Inse
         width_factor: 1.0,
         oblique: 0.0,
         style: "Standard".into(),
-        halign: cadcraft_doc::HAlign::Left,
-        valign: cadcraft_doc::VAlign::Baseline,
+        halign: snipecad_doc::HAlign::Left,
+        valign: snipecad_doc::VAlign::Baseline,
         backwards: false,
         upside_down: false,
     };
@@ -196,10 +196,10 @@ fn missing_xref(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &cadcraft_doc::Inse
 /// attributes by tag, gathered here on first use so that each definition costs one lookup (#1923).
 fn constant_attribute<'i>(
     be: &Entity,
-    a: &cadcraft_doc::Attrib,
-    ins: &'i cadcraft_doc::Insert,
+    a: &snipecad_doc::Attrib,
+    ins: &'i snipecad_doc::Insert,
     attmode: i64,
-    carried: &mut Option<BTreeMap<TagKey<'i>, &'i cadcraft_doc::Attrib>>,
+    carried: &mut Option<BTreeMap<TagKey<'i>, &'i snipecad_doc::Attrib>>,
 ) -> Option<Entity> {
     if !a.constant || !attribute_shown(a.invisible, attmode) || carried.get_or_insert_with(|| ins.attribs_by_tag()).contains_key(&TagKey(&a.tag)) {
         return None;
@@ -214,7 +214,7 @@ fn constant_attribute<'i>(
 /// The XCLIP region of reference `ins` drawn through `xf` (block to drawing coordinates), and
 /// whether it is inverted. `None` when the reference isn't clipped (no boundary, clipping off, a
 /// degenerate outline).
-fn xclip_region(ins: &cadcraft_doc::Insert, xf: &Mat3) -> Option<(clip::PolyClip, bool)> {
+fn xclip_region(ins: &snipecad_doc::Insert, xf: &Mat3) -> Option<(clip::PolyClip, bool)> {
     let c = ins.clip.as_ref().filter(|c| c.active())?;
     let world: Vec<Vec2> = c.polygon().into_iter().map(|p| xf.apply(p)).collect();
     Some((clip::PolyClip::new(&world)?, c.inverted))
@@ -244,7 +244,7 @@ pub fn attribute_shown(invisible: bool, attmode: i64) -> bool {
 }
 
 /// The attributes of block reference `e` (`ins`).
-fn attributes(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &cadcraft_doc::Insert, rgb: Ink, own: u8) {
+fn attributes(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &snipecad_doc::Insert, rgb: Ink, own: u8) {
     if b.opts.text {
         // ATTMODE (ATTDISP): 0 shows no attributes, 1 the visible ones, 2 all of them.
         let attmode = ctx.d.header.i64("ATTMODE", 1);
@@ -305,12 +305,12 @@ fn attributes(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &cadcraft_doc::Insert
 }
 
 /// Properties that follow the block reference's (an attribute without a definition).
-fn by_block() -> cadcraft_doc::Common {
-    cadcraft_doc::Common {
+fn by_block() -> snipecad_doc::Common {
+    snipecad_doc::Common {
         color: Color::ByBlock,
         linetype: "ByBlock".into(),
         lineweight: Lineweight::ByBlock,
-        transparency: cadcraft_doc::Transparency::ByBlock,
-        ..cadcraft_doc::Common::default()
+        transparency: snipecad_doc::Transparency::ByBlock,
+        ..snipecad_doc::Common::default()
     }
 }

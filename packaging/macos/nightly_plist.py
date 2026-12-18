@@ -17,7 +17,7 @@ from nightly_paths import OwnedBuildRoot
 
 MAX_TEMPLATE_BYTES = 256 * 1024
 
-IDENTIFIER = "ai.storyteller.cadcraft.nightly"
+IDENTIFIER = "com.snipebrowser.snipecad.nightly"
 ASSOCIATIONS = ("CFBundleDocumentTypes", "CFBundleURLTypes", "UTExportedTypeDeclarations", "UTImportedTypeDeclarations")
 VERSION = re.compile(r"([0-9]+\.[0-9]+\.[0-9]+)-nightly\.([0-9]{8})\.[0-9]+\.[0-9]+\.g([0-9a-f]{12})\Z")
 
@@ -33,15 +33,15 @@ def render(template: bytes, version: str, commit: str) -> bytes:
     for key in ASSOCIATIONS:
         data.pop(key, None)
     data.update(
-        CFBundleDisplayName="CADCraft Nightly",
-        CFBundleName="CADCraft Nightly",
+        CFBundleDisplayName="SnipeCAD Nightly",
+        CFBundleName="SnipeCAD Nightly",
         CFBundleIdentifier=IDENTIFIER,
-        CFBundleExecutable="CADCraft",
-        CFBundleIconFile="cadcraft-nightly",
+        CFBundleExecutable="SnipeCAD",
+        CFBundleIconFile="snipecad-nightly",
         CFBundleShortVersionString=match[1],
         CFBundleVersion=match[1],
-        CADCraftVersion=version,
-        CADCraftBuildCommit=commit,
+        SnipeCADVersion=version,
+        SnipeCADBuildCommit=commit,
     )
     return plistlib.dumps(data, fmt=plistlib.FMT_XML, sort_keys=False)
 

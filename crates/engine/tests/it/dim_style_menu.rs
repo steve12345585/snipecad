@@ -2,8 +2,8 @@
 //! dimensions' overrides, and Save as New Style makes a style of a dimension's settings (its
 //! overrides included) and gives it to the dimension.
 
-use cadcraft_engine::doc::{Dimension, EntityKind, Handle};
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::{Dimension, EntityKind, Handle};
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
 fn dimension(s: &mut Session, y: f64) -> Handle {
@@ -45,7 +45,7 @@ fn save_as_new_style_takes_the_dimensions_settings() {
     let st = s.execute("dimstyle.list", &json!({ "name": "Detail" })).unwrap();
     assert_eq!((st["variables"]["DIMTXT"].as_f64(), st["variables"]["DIMDEC"].as_u64()), (Some(0.3), Some(2)));
     // The dimension looks the same, and the current style is still Standard.
-    let g = cadcraft_engine::render::dimension_in(s.doc().unwrap(), &d);
+    let g = snipecad_engine::render::dimension_in(s.doc().unwrap(), &d);
     assert!((g.text_height - 0.3).abs() < 1e-12 && g.value == "10.00", "{} {}", g.text_height, g.value);
     assert_eq!(s.doc().unwrap().header.str("DIMSTYLE", "Standard"), "Standard");
     // A new name that a style can have (no `~`, which -DIMSTYLE Restore reads as compare).
@@ -82,7 +82,7 @@ fn save_as_new_style_picks_a_dimension_when_none_is_selected() {
     s.start("dimstyle.saveas").unwrap();
     assert!(s.prompt_text().contains("Select a dimension"), "{}", s.prompt_text());
     // The dimension line of the dimension.
-    s.input(Input::Point(cadcraft_engine::geom::Vec2::new(5.0, 3.0))).unwrap();
+    s.input(Input::Point(snipecad_engine::geom::Vec2::new(5.0, 3.0))).unwrap();
     s.input(Input::Text("Picked".into())).unwrap();
     assert_eq!(dim(&s, h).style, "Picked");
 }

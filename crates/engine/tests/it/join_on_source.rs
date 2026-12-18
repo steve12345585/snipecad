@@ -8,9 +8,9 @@
 //! - an open polyline source takes lines, arcs and polylines at its ends and keeps its handle, its
 //!   own vertices exactly, its elevation and linetype generation.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::color::Color;
-use cadcraft_engine::doc::{EntityKind, Handle, Space};
+use snipecad_engine::Session;
+use snipecad_engine::doc::color::Color;
+use snipecad_engine::doc::{EntityKind, Handle, Space};
 use serde_json::{Value, json};
 
 fn handle(v: &Value) -> Handle {
@@ -1058,7 +1058,7 @@ fn objects_facing_the_other_way_from_the_source_stay_apart() {
             .unwrap()
             .modify_entity(h, |e| {
                 if down {
-                    e.common.extrusion = cadcraft_engine::geom::Vec3::new(0.0, 0.0, -1.0);
+                    e.common.extrusion = snipecad_engine::geom::Vec3::new(0.0, 0.0, -1.0);
                 }
                 if let EntityKind::LwPolyline(p) = &mut e.kind {
                     p.elevation = elevation;
@@ -1094,7 +1094,7 @@ fn objects_facing_the_other_way_from_the_source_stay_apart() {
     // an arc facing up after it ("2 segments added"), and one facing down at elevation 0 takes no
     // line from its end, whichever way the line's normal points ("0 segments added").
     let face_down = |s: &mut Session, h: Handle| {
-        s.doc_mut().unwrap().modify_entity(h, |e| e.common.extrusion = cadcraft_engine::geom::Vec3::new(0.0, 0.0, -1.0)).unwrap();
+        s.doc_mut().unwrap().modify_entity(h, |e| e.common.extrusion = snipecad_engine::geom::Vec3::new(0.0, 0.0, -1.0)).unwrap();
     };
     let mut s = Session::new();
     let p = poly(&mut s, 0.0, 0.0, false);
@@ -1254,7 +1254,7 @@ fn a_new_polyline_stays_at_the_source_height() {
     let b = line(&mut s, [10.0, 0.0], [10.0, 5.0]);
     raise(&mut s, a, 5.0);
     raise(&mut s, b, 5.0);
-    s.doc_mut().unwrap().modify_entity(a, |e| e.common.extrusion = cadcraft_engine::geom::Vec3::new(0.0, 0.0, -1.0)).unwrap();
+    s.doc_mut().unwrap().modify_entity(a, |e| e.common.extrusion = snipecad_engine::geom::Vec3::new(0.0, 0.0, -1.0)).unwrap();
     join(&mut s, &[a, b]);
     assert_eq!(elevation(&s), -5.0);
     assert!(s.doc().unwrap().model.iter().all(|e| e.common.extrusion.z < 0.0));

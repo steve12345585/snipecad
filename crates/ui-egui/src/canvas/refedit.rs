@@ -10,7 +10,7 @@ use crate::CadApp;
 use crate::theme::Tokens;
 
 fn id() -> egui::Id {
-    egui::Id::unique("cadcraft-refedit-bar")
+    egui::Id::unique("snipecad-refedit-bar")
 }
 
 /// The edit shown: (block, xref file, working-set size).

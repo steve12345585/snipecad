@@ -5,7 +5,7 @@ use super::{
     Vec3, VportConfig, VportTile, record_slices,
 };
 use crate::dxf_ext::ByName;
-use cadcraft_fonts::windows::windows_font;
+use snipecad_fonts::windows::windows_font;
 use craft_dxf::lin_pat::MAX_LINETYPE_ELEMENTS;
 
 pub(super) fn header(tags: &[Tag], d: &mut Drawing) {
@@ -68,7 +68,7 @@ fn annotative(tags: &[Tag]) -> bool {
     list.iter().filter(|t| t.code == 1070).nth(1).is_some_and(|t| t.i64() != 0)
 }
 
-/// A text style's font: CADCraft's own font name from `CADCRAFT` xdata (`1000 FONT`, name)
+/// A text style's font: SnipeCAD's own font name from `SNIPECAD` xdata (`1000 FONT`, name)
 /// while the font file is still the `txt` or Windows font written for other readers; the TrueType
 /// family of the style's `ACAD` xdata (`1000` typeface) when it has no font file (how AutoCAD
 /// stores TrueType styles); otherwise the file.
@@ -239,7 +239,7 @@ pub(super) fn tables(tags: &[Tag], d: &mut Drawing, rx: &mut Rx) -> crate::Resul
                 if name.is_empty() || !(h.is_finite() && w.is_finite() && h > 0.0 && w > 0.0) || d.views.len() >= MAX_OBJECTS {
                     continue;
                 }
-                let twist = t.f(50).map_or(0.0, |a| cadcraft_geom::norm_angle(a.to_radians()));
+                let twist = t.f(50).map_or(0.0, |a| snipecad_geom::norm_angle(a.to_radians()));
                 // The view centre 10/20 is in display coordinates, whose origin is the target 12/22/32.
                 let center = t.view_center(10, 12, twist);
                 if !(center.x.is_finite() && center.y.is_finite()) {
@@ -249,7 +249,7 @@ pub(super) fn tables(tags: &[Tag], d: &mut Drawing, rx: &mut Rx) -> crate::Resul
                 let field = |key: &str| {
                     x.iter().position(|t| t.code == 1000 && t.str() == key).and_then(|i| x.get(i + 1)).filter(|t| t.code == 1000).map(Tag::str)
                 };
-                // 70 bit 1: a paper space view; its layout is CADCraft xdata.
+                // 70 bit 1: a paper space view; its layout is SnipeCAD xdata.
                 let layout = (t.i(70).unwrap_or(0) & 1 != 0).then(|| field("LAYOUT").unwrap_or_default());
                 let v = NamedView { name: name.clone(), center, height: h, width: w, layer_state: field("LAYERSTATE"), twist, layout };
                 view_names.put(&mut d.views, &name, v);
@@ -294,7 +294,7 @@ pub(super) fn tables(tags: &[Tag], d: &mut Drawing, rx: &mut Rx) -> crate::Resul
     }
     // One *Active viewport is no tiling: its single tile is not a configuration to switch to. Its
     // view was kept in the HEADER pair as it was read (see `vport_record`), and the record stays
-    // only for its view twist (see `cadcraft_engine::DocState`).
+    // only for its view twist (see `snipecad_engine::DocState`).
     d.vports.retain(|c| c.tiles.len() > usize::from(c.is_active()) || c.tiles.first().is_some_and(|t| t.twist != 0.0));
     rx.records_done = rx.records_done.saturating_add(count);
     Ok(())
@@ -379,7 +379,7 @@ const MAX_VPORT_TILES: usize = 64;
 fn vport_record(d: &mut Drawing, names: &mut ByName, t: &T, first_active: bool) {
     let name = t.s(2).map(|n| n.trim().to_string()).unwrap_or_default();
     // View twist (group 51, degrees).
-    let twist = t.f(51).map_or(0.0, |a| cadcraft_geom::norm_angle(a.to_radians()));
+    let twist = t.f(51).map_or(0.0, |a| snipecad_geom::norm_angle(a.to_radians()));
     // The view centre 12/22 is in display coordinates, whose origin is the view target 17/27/37.
     let (min, max, center) = (t.p(10).xy(), t.p(11).xy(), t.view_center(12, 17, twist));
     // A modern file keeps the view it was saved at in the first `*ACTIVE` record (12/22 centre,

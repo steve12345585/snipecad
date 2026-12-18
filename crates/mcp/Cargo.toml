@@ -1,6 +1,6 @@
 [package]
-name = "cadcraft-mcp"
-description = "CADCraft MCP server: JSON-RPC 2.0 over stdio, driving a running app or a headless session"
+name = "snipecad-mcp"
+description = "SnipeCAD MCP server: JSON-RPC 2.0 over stdio, driving a running app or a headless session"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -15,9 +15,9 @@ craft-jsonrpc = { workspace = true }
 craft-control = { workspace = true, features = ["agents"] }
 # The challenge handshake of the window's agent server (`craft_automation::security`; no egui without `ui`).
 craft-automation = { workspace = true }
-cadcraft-engine = { workspace = true }
-cadcraft-render = { workspace = true }
-cadcraft-io = { workspace = true }
+snipecad-engine = { workspace = true }
+snipecad-render = { workspace = true }
+snipecad-io = { workspace = true }
 clap = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }

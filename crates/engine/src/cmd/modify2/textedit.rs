@@ -19,8 +19,8 @@ fn text_of(k: &EntityKind) -> Option<String> {
 }
 
 /// A box for the in-place editor showing one line of text where `t` sits.
-pub(crate) fn line_box(t: &cadcraft_doc::Text) -> cadcraft_doc::MText {
-    use cadcraft_doc::{HAlign, VAlign};
+pub(crate) fn line_box(t: &snipecad_doc::Text) -> snipecad_doc::MText {
+    use snipecad_doc::{HAlign, VAlign};
     let col = match t.halign {
         HAlign::Left => 0u8,
         HAlign::Right => 2,
@@ -37,7 +37,7 @@ pub(crate) fn line_box(t: &cadcraft_doc::Text) -> cadcraft_doc::MText {
         HAlign::Aligned | HAlign::Fit => t.align_pt.map_or(t.insert, |b| (t.insert + b) * 0.5),
         _ => t.justify_point().to3(t.insert.z),
     };
-    cadcraft_doc::MText {
+    snipecad_doc::MText {
         insert: at,
         height: t.height,
         width: 0.0,
@@ -54,8 +54,8 @@ pub(crate) fn line_box(t: &cadcraft_doc::Text) -> cadcraft_doc::MText {
 
 /// The extents of one line of text as drawn (`value` in `t`'s place, style and justification);
 /// `None` for empty or unusable extents.
-fn drawn(d: &cadcraft_doc::Drawing, t: &cadcraft_doc::Text, value: &str) -> Option<cadcraft_geom::Bounds2> {
-    let (_, b) = cadcraft_render::place_text_entity(d, t, value);
+fn drawn(d: &snipecad_doc::Drawing, t: &snipecad_doc::Text, value: &str) -> Option<snipecad_geom::Bounds2> {
+    let (_, b) = snipecad_render::place_text_entity(d, t, value);
     let ok = [b.min.x, b.min.y, b.max.x, b.max.y].iter().all(|v| v.is_finite()) && b.min.x <= b.max.x && b.min.y <= b.max.y;
     ok.then_some(b)
 }
@@ -66,11 +66,11 @@ pub(crate) fn editor_for(s: &Session, h: Handle) -> Option<crate::TextEditor> {
     use crate::{EditorKind, TextEditor};
     let d = s.try_doc()?;
     let key = h.hex();
-    let e: &cadcraft_doc::Entity = d.entity(h)?;
+    let e: &snipecad_doc::Entity = d.entity(h)?;
     // Annotative text and dimensions are drawn scaled to the current annotation scale: the box
     // follows what is drawn. Multiline text keeps its stored height (it is written back from it).
     let scaled = match d.anno_draw(e) {
-        cadcraft_doc::AnnoDraw::Scaled { factor, by } if matches!(e.kind, EntityKind::Text(_) | EntityKind::AttDef(_) | EntityKind::Dimension(_)) => {
+        snipecad_doc::AnnoDraw::Scaled { factor, by } if matches!(e.kind, EntityKind::Text(_) | EntityKind::AttDef(_) | EntityKind::Dimension(_)) => {
             Some(d.anno_placed(e, factor, by))
         }
         _ => None,
@@ -83,9 +83,9 @@ pub(crate) fn editor_for(s: &Session, h: Handle) -> Option<crate::TextEditor> {
         EntityKind::Text(t) => Some(TextEditor { mtext: line_box(t), kind: EditorKind::Line, key, extents: drawn(d, t, &t.value) }),
         EntityKind::AttDef(a) => Some(TextEditor { mtext: line_box(&a.text), kind: EditorKind::Line, key, extents: drawn(d, &a.text, &a.tag) }),
         EntityKind::Dimension(dm) => {
-            let g = cadcraft_render::dimension_in(d, dm);
-            let measured = cadcraft_render::dimension_in(d, &cadcraft_doc::Dimension { text: String::new(), block: None, ..dm.clone() }).value;
-            let mtext = cadcraft_doc::MText {
+            let g = snipecad_render::dimension_in(d, dm);
+            let measured = snipecad_render::dimension_in(d, &snipecad_doc::Dimension { text: String::new(), block: None, ..dm.clone() }).value;
+            let mtext = snipecad_doc::MText {
                 insert: g.text_pos.to3(0.0),
                 height: if g.text_height > 0.0 && g.text_height.is_finite() { g.text_height } else { 0.18 },
                 width: 0.0,
@@ -155,7 +155,7 @@ impl Interactive for TextEditM {
         "TEXTEDIT"
     }
     /// An MTEXT asking for its new text opens in the in-place editor with its contents.
-    fn editing_mtext(&self) -> Option<cadcraft_doc::MText> {
+    fn editing_mtext(&self) -> Option<snipecad_doc::MText> {
         self.h.as_ref().and(self.editor.as_ref().filter(|e| e.kind == crate::EditorKind::MText).map(|e| e.mtext.clone()))
     }
     /// TEXT, an attribute definition or a dimension asking for its new text opens in the one-line

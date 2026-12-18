@@ -1,7 +1,7 @@
 //! LISP `findfile` finds folders as well as files (#2985): routines test whether an optional
 //! module is installed with `(findfile "module/.")`.
 
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use serde_json::json;
 
 use crate::temp_dir::TempDir;

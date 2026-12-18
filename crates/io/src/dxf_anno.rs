@@ -8,20 +8,20 @@
 //! block with its geometry at that scale, a multileader's whole `CONTEXT_DATA{` body at that
 //! scale.
 //!
-//! CADCraft keeps an annotative object at paper size with the list of scales it supports
-//! ([`cadcraft_doc::Common::anno_scales`]). It writes the object at its default scale with a
+//! SnipeCAD keeps an annotative object at paper size with the list of scales it supports
+//! ([`snipecad_doc::Common::anno_scales`]). It writes the object at its default scale with a
 //! context per scale ([`plan`], [`objects`]), and reads the scales and paper size back from the
 //! contexts ([`resolve`]). A context can place the object somewhere else at its scale (moved with
-//! grips at that scale in AutoCAD or CADCraft): that is the object's offset at the scale
-//! ([`cadcraft_doc::AnnoMove`]), written into and read back from the context's position.
+//! grips at that scale in AutoCAD or SnipeCAD): that is the object's offset at the scale
+//! ([`snipecad_doc::AnnoMove`]), written into and read back from the context's position.
 //!
 //! Objects inside block definitions are left alone, and files older than AutoCAD 2007's format
 //! (before annotation scaling) don't get contexts.
 
 use std::collections::{BTreeSet, HashMap};
 
-use cadcraft_doc::{AnnoScale, DimKind, Drawing, Entity, EntityKind, HAlign, Handle, MLeader, MTextColumnType, Text, VAlign};
-use cadcraft_geom::Vec3;
+use snipecad_doc::{AnnoScale, DimKind, Drawing, Entity, EntityKind, HAlign, Handle, MLeader, MTextColumnType, Text, VAlign};
+use snipecad_geom::Vec3;
 use craft_dxf::{SectionRef, Tag};
 
 /// The context classes: (DXF record name, C++ class name).
@@ -39,12 +39,12 @@ const MANAGER_KEY: &str = "AcDbContextDataManager";
 const SCALES_KEY: &str = "ACDB_ANNOTATIONSCALES";
 
 /// Most contexts read per object (hostile files).
-const MAX_CONTEXTS: usize = cadcraft_doc::MAX_SCALES;
+const MAX_CONTEXTS: usize = snipecad_doc::MAX_SCALES;
 
 /// Whether `e` (in model space or a layout) is written with annotation scale contexts: annotative
 /// text, MText, dimensions and multileaders.
 pub(crate) fn has_contexts(e: &Entity) -> bool {
-    cadcraft_doc::is_annotative(e) && matches!(e.kind, EntityKind::Text(_) | EntityKind::MText(_) | EntityKind::Dimension(_) | EntityKind::MLeader(_))
+    snipecad_doc::is_annotative(e) && matches!(e.kind, EntityKind::Text(_) | EntityKind::MText(_) | EntityKind::Dimension(_) | EntityKind::MLeader(_))
 }
 
 /// The scales `e` is written at (valid, each name once) and which of them is the default: the
@@ -67,18 +67,18 @@ fn by_alignment(t: &Text) -> bool {
 }
 
 /// `e` at annotation scale `f`, as its groups are written there: sizes scaled (see
-/// [`cadcraft_doc::anno_scaled`]) and justified text's start point moved with its size about its
+/// [`snipecad_doc::anno_scaled`]) and justified text's start point moved with its size about its
 /// alignment point. A dimension's definition gets that scale (DIMSCALE). The object's offset at
 /// that scale moves it there.
 pub(crate) fn at_scale(e: &Entity, f: f64) -> Entity {
     let mut out = shared_at_scale(e, f);
-    cadcraft_doc::shift_position(&mut out.kind, e.common.moved_at_factor(f));
+    snipecad_doc::shift_position(&mut out.kind, e.common.moved_at_factor(f));
     out
 }
 
 /// [`at_scale`] at the object's shared position (without its offset there).
 fn shared_at_scale(e: &Entity, f: f64) -> Entity {
-    let mut out = cadcraft_doc::anno_scaled(e, f);
+    let mut out = snipecad_doc::anno_scaled(e, f);
     if let (EntityKind::Text(t), EntityKind::Text(paper)) = (&mut out.kind, &e.kind)
         && by_alignment(paper)
         && let Some(a) = paper.align_pt
@@ -90,13 +90,13 @@ fn shared_at_scale(e: &Entity, f: f64) -> Entity {
 
 /// The point that places `e` (as written at some scale): a text's start or alignment point, an
 /// MText's insertion point, a dimension's text position, a multileader's landing.
-fn anchor(d: &Drawing, e: &Entity) -> Option<cadcraft_geom::Vec2> {
+fn anchor(d: &Drawing, e: &Entity) -> Option<snipecad_geom::Vec2> {
     let p = match &e.kind {
         EntityKind::Text(t) if by_alignment(t) => t.align_pt?.xy(),
         EntityKind::Text(t) => t.insert.xy(),
         EntityKind::MText(t) => t.insert.xy(),
         EntityKind::Dimension(dm) if dm.user_text_pos => dm.text_mid.xy(),
-        EntityKind::Dimension(dm) => cadcraft_render::dimension_in(d, dm).text_pos,
+        EntityKind::Dimension(dm) => snipecad_render::dimension_in(d, dm).text_pos,
         EntityKind::MLeader(m) => m.landing.xy(),
         _ => return None,
     };
@@ -105,11 +105,11 @@ fn anchor(d: &Drawing, e: &Entity) -> Option<cadcraft_geom::Vec2> {
 
 /// The same point as a context of `e` holds it (`g`: the context's groups after its SCALE
 /// handle).
-fn context_anchor(e: &Entity, g: &[Tag]) -> Option<cadcraft_geom::Vec2> {
-    let xy = |code: i32| -> Option<cadcraft_geom::Vec2> {
+fn context_anchor(e: &Entity, g: &[Tag]) -> Option<snipecad_geom::Vec2> {
+    let xy = |code: i32| -> Option<snipecad_geom::Vec2> {
         let i = g.iter().position(|t| t.code == code)?;
         let y = g.get(i + 1).filter(|t| t.code == code + 10)?;
-        let v = cadcraft_geom::Vec2::new(g.get(i)?.f64(), y.f64());
+        let v = snipecad_geom::Vec2::new(g.get(i)?.f64(), y.f64());
         v.is_finite().then_some(v)
     };
     match &e.kind {
@@ -351,7 +351,7 @@ fn context_groups(out: &mut Vec<Tag>, d: &Drawing, e: &Entity, c: &Context, mlea
             out.push(Tag::s(100, "AcDbDimensionObjectContextData"));
             out.push(Tag::s(2, c.block.clone().unwrap_or_default()));
             out.push(Tag::i(293, 0));
-            let text = if dm.user_text_pos { dm.text_mid } else { cadcraft_render::dimension_in(d, dm).text_pos.to3(0.0) };
+            let text = if dm.user_text_pos { dm.text_mid } else { snipecad_render::dimension_in(d, dm).text_pos.to3(0.0) };
             p(out, 10, text, false);
             out.push(Tag::i(294, i64::from(!dm.user_text_pos)));
             out.push(Tag::f(140, dm.text_rotation));
@@ -482,7 +482,7 @@ pub(crate) fn resolve(secs: &[SectionRef<'_>], d: &mut Drawing) {
             .and_then(|s| objs.get(&s));
         let Some((_, dict)) = dict else { continue };
         let mut list: Vec<(AnnoScale, bool)> = Vec::new();
-        let mut placed: Vec<(String, f64, cadcraft_geom::Vec2)> = Vec::new();
+        let mut placed: Vec<(String, f64, snipecad_geom::Vec2)> = Vec::new();
         for c in all_entries(dict) {
             let Some((_, t)) = objs.get(&c).filter(|(k, _)| k.ends_with("OBJECTCONTEXTDATA_CLASS")) else { continue };
             let g = own(t);
@@ -510,7 +510,7 @@ pub(crate) fn resolve(secs: &[SectionRef<'_>], d: &mut Drawing) {
         });
         // A context placing the object elsewhere than its scale would: its offset there.
         let Some(e) = d.entity(h).map(|e| (**e).clone()) else { continue };
-        let moves: Vec<(String, cadcraft_geom::Vec2)> = placed
+        let moves: Vec<(String, snipecad_geom::Vec2)> = placed
             .iter()
             .filter_map(|(name, f, at)| {
                 let by = *at - anchor(d, &shared_at_scale(&e, *f))?;
@@ -530,8 +530,8 @@ pub(crate) fn resolve(secs: &[SectionRef<'_>], d: &mut Drawing) {
 
 /// The current annotation scale as AutoCAD keeps it: in the named object dictionary's
 /// `AcDbVariableDictionary`, a DICTIONARYVAR `CANNOSCALE` with the scale's name (group 1). It is
-/// newer than CADCraft's own record when AutoCAD saved the file last (AutoCAD keeps that record as
-/// it was), and CADCraft writes the two alike. A name the scale list lacks is passed over.
+/// newer than SnipeCAD's own record when AutoCAD saved the file last (AutoCAD keeps that record as
+/// it was), and SnipeCAD writes the two alike. A name the scale list lacks is passed over.
 fn current_scale(objs: &HashMap<Handle, (String, &[Tag])>, d: &mut Drawing) {
     let root = objs.iter().filter(|(_, (k, t))| k == "DICTIONARY" && own(t).iter().find(|t| t.code == 330).is_some_and(|o| o.str().trim() == "0"));
     let Some((_, (_, root))) = root.min_by_key(|(h, _)| h.0) else { return };
@@ -567,7 +567,7 @@ fn to_paper(e: &mut Entity, f: f64) {
             }
         }
         // Its sizes, and its content's place about the landing, scale linearly.
-        EntityKind::MLeader(_) => e.kind = cadcraft_doc::anno_scaled(e, inv).kind,
+        EntityKind::MLeader(_) => e.kind = snipecad_doc::anno_scaled(e, inv).kind,
         _ => {}
     }
 }

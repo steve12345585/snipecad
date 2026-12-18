@@ -1,9 +1,9 @@
-//! The live array parameters ([`cadcraft_engine::ArrayLive`]) of a running ARRAYRECT / ARRAYPOLAR:
+//! The live array parameters ([`snipecad_engine::ArrayLive`]) of a running ARRAYRECT / ARRAYPOLAR:
 //! read and written from the array window, and kept in step with the command line.
 
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{ArrayLive, ArrayLiveKind, Input, Session};
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{ArrayLive, ArrayLiveKind, Input, Session};
 use serde_json::json;
 
 /// A session with one line selected pickfirst, so the array command goes straight to its Main
@@ -442,7 +442,7 @@ fn live_rect_excludes_levels_when_not_associative() {
 
 /// How wide the drawing in model space is.
 fn drawn_width(s: &Session) -> f64 {
-    let b = s.doc().unwrap().extents(&cadcraft_engine::doc::Space::Model);
+    let b = s.doc().unwrap().extents(&snipecad_engine::doc::Space::Model);
     b.max.x - b.min.x
 }
 

@@ -1,6 +1,6 @@
-//! The CADCraft egui front end.
+//! The SnipeCAD egui front end.
 //!
-//! A thin shell over [`cadcraft_engine::Session`]: panels read engine state and act through
+//! A thin shell over [`snipecad_engine::Session`]: panels read engine state and act through
 //! commands (`app.run(id, params)`) or the command line (`app.cmdline(text)`). Nothing here owns
 //! drawing data. The layout follows the familiar CAD desktop: title and tool bar, file tabs,
 //! Tool Sets on the left, the drawing area with its command line, Layers and Properties on the
@@ -8,11 +8,11 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
-/// CADCraft as craft-update knows it, with its 128 px icon and accent colour: the update
+/// SnipeCAD as craft-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.cadcraft.png")),
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.snipebrowser.snipecad.png")),
     accent: Some([0x3e, 0xa6, 0xe8]),
     ..craft_update::suite::CADCRAFT
 };
@@ -92,14 +92,14 @@ pub mod file_providers;
 use std::path::Path;
 use std::sync::mpsc::Receiver;
 
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 pub use control::{ControlRequest, ControlResponse, PendingReply};
 
 /// The host storage key for [`CadApp::prefs_json`].
-pub const PREFS_KEY: &str = "cadcraft.prefs";
+pub const PREFS_KEY: &str = "snipecad.prefs";
 
 /// How many recently opened drawings are kept (AutoCAD's default for its file history).
 pub const RECENT_FILES: usize = 9;
@@ -162,14 +162,14 @@ pub struct UiState {
 }
 
 /// A DXF/DWG file version (2000 … 2018).
-pub use cadcraft_engine::cmd::file::Version as SaveVersion;
+pub use snipecad_engine::cmd::file::Version as SaveVersion;
 
 /// The default save format, like AutoCAD's Options > Open and Save > "Save as": the format Save As
 /// suggests for every drawing, an opened DWG or DXF too. Save (QSAVE) of an opened file keeps its file.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SaveFormat {
-    /// CADCraft's native format, and the default.
+    /// SnipeCAD's native format, and the default.
     #[default]
     Dxf,
     Dwg,
@@ -372,16 +372,16 @@ pub struct CadApp {
     restore_modifiers: Option<egui::Modifiers>,
     /// The panel arrangement the dock shows and the panels' specs ([`docking::LiveDock`]).
     pub(crate) dock: docking::LiveDock,
-    /// Who CADCraft is to the framework's dock and dialogs ([`framework`]).
+    /// Who SnipeCAD is to the framework's dock and dialogs ([`framework`]).
     framework_host: std::sync::Arc<craft_host::Host>,
-    /// The framework dialogs CADCraft keeps open (the update dialogs), run after its own UI.
+    /// The framework dialogs SnipeCAD keeps open (the update dialogs), run after its own UI.
     pub framework_dialogs: craft_ui::dialog::DialogHost,
     /// One synthetic batch has been put into `RawInput` and is waiting for a real `App::ui` call.
     pub(crate) synthetic_injected: bool,
     /// The agent folders in force while input an agent queued (`ui.click`, `ui.key`, `ui.text`…)
     /// waits for the frames that handle it, or a LISP routine it started runs on in later slices,
     /// so what they do is held to them as the request itself was ([`CadApp::guarded_ui`]).
-    pub(crate) agent_input_roots: Option<std::sync::Arc<cadcraft_engine::file_access::AutomationRoots>>,
+    pub(crate) agent_input_roots: Option<std::sync::Arc<snipecad_engine::file_access::AutomationRoots>>,
     /// Counts settled UI passes (one per painted frame; never hidden logic-only ticks or
     /// discarded passes).
     pub ui_frames: u64,
@@ -417,7 +417,7 @@ pub struct CadApp {
     /// A save waiting for an answer about a file another program changed ([`save_changed`]).
     pub save_changed: Option<save_changed::Pending>,
     /// Autosave (desktop; `None` until [`Self::enable_autosave`]).
-    pub autosave: Option<cadcraft_engine::autosave::Autosaver>,
+    pub autosave: Option<snipecad_engine::autosave::Autosaver>,
     /// Drawing Recovery: autosave files a crashed app left behind.
     pub recovery: autosave::Recovery,
     /// GPU errors and device loss reported by wgpu ([`gpu::GpuFaults`]).
@@ -689,7 +689,7 @@ impl CadApp {
         // MENUBAR or TOOLBAR request applied at once.
         self.sync_bars();
         let r = self.session.execute(id, &params).map_err(|error| match &error {
-            cadcraft_engine::EngineError::BadParams { cmd, msg } if cmd == "hatch.capture" => match msg.as_str() {
+            snipecad_engine::EngineError::BadParams { cmd, msg } if cmd == "hatch.capture" => match msg.as_str() {
                 "Pick two opposite corners for the tile" => crate::tl!("Pick two opposite corners for the tile").to_owned(),
                 "A segment is too small for the tile capture precision." => {
                     crate::tl!("A segment is too small for the tile capture precision.").to_owned()
@@ -760,7 +760,7 @@ impl CadApp {
             // A name typed with the Greek keyboard layout active (ΨΛΟΣΕ for CLOSE) is the Latin name's
             // keys, unless it is a command of its own, as it is when the engine starts it: the
             // interface's own commands answer to it too (CLOSE asks about unsaved changes).
-            let name = cadcraft_engine::keyboard::latin_keys(first)
+            let name = snipecad_engine::keyboard::latin_keys(first)
                 .filter(|_| !self.session.greek_word_is_a_command(first))
                 .unwrap_or_else(|| first.to_ascii_lowercase());
             // A typed command drops a paste still waiting for the clipboard (a typed paste is held anew below).
@@ -772,8 +772,8 @@ impl CadApp {
             // (`KR P ANSI31`) it goes to the engine, which runs the command with those inputs.
             let alone = text.split_whitespace().nth(1).is_none();
             let name = if alone {
-                cadcraft_engine::cmd::file::user_alias_command(first)
-                    .or_else(|| cadcraft_engine::cmd::file::user_alias_command(&name))
+                snipecad_engine::cmd::file::user_alias_command(first)
+                    .or_else(|| snipecad_engine::cmd::file::user_alias_command(&name))
                     .unwrap_or(name)
             } else {
                 name
@@ -782,7 +782,7 @@ impl CadApp {
                 return None;
             }
             // A bare PASTECLIP, PASTEBLOCK or PASTEORIG reads the system clipboard first.
-            if text.trim() == first && clipboard::defer(self, &cadcraft_engine::cmd::resolve_alias(&name), Some(text)) {
+            if text.trim() == first && clipboard::defer(self, &snipecad_engine::cmd::resolve_alias(&name), Some(text)) {
                 return None;
             }
         }
@@ -790,7 +790,7 @@ impl CadApp {
         self.sync_bars();
         let e = match (r, fallback) {
             (Ok(()), _) => return None,
-            (Err(cadcraft_engine::EngineError::UnknownCommand(_)), Some(f)) => return self.cmdline(f),
+            (Err(snipecad_engine::EngineError::UnknownCommand(_)), Some(f)) => return self.cmdline(f),
             (Err(e), _) => e.to_string(),
         };
         self.session.echo(e.clone());
@@ -806,7 +806,7 @@ impl CadApp {
         if let Some(show) = b.toolbar {
             self.ui.show_toolbar = show;
         }
-        self.session.bars_shown = cadcraft_engine::cmd::interface::InterfaceBars { menubar: self.ui.in_window_menu, toolbar: self.ui.show_toolbar };
+        self.session.bars_shown = snipecad_engine::cmd::interface::InterfaceBars { menubar: self.ui.in_window_menu, toolbar: self.ui.show_toolbar };
     }
 
     /// The theme the interface shows now (the choice resolved against the OS appearance).
@@ -942,7 +942,7 @@ impl CadApp {
     pub fn open_path(&mut self, path: &Path) {
         // A LISP file (dropped on the window): loaded as APPLOAD loads it.
         if is_lisp_file(path) {
-            match cadcraft_engine::lisp::builtins::read_text_file(path) {
+            match snipecad_engine::lisp::builtins::read_text_file(path) {
                 Some(text) => self.load_lisp(&path.to_string_lossy(), &text),
                 None => self.open_failed(format!("APPLOAD: can't read {}", path.display())),
             }
@@ -1054,7 +1054,7 @@ impl CadApp {
     pub fn open_size_error(name: &str, len: u64) -> Option<String> {
         (len > Self::MAX_OPEN_BYTES).then(|| {
             format!(
-                "Open: {name} is {:.1} MB, larger than the {} MB CADCraft opens in the browser",
+                "Open: {name} is {:.1} MB, larger than the {} MB SnipeCAD opens in the browser",
                 len as f64 / 1048576.0,
                 Self::MAX_OPEN_BYTES >> 20
             )
@@ -1071,7 +1071,7 @@ impl CadApp {
         if is_lisp_file(name) {
             return self.load_lisp(name, &String::from_utf8_lossy(bytes));
         }
-        let data = cadcraft_engine::cmd::file::base64_encode(bytes);
+        let data = snipecad_engine::cmd::file::base64_encode(bytes);
         let r = self.run("open", json!({ "data": data, "name": name }));
         self.opened(r);
     }
@@ -1116,7 +1116,7 @@ impl CadApp {
                     self.set_status(w.to_string());
                 }
                 // A dynamic block's own drawing: ask whether to open it in the Block Editor.
-                if self.session.state().is_ok_and(|st| cadcraft_engine::blockedit::has_authoring_elements(&st.doc)) {
+                if self.session.state().is_ok_and(|st| snipecad_engine::blockedit::has_authoring_elements(&st.doc)) {
                     self.ui.dialog = Some("authoring".into());
                 }
             }
@@ -1192,7 +1192,7 @@ impl CadApp {
         // started it ran earlier in this same call (`drain_control`), after the frame's roots were
         // taken (`guarded_logic`). A routine without agent roots runs as before.
         match self.agent_input_roots.clone() {
-            Some(roots) => cadcraft_engine::file_access::confine(Some(&roots), || self.session.lisp_tick()),
+            Some(roots) => snipecad_engine::file_access::confine(Some(&roots), || self.session.lisp_tick()),
             None => self.session.lisp_tick(),
         }
         // Time-based and idempotent by its own deadline; keeps autosave alive while hidden.
@@ -1473,10 +1473,10 @@ impl CadApp {
         &mut self,
         ctx: &egui::Context,
         req: &ControlRequest,
-        roots: Option<&std::sync::Arc<cadcraft_engine::file_access::AutomationRoots>>,
+        roots: Option<&std::sync::Arc<snipecad_engine::file_access::AutomationRoots>>,
     ) {
         let reply = req.reply.clone();
-        match cadcraft_engine::file_access::confine(roots, || control::handle(self, ctx, req)) {
+        match snipecad_engine::file_access::confine(roots, || control::handle(self, ctx, req)) {
             control::Outcome::Done(v) => {
                 let _ = reply.send(v);
             }
@@ -1593,7 +1593,7 @@ mod tests {
         rename(&mut a, "도면 레이어");
         frame(&mut a, &ctx, None);
         assert_eq!(a.fonts_names.map(|f| f.0), Some(theme::Scripts::HANGUL), "the Layers palette needs Hangul");
-        if cadcraft_fonts::ttf::fallback_for('한').is_some() {
+        if snipecad_fonts::ttf::fallback_for('한').is_some() {
             assert!(fonts_show(&mut a, &ctx, "도면"), "the layer name shows its characters, not boxes");
         }
         let scanned = a.font_names;
@@ -1639,7 +1639,7 @@ mod tests {
     /// AutoLISP slice) belongs to the frame, not to a pass.
     #[test]
     fn a_two_pass_frame_runs_frame_logic_once() {
-        use cadcraft_engine::lisp::value::Value;
+        use snipecad_engine::lisp::value::Value;
 
         let routine = "(setq cc-two 0) (while (< cc-two 400000) (setq cc-two (1+ cc-two)))";
         let start = |app: &mut CadApp| {
@@ -1678,7 +1678,7 @@ mod tests {
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         two_pass_frame(&mut app, &ctx);
-        let entities = app.session.doc().map(cadcraft_doc::Drawing::entity_count).unwrap_or_default();
+        let entities = app.session.doc().map(snipecad_doc::Drawing::entity_count).unwrap_or_default();
         assert_eq!(entities, 1, "one command ran once, in the first pass");
         let reply = reply.wait(Duration::from_secs(1));
         assert_eq!(reply["ok"], true, "{reply}");
@@ -1702,7 +1702,7 @@ mod tests {
     /// Repeated hidden logic-only ticks finish a long Lisp routine (`CC-HIDDEN` reaches 400000) while `ui_frames` stays 0.
     #[test]
     fn hidden_logic_advances_a_long_lisp_routine_without_a_ui_pass() {
-        use cadcraft_engine::lisp::value::Value;
+        use snipecad_engine::lisp::value::Value;
 
         let mut a = CadApp::new(Session::new(), Services::default());
         let ctx = egui::Context::default();
@@ -1763,7 +1763,7 @@ mod tests {
         a.answer_control(&ctx, &req, None);
         assert!(a.agent_input_roots.is_none(), "--control input is not confined");
         a.synthetic.clear();
-        let roots = cadcraft_engine::file_access::AutomationRoots::none();
+        let roots = snipecad_engine::file_access::AutomationRoots::none();
         let (req, _reply) = control::ControlRequest::new("ui.text", json!({"text": "x"}));
         a.answer_control(&ctx, &req, Some(&roots));
         assert!(a.agent_input_roots.is_some(), "in force while the text waits");
@@ -1777,10 +1777,10 @@ mod tests {
         assert!(a.agent_input_roots.is_none(), "the text went through a UI pass");
 
         // A `--control` request in a frame that holds an agent's roots is not held to them.
-        let outside = std::env::temp_dir().join(format!("cadcraft-control-unconfined-{}.png", std::process::id()));
+        let outside = std::env::temp_dir().join(format!("snipecad-control-unconfined-{}.png", std::process::id()));
         let (req, reply) = control::ControlRequest::new("ui.render", json!({"path": outside.to_string_lossy()}));
         a.session.new_drawing(false);
-        cadcraft_engine::file_access::confine(Some(&roots), || a.answer_control(&ctx, &req, None));
+        snipecad_engine::file_access::confine(Some(&roots), || a.answer_control(&ctx, &req, None));
         assert_eq!(reply.wait(std::time::Duration::from_secs(5))["ok"], true);
         assert!(outside.is_file());
         let _ = std::fs::remove_file(outside);
@@ -1792,14 +1792,14 @@ mod tests {
     #[test]
     fn an_agents_routine_is_confined_from_the_same_frame_on() {
         use craft_automation::agents::{AgentLink, AgentSwitch, TOKEN_FILE};
-        let dir = std::env::temp_dir().join(format!("cadcraft-lisp-same-frame-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-lisp-same-frame-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let folder = dir.join("agents");
         std::fs::create_dir_all(&folder).unwrap();
         let outside = dir.join("outside.txt");
         let mut a = app();
         a.session.new_drawing(false);
-        let link = AgentLink::new(Some(dir.clone()), "CADCraft test");
+        let link = AgentLink::new(Some(dir.clone()), "SnipeCAD test");
         a.agents = agents::Agents::new(link, AgentSwitch::fixed(true, true), Some(dir.clone())).with_default_folder(Some(folder));
         let ctx = egui::Context::default();
         a.logic(&ctx);
@@ -1835,7 +1835,7 @@ mod tests {
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         a.session.new_drawing(false);
-        let roots = cadcraft_engine::file_access::AutomationRoots::none();
+        let roots = snipecad_engine::file_access::AutomationRoots::none();
         let (req, _reply) = control::ControlRequest::new("cmdline.input", json!({"text": "(repeat 300000 (setq x 1))"}));
         a.answer_control(&ctx, &req, Some(&roots));
         assert!(a.session.lisp_running(), "the routine outlives the request");
@@ -1921,7 +1921,7 @@ mod tests {
     #[test]
     fn default_save_format_persists_and_names_new_drawings() {
         let mut a = app();
-        assert_eq!(a.ui.save_format, SaveFormat::Dxf, "default keeps DXF, CADCraft's native format");
+        assert_eq!(a.ui.save_format, SaveFormat::Dxf, "default keeps DXF, SnipeCAD's native format");
         assert!(a.run("ui.saveformat", json!({ "format": "pdf" })).is_err());
         assert_eq!(a.run("ui.saveformat", json!({ "format": "DWG" })).ok(), Some(json!({ "saveFormat": "dwg" })));
         assert_eq!(a.run("ui.saveformat", json!({})).ok(), Some(json!({ "saveFormat": "dwg" })), "no format: report it");
@@ -1973,7 +1973,7 @@ mod tests {
 
     #[test]
     fn options_reset_keeps_the_menu_where_the_host_has_no_native_one() {
-        // With CADCRAFT_NO_NATIVE_MENU=1 the menus stay in the window: the host reports no native
+        // With SNIPECAD_NO_NATIVE_MENU=1 the menus stay in the window: the host reports no native
         // menu bar, so the in-window one is the only menu and the reset must leave it (#1240).
         let mut a = app();
         a.set_native_menus(false);

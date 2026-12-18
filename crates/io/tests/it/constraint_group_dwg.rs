@@ -10,7 +10,7 @@
 use std::io::Cursor;
 
 use acadrust::objects::{AssociativeData, ObjectType};
-use cadcraft_io::{SaveOptions, Version, write_with};
+use snipecad_io::{SaveOptions, Version, write_with};
 
 /// A drawing of `acadver` whose named object dictionary holds a constraint group with two
 /// constraints: node 1 (status 1) connected to node 2, node 2 (status 2) connected to node 1.
@@ -52,8 +52,8 @@ fn expected() -> Vec<(i32, u8, Vec<i32>)> {
 }
 
 fn save(src: &str, name: &str, version: Version) -> Vec<u8> {
-    cadcraft_io::dwg_worker::allow_in_process();
-    let d = cadcraft_io::read(src.as_bytes(), "a.dxf").expect("read");
+    snipecad_io::dwg_worker::allow_in_process();
+    let d = snipecad_io::read(src.as_bytes(), "a.dxf").expect("read");
     write_with(&d, name, &SaveOptions { version: Some(version), binary: false }).expect("write")
 }
 

@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use cadcraft_doc::Handle;
+use snipecad_doc::Handle;
 
 /// One line holding the top handle, and one line with no handle at all, so the importer has to
 /// allocate one after the seed is exhausted.
@@ -19,7 +19,7 @@ fn dxf() -> String {
 
 #[test]
 fn an_exhausted_handle_seed_still_finds_a_free_handle() {
-    let d = cadcraft_io::read_dxf(dxf().as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf().as_bytes()).unwrap();
     assert_eq!(d.model.iter().count(), 2);
     let handles: Vec<Handle> = d.model.iter().map(|e| e.handle).collect();
     let unique: HashSet<Handle> = handles.iter().copied().collect();
@@ -47,7 +47,7 @@ fn dxf_with_model_space_block() -> String {
 
 #[test]
 fn generated_handles_are_unique_across_lists_and_avoid_later_source_handles() {
-    let d = cadcraft_io::read_dxf(dxf_with_model_space_block().as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf_with_model_space_block().as_bytes()).unwrap();
     let handles: Vec<Handle> = d.model.iter().map(|e| e.handle).collect();
     assert_eq!(handles.len(), 3, "{handles:?}");
     let unique: HashSet<Handle> = handles.iter().copied().collect();

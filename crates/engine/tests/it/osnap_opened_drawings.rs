@@ -5,10 +5,10 @@
 //! as in AutoCAD (saved in the registry there, not the drawing): a file's `$OSMODE` header
 //! variable, 0 included, never changes the running snaps.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::Drawing;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::snap::{mode, tracking::CursorQuery};
+use snipecad_engine::Session;
+use snipecad_engine::doc::Drawing;
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::snap::{mode, tracking::CursorQuery};
 use serde_json::json;
 
 /// AutoCAD's default running snaps.
@@ -87,9 +87,9 @@ fn with_osmode(text: &str, value: u32) -> String {
 
 #[test]
 fn a_dxf_with_osmode_0_keeps_the_running_snaps() {
-    let clean = String::from_utf8(cadcraft_io::write(&drawing(), "snaps.dxf").unwrap()).unwrap();
+    let clean = String::from_utf8(snipecad_io::write(&drawing(), "snaps.dxf").unwrap()).unwrap();
     let text = with_osmode(&clean, 0);
-    let d = cadcraft_io::read(text.as_bytes(), "snaps.dxf").unwrap();
+    let d = snipecad_io::read(text.as_bytes(), "snaps.dxf").unwrap();
     let mut s = Session::new();
     // OSMODE is the profile's: the user's own choice survives opening the file.
     s.execute("setvar", &json!({ "name": "OSMODE", "value": DEFAULT })).unwrap();
@@ -100,16 +100,16 @@ fn a_dxf_with_osmode_0_keeps_the_running_snaps() {
     s.execute("setvar", &json!({ "name": "OSMODE", "value": mode::END })).unwrap();
     let text = with_osmode(&clean, DEFAULT);
     assert_eq!(text.matches("$OSMODE").count(), 1, "one $OSMODE in the file");
-    s.open_drawing(cadcraft_io::read(text.as_bytes(), "x.dxf").unwrap(), "x.dxf", None);
+    s.open_drawing(snipecad_io::read(text.as_bytes(), "x.dxf").unwrap(), "x.dxf", None);
     assert_eq!(s.settings.osmode, mode::END);
 }
 
 #[test]
 fn default_snaps_work_in_a_drawing_opened_from_dwg() {
     // The drawing is the test's own, so it is converted in this process.
-    cadcraft_io::dwg_worker::allow_in_process();
-    let bytes = cadcraft_io::write(&drawing(), "snaps.dwg").unwrap();
-    let d = cadcraft_io::read(&bytes, "snaps.dwg").unwrap();
+    snipecad_io::dwg_worker::allow_in_process();
+    let bytes = snipecad_io::write(&drawing(), "snaps.dwg").unwrap();
+    let d = snipecad_io::read(&bytes, "snaps.dwg").unwrap();
     let mut s = Session::new();
     s.open_drawing(d, "snaps.dwg", None);
     assert_snaps(&mut s, "DWG");

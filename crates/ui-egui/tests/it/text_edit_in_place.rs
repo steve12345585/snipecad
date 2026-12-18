@@ -1,10 +1,10 @@
 //! Double-clicking TEXT, an attribute definition or a dimension edits its text in place on the
 //! canvas, as in AutoCAD (#842): Enter or a click outside keeps it, Esc cancels.
 
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{EditorKind, Session};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{EditorKind, Session};
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::{Value, json};
@@ -27,7 +27,7 @@ fn harness() -> (Harness<'static, CadApp>, Drawing) {
     app.session.execute("view.set", &json!({ "center": [10, 0], "height": 40 })).unwrap();
     app.canvas.zoom_pending = false;
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(
@@ -194,7 +194,7 @@ fn the_box_covers_the_drawn_text_whatever_its_justification() {
             let s = &h.state().session;
             let doc = s.doc().unwrap();
             let EntityKind::Text(t) = &doc.entity(e).unwrap().kind else { panic!("not text") };
-            let b = cadcraft_engine::render::place_text_entity(doc, t, &t.value).1;
+            let b = snipecad_engine::render::place_text_entity(doc, t, &t.value).1;
             let xf = h.state().canvas.xf.unwrap();
             egui::Rect::from_points(&[
                 xf.to_screen(b.min),

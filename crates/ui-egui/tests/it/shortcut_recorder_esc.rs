@@ -2,9 +2,9 @@
 //! Backspace, a letter or Shift+Space never reach the command line, the running command, selection
 //! cycling or MTEXT's editor, which all read keys earlier in the frame than the dialog.
 
-use cadcraft_engine::{Input, Session};
-use cadcraft_geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::{Input, Session};
+use snipecad_geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
@@ -16,7 +16,7 @@ fn harness(mut app: CadApp) -> Harness<'static, CadApp> {
     app.run("ui.shortcuts", json!({"set": {"circle": "Alt+F9"}})).unwrap();
     // Steps of a 60 Hz frame, so two clicks in a row make a double click.
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(egui::vec2(1400.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(
@@ -35,7 +35,7 @@ fn running(app: &CadApp) -> Option<String> {
 }
 
 fn recording(h: &Harness<'_, CadApp>) -> bool {
-    cadcraft_ui_egui::keys::recording(&h.ctx)
+    snipecad_ui_egui::keys::recording(&h.ctx)
 }
 
 /// Open Tools ▸ Shortcuts, filter it to Circle with its own Filter field and click Circle's

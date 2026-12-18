@@ -4,16 +4,16 @@
 
 use std::time::{Duration, SystemTime};
 
-use cadcraft_engine::Session;
-use cadcraft_engine::autosave::{self, Autosaver};
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::drawlock::{Locks, holder, lock_path};
+use snipecad_engine::Session;
+use snipecad_engine::autosave::{self, Autosaver};
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::drawlock::{Locks, holder, lock_path};
 use serde_json::json;
 
 fn session_with(path: &str) -> Session {
     set_io(IoHooks {
-        read: |b, n| cadcraft_io::read(b, n).map_err(|e| e.to_string()),
-        write: |d, n| cadcraft_io::write(d, n).map_err(|e| e.to_string()),
+        read: |b, n| snipecad_io::read(b, n).map_err(|e| e.to_string()),
+        write: |d, n| snipecad_io::write(d, n).map_err(|e| e.to_string()),
         plot: None,
     });
     let mut s = Session::new();
@@ -23,11 +23,11 @@ fn session_with(path: &str) -> Session {
 
 #[test]
 fn a_second_app_is_told_who_has_the_drawing_and_the_lock_follows_the_first() {
-    let dir = std::env::temp_dir().join(format!("cadcraft-lock-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-lock-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("Shared Plan.dxf");
-    std::fs::write(&file, cadcraft_io::write(&cadcraft_engine::doc::Drawing::new_metric(), "x.dxf").unwrap()).unwrap();
+    std::fs::write(&file, snipecad_io::write(&snipecad_engine::doc::Drawing::new_metric(), "x.dxf").unwrap()).unwrap();
     let path = file.to_string_lossy().to_string();
     let now = Duration::ZERO;
 
@@ -67,7 +67,7 @@ fn a_second_app_is_told_who_has_the_drawing_and_the_lock_follows_the_first() {
     assert_eq!(holder(&file).map(|h| h.instance), Some("2-b".to_string()));
 
     // A lock left by a crashed app (not touched for a while) is taken over without a note.
-    let stale = SystemTime::now() - Duration::from_secs(cadcraft_engine::drawlock::STALE_SECS + 60);
+    let stale = SystemTime::now() - Duration::from_secs(snipecad_engine::drawlock::STALE_SECS + 60);
     std::fs::OpenOptions::new().write(true).open(lock_path(&file)).unwrap().set_modified(stale).unwrap();
     assert!(holder(&file).is_none(), "stale");
     let c = session_with(&path);
@@ -88,11 +88,11 @@ fn a_second_app_is_told_who_has_the_drawing_and_the_lock_follows_the_first() {
 /// otherwise its lock goes stale and another app takes the drawing over without a word.
 #[test]
 fn an_idle_app_wakes_up_for_the_lock_heartbeat() {
-    let dir = std::env::temp_dir().join(format!("cadcraft-lock-idle-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-lock-idle-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("Saved Plan.dxf");
-    std::fs::write(&file, cadcraft_io::write(&cadcraft_engine::doc::Drawing::new_metric(), "x.dxf").unwrap()).unwrap();
+    std::fs::write(&file, snipecad_io::write(&snipecad_engine::doc::Drawing::new_metric(), "x.dxf").unwrap()).unwrap();
     let s = session_with(&file.to_string_lossy());
     assert!(!s.docs.iter().any(|d| d.is_dirty()), "nothing to autosave");
     autosave::set_savetime(0);

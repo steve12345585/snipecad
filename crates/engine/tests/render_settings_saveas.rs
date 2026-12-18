@@ -3,8 +3,8 @@
 //! up to 2018 writes the class version the 2018 file had, not one higher (which BricsCAD refuses,
 //! #907).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io, set_write_as};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io, set_write_as};
 use serde_json::json;
 
 /// A 2018 DXF with plain and mental ray settings. Both store base class version 2.
@@ -30,17 +30,17 @@ fn class_versions(path: &std::path::Path) -> [Option<i64>; 2] {
 #[test]
 fn saveas_down_and_back_up_keeps_the_render_settings_class_version() {
     set_io(IoHooks {
-        read: |b, name| cadcraft_io::read(b, name).map_err(|e| e.to_string()),
-        write: |d, name| cadcraft_io::write(d, name).map_err(|e| e.to_string()),
+        read: |b, name| snipecad_io::read(b, name).map_err(|e| e.to_string()),
+        write: |d, name| snipecad_io::write(d, name).map_err(|e| e.to_string()),
         plot: None,
     });
     set_write_as(|d, name, o| {
-        cadcraft_io::write_with(d, name, &cadcraft_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
+        snipecad_io::write_with(d, name, &snipecad_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
     });
-    let dir = std::env::temp_dir().join(format!("cadcraft-render-settings-saveas-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-render-settings-saveas-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::empty();
-    s.open_drawing(cadcraft_io::read_dxf(DXF.as_bytes()).unwrap(), "render.dxf", None);
+    s.open_drawing(snipecad_io::read_dxf(DXF.as_bytes()).unwrap(), "render.dxf", None);
     let save = |s: &mut Session, name: &str, version: &str| {
         let path = dir.join(name);
         s.execute("saveas", &json!({ "path": path.to_string_lossy(), "version": version })).unwrap();

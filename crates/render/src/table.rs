@@ -3,9 +3,9 @@
 
 use std::collections::HashMap;
 
-use cadcraft_color::Color;
-use cadcraft_doc::{CellBorder, CellStyle, Drawing, Lineweight, Table, TableStyle};
-use cadcraft_geom::Vec2;
+use snipecad_color::Color;
+use snipecad_doc::{CellBorder, CellStyle, Drawing, Lineweight, Table, TableStyle};
+use snipecad_geom::Vec2;
 
 use crate::{Builder, Ctx, Ink, ink};
 
@@ -166,7 +166,7 @@ pub fn table_geometry(d: &Drawing, t: &Table) -> TableGeom {
 /// `origin`; merges are cut at the part's edge.
 fn part_table(t: &Table, rows: &[usize], origin: Vec2) -> Table {
     let cols = t.col_widths.len().min(10_000);
-    let mut cells: Vec<Vec<cadcraft_doc::TableCell>> =
+    let mut cells: Vec<Vec<snipecad_doc::TableCell>> =
         rows.iter().take(10_000).map(|r| t.cells.get(*r).map(|row| row.iter().take(cols).cloned().collect()).unwrap_or_default()).collect();
     // Only expand sparse rows to the full column count when detailed layout is actually permitted.
     // Otherwise `layout` renders an outline, so materialising millions of empty cells here would be
@@ -392,26 +392,26 @@ fn style_ink(c: Color, table: Ink) -> Ink {
     }
 }
 
-/// Resolve the [`cadcraft_fonts::MTextParams`] the renderer uses for a table cell's text style,
+/// Resolve the [`snipecad_fonts::MTextParams`] the renderer uses for a table cell's text style,
 /// alignment point, text height, attachment, and horizontal wrap width.
-pub fn table_text_mtext_params(d: &Drawing, style: &str, at: Vec2, height: f64, attach: u8, wrap_width: f64) -> cadcraft_fonts::MTextParams {
+pub fn table_text_mtext_params(d: &Drawing, style: &str, at: Vec2, height: f64, attach: u8, wrap_width: f64) -> snipecad_fonts::MTextParams {
     let ts = crate::text_style(d, style);
     let font = crate::style_font(&ts);
-    cadcraft_fonts::MTextParams {
+    snipecad_fonts::MTextParams {
         attach,
         width: wrap_width,
         font,
         width_factor: ts.width_factor,
         oblique: ts.oblique,
-        ..cadcraft_fonts::MTextParams::new(at, height)
+        ..snipecad_fonts::MTextParams::new(at, height)
     }
 }
 
 /// Lay out a [`TableText`] with the exact resolved text style, font, width factor, and oblique
 /// angle used when drawing the table.
-pub fn layout_table_text(d: &Drawing, tx: &TableText) -> cadcraft_fonts::MTextLayout {
+pub fn layout_table_text(d: &Drawing, tx: &TableText) -> snipecad_fonts::MTextLayout {
     let mp = table_text_mtext_params(d, &tx.style, tx.at, tx.height, tx.attach, tx.wrap_width);
-    cadcraft_fonts::layout_mtext_with(&tx.text, &mp)
+    snipecad_fonts::layout_mtext_with(&tx.text, &mp)
 }
 
 /// Draw a table into the display list.
@@ -447,7 +447,7 @@ pub(crate) fn draw(b: &mut Builder, ctx: &Ctx, t: &Table, rgb: Ink, lw: f32) {
 #[cfg(test)]
 mod budget_tests {
     use super::*;
-    use cadcraft_doc::TableCell;
+    use snipecad_doc::TableCell;
 
     /// Excessive overlapping merges draw only the table outline after coverage work is exhausted.
     #[test]
@@ -499,9 +499,9 @@ mod budget_tests {
         assert!(g.texts[2].wrap_width > g.texts[0].wrap_width);
 
         // Render via `crate::build` and verify all stroke vertices of cell (0,0) stay inside column 0 [0, 30].
-        d.model.push(cadcraft_doc::Entity::new(
-            cadcraft_doc::Handle(1),
-            cadcraft_doc::EntityKind::Table(Table {
+        d.model.push(snipecad_doc::Entity::new(
+            snipecad_doc::Handle(1),
+            snipecad_doc::EntityKind::Table(Table {
                 col_widths: vec![30.0, 20.0],
                 row_heights: vec![40.0],
                 text_height: 2.5,
@@ -509,18 +509,18 @@ mod budget_tests {
                 ..Default::default()
             }),
         ));
-        let list = crate::build(&d, &cadcraft_doc::Space::Model, &crate::Options::default());
+        let list = crate::build(&d, &snipecad_doc::Space::Model, &crate::Options::default());
         assert!(!list.verts.is_empty());
         for p in &list.verts {
             assert!(p.x >= -1e-6 && p.x <= 50.0 + 1e-6, "vertex outside table: {p:?}");
         }
         // Verify layout_mtext_with at tx.wrap_width wraps into multiple lines and stays inside column 0 [0, 30].
-        let mp = cadcraft_fonts::MTextParams {
+        let mp = snipecad_fonts::MTextParams {
             attach: g.texts[0].attach,
             width: g.texts[0].wrap_width,
-            ..cadcraft_fonts::MTextParams::new(g.texts[0].at, g.texts[0].height)
+            ..snipecad_fonts::MTextParams::new(g.texts[0].at, g.texts[0].height)
         };
-        let laid = cadcraft_fonts::layout_mtext_with(&g.texts[0].text, &mp);
+        let laid = snipecad_fonts::layout_mtext_with(&g.texts[0].text, &mp);
         assert!(laid.lines.len() > 1);
         for s in &laid.strokes {
             for p in s {
@@ -547,8 +547,8 @@ mod budget_tests {
         assert_eq!(g.texts[1].wrap_width, 0.0);
         assert!(g.texts[2].wrap_width > 0.0);
 
-        d.model.push(cadcraft_doc::Entity::new(cadcraft_doc::Handle(1), cadcraft_doc::EntityKind::Table(t)));
-        let list = crate::build(&d, &cadcraft_doc::Space::Model, &crate::Options::default());
+        d.model.push(snipecad_doc::Entity::new(snipecad_doc::Handle(1), snipecad_doc::EntityKind::Table(t)));
+        let list = crate::build(&d, &snipecad_doc::Space::Model, &crate::Options::default());
         assert!(!list.verts.is_empty());
     }
 }

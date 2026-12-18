@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use cadcraft_fonts::shx;
+use snipecad_fonts::shx;
 
 const FONT: &str = "*0,4,guard\n6,2,0,0\n*65,7,UCA\n1,064,040,06C,2,020,0\n";
 
@@ -25,7 +25,7 @@ impl Drop for TestDir {
 fn fresh_dir(tag: &str) -> TestDir {
     let mut n = 0u32;
     loop {
-        let dir = std::env::temp_dir().join(format!("cadcraft-shx-{tag}-{}-{n}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-shx-{tag}-{}-{n}", std::process::id()));
         match std::fs::create_dir(&dir) {
             Ok(()) => return TestDir(dir),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
@@ -46,11 +46,11 @@ fn every_file_the_search_opens_goes_to_the_guard_first() {
     let bytes = shx::compile(FONT).unwrap();
     let owner = fresh_dir("guard");
     let dir = owner.0.clone();
-    std::fs::write(dir.join("cadcraft-guard-ok.shx"), &bytes).unwrap();
-    std::fs::write(dir.join("cadcraft-guard-bad.shx"), &bytes).unwrap();
+    std::fs::write(dir.join("snipecad-guard-ok.shx"), &bytes).unwrap();
+    std::fs::write(dir.join("snipecad-guard-bad.shx"), &bytes).unwrap();
     // Found only by looking through the folder, as a link under another spelling would be.
-    std::fs::write(dir.join("CadCraft-Guard-Mixed.SHX"), &bytes).unwrap();
-    std::fs::write(dir.join("CadCraft-Guard-Badmixed.SHX"), &bytes).unwrap();
+    std::fs::write(dir.join("SnipeCAD-Guard-Mixed.SHX"), &bytes).unwrap();
+    std::fs::write(dir.join("SnipeCAD-Guard-Badmixed.SHX"), &bytes).unwrap();
     let asked: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
     let log = asked.clone();
     shx::add_drawing_dir_guarded(
@@ -61,40 +61,40 @@ fn every_file_the_search_opens_goes_to_the_guard_first() {
             !name(file).contains("bad")
         }),
     );
-    assert!(shx::find("cadcraft-guard-ok.shx").is_some());
-    assert!(shx::find("cadcraft-guard-mixed.shx").is_some(), "a name found by looking through the folder");
-    assert!(shx::find("cadcraft-guard-bad.shx").is_none(), "a font the guard refuses is skipped");
-    assert!(shx::find("cadcraft-guard-badmixed.shx").is_none(), "also one found by looking through the folder");
+    assert!(shx::find("snipecad-guard-ok.shx").is_some());
+    assert!(shx::find("snipecad-guard-mixed.shx").is_some(), "a name found by looking through the folder");
+    assert!(shx::find("snipecad-guard-bad.shx").is_none(), "a font the guard refuses is skipped");
+    assert!(shx::find("snipecad-guard-badmixed.shx").is_none(), "also one found by looking through the folder");
     let asked = asked.lock().unwrap();
     // The guard saw each font's file under the spelling the search tried (a file system that
     // ignores case answers the first one, so only the letters are compared).
-    for file in ["cadcraft-guard-ok.shx", "cadcraft-guard-bad.shx", "cadcraft-guard-mixed.shx", "cadcraft-guard-badmixed.shx"] {
+    for file in ["snipecad-guard-ok.shx", "snipecad-guard-bad.shx", "snipecad-guard-mixed.shx", "snipecad-guard-badmixed.shx"] {
         let want = dir.join(file).to_string_lossy().to_ascii_lowercase();
         assert!(asked.iter().any(|a| a.to_string_lossy().to_ascii_lowercase() == want), "the guard was asked about {file}: {asked:?}");
     }
     drop(asked);
     // The folder added again without a guard (another session in the process) keeps its guard.
     shx::add_drawing_dir(&dir);
-    assert!(shx::find("cadcraft-guard-bad.shx").is_none());
+    assert!(shx::find("snipecad-guard-bad.shx").is_none());
     // Another owner's guard is required as well: a font is opened only when every owner allows it.
     shx::add_drawing_dir_guarded(&dir, "second", Arc::new(|file: &Path| !name(file).contains("ok")));
-    assert!(shx::find("cadcraft-guard-ok.shx").is_none(), "refused by the second owner");
-    assert!(shx::find("cadcraft-guard-mixed.shx").is_some(), "allowed by both");
+    assert!(shx::find("snipecad-guard-ok.shx").is_none(), "refused by the second owner");
+    assert!(shx::find("snipecad-guard-mixed.shx").is_some(), "allowed by both");
     // An owner giving its guard again replaces its own, and the other's stays.
     shx::add_drawing_dir_guarded(&dir, "second", Arc::new(|_: &Path| true));
-    assert!(shx::find("cadcraft-guard-ok.shx").is_some());
-    assert!(shx::find("cadcraft-guard-bad.shx").is_none(), "the first owner's guard still holds");
+    assert!(shx::find("snipecad-guard-ok.shx").is_some());
+    assert!(shx::find("snipecad-guard-bad.shx").is_none(), "the first owner's guard still holds");
     // The same folder named as a font folder or on the search path is held to its guards too.
     shx::set_font_dirs(vec![dir.clone()]);
     shx::set_search_path(&dir.to_string_lossy());
-    assert!(shx::find("cadcraft-guard-bad.shx").is_none(), "a font folder or the search path doesn't lift the guard");
-    assert!(shx::find("cadcraft-guard-ok.shx").is_some());
+    assert!(shx::find("snipecad-guard-bad.shx").is_none(), "a font folder or the search path doesn't lift the guard");
+    assert!(shx::find("snipecad-guard-ok.shx").is_some());
     // The folder falling off the list of drawing folders (the list is short) keeps its guards while a
     // font folder or the search path still reaches it.
     for n in 0..40 {
         shx::add_drawing_dir(&dir.join(format!("other-{n}")));
     }
     assert!(!shx::drawing_dirs().contains(&dir));
-    assert!(shx::find("cadcraft-guard-bad.shx").is_none(), "the outside font stays rejected after the eviction");
-    assert!(shx::find("cadcraft-guard-ok.shx").is_some());
+    assert!(shx::find("snipecad-guard-bad.shx").is_none(), "the outside font stays rejected after the eviction");
+    assert!(shx::find("snipecad-guard-ok.shx").is_some());
 }

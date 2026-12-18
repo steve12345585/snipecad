@@ -1,7 +1,7 @@
 //! Interactive commands: prompts, inputs and the command-line coordinate grammar.
 
-use cadcraft_doc::{EntityKind, Handle};
-use cadcraft_geom::{Mat3, Vec2, Vec3};
+use snipecad_doc::{EntityKind, Handle};
+use snipecad_geom::{Mat3, Vec2, Vec3};
 use serde::Serialize;
 
 use crate::{Result, Session};
@@ -369,7 +369,7 @@ pub trait Interactive: Send {
     /// Preview objects drawn with their own properties (colour, layer, linetype) rather than
     /// the current layer's, as [`Interactive::preview`]'s are: a block reference re-evaluated
     /// under the cursor, drawn as it will look. Drawn under the rubber band.
-    fn preview_objects(&self, _s: &Session, _cursor: Vec2) -> Vec<cadcraft_doc::Entity> {
+    fn preview_objects(&self, _s: &Session, _cursor: Vec2) -> Vec<snipecad_doc::Entity> {
         Vec::new()
     }
     /// The value the cursor would give, as the prompt asks for it (an angle as the drawing
@@ -388,14 +388,14 @@ pub trait Interactive: Send {
     /// What the rollover highlight shows of the object `h` under the cursor, when it is not the
     /// whole object (TRIM: the piece a click there removes; EXTEND: what it adds). `None`: the
     /// whole object, as for any other command.
-    fn highlight(&self, _s: &Session, _h: cadcraft_doc::Handle, _cursor: Vec2) -> Option<Vec<EntityKind>> {
+    fn highlight(&self, _s: &Session, _h: snipecad_doc::Handle, _cursor: Vec2) -> Option<Vec<EntityKind>> {
         None
     }
     /// What the running command will change wherever the cursor is, highlighted in place of the
     /// object under it (TRIM's Fence and Crossing: every piece the fence or the window will
     /// remove), each with the handle of the object it is part of. `None`: nothing of the kind,
     /// and the object under the cursor is highlighted as [`Interactive::highlight`] says.
-    fn highlight_all(&self, _s: &Session, _cursor: Vec2) -> Option<Vec<(cadcraft_doc::Handle, EntityKind)>> {
+    fn highlight_all(&self, _s: &Session, _cursor: Vec2) -> Option<Vec<(snipecad_doc::Handle, EntityKind)>> {
         None
     }
     /// The preview as existing objects under one transform, when it is that (MOVE, COPY,
@@ -407,7 +407,7 @@ pub trait Interactive: Send {
     /// The multiline text being typed (MTEXT, once its box is known, with empty contents) or edited
     /// (TEXTEDIT on an MTEXT or a multileader's text, with its contents): where the UI places its
     /// in-place editor and with which height, width, justification and starting text.
-    fn editing_mtext(&self) -> Option<cadcraft_doc::MText> {
+    fn editing_mtext(&self) -> Option<snipecad_doc::MText> {
         None
     }
     /// The text the in-place editor edits: where, how, its current contents and what kind of
@@ -452,7 +452,7 @@ pub struct DisplayOnly {
     pub handles: Vec<Handle>,
     /// Geometry that is not in the drawing (DVIEW's sample house, or an insert of the drawing's
     /// DVIEWBLOCK block), with its own properties.
-    pub extra: Vec<cadcraft_doc::Entity>,
+    pub extra: Vec<snipecad_doc::Entity>,
 }
 
 /// What the in-place text editor edits ([`Interactive::text_editor`]). The editor answers the
@@ -461,13 +461,13 @@ pub struct DisplayOnly {
 pub struct TextEditor {
     /// Where the box sits (insertion point, attachment, rotation), its width (0: grows with the
     /// text), text height and style; `contents` is the text to start from.
-    pub mtext: cadcraft_doc::MText,
+    pub mtext: snipecad_doc::MText,
     pub kind: EditorKind,
     /// Which object is being edited: a new key means a new text to load.
     pub key: String,
     /// The drawn text's extents in drawing units, when known (one line of text): the box covers
     /// them, whatever the justification.
-    pub extents: Option<cadcraft_geom::Bounds2>,
+    pub extents: Option<snipecad_geom::Bounds2>,
 }
 
 /// The kind of text the in-place editor edits.

@@ -1,11 +1,11 @@
 //! Tab at a point prompt steps through every object snap under the aperture (each endpoint of
 //! each object nearby), not just the closest snap of each running mode, and comes back round.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Common, Drawing, EntityKind, Line, Space};
-use cadcraft_engine::snap::mode;
-use cadcraft_geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Common, Drawing, EntityKind, Line, Space};
+use snipecad_engine::snap::mode;
+use snipecad_geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -21,7 +21,7 @@ fn tab_cycles_through_every_endpoint_under_the_aperture() {
     s.execute("view.set", &json!({ "center": [0, 0], "height": 20 })).unwrap();
     let mut app = CadApp::new(s, Services::default());
     app.canvas.zoom_pending = false;
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(ui.ctx());
             app.ui(ui);
@@ -68,7 +68,7 @@ fn three_ends() -> Harness<'static, CadApp> {
     session.settings.orthomode = false;
     let mut app = CadApp::new(session, Services::default());
     app.canvas.zoom_pending = false;
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(ui.ctx());
             app.ui(ui);

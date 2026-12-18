@@ -4,32 +4,32 @@
 //! Some tests damage the file behind the session's back on purpose; the save after that passes
 //! `overwrite: true`, since a save refuses a file changed on disk (`save_changed_on_disk.rs`).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, backup_path, looks_complete, looks_like_drawing, save_keeps_current, set_io};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, backup_path, looks_complete, looks_like_drawing, save_keeps_current, set_io};
 use serde_json::json;
 
 fn hooks() {
     set_io(IoHooks {
-        read: |b, n| cadcraft_io::read(b, n).map_err(|e| e.to_string()),
-        write: |d, n| cadcraft_io::write(d, n).map_err(|e| e.to_string()),
+        read: |b, n| snipecad_io::read(b, n).map_err(|e| e.to_string()),
+        write: |d, n| snipecad_io::write(d, n).map_err(|e| e.to_string()),
         plot: None,
     });
     // Saves at a chosen version (a DWG 2000), as the app's.
-    cadcraft_engine::cmd::file::set_write_as(|d, n, o| {
-        cadcraft_io::write_with(d, n, &cadcraft_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
+    snipecad_engine::cmd::file::set_write_as(|d, n, o| {
+        snipecad_io::write_with(d, n, &snipecad_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
     });
 }
 
 fn temp_dir(tag: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("cadcraft-bak-{tag}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("snipecad-bak-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
 }
 
 fn circles(path: &std::path::Path) -> usize {
-    let d = cadcraft_io::read(&std::fs::read(path).unwrap(), &*path.to_string_lossy()).unwrap();
-    d.model.iter().filter(|e| matches!(e.kind, cadcraft_engine::doc::EntityKind::Circle(_))).count()
+    let d = snipecad_io::read(&std::fs::read(path).unwrap(), &*path.to_string_lossy()).unwrap();
+    d.model.iter().filter(|e| matches!(e.kind, snipecad_engine::doc::EntityKind::Circle(_))).count()
 }
 
 /// Only the drawing and its backup are in the folder: atomic saves leave no staging files.
@@ -47,13 +47,13 @@ struct Saving(#[allow(dead_code)] std::sync::MutexGuard<'static, ()>);
 
 impl Drop for Saving {
     fn drop(&mut self) {
-        cadcraft_engine::autosave::set_isavebak(true);
+        snipecad_engine::autosave::set_isavebak(true);
     }
 }
 
 fn saving() -> Saving {
     let g = SAVES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    cadcraft_engine::autosave::set_isavebak(true);
+    snipecad_engine::autosave::set_isavebak(true);
     Saving(g)
 }
 
@@ -215,7 +215,7 @@ fn whole_drawings_are_told_from_cut_off_ones() {
 /// in a 2018 and a 2000 file, it doesn't replace the good backup; whole, it does.
 #[test]
 fn a_dwg_cut_off_anywhere_keeps_the_good_backup() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let _saving = saving();
     hooks();
     for version in [2018, 2000] {
@@ -294,7 +294,7 @@ fn the_backup_a_save_promises_is_the_one_it_writes() {
     s.execute("qsave", &json!({ "overwrite": true })).unwrap();
     assert_eq!(std::fs::read(backup_path(&path)).unwrap(), old, "cut off: nothing was promised");
 
-    cadcraft_engine::autosave::set_isavebak(false);
+    snipecad_engine::autosave::set_isavebak(false);
     assert!(!save_keeps_current(&path), "backups off");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -326,14 +326,14 @@ fn an_xref_written_back_by_refclose_keeps_a_backup_as_save_does() {
     let insert = s.execute("xattach", &json!({ "path": "site.dxf", "at": [100, 0] })).unwrap()["handle"].as_str().unwrap().to_string();
     let bak = backup_path(&site);
 
-    cadcraft_engine::autosave::set_isavebak(false);
+    snipecad_engine::autosave::set_isavebak(false);
     s.execute("refedit", &json!({ "handle": insert })).unwrap();
     add_circle(&mut s, 110.0);
     let out = s.execute("refclose", &json!({ "option": "save" })).unwrap();
     assert_eq!(circles(&site), 2, "the edit is written");
     assert!(out["backup"].is_null() && !bak.exists(), "ISAVEBAK off keeps no backup: {out}");
 
-    cadcraft_engine::autosave::set_isavebak(true);
+    snipecad_engine::autosave::set_isavebak(true);
     s.execute("refedit", &json!({ "handle": insert })).unwrap();
     add_circle(&mut s, 120.0);
     let out = s.execute("refclose", &json!({ "option": "save" })).unwrap();

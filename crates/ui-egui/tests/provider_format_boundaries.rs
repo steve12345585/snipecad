@@ -1,13 +1,13 @@
 //! Real CadApp command/format boundaries. This integration binary owns its process-global
-//! format hooks: every hook delegates to cadcraft-io, and no writer reports synthetic success.
+//! format hooks: every hook delegates to snipecad-io, and no writer reports synthetic success.
 #![cfg(not(target_arch = "wasm32"))]
 
-use cadcraft_engine::cmd::file::{IoHooks, SaveAs, set_io, set_write_as};
-use cadcraft_engine::doc::geom::Vec3;
-use cadcraft_engine::doc::{Block, Drawing, Entity, EntityKind, Image, Layout, Line};
-use cadcraft_engine::{DocState, Session};
-use cadcraft_ui_egui::file_providers::{Event, Resource};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::cmd::file::{IoHooks, SaveAs, set_io, set_write_as};
+use snipecad_engine::doc::geom::Vec3;
+use snipecad_engine::doc::{Block, Drawing, Entity, EntityKind, Image, Layout, Line};
+use snipecad_engine::{DocState, Session};
+use snipecad_ui_egui::file_providers::{Event, Resource};
+use snipecad_ui_egui::{CadApp, Services};
 use serde_json::{Value, json};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -28,18 +28,18 @@ thread_local! {
 }
 
 fn real_read(bytes: &[u8], name: &str) -> Result<Drawing, String> {
-    cadcraft_io::read(bytes, name).map_err(|error| error.to_string())
+    snipecad_io::read(bytes, name).map_err(|error| error.to_string())
 }
 
 fn real_write(drawing: &Drawing, name: &str) -> Result<Vec<u8>, String> {
     WRITES.with(|writes| writes.borrow_mut().push(name.into()));
-    cadcraft_io::write(drawing, name).map_err(|error| error.to_string())
+    snipecad_io::write(drawing, name).map_err(|error| error.to_string())
 }
 
 fn real_write_as(drawing: &Drawing, name: &str, options: &SaveAs) -> Result<Vec<u8>, String> {
     WRITES.with(|writes| writes.borrow_mut().push(name.into()));
-    let options = cadcraft_io::SaveOptions { version: options.version, binary: options.binary };
-    cadcraft_io::write_with(drawing, name, &options).map_err(|error| error.to_string())
+    let options = snipecad_io::SaveOptions { version: options.version, binary: options.binary };
+    snipecad_io::write_with(drawing, name, &options).map_err(|error| error.to_string())
 }
 
 fn writes() -> Vec<String> {
@@ -220,7 +220,7 @@ fn provider_open_refuses_external_images_and_xrefs_before_native_path_loading() 
             insert_external_xref(&mut incoming)?;
         }
         let bytes =
-            cadcraft_io::write(incoming.session.doc().map_err(|error| error.to_string())?, "External.dxf").map_err(|error| error.to_string())?;
+            snipecad_io::write(incoming.session.doc().map_err(|error| error.to_string())?, "External.dxf").map_err(|error| error.to_string())?;
         let mut app = app_with_real_formats(Services::default())?;
         connect(&mut app)?;
         let before = before(&app)?;
@@ -343,7 +343,7 @@ fn assert_local_save(app: &CadApp, path: &str, value: &Value) -> Result<(), Stri
 #[cfg(not(all(target_os = "freebsd", target_arch = "aarch64")))]
 fn provider_connected_explicit_dwg_save_as_uses_the_real_local_format_and_writer() -> Result<(), String> {
     // The DWG writer and reader only handle this fixture's own synthetic drawing.
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let directory = TempDir::new("provider-explicit-local-dwg");
     let path = directory.path_str("Explicit local drawing.dwg");
     let (services, picked) = picker(None);

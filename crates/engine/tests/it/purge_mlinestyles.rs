@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Attrib, Block, Common, Entity, EntityKind, Handle, Insert, MLine, MLineElement, MLineJust, MLineStyle, Space};
-use cadcraft_engine::geom::{Vec2, Vec3};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Attrib, Block, Common, Entity, EntityKind, Handle, Insert, MLine, MLineElement, MLineJust, MLineStyle, Space};
+use snipecad_engine::geom::{Vec2, Vec3};
 use serde_json::json;
 
 fn mline(style: &MLineStyle) -> EntityKind {

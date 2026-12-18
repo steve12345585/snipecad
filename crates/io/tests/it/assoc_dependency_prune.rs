@@ -101,8 +101,8 @@ fn objects_of(dxf: &str, kind: &str) -> Vec<Vec<(String, String)>> {
 fn orphaned_assoc_dependency_is_pruned_along_with_action_entry_and_body() {
     // dep1 points at live LINE 100; dep2 points at missing handle 999 and owns XRECORD 506.
     let dxf = dxf_with_assoc_action("100", "999");
-    let doc = cadcraft_io::read(dxf.as_bytes(), "assoc.dxf").expect("read DXF");
-    let saved = cadcraft_io::write_dxf(&doc);
+    let doc = snipecad_io::read(dxf.as_bytes(), "assoc.dxf").expect("read DXF");
+    let saved = snipecad_io::write_dxf(&doc);
 
     let deps = objects_of(&saved, "ACDBASSOCDEPENDENCY");
     assert_eq!(deps.len(), 1, "only the live dependency should be written, got {deps:?}");
@@ -127,8 +127,8 @@ fn orphaned_assoc_dependency_is_pruned_along_with_action_entry_and_body() {
 fn originally_unbound_assoc_dependency_with_null_target_is_kept() {
     // dep2 already had dependentOnObject = 0 in the input file, so it is not an unmapped handle.
     let dxf = dxf_with_assoc_action("100", "0");
-    let doc = cadcraft_io::read(dxf.as_bytes(), "assoc_null.dxf").expect("read DXF");
-    let saved = cadcraft_io::write_dxf(&doc);
+    let doc = snipecad_io::read(dxf.as_bytes(), "assoc_null.dxf").expect("read DXF");
+    let saved = snipecad_io::write_dxf(&doc);
 
     let deps = objects_of(&saved, "ACDBASSOCDEPENDENCY");
     assert_eq!(deps.len(), 2, "originally unbound dependency should remain kept");
@@ -158,8 +158,8 @@ fn handle_of(object: &[(String, String)]) -> String {
 fn non_owned_dependency_entry_keeps_its_code_when_its_sibling_is_pruned() {
     // acadrust writes a non-owned dependency as a group 330 entry. Dependency 505 is dangling.
     let dxf = dxf(&Parts { action_list: "330\n504\n360\n505\n", ..PARTS });
-    let doc = cadcraft_io::read(dxf.as_bytes(), "assoc_mixed.dxf").expect("read DXF");
-    let saved = cadcraft_io::write_dxf(&doc);
+    let doc = snipecad_io::read(dxf.as_bytes(), "assoc_mixed.dxf").expect("read DXF");
+    let saved = snipecad_io::write_dxf(&doc);
 
     let deps = objects_of(&saved, "ACDBASSOCDEPENDENCY");
     assert_eq!(deps.len(), 1, "the dangling dependency is dropped, got {deps:?}");
@@ -173,8 +173,8 @@ fn non_owned_dependency_entry_keeps_its_code_when_its_sibling_is_pruned() {
 fn null_owner_body_goes_with_its_pruned_hard_owner() {
     // XRECORD 506 has owner 0. Only the dangling dependency 505 holds it (group 360).
     let dxf = dxf(&Parts { body_owner: "0", ..PARTS });
-    let doc = cadcraft_io::read(dxf.as_bytes(), "assoc_null_owner.dxf").expect("read DXF");
-    let saved = cadcraft_io::write_dxf(&doc);
+    let doc = snipecad_io::read(dxf.as_bytes(), "assoc_null_owner.dxf").expect("read DXF");
+    let saved = snipecad_io::write_dxf(&doc);
     assert_eq!(objects_of(&saved, "ACDBASSOCDEPENDENCY").len(), 1, "the dangling dependency is dropped");
     assert!(!saved.contains("DEP_BODY_MARKER"), "a body held only by the dropped dependency is dropped");
 }
@@ -183,8 +183,8 @@ fn null_owner_body_goes_with_its_pruned_hard_owner() {
 fn null_owner_body_stays_while_another_live_object_holds_it() {
     // Live dependency 504 also holds XRECORD 506 by group 360.
     let dxf = dxf(&Parts { body_owner: "0", dep1_body: "506", ..PARTS });
-    let doc = cadcraft_io::read(dxf.as_bytes(), "assoc_shared_body.dxf").expect("read DXF");
-    let saved = cadcraft_io::write_dxf(&doc);
+    let doc = snipecad_io::read(dxf.as_bytes(), "assoc_shared_body.dxf").expect("read DXF");
+    let saved = snipecad_io::write_dxf(&doc);
     assert_eq!(objects_of(&saved, "ACDBASSOCDEPENDENCY").len(), 1, "the dangling dependency is dropped");
     assert!(saved.contains("DEP_BODY_MARKER"), "a body with another live holder stays");
 }
@@ -193,8 +193,8 @@ fn null_owner_body_stays_while_another_live_object_holds_it() {
 fn dependency_of_an_action_with_an_unknown_header_is_not_pruned() {
     // An extra group in the action header hides where its list starts, so the list stays as read.
     let dxf = dxf(&Parts { action_extra: "290\n1\n", ..PARTS });
-    let doc = cadcraft_io::read(dxf.as_bytes(), "assoc_unknown_action.dxf").expect("read DXF");
-    let saved = cadcraft_io::write_dxf(&doc);
+    let doc = snipecad_io::read(dxf.as_bytes(), "assoc_unknown_action.dxf").expect("read DXF");
+    let saved = snipecad_io::write_dxf(&doc);
 
     let deps = objects_of(&saved, "ACDBASSOCDEPENDENCY");
     assert_eq!(deps.len(), 2, "both dependencies stay, got {deps:?}");
@@ -210,8 +210,8 @@ fn dependency_listed_by_an_action_with_an_unknown_header_is_not_pruned() {
     let unknown = "0\nACDBASSOCACTION\n5\n507\n330\n502\n\
                    100\nAcDbAssocAction\n90\n1\n90\n0\n290\n1\n330\n502\n360\n0\n90\n2\n90\n0\n90\n1\n330\n505\n";
     let dxf = dxf(&Parts { extra_objects: unknown, ..PARTS });
-    let doc = cadcraft_io::read(dxf.as_bytes(), "assoc_unknown_lister.dxf").expect("read DXF");
-    let saved = cadcraft_io::write_dxf(&doc);
+    let doc = snipecad_io::read(dxf.as_bytes(), "assoc_unknown_lister.dxf").expect("read DXF");
+    let saved = snipecad_io::write_dxf(&doc);
 
     let deps = objects_of(&saved, "ACDBASSOCDEPENDENCY");
     assert_eq!(deps.len(), 2, "both dependencies stay, got {deps:?}");
@@ -234,8 +234,8 @@ fn dependency_listed_by_an_unknown_action_that_is_pruned_is_pruned() {
                  0\nACDBASSOCDEPENDENCY\n5\n508\n330\n502\n\
                  100\nAcDbAssocDependency\n90\n2\n90\n0\n290\n1\n290\n1\n290\n1\n290\n1\n90\n0\n330\n998\n290\n0\n330\n0\n330\n0\n360\n0\n90\n3\n";
     let dxf = dxf(&Parts { extra_objects: extra, ..PARTS });
-    let doc = cadcraft_io::read(dxf.as_bytes(), "assoc_pruned_lister.dxf").expect("read DXF");
-    let saved = cadcraft_io::write_dxf(&doc);
+    let doc = snipecad_io::read(dxf.as_bytes(), "assoc_pruned_lister.dxf").expect("read DXF");
+    let saved = snipecad_io::write_dxf(&doc);
 
     let actions = objects_of(&saved, "ACDBASSOCACTION");
     assert!(actions.iter().all(|a| !a.iter().any(|(c, _)| c == "290")), "the unknown action goes with its owner");
@@ -264,13 +264,13 @@ fn long_dependency_chain_goes_whole_when_its_end_dangles() {
     let n = 2000;
     let live = dependency_chain(n, "100");
     let saved =
-        cadcraft_io::write_dxf(&cadcraft_io::read(dxf(&Parts { extra_objects: &live, ..PARTS }).as_bytes(), "chain_live.dxf").expect("read DXF"));
+        snipecad_io::write_dxf(&snipecad_io::read(dxf(&Parts { extra_objects: &live, ..PARTS }).as_bytes(), "chain_live.dxf").expect("read DXF"));
     let kept = objects_of(&saved, "ACDBASSOCDEPENDENCY").len();
     assert!(kept > n, "a chain that ends at a written entity stays whole, {kept} kept");
 
     let dangling = dependency_chain(n, "999");
     let saved =
-        cadcraft_io::write_dxf(&cadcraft_io::read(dxf(&Parts { extra_objects: &dangling, ..PARTS }).as_bytes(), "chain.dxf").expect("read DXF"));
+        snipecad_io::write_dxf(&snipecad_io::read(dxf(&Parts { extra_objects: &dangling, ..PARTS }).as_bytes(), "chain.dxf").expect("read DXF"));
     let deps = objects_of(&saved, "ACDBASSOCDEPENDENCY");
     assert_eq!(deps.len(), 1, "every dependency of a chain that ends at a missing handle is dropped, {} kept", deps.len());
 }

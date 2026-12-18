@@ -1,6 +1,6 @@
 //! Asking before a save throws content away. DWG can't yet hold everything a drawing read from
-//! another program keeps (`cadcraft_engine::cmd::file::not_saved`), a DXF can't hold every solid
-//! or proxy of every version (`cadcraft_engine::cmd::file::loss_on_save`), and QSAVE replaces the file
+//! another program keeps (`snipecad_engine::cmd::file::not_saved`), a DXF can't hold every solid
+//! or proxy of every version (`snipecad_engine::cmd::file::loss_on_save`), and QSAVE replaces the file
 //! that still has it, so File ▸ Save, its shortcut or typing QSAVE says what would go first:
 //! Save Anyway / Save As... / Cancel. Save As from a DWG warning suggests DXF, which keeps the
 //! objects; File ▸ Save As suggests the user's default format. Agreeing lasts for that same loss
@@ -15,8 +15,8 @@ use std::collections::BTreeMap;
 use egui::{RichText, vec2};
 use serde_json::{Value, json};
 
-use cadcraft_engine::autosave::isavebak;
-use cadcraft_engine::cmd::file::{Version, backup_path, drawing_version, loss_on_save, save_keeps_current};
+use snipecad_engine::autosave::isavebak;
+use snipecad_engine::cmd::file::{Version, backup_path, drawing_version, loss_on_save, save_keeps_current};
 
 use crate::CadApp;
 use crate::theme::Tokens;
@@ -139,7 +139,7 @@ enum Keeps {
 /// The hint for saving to `path` at `version` and losing `lost`. A path names a DXF the way the
 /// save does (`Format::from_path`), so a name without an extension is a DXF too.
 fn keeps_hint(path: &std::path::Path, lost: &BTreeMap<String, usize>, version: Version) -> Keeps {
-    if cadcraft_doc::Format::from_path(path) != Some(cadcraft_doc::Format::Dxf) {
+    if snipecad_doc::Format::from_path(path) != Some(snipecad_doc::Format::Dxf) {
         return Keeps::Dxf;
     }
     // A 2013 or later file only leaves out solids with SAT text alone. Before 2013 it leaves out

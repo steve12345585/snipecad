@@ -4,7 +4,7 @@
 //! to dimensions, list the styles. Also `dimstyle.overrides`, which sets the current style's
 //! overrides (what the Dimension Style Manager's Override edits), in one undo step.
 
-use cadcraft_doc::{DimStyle, Drawing, EntityKind, Handle};
+use snipecad_doc::{DimStyle, Drawing, EntityKind, Handle};
 use serde_json::{Value, json};
 
 use super::machines::{SelOutcome, SelectPhase};
@@ -46,13 +46,13 @@ fn current_settings(d: &Drawing) -> DimStyle {
 /// A style's variables (DIM* name → value) as `dimstyle.list` reports them.
 fn variables(st: &DimStyle) -> serde_json::Map<String, Value> {
     let v = serde_json::to_value(st).unwrap_or(Value::Null);
-    cadcraft_doc::DIMVARS.iter().filter_map(|(var, field)| v.get(*field).map(|x| ((*var).to_string(), x.clone()))).collect()
+    snipecad_doc::DIMVARS.iter().filter_map(|(var, field)| v.get(*field).map(|x| ((*var).to_string(), x.clone()))).collect()
 }
 
 /// A variable's value as the command line shows it.
 fn shown(v: &Value) -> String {
     if v.is_object()
-        && let Ok(c) = serde_json::from_value::<cadcraft_color::Color>(v.clone())
+        && let Ok(c) = serde_json::from_value::<snipecad_color::Color>(v.clone())
     {
         return c.name();
     }
@@ -66,7 +66,7 @@ fn shown(v: &Value) -> String {
 
 /// One line per variable: name, value and what it is.
 fn listing(vars: &serde_json::Map<String, Value>) -> Vec<String> {
-    cadcraft_doc::DIMVARS
+    snipecad_doc::DIMVARS
         .iter()
         .filter_map(|(var, field)| {
             let v = vars.get(*var)?;
@@ -79,7 +79,7 @@ fn listing(vars: &serde_json::Map<String, Value>) -> Vec<String> {
 /// The variables of `b` that differ from `a`'s: (name, a's value, b's value).
 fn differences(a: &DimStyle, b: &DimStyle) -> Vec<(String, Value, Value)> {
     let (va, vb) = (variables(a), variables(b));
-    cadcraft_doc::DIMVARS
+    snipecad_doc::DIMVARS
         .iter()
         .filter_map(|(var, _)| {
             let (x, y) = (va.get(*var)?, vb.get(*var)?);
@@ -261,10 +261,10 @@ fn run_overrides(s: &mut Session, p: &Value) -> Result<Value> {
         s.doc_mut()?.sync_dim_vars();
     }
     for (field, v) in &given {
-        let Some((var, _)) = cadcraft_doc::DIMVARS.iter().find(|(_, f)| f == field) else { continue };
+        let Some((var, _)) = snipecad_doc::DIMVARS.iter().find(|(_, f)| f == field) else { continue };
         let v = taken.get(field.as_str()).unwrap_or(v);
         // Colors are stored as color numbers in the header.
-        let v = match serde_json::from_value::<cadcraft_color::Color>(v.clone()).ok().or_else(|| v.as_str().and_then(cadcraft_color::Color::parse)) {
+        let v = match serde_json::from_value::<snipecad_color::Color>(v.clone()).ok().or_else(|| v.as_str().and_then(snipecad_color::Color::parse)) {
             Some(c) if field.ends_with("Color") => json!(c.to_aci()),
             _ => v.clone(),
         };

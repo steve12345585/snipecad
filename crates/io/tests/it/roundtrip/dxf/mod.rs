@@ -4,7 +4,7 @@
 //! twice, at every representable save version; expectations never come from writer output.
 //! WIPEOUT's explicit closing marker is an authored format expectation, not a new corner.
 //!
-//! Run: `cargo test -p cadcraft-io --test it roundtrip::dxf`.
+//! Run: `cargo test -p snipecad-io --test it roundtrip::dxf`.
 //! Add `-- --ignored` to reproduce the pending preservation cases. Those tests
 //! assert desired preservation, not today's wrong result; remove `ignore` when fixing them.
 //! Independent fixtures cover the core entity groups; deep compound-entity interoperability
@@ -19,8 +19,8 @@ mod geometry_groups;
 mod table_flags;
 
 use super::compare;
-use cadcraft_doc::Drawing;
-use cadcraft_io::{SaveOptions, Version, read, save_version, write_with};
+use snipecad_doc::Drawing;
+use snipecad_io::{SaveOptions, Version, read, save_version, write_with};
 
 fn check(case: &str, original: &Drawing) {
     for version in Version::ALL {

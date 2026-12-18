@@ -1,14 +1,14 @@
 //! Drawing locks: who has a drawing open (WHOHAS), for drawings shared on a network folder (#540).
 //!
 //! While a drawing opened from a file is open, the app keeps a small lock file beside it,
-//! `.<file name>.cadcraft-lock`, holding who opened it (user, computer, app instance, when).
+//! `.<file name>.snipecad-lock`, holding who opened it (user, computer, app instance, when).
 //! The file's modification time is its heartbeat: the app touches it every [`HEARTBEAT_SECS`],
 //! and a lock not touched for [`STALE_SECS`] belongs to an app that is no longer running (a crash
 //! leaves it behind, and it is then ignored and taken over).
 //!
 //! A lock only informs: opening a drawing someone else has open says so on the command line and
 //! in the status bar, and the drawing opens anyway (their lock stays theirs). Only lock files of
-//! this app instance are ever deleted. The format is CADCraft's own (JSON), not AutoCAD's `.dwl`.
+//! this app instance are ever deleted. The format is SnipeCAD's own (JSON), not AutoCAD's `.dwl`.
 
 use std::path::{Path, PathBuf};
 
@@ -36,7 +36,7 @@ pub struct Holder {
 /// The lock file of the drawing at `drawing`.
 pub fn lock_path(drawing: &Path) -> PathBuf {
     let name = drawing.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    drawing.with_file_name(format!(".{name}.cadcraft-lock"))
+    drawing.with_file_name(format!(".{name}.snipecad-lock"))
 }
 
 /// Whether drawings at `path` get a lock: drawing files only (not exports).
@@ -321,7 +321,7 @@ mod native {
         /// finds it taken and leaves it. A stale lock is taken over.
         #[test]
         fn only_one_app_claims_a_free_lock() {
-            let dir = std::env::temp_dir().join(format!("cadcraft-claim-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("snipecad-claim-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             let file = dir.join("Plan.dxf");

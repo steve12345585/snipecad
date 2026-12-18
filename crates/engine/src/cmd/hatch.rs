@@ -7,10 +7,10 @@ pub(super) use edit::{set_pattern, takes_pattern};
 pub use patfile::{PatternChoice, pattern_choices, pattern_choices_in, register_drawing_patterns};
 pub(super) use patfile::{drawing_lines, run_patterns};
 
-use cadcraft_color::Color;
-use cadcraft_doc::library::{MIN_HATCH_PATTERN_SCALE, is_supported_hatch_pattern_scale};
-use cadcraft_doc::{Drawing, Entity, EntityKind, Gradient, Handle, Hatch, HatchLoop, Space, entity_bounds};
-use cadcraft_geom::{Bounds2, PolyVertex, Polyline, Vec2, point_in_polygon};
+use snipecad_color::Color;
+use snipecad_doc::library::{MIN_HATCH_PATTERN_SCALE, is_supported_hatch_pattern_scale};
+use snipecad_doc::{Drawing, Entity, EntityKind, Gradient, Handle, Hatch, HatchLoop, Space, entity_bounds};
+use snipecad_geom::{Bounds2, PolyVertex, Polyline, Vec2, point_in_polygon};
 use serde_json::{Value, json};
 
 use super::helpers::lwpoly;
@@ -141,7 +141,7 @@ fn closed_loop(d: &Drawing, e: &Entity) -> Option<Vec<PolyVertex>> {
             Some(p.vertices.clone())
         }
         EntityKind::Ellipse(el) => {
-            let ge = cadcraft_geom::Ellipse { center: el.center.xy(), major: el.major.xy(), ratio: el.ratio, start: el.start, end: el.end };
+            let ge = snipecad_geom::Ellipse { center: el.center.xy(), major: el.major.xy(), ratio: el.ratio, start: el.start, end: el.end };
             if !ge.is_full() {
                 return None;
             }
@@ -243,7 +243,7 @@ fn loops_bounds(loops: &[HatchLoop]) -> Bounds2 {
         let vs = &l.vertices;
         for (i, v) in vs.iter().enumerate() {
             let Some(next) = vs.get((i + 1) % vs.len()) else { continue };
-            if let Some((arc, _)) = cadcraft_geom::bulge_to_arc(v.p, next.p, v.bulge) {
+            if let Some((arc, _)) = snipecad_geom::bulge_to_arc(v.p, next.p, v.bulge) {
                 let ab = arc.bounds();
                 if ab.min.is_finite() && ab.max.is_finite() {
                     b = b.union(&ab);
@@ -272,8 +272,8 @@ pub(crate) fn loops_at(s: &Session, p: Vec2) -> Result<Vec<HatchLoop>> {
     let tol = ((ext.width() + ext.height()) * 1e-9).max(1e-9);
     let (polys, owners, pieces, ftol) = outlines(d, &space, None);
     // A line that ends on a flattened curve (an ellipse) can stop short of its chords.
-    let polys = cadcraft_geom::region::snap_ends(&polys, ftol, tol);
-    let found = cadcraft_geom::region::boundary_at_gap(&polys, p, tol, gap_tolerance(d))
+    let polys = snipecad_geom::region::snap_ends(&polys, ftol, tol);
+    let found = snipecad_geom::region::boundary_at_gap(&polys, p, tol, gap_tolerance(d))
         .ok_or_else(|| EngineError::Other("Valid hatch boundary not found.".into()))?;
     let outer = found.outer;
     let ob = Bounds2::from_points(outer.iter().copied());
@@ -294,7 +294,7 @@ pub(crate) fn loops_at(s: &Session, p: Vec2) -> Result<Vec<HatchLoop>> {
             if let Some(vs) = closed_loop(d, e) {
                 let pts = Polyline { vertices: vs.clone(), closed: true }.tessellate(tol.max(eb.width() * 1e-3));
                 let inside = pts.iter().all(|q| point_in_polygon(&outer, *q) || outer.iter().any(|o| o.near(*q, tol * 10.0)));
-                let same_as_outer = (cadcraft_geom::shoelace(&pts).abs() - cadcraft_geom::shoelace(&outer).abs()).abs() < tol.max(1e-6) * 1000.0;
+                let same_as_outer = (snipecad_geom::shoelace(&pts).abs() - snipecad_geom::shoelace(&outer).abs()).abs() < tol.max(1e-6) * 1000.0;
                 if inside && !same_as_outer && !point_in_polygon(&pts, p) {
                     loops.push(HatchLoop { vertices: vs, outer: false, boundary_flags: None, sources: vec![e.handle] });
                 }
@@ -348,7 +348,7 @@ pub(crate) fn gradient_name(t: &str) -> Option<&'static str> {
 
 #[derive(Clone)]
 struct HatchSettings {
-    lines: Vec<cadcraft_doc::library::PatternLine>,
+    lines: Vec<snipecad_doc::library::PatternLine>,
     pattern: String,
     scale: f64,
     /// HPSPACE for user-defined patterns. The entity stores it as its scale.
@@ -413,7 +413,7 @@ impl HatchSettings {
             loops.iter_mut().for_each(|l| l.sources.clear());
         }
         let solid = self.gradient.is_some() || self.pattern == "SOLID";
-        let user_defined = cadcraft_doc::library::is_user_pattern(&self.pattern);
+        let user_defined = snipecad_doc::library::is_user_pattern(&self.pattern);
         EntityKind::Hatch(Hatch {
             pattern: if self.gradient.is_some() { "SOLID".into() } else { self.pattern.clone() },
             solid,
@@ -428,7 +428,7 @@ impl HatchSettings {
             background: None,
             // A user-defined hatch's families come from its angle, spacing and double flag, not
             // from a pattern definition; any other hatch takes the loaded pattern's, if any.
-            pattern_lines: if user_defined { cadcraft_doc::library::user_defined_lines(self.double) } else { self.lines.clone() },
+            pattern_lines: if user_defined { snipecad_doc::library::user_defined_lines(self.double) } else { self.lines.clone() },
             pixel_size: None,
         })
     }
@@ -552,7 +552,7 @@ fn run_hatch(s: &mut Session, p: &Value) -> Result<Value> {
     let loaded = patfile::load_param(p)?;
     // Like the prompt: a name without a definition would be drawn as ANSI31.
     if let Some(up) = str_param(p, "pattern").map(str::to_ascii_uppercase)
-        && cadcraft_doc::library::pattern(&up).is_none()
+        && snipecad_doc::library::pattern(&up).is_none()
         && patfile::user_pattern(&up).is_none()
         && drawing_lines(s.doc()?, &up).is_none()
     {
@@ -611,7 +611,7 @@ fn run_region(s: &mut Session, p: &Value) -> Result<Value> {
         if let Some((vs, common)) = vs {
             let d = s.doc_mut()?;
             d.modify_entity(h, |e| {
-                e.kind = EntityKind::Region(cadcraft_doc::Region::from_loop(vs));
+                e.kind = EntityKind::Region(snipecad_doc::Region::from_loop(vs));
                 e.common = common;
             })?;
             n += 1;
@@ -622,7 +622,7 @@ fn run_region(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// Whether the upper-case `name` is a pattern: a standard one or a loaded one.
 fn pattern_exists(name: &str) -> bool {
-    cadcraft_doc::library::pattern(name).is_some() || patfile::user_pattern(name).is_some()
+    snipecad_doc::library::pattern(name).is_some() || patfile::user_pattern(name).is_some()
 }
 
 /// Whether `t` answers the pattern prompt with the user-defined form (U, User, User defined), as
@@ -699,7 +699,7 @@ impl HatchM {
         let h = &mut s.doc_mut()?.header;
         if let Some(o) = origin.filter(|o| o.is_finite()) {
             self.settings.origin = o;
-            h.set("HPORIGIN", cadcraft_doc::HVal::Point(o.to3(0.0)));
+            h.set("HPORIGIN", snipecad_doc::HVal::Point(o.to3(0.0)));
         }
         self.settings.origin_mode = mode;
         h.set_i64("HPORIGINMODE", mode.index());
@@ -717,7 +717,7 @@ impl HatchM {
                 }
                 // The user-defined form asks for its lines next, not a named pattern's scale and angle.
                 if self.legacy && user_pattern_keyword(t) {
-                    self.settings.pattern = cadcraft_doc::library::USER_PATTERN.to_string();
+                    self.settings.pattern = snipecad_doc::library::USER_PATTERN.to_string();
                     self.settings.user_spacing = s.last_used.hatch_spacing;
                     self.settings.double = s.last_used.hatch_double;
                     return Ok(true);
@@ -805,7 +805,7 @@ impl HatchM {
         }
         match a {
             _ if !taken => Some(a),
-            HatchAsk::Pattern if cadcraft_doc::library::is_user_pattern(&self.settings.pattern) => Some(HatchAsk::UserAngle),
+            HatchAsk::Pattern if snipecad_doc::library::is_user_pattern(&self.settings.pattern) => Some(HatchAsk::UserAngle),
             HatchAsk::UserAngle => Some(HatchAsk::Spacing),
             HatchAsk::Spacing => Some(HatchAsk::Double),
             HatchAsk::Pattern if self.settings.pattern != "SOLID" => Some(HatchAsk::Scale),
@@ -942,7 +942,7 @@ impl Interactive for HatchM {
                         self.properties = !self.gradient;
                     }
                     "sCale" => {
-                        let ask = if cadcraft_doc::library::is_user_pattern(&self.settings.pattern) { HatchAsk::Spacing } else { HatchAsk::Scale };
+                        let ask = if snipecad_doc::library::is_user_pattern(&self.settings.pattern) { HatchAsk::Spacing } else { HatchAsk::Scale };
                         self.asking = Some(ask);
                     }
                     "Angle" => self.asking = Some(HatchAsk::Angle),
@@ -1156,7 +1156,7 @@ mod tests {
         assert!(s.running.is_none(), "{}", s.prompt_text());
         assert_eq!(hatch_count(&s), 1);
         let h = only_hatch(&s).1;
-        assert_eq!(h.pattern, cadcraft_doc::library::USER_PATTERN);
+        assert_eq!(h.pattern, snipecad_doc::library::USER_PATTERN);
         assert!(!h.solid);
         assert!((h.angle - 45f64.to_radians()).abs() < 1e-12, "{}", h.angle);
         assert!((h.scale - 100.0).abs() < 1e-9, "{}", h.scale);
@@ -1196,9 +1196,9 @@ mod tests {
             .model
             .iter()
             .filter_map(|e| if let EntityKind::Hatch(h) = &e.kind { Some(h.clone()) } else { None })
-            .find(|h| h.pattern == cadcraft_doc::library::USER_PATTERN)
+            .find(|h| h.pattern == snipecad_doc::library::USER_PATTERN)
             .unwrap();
-        assert_eq!(h.pattern, cadcraft_doc::library::USER_PATTERN);
+        assert_eq!(h.pattern, snipecad_doc::library::USER_PATTERN);
         assert!((h.scale - 1.0).abs() < 1e-12 && h.angle.abs() < 1e-12, "{} {}", h.scale, h.angle);
         assert_eq!(h.pattern_lines.len(), 1, "not doubled");
     }
@@ -1306,16 +1306,16 @@ mod tests {
         }
 
         // Draw a strip with room for a few lines so the sweep stays within its line budget.
-        let opts = cadcraft_render::Options { view: Some(Bounds2::from_points([Vec2::ZERO, Vec2::new(1.0, spacing * 5.0)])), ..Default::default() };
+        let opts = snipecad_render::Options { view: Some(Bounds2::from_points([Vec2::ZERO, Vec2::new(1.0, spacing * 5.0)])), ..Default::default() };
         let original = s.doc().unwrap();
-        let reopened = cadcraft_io::read_dxf(cadcraft_io::write_dxf(original).as_bytes()).unwrap();
+        let reopened = snipecad_io::read_dxf(snipecad_io::write_dxf(original).as_bytes()).unwrap();
         for drawing in [original, &reopened] {
             let hatch = drawing.model.iter().find(|e| matches!(e.kind, EntityKind::Hatch(_))).unwrap();
-            let display = cadcraft_render::build(drawing, &Space::Model, &opts);
+            let display = snipecad_render::build(drawing, &Space::Model, &opts);
             let lines: Vec<_> = display
                 .prims
                 .iter()
-                .filter(|p| p.handle == hatch.handle && p.kind == cadcraft_render::Kind::Polyline)
+                .filter(|p| p.handle == hatch.handle && p.kind == snipecad_render::Kind::Polyline)
                 .map(|p| display.points(p)[0].y)
                 .collect();
             assert!(lines.len() >= 2, "expected multiple hatch lines, got {lines:?}");
@@ -1357,7 +1357,7 @@ mod tests {
     /// HATCH line takes the interface's options (A for the angle), not the routine's order.
     #[test]
     fn a_script_a_routine_starts_keeps_the_interface_prompts() {
-        let dir = std::env::temp_dir().join(format!("cadcraft-hatch-script-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-hatch-script-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("angle.scr");
         std::fs::write(&file, "hatch A 45\n\n").unwrap();
@@ -1394,10 +1394,10 @@ mod tests {
         let mut s = Session::new();
         lisp_rectangle(&mut s);
         s.cmdline("(command \"_.hatch\" \"_u\" 45 100 \"_y\" \"_l\" \"\")").unwrap();
-        let text = cadcraft_io::write_dxf(s.doc().unwrap());
-        let d = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+        let text = snipecad_io::write_dxf(s.doc().unwrap());
+        let d = snipecad_io::read_dxf(text.as_bytes()).unwrap();
         let h = d.model.iter().find_map(|e| if let EntityKind::Hatch(h) = &e.kind { Some(h.clone()) } else { None }).unwrap();
-        assert_eq!(h.pattern, cadcraft_doc::library::USER_PATTERN);
+        assert_eq!(h.pattern, snipecad_doc::library::USER_PATTERN);
         assert!(!h.solid);
         assert!((h.scale - 100.0).abs() < 1e-9, "{}", h.scale);
         assert!((h.angle - 45f64.to_radians()).abs() < 1e-12, "{}", h.angle);

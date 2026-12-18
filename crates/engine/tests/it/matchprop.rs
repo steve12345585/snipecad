@@ -1,9 +1,9 @@
 //! MATCHPROP (#439): the typed source/destination picker with Settings, and the JSON form with a
 //! property list.
 
-use cadcraft_engine::doc::color::Color;
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::color::Color;
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
 fn last(s: &Session) -> Handle {
@@ -141,8 +141,8 @@ fn matchprop_skips_locked_layers() {
 /// (the leader's DSTYLE data), as it does between dimensions (#3721).
 #[test]
 fn matchprop_copies_a_leaders_style_overrides() {
-    use cadcraft_engine::doc::{Common, Leader, Space};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::doc::{Common, Leader, Space};
+    use snipecad_engine::geom::Vec3;
     let leader = |y: f64, overrides: serde_json::Value| {
         EntityKind::Leader(Leader {
             vertices: vec![Vec3::new(0.0, y, 0.0), Vec3::new(10.0, y, 0.0)],

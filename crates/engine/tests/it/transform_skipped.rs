@@ -2,8 +2,8 @@
 //! scaled: the transform commands leave it out of their count and name it in `skipped`, instead
 //! of answering as if it had been transformed (#3945).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Common, Drawing, EntityKind, RawTag, Space, Unknown};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Common, Drawing, EntityKind, RawTag, Space, Unknown};
 use serde_json::{Value, json};
 
 /// A drawing with a line and a 3DSOLID kept as tags; their handles.

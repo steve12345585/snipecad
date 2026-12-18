@@ -17,7 +17,7 @@
 //! outside it, and text whose glyphs' middles lie outside it; other clip shapes, transparency and
 //! dash patterns are not applied, and a read note says how often.
 //!
-//! Adapted from CADCraft PR #2787, commit ec17f63f189d1dccf91357701f9bba243ca88dd5
+//! Adapted from SnipeCAD PR #2787, commit ec17f63f189d1dccf91357701f9bba243ca88dd5
 //! (MIT OR Apache-2.0). PDF interpretation stays in craft-pdf; this module maps it to CAD entities.
 
 use std::collections::{BTreeMap, VecDeque};
@@ -26,9 +26,9 @@ use std::sync::{
     atomic::{AtomicU8, Ordering},
 };
 
-use cadcraft_color::{Color, Rgb};
-use cadcraft_doc::{Common, Drawing, EntityKind, HAlign, Hatch, HatchLoop, Line, Lineweight, LwPolyline, Space, Text};
-use cadcraft_geom::{PolyVertex, Polyline, Vec2, Vec3};
+use snipecad_color::{Color, Rgb};
+use snipecad_doc::{Common, Drawing, EntityKind, HAlign, Hatch, HatchLoop, Line, Lineweight, LwPolyline, Space, Text};
+use snipecad_geom::{PolyVertex, Polyline, Vec2, Vec3};
 use craft_pdf::interpret::hayro_cmap::BfString;
 use craft_pdf::interpret::{
     BlendMode, ClipPath, Context, Device, FillRule, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, InterpreterWarning, Paint,
@@ -340,7 +340,7 @@ impl Collector {
         let mut notes = Vec::new();
         if !self.left_out.is_empty() {
             let list: Vec<String> = self.left_out.iter().map(|(k, n)| k.describe(*n)).collect();
-            notes.push(format!("PDF: CADCraft doesn't import these, so they were left out: {}", list.join(", ")));
+            notes.push(format!("PDF: SnipeCAD doesn't import these, so they were left out: {}", list.join(", ")));
         }
         if !self.approx.is_empty() {
             let list: Vec<String> = self.approx.iter().map(|(what, n)| format!("{n} {what}")).collect();

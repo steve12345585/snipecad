@@ -2,9 +2,9 @@
 //! definitions take them from their style, later style changes leave existing text alone, the
 //! Properties palette shows and sets them, and DXF keeps them.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Text};
-use cadcraft_engine::properties::describe;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Text};
+use snipecad_engine::properties::describe;
 use serde_json::{Value, json};
 
 fn texts(s: &Session) -> Vec<Text> {
@@ -71,8 +71,8 @@ fn dxf_keeps_them() {
     s.execute("text", &json!({ "at": [0, 5], "text": "Both", "height": 1 })).unwrap();
     let both = handles(&s)[1].clone();
     s.execute("properties.set", &json!({ "handles": [both], "backwards": true, "upsideDown": true })).unwrap();
-    let dxf = cadcraft_io::write_dxf(s.doc().unwrap());
-    let back = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+    let dxf = snipecad_io::write_dxf(s.doc().unwrap());
+    let back = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
     let t: Vec<Text> = back.model.iter().filter_map(|e| if let EntityKind::Text(t) = &e.kind { Some(t.clone()) } else { None }).collect();
     let by = |v: &str| t.iter().find(|x| x.value == v).unwrap().clone();
     assert!(!by("Plain").backwards && !by("Plain").upside_down);
@@ -105,7 +105,7 @@ fn dxf_starts_justified_text_by_its_own_flags() {
     }
     let back_one = handles(&s)[1].clone();
     s.execute("properties.set", &json!({ "handles": [back_one], "backwards": true })).unwrap();
-    let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
     let starts: Vec<(bool, f64)> =
         back.model.iter().filter_map(|e| if let EntityKind::Text(t) = &e.kind { Some((t.backwards, t.insert.x)) } else { None }).collect();
     let x = |b: bool| starts.iter().find(|(f, _)| *f == b).unwrap().1;

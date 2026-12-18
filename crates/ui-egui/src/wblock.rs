@@ -124,7 +124,7 @@ fn start_pick(app: &mut CadApp, mode: Pending) {
         Pending::Objects => "Objects",
         Pending::Base => "Base",
     };
-    if let Err(e) = app.session.input(cadcraft_engine::Input::Keyword(kw.into())) {
+    if let Err(e) = app.session.input(snipecad_engine::Input::Keyword(kw.into())) {
         app.session.echo(e.to_string());
     }
 }
@@ -385,17 +385,17 @@ pub fn confirm(app: &mut CadApp) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use cadcraft_engine::geom::Vec2;
-    use cadcraft_engine::{Input, Session};
+    use snipecad_engine::geom::Vec2;
+    use snipecad_engine::{Input, Session};
     use serde_json::{Value, json};
 
     use super::*;
     use crate::Services;
 
-    fn app_with_line() -> (CadApp, cadcraft_doc::Handle) {
+    fn app_with_line() -> (CadApp, snipecad_doc::Handle) {
         let mut s = Session::new();
         let r = s.execute("line", &json!({ "points": [[10, 20], [15, 20]] })).unwrap();
-        let h = cadcraft_doc::Handle::parse_hex(r["handles"][0].as_str().unwrap()).unwrap();
+        let h = snipecad_doc::Handle::parse_hex(r["handles"][0].as_str().unwrap()).unwrap();
         s.set_selection(Vec::new());
         (CadApp::new(s, Services::default()), h)
     }

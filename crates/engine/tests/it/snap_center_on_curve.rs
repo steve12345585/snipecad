@@ -4,11 +4,11 @@
 //! center itself, so moving onto a circle with the default running snaps (END, CEN, INT, EXT)
 //! showed nothing.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Common, EntityKind, Insert, Space};
-use cadcraft_engine::geom::{Vec2, Vec3};
-use cadcraft_engine::pointmod::snap_candidates;
-use cadcraft_engine::snap::{self, mode};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Common, EntityKind, Insert, Space};
+use snipecad_engine::geom::{Vec2, Vec3};
+use snipecad_engine::pointmod::snap_candidates;
+use snipecad_engine::snap::{self, mode};
 use serde_json::json;
 
 /// AutoCAD's default running snaps (OSMODE 4133).
@@ -167,7 +167,7 @@ fn many_straight_segments_do_not_hide_a_circle_from_center() {
 
 #[test]
 fn a_viewport_center_keeps_its_curve_distance_against_paper_space() {
-    use cadcraft_engine::doc::{Circle, Drawing, Viewport};
+    use snipecad_engine::doc::{Circle, Drawing, Viewport};
     let mut d = Drawing::new_imperial();
     let paper = Space::Paper("Layout1".into());
     // Model circle (10,0) r16 seen through a viewport at half scale: paper center (100,50), radius 8.

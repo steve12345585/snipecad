@@ -6,7 +6,7 @@
 //! start a selection window in the drawing). What the overlays do goes through commands:
 //! `zoom.extents` (Top face, Home), `ui.toggle.viewcube`, `ui.toggle.ucsicon`, `ucs`.
 //!
-//! CADCraft's model view is a 2D plan view: there is no view twist and no 3D view direction yet,
+//! SnipeCAD's model view is a 2D plan view: there is no view twist and no 3D view direction yet,
 //! so the compass ring explains that instead of rotating. The UCS menu lists World and the
 //! drawing's named UCSs.
 
@@ -181,10 +181,10 @@ impl IconPlace {
     /// The icon for the current UCS: at its origin when UCSICON asks for that (ORigin) and the
     /// whole icon fits there, else at the corner. `to_screen` maps a point of the space shown, and
     /// `twist` is the view's twist (radians counterclockwise, `Xf::twist`).
-    pub fn of(app: &CadApp, canvas: Rect, twist: f64, to_screen: impl Fn(cadcraft_geom::Vec2) -> Pos2) -> IconPlace {
+    pub fn of(app: &CadApp, canvas: Rect, twist: f64, to_screen: impl Fn(snipecad_geom::Vec2) -> Pos2) -> IconPlace {
         let u = app.session.input_ucs();
         // An axis as the screen shows it: a twisted view (DVIEW TWist) turns the arms too.
-        let dir = |v: cadcraft_geom::Vec3, or: egui::Vec2| {
+        let dir = |v: snipecad_geom::Vec3, or: egui::Vec2| {
             let t = if twist.is_finite() && twist != 0.0 { v.xy().rotate(twist) } else { v.xy() };
             let d = vec2(t.x as f32, -(t.y as f32));
             let l = d.length();
@@ -315,7 +315,7 @@ fn menu_action(app: &mut CadApp, id: &str, params: serde_json::Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cadcraft_engine::Session;
+    use snipecad_engine::Session;
 
     /// The app with the sample drawing, laid out once in a 1400×900 window.
     fn app_and_ctx() -> (CadApp, egui::Context) {
@@ -360,11 +360,11 @@ mod tests {
     #[test]
     fn a_failed_menu_pick_is_reported_once() {
         let (mut app, _ctx) = app_and_ctx();
-        let tilted = cadcraft_engine::doc::Ucs {
+        let tilted = snipecad_engine::doc::Ucs {
             name: "T".into(),
-            origin: cadcraft_engine::geom::Vec3::ZERO,
-            x_axis: cadcraft_engine::geom::Vec3::new(1.0, 0.0, 0.0),
-            y_axis: cadcraft_engine::geom::Vec3::new(0.0, 0.0, 1.0),
+            origin: snipecad_engine::geom::Vec3::ZERO,
+            x_axis: snipecad_engine::geom::Vec3::new(1.0, 0.0, 0.0),
+            y_axis: snipecad_engine::geom::Vec3::new(0.0, 0.0, 1.0),
         };
         app.session.doc_mut().unwrap().ucss.push(tilted);
         menu_action(&mut app, "ucs", json!({"option": "named", "action": "restore", "name": "T"}));
@@ -420,7 +420,7 @@ mod tests {
         let (mut app, _ctx) = app_and_ctx();
         let c = canvas(&app);
         // A plain mapping: the canvas centre is world (0, 0), one point per unit.
-        let to_screen = |p: cadcraft_geom::Vec2| pos2(c.center().x + p.x as f32, c.center().y - p.y as f32);
+        let to_screen = |p: snipecad_geom::Vec2| pos2(c.center().x + p.x as f32, c.center().y - p.y as f32);
         let world = IconPlace::of(&app, c, 0.0, to_screen);
         assert!(world.world && (world.x - vec2(1.0, 0.0)).length() < 1e-6 && (world.y - vec2(0.0, -1.0)).length() < 1e-6);
         // At the World origin (on screen, with ORigin on by default).

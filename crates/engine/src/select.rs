@@ -1,7 +1,7 @@
 //! Hit testing and window/crossing selection.
 
-use cadcraft_doc::{Drawing, Entity, EntityKind, Handle, Prim, Space, ViewportBounds, entity_bounds};
-use cadcraft_geom::{Bounds2, Line, Vec2, point_in_polygon};
+use snipecad_doc::{Drawing, Entity, EntityKind, Handle, Prim, Space, ViewportBounds, entity_bounds};
+use snipecad_geom::{Bounds2, Line, Vec2, point_in_polygon};
 
 use crate::spatial::{self, SpatialIndex};
 use crate::{Accept, Prompt};
@@ -29,8 +29,8 @@ fn hit_polylines_in<'a>(d: &'a Drawing, e: &Entity, view: &mut ViewportBounds<'a
             .flat_map(|p| match p.kind {
                 // A fill is drawn without an outline: it is hit on the closed boundary of what it
                 // covers, not on each triangle (a SOLID's diagonal is no edge of it).
-                cadcraft_render::Kind::Tris | cadcraft_render::Kind::Mask => list.fill_outlines(p),
-                cadcraft_render::Kind::Infinite { ray } => match list.points(p) {
+                snipecad_render::Kind::Tris | snipecad_render::Kind::Mask => list.fill_outlines(p),
+                snipecad_render::Kind::Infinite { ray } => match list.points(p) {
                     [base, dir] => {
                         let far = 1e9;
                         vec![vec![if ray { *base } else { *base - *dir * far }, *base + *dir * far]]
@@ -39,7 +39,7 @@ fn hit_polylines_in<'a>(d: &'a Drawing, e: &Entity, view: &mut ViewportBounds<'a
                 },
                 // An image's points are its unclipped corners: it is hit on the outline of what
                 // it shows, so a clipped-away part doesn't pick the reference.
-                cadcraft_render::Kind::Image { index } => match list.images.get(index as usize) {
+                snipecad_render::Kind::Image { index } => match list.images.get(index as usize) {
                     Some(img) if img.clips.is_empty() => {
                         let [a, b, c, d] = img.corners();
                         vec![vec![a, b, c, d, a]]
@@ -72,10 +72,10 @@ fn hit_polylines_in<'a>(d: &'a Drawing, e: &Entity, view: &mut ViewportBounds<'a
             let c = b.corners();
             let mut v = vec![vec![c[0], c[1], c[2], c[3], c[0]]];
             if matches!(e.kind, EntityKind::Dimension(_) | EntityKind::MLeader(_)) || draws_a_block(e) {
-                let list = cadcraft_render::build_entities_in_viewport(
+                let list = snipecad_render::build_entities_in_viewport(
                     d,
                     std::iter::once(e),
-                    &cadcraft_render::Options { tolerance: tol, text: false, linetypes: false, ..Default::default() },
+                    &snipecad_render::Options { tolerance: tol, text: false, linetypes: false, ..Default::default() },
                     view.frozen(),
                 );
                 // Picked on what they draw (their text inside its box, see `in_text`), not on their
@@ -89,7 +89,7 @@ fn hit_polylines_in<'a>(d: &'a Drawing, e: &Entity, view: &mut ViewportBounds<'a
                     .prims
                     .iter()
                     .flat_map(|p| match p.kind {
-                        cadcraft_render::Kind::Tris | cadcraft_render::Kind::Mask => list.fill_outlines(p),
+                        snipecad_render::Kind::Tris | snipecad_render::Kind::Mask => list.fill_outlines(p),
                         _ => vec![list.points(p).to_vec()],
                     })
                     .collect();
@@ -99,7 +99,7 @@ fn hit_polylines_in<'a>(d: &'a Drawing, e: &Entity, view: &mut ViewportBounds<'a
         // An OLE object's frame is drawn, so it is picked on its outline (the corners the extents and
         // the renderer use); a frame with no width or height is drawn as a line, so it is picked as
         // one. It stays out of prims(), which TRIM, object snap and the dimension commands read.
-        EntityKind::Unknown(u) if u.is_ole_frame() => match cadcraft_doc::ole_frame(&u.tags) {
+        EntityKind::Unknown(u) if u.is_ole_frame() => match snipecad_doc::ole_frame(&u.tags) {
             Some(q) => vec![q.to_vec()],
             None => Vec::new(),
         },
@@ -132,10 +132,10 @@ fn hit_polylines_in<'a>(d: &'a Drawing, e: &Entity, view: &mut ViewportBounds<'a
                 && h.gradient.is_none()
                 && !h.pattern.eq_ignore_ascii_case("SOLID")
             {
-                let list = cadcraft_render::build_entities(
+                let list = snipecad_render::build_entities(
                     d,
                     std::iter::once(e),
-                    &cadcraft_render::Options { tolerance: tol, text: false, fill: false, ..Default::default() },
+                    &snipecad_render::Options { tolerance: tol, text: false, fill: false, ..Default::default() },
                 );
                 out.extend(list.prims.iter().map(|p| list.points(p).to_vec()));
             }
@@ -174,22 +174,22 @@ fn outline_in(d: &Drawing, e: &Entity, view: &ViewportBounds<'_>, b: Bounds2) ->
 
 /// What the layout viewport that freezes the layers in `frozen` draws of the block reference `e`
 /// (none frozen: what the drawing shows), for hit testing at `tol`.
-fn insert_geometry(d: &Drawing, e: &Entity, tol: f64, frozen: &[String]) -> cadcraft_render::DisplayList {
-    cadcraft_render::build_entities_in_viewport(
+fn insert_geometry(d: &Drawing, e: &Entity, tol: f64, frozen: &[String]) -> snipecad_render::DisplayList {
+    snipecad_render::build_entities_in_viewport(
         d,
         std::iter::once(e),
-        &cadcraft_render::Options { tolerance: tol, linetypes: false, ..Default::default() },
+        &snipecad_render::Options { tolerance: tol, linetypes: false, ..Default::default() },
         frozen,
     )
 }
 
 /// The part of an image its clips leave showing, as triangles (three points each); empty when a
 /// clip has no outline to cut with.
-fn shown_image_tris(img: &cadcraft_render::DImage) -> Vec<Vec2> {
+fn shown_image_tris(img: &snipecad_render::DImage) -> Vec<Vec2> {
     let [a, b, c, d] = img.corners();
     let mut tris = vec![a, b, c, a, c, d];
     for outline in &img.clips {
-        let Some(clip) = cadcraft_render::clip::PolyClip::new(outline) else { return Vec::new() };
+        let Some(clip) = snipecad_render::clip::PolyClip::new(outline) else { return Vec::new() };
         tris = clip.clip_triangles(&tris);
         if tris.is_empty() {
             break;
@@ -203,11 +203,11 @@ fn shown_image_tris(img: &cadcraft_render::DImage) -> Vec<Vec2> {
 fn insert_fill_hits_box(d: &Drawing, e: &Entity, bx: &Bounds2, tol: f64, frozen: &[String]) -> bool {
     let list = insert_geometry(d, e, tol, frozen);
     list.prims.iter().any(|p| {
-        if let cadcraft_render::Kind::Image { index } = p.kind {
+        if let snipecad_render::Kind::Image { index } = p.kind {
             let Some(img) = list.images.get(index as usize) else { return false };
-            return !cadcraft_render::clip::clip_triangles(&shown_image_tris(img), bx).is_empty();
+            return !snipecad_render::clip::clip_triangles(&shown_image_tris(img), bx).is_empty();
         }
-        if !matches!(p.kind, cadcraft_render::Kind::Tris | cadcraft_render::Kind::Mask) {
+        if !matches!(p.kind, snipecad_render::Kind::Tris | snipecad_render::Kind::Mask) {
             return false;
         }
         list.points(p).as_chunks::<3>().0.iter().any(|t| {
@@ -245,7 +245,7 @@ fn entity_distance_in<'a>(d: &'a Drawing, e: &Entity, view: &mut ViewportBounds<
     // its bounding rectangle.
     if let EntityKind::Hatch(h) = &e.kind
         && h.solid
-        && cadcraft_render::hatch_fill_loops(h, tol).iter().filter(|l| point_in_polygon(l, p)).count() % 2 == 1
+        && snipecad_render::hatch_fill_loops(h, tol).iter().filter(|l| point_in_polygon(l, p)).count() % 2 == 1
     {
         best = 0.0;
     }
@@ -288,7 +288,7 @@ fn text_outlines(d: &Drawing, e: &Entity, view: &ViewportBounds<'_>) -> Vec<Vec<
                     .collect()
             }
             None => {
-                let g = cadcraft_render::dimension_in(d, dm);
+                let g = snipecad_render::dimension_in(d, dm);
                 text_box(g.text.iter().flatten().chain(g.text_glyphs.iter().flatten().flatten()).copied(), g.text_angle).into_iter().collect()
             }
         },
@@ -306,10 +306,10 @@ const MAX_COPY_TEXT_OUTLINES: usize = 100_000;
 /// every copy of its block (MINSERT rows and columns, placed as the renderer places them) the
 /// block's own shown text and the values of its constant attribute definitions. The text of
 /// nested blocks is not included.
-fn insert_text_outlines(d: &Drawing, e: &Entity, ins: &cadcraft_doc::Insert, view: &ViewportBounds<'_>) -> Vec<Vec<Vec2>> {
+fn insert_text_outlines(d: &Drawing, e: &Entity, ins: &snipecad_doc::Insert, view: &ViewportBounds<'_>) -> Vec<Vec<Vec2>> {
     // The renderer's hit geometry already clips these glyphs. An unclipped synthetic box would
     // bring back text that the clip hides.
-    if ins.clip.as_ref().is_some_and(cadcraft_doc::ClipBoundary::active) {
+    if ins.clip.as_ref().is_some_and(snipecad_doc::ClipBoundary::active) {
         return Vec::new();
     }
     // The attributes ATTDISP shows, as the renderer draws them.
@@ -318,14 +318,14 @@ fn insert_text_outlines(d: &Drawing, e: &Entity, ins: &cadcraft_doc::Insert, vie
     let mut definitions = std::collections::BTreeMap::new();
     for part in block.into_iter().flat_map(|b| b.entities.iter()) {
         if let EntityKind::AttDef(definition) = &part.kind {
-            definitions.entry(cadcraft_doc::TagKey(&definition.tag)).or_insert(&part.common);
+            definitions.entry(snipecad_doc::TagKey(&definition.tag)).or_insert(&part.common);
         }
     }
     let mut out: Vec<Vec<Vec2>> = ins
         .attribs
         .iter()
         .filter(|a| {
-            let definition = definitions.get(&cadcraft_doc::TagKey(&a.tag));
+            let definition = definitions.get(&snipecad_doc::TagKey(&a.tag));
             // Definition layer 0 inherits the reference's layer. An explicit layer 0 on a
             // top-level attribute stays on layer 0.
             let layer = a
@@ -336,10 +336,10 @@ fn insert_text_outlines(d: &Drawing, e: &Entity, ins: &cadcraft_doc::Insert, vie
                 .unwrap_or(&e.common.layer);
             // As the renderer draws it: an attribute a dynamic block's visibility state hides with
             // its definition is not drawn, so it is not picked either.
-            cadcraft_render::attribute_shown(a.invisible, attmode)
+            snipecad_render::attribute_shown(a.invisible, attmode)
                 && !a.modes.hidden
                 && definition.is_none_or(|common| common.visible)
-                && d.layer(layer).is_none_or(cadcraft_doc::Layer::visible)
+                && d.layer(layer).is_none_or(snipecad_doc::Layer::visible)
                 && !view.frozen().iter().any(|name| name.eq_ignore_ascii_case(layer))
         })
         .filter_map(|a| attribute_box(d, a))
@@ -357,7 +357,7 @@ fn insert_text_outlines(d: &Drawing, e: &Entity, ins: &cadcraft_doc::Insert, vie
             EntityKind::MText(t) => mtext_box(d, t),
             EntityKind::Text(t) => plain_text_box(d, t),
             EntityKind::AttDef(a)
-                if a.constant && cadcraft_render::attribute_shown(a.invisible, attmode) && !carried.contains_key(&cadcraft_doc::TagKey(&a.tag)) =>
+                if a.constant && snipecad_render::attribute_shown(a.invisible, attmode) && !carried.contains_key(&snipecad_doc::TagKey(&a.tag)) =>
             {
                 attribute_box(d, a)
             }
@@ -372,7 +372,7 @@ fn insert_text_outlines(d: &Drawing, e: &Entity, ins: &cadcraft_doc::Insert, vie
     'copies: for r in 0..rows {
         for c in 0..cols {
             let off = Vec2::new(ins.col_spacing * f64::from(c), ins.row_spacing * f64::from(r)).rotate(ins.rotation);
-            let m = cadcraft_geom::Mat3::translate(off).then_before(place);
+            let m = snipecad_geom::Mat3::translate(off).then_before(place);
             for o in &local {
                 if out.len() >= MAX_COPY_TEXT_OUTLINES {
                     break 'copies;
@@ -385,7 +385,7 @@ fn insert_text_outlines(d: &Drawing, e: &Entity, ins: &cadcraft_doc::Insert, vie
 }
 
 /// The turned box around an attribute's (or attribute definition's) text, multiline or not.
-fn attribute_box(d: &Drawing, a: &cadcraft_doc::Attrib) -> Option<Vec<Vec2>> {
+fn attribute_box(d: &Drawing, a: &snipecad_doc::Attrib) -> Option<Vec<Vec2>> {
     match a.multiline_text() {
         Some(t) => mtext_box(d, &t),
         None => plain_text_box(d, &a.text),
@@ -393,14 +393,14 @@ fn attribute_box(d: &Drawing, a: &cadcraft_doc::Attrib) -> Option<Vec<Vec2>> {
 }
 
 /// The box around the words of a multiline text, turned with it.
-fn mtext_box(d: &Drawing, t: &cadcraft_doc::MText) -> Option<Vec<Vec2>> {
-    text_box(cadcraft_render::layout_mtext_entity(d, t).strokes.into_iter().flatten(), t.rotation)
+fn mtext_box(d: &Drawing, t: &snipecad_doc::MText) -> Option<Vec<Vec2>> {
+    text_box(snipecad_render::layout_mtext_entity(d, t).strokes.into_iter().flatten(), t.rotation)
 }
 
 /// The box around the strokes a single-line text draws, turned with it: a turned text's box
 /// along its baseline, not the upright box around it, whose empty corners hold nothing drawn.
-fn plain_text_box(d: &Drawing, t: &cadcraft_doc::Text) -> Option<Vec<Vec2>> {
-    let (shaped, _) = cadcraft_render::place_text_entity(d, t, &t.value);
+fn plain_text_box(d: &Drawing, t: &snipecad_doc::Text) -> Option<Vec<Vec2>> {
+    let (shaped, _) = snipecad_render::place_text_entity(d, t, &t.value);
     text_box(shaped.strokes.into_iter().flatten().chain(shaped.glyphs.into_iter().flatten().flatten()), t.rotation)
 }
 
@@ -445,7 +445,7 @@ fn wholly_inside(d: &Drawing, e: &Entity, view: &ViewportBounds<'_>, tol: f64, p
     let tris: Vec<[Vec2; 3]> = list
         .prims
         .iter()
-        .filter(|p| matches!(p.kind, cadcraft_render::Kind::Tris | cadcraft_render::Kind::Mask))
+        .filter(|p| matches!(p.kind, snipecad_render::Kind::Tris | snipecad_render::Kind::Mask))
         .flat_map(|p| list.points(p).as_chunks::<3>().0.iter().copied())
         .collect();
     !tris.is_empty() && pts.iter().all(|p| tris.iter().any(|t| point_in_polygon(t, *p)))
@@ -460,7 +460,7 @@ fn block_object_drawn(d: &Drawing, e: &Entity, be: &Entity) -> bool {
         return false;
     }
     let layer = if be.common.layer == "0" { e.common.layer.as_str() } else { be.common.layer.as_str() };
-    d.layer(layer).is_none_or(cadcraft_doc::Layer::visible)
+    d.layer(layer).is_none_or(snipecad_doc::Layer::visible)
 }
 
 /// Whether `e` is on one of the layers in `frozen`: the layers frozen in a layout viewport, which
@@ -473,7 +473,7 @@ pub(crate) fn on_frozen_layer(frozen: &[String], e: &Entity) -> bool {
 /// layers frozen in the layout viewport the selection is made through: what the Last option
 /// takes there. With no such layers it is the last object, whether the drawing shows it or not.
 /// A proxy is passed over: no selection takes one in ([`kept_as_read`]).
-pub(crate) fn last_in(store: &cadcraft_doc::EntityStore, frozen: &[String]) -> Option<Handle> {
+pub(crate) fn last_in(store: &snipecad_doc::EntityStore, frozen: &[String]) -> Option<Handle> {
     store.iter_rev().find(|e| !kept_as_read(&e.kind) && !on_frozen_layer(frozen, e)).map(|e| e.handle)
 }
 
@@ -481,13 +481,13 @@ pub(crate) fn last_in(store: &cadcraft_doc::EntityStore, frozen: &[String]) -> O
 /// on one of the layers in `frozen`, the layers frozen in the layout viewport the selection is
 /// made through ([`crate::DocState::viewport_frozen`]; empty anywhere else), and commands can
 /// edit it. A viewport shows model space, so `frozen` goes with a selection in model space only.
-/// A proxy (or another record CADCraft keeps as it was read) is drawn and snapped to, but never
+/// A proxy (or another record SnipeCAD keeps as it was read) is drawn and snapped to, but never
 /// selected: commands can't edit it, and saving writes its record as it was read.
 pub(crate) fn selectable(d: &Drawing, e: &Entity, frozen: &[String]) -> bool {
     d.is_visible(e) && !on_frozen_layer(frozen, e) && !kept_as_read(&e.kind)
 }
 
-/// Whether `k` is a record CADCraft keeps as it was read and commands can't edit: every
+/// Whether `k` is a record SnipeCAD keeps as it was read and commands can't edit: every
 /// [`EntityKind::Unknown`] but an OLE2FRAME, which moves and scales with its frame.
 pub(crate) fn kept_as_read(k: &EntityKind) -> bool {
     matches!(k, EntityKind::Unknown(u) if !u.is_ole_frame())
@@ -499,7 +499,7 @@ pub(crate) type Cands<'a> = Box<dyn Iterator<Item = (&'a Entity, Option<Bounds2>
 /// Whether an MTEXT's contents draw nothing (empty, or only spaces and `\~`): it has no glyph
 /// strokes, and the document's bounds for it are empty so it stays out of the drawing extents.
 /// Called for every MTEXT when the spatial index is built, so it does not allocate.
-fn is_blank_mtext(t: &cadcraft_doc::MText) -> bool {
+fn is_blank_mtext(t: &snipecad_doc::MText) -> bool {
     t.contents.split(r"\~").all(|s| s.chars().all(char::is_whitespace))
 }
 
@@ -522,10 +522,10 @@ fn blank_mtext_frame(d: &Drawing, e: &Entity) -> Option<(Vec2, f64, [f64; 4])> {
     }
     // As it is drawn: at the current scale, where that scale places it.
     let (f, by) = match d.anno_draw(e) {
-        cadcraft_doc::AnnoDraw::Plain => (1.0, Vec2::ZERO),
-        cadcraft_doc::AnnoDraw::Scaled { factor, by } if factor.is_finite() && factor > 0.0 => (factor, by),
-        cadcraft_doc::AnnoDraw::Scaled { .. } => (1.0, Vec2::ZERO),
-        cadcraft_doc::AnnoDraw::Hidden => return None,
+        snipecad_doc::AnnoDraw::Plain => (1.0, Vec2::ZERO),
+        snipecad_doc::AnnoDraw::Scaled { factor, by } if factor.is_finite() && factor > 0.0 => (factor, by),
+        snipecad_doc::AnnoDraw::Scaled { .. } => (1.0, Vec2::ZERO),
+        snipecad_doc::AnnoDraw::Hidden => return None,
     };
     let scaled;
     let e = if f != 1.0 || by != Vec2::ZERO {
@@ -655,29 +655,29 @@ fn drawn_text(d: &Drawing, e: &Entity) -> Option<Vec<Vec<Vec2>>> {
     }
     let scaled;
     let e = match d.anno_draw(e) {
-        cadcraft_doc::AnnoDraw::Plain => e,
-        cadcraft_doc::AnnoDraw::Hidden => return None,
-        cadcraft_doc::AnnoDraw::Scaled { factor, by } => {
+        snipecad_doc::AnnoDraw::Plain => e,
+        snipecad_doc::AnnoDraw::Hidden => return None,
+        snipecad_doc::AnnoDraw::Scaled { factor, by } => {
             scaled = d.anno_placed(e, factor, by);
             &scaled
         }
     };
-    let line = |sh: cadcraft_fonts::Shaped| sh.strokes.into_iter().chain(sh.glyphs.into_iter().flatten()).collect::<Vec<_>>();
+    let line = |sh: snipecad_fonts::Shaped| sh.strokes.into_iter().chain(sh.glyphs.into_iter().flatten()).collect::<Vec<_>>();
     let strokes = match &e.kind {
         EntityKind::Text(t) if e.common.matches_layout_orientation() => {
-            line(cadcraft_render::place_text_entity(d, &cadcraft_doc::Text { rotation: 0.0, ..t.clone() }, &t.value).0)
+            line(snipecad_render::place_text_entity(d, &snipecad_doc::Text { rotation: 0.0, ..t.clone() }, &t.value).0)
         }
-        EntityKind::Text(t) => line(cadcraft_render::place_text_entity(d, t, &t.value).0),
-        EntityKind::AttDef(a) => line(cadcraft_render::place_text_entity(d, &a.text, &a.tag).0),
+        EntityKind::Text(t) => line(snipecad_render::place_text_entity(d, t, &t.value).0),
+        EntityKind::AttDef(a) => line(snipecad_render::place_text_entity(d, &a.text, &a.tag).0),
         EntityKind::MText(t) => {
             let upright;
             let t = if e.common.matches_layout_orientation() && t.rotation != 0.0 {
-                upright = cadcraft_doc::MText { rotation: 0.0, ..t.clone() };
+                upright = snipecad_doc::MText { rotation: 0.0, ..t.clone() };
                 &upright
             } else {
                 t
             };
-            cadcraft_render::layout_mtext_entity(d, t).strokes
+            snipecad_render::layout_mtext_entity(d, t).strokes
         }
         _ => return None,
     };
@@ -844,7 +844,7 @@ fn seg_hits_box(a: Vec2, b: Vec2, bx: &Bounds2) -> bool {
         return true;
     }
     let c = bx.corners();
-    (0..4).any(|i| cadcraft_geom::line_line(&Line::new(a, b), &Line::new(c[i], c[(i + 1) % 4])).is_some())
+    (0..4).any(|i| snipecad_geom::line_line(&Line::new(a, b), &Line::new(c[i], c[(i + 1) % 4])).is_some())
 }
 
 /// Window selection (entirely inside) or crossing selection (inside or touching).
@@ -936,7 +936,7 @@ fn in_window_in<'a>(
     // space around triangular solids).
     if matches!(e.kind, EntityKind::Solid(_) | EntityKind::Trace(_)) && eb.contains_box(bx) {
         return e.kind.prims().iter().any(|prim| match prim {
-            Prim::Fill(poly) => bx.corners().iter().all(|p| cadcraft_geom::point_in_polygon(poly, *p)),
+            Prim::Fill(poly) => bx.corners().iter().all(|p| snipecad_geom::point_in_polygon(poly, *p)),
             _ => false,
         });
     }
@@ -978,7 +978,7 @@ pub(crate) fn select_fence_with(
             let (Some(a), Some(b)) = (f.first(), f.get(1)) else { return false };
             let fl = Line::new(*a, *b);
             polys.iter().any(|pl| {
-                pl.windows(2).any(|w| w.first().zip(w.get(1)).is_some_and(|(p, q)| cadcraft_geom::line_line(&fl, &Line::new(*p, *q)).is_some()))
+                pl.windows(2).any(|w| w.first().zip(w.get(1)).is_some_and(|(p, q)| snipecad_geom::line_line(&fl, &Line::new(*p, *q)).is_some()))
             })
         });
         if hit {
@@ -1016,7 +1016,7 @@ pub fn select_polygon_in(d: &Drawing, space: &Space, frozen: &[String], poly: &[
         let test = |polys: &[Vec<Vec2>]| {
             let crosses = polys.iter().any(|pl| {
                 pl.windows(2).any(|w| {
-                    w.first().zip(w.get(1)).is_some_and(|(p, q)| edges.iter().any(|f| cadcraft_geom::line_line(f, &Line::new(*p, *q)).is_some()))
+                    w.first().zip(w.get(1)).is_some_and(|(p, q)| edges.iter().any(|f| snipecad_geom::line_line(f, &Line::new(*p, *q)).is_some()))
                 })
             });
             let mut pts = polys.iter().flatten();
@@ -1147,8 +1147,8 @@ impl SelectMode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cadcraft_doc::{Common, Image, Raster, RayLine};
-    use cadcraft_geom::Vec3;
+    use snipecad_doc::{Common, Image, Raster, RayLine};
+    use snipecad_geom::Vec3;
 
     fn fence_hits(kind: EntityKind, fence: [(f64, f64); 2]) -> usize {
         let mut d = Drawing::new_metric();
@@ -1176,9 +1176,9 @@ mod tests {
     fn a_pick_takes_the_object_drawn_last() {
         let mut d = Drawing::new_metric();
         let circle = d
-            .add(&Space::Model, Common::default(), EntityKind::Circle(cadcraft_doc::Circle { center: Vec3::new(50.0, 50.0, 0.0), radius: 10.0 }))
+            .add(&Space::Model, Common::default(), EntityKind::Circle(snipecad_doc::Circle { center: Vec3::new(50.0, 50.0, 0.0), radius: 10.0 }))
             .unwrap();
-        let line = EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(40.5, 45.0, 0.0), b: Vec3::new(40.5, 55.0, 0.0) });
+        let line = EntityKind::Line(snipecad_doc::Line { a: Vec3::new(40.5, 45.0, 0.0), b: Vec3::new(40.5, 55.0, 0.0) });
         let line = d.add(&Space::Model, Common::default(), line).unwrap();
         // 0.05 from the circle and 0.45 from the line, both inside an aperture of 1.
         let p = Vec2::new(40.05, 50.0);
@@ -1196,7 +1196,7 @@ mod tests {
     fn text_with_no_finite_point_draws_nothing_to_hold() {
         let mut d = Drawing::new_metric();
         let at = Vec3::new(f64::NAN, f64::NAN, 0.0);
-        let t = cadcraft_doc::Text {
+        let t = snipecad_doc::Text {
             insert: at,
             align_pt: None,
             height: 1.0,
@@ -1205,8 +1205,8 @@ mod tests {
             width_factor: 1.0,
             oblique: 0.0,
             style: "Standard".into(),
-            halign: cadcraft_doc::HAlign::Left,
-            valign: cadcraft_doc::VAlign::Baseline,
+            halign: snipecad_doc::HAlign::Left,
+            valign: snipecad_doc::VAlign::Baseline,
             backwards: false,
             upside_down: false,
         };
@@ -1218,7 +1218,7 @@ mod tests {
     }
 
     fn mtext_at(contents: &str, attach: u8, rotation: f64) -> EntityKind {
-        EntityKind::MText(cadcraft_doc::MText {
+        EntityKind::MText(snipecad_doc::MText {
             insert: Vec3::new(0.0, 0.0, 0.0),
             height: 2.5,
             width: 10.0,
@@ -1279,7 +1279,7 @@ mod tests {
             let d = s.doc_mut().unwrap();
             for i in 0..spatial::MIN_INDEXED {
                 let y = 100.0 + i as f64;
-                let line = EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(50.0, y, 0.0), b: Vec3::new(60.0, y, 0.0) });
+                let line = EntityKind::Line(snipecad_doc::Line { a: Vec3::new(50.0, y, 0.0), b: Vec3::new(60.0, y, 0.0) });
                 d.add(&Space::Model, Common::default(), line).unwrap();
             }
             assert!(spatial::index(d, &Space::Model).is_some());
@@ -1319,7 +1319,7 @@ mod tests {
         let half = d.anno_scale("1:2").cloned().unwrap();
         let common = || Common { anno_scales: vec![half.clone()], ..Common::default() };
         let text = d.add(&Space::Model, common(), mtext_at("Visible", 1, 0.0)).unwrap();
-        let line = EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(0.0, 0.0, 0.0), b: Vec3::new(5.0, 0.0, 0.0) });
+        let line = EntityKind::Line(snipecad_doc::Line { a: Vec3::new(0.0, 0.0, 0.0), b: Vec3::new(5.0, 0.0, 0.0) });
         let line = d.add(&Space::Model, common(), line).unwrap();
         let blank = d.add(&Space::Model, common(), mtext_at(" ", 1, 0.0)).unwrap();
         for (h, framed) in [(text, false), (line, false), (blank, true)] {
@@ -1414,7 +1414,7 @@ mod tests {
     #[test]
     fn rotated_blank_mtext_matching_layout_orientation_is_picked_in_its_unrotated_frame() {
         let mut d = Drawing::new_metric();
-        let tag = |code: i32, value: &str| cadcraft_doc::RawTag { code, value: value.into() };
+        let tag = |code: i32, value: &str| snipecad_doc::RawTag { code, value: value.into() };
         let common = Common { xdata: vec![tag(1001, "AcadAnnoPO"), tag(1070, "1")], ..Common::default() };
         let h = d.add(&Space::Model, common, mtext_at(" ", 1, std::f64::consts::FRAC_PI_2)).unwrap();
         let at = |x: f64, y: f64| pick(&d, &Space::Model, Vec2::new(x, y), 0.05);
@@ -1465,7 +1465,7 @@ mod tests {
         let mut d = Drawing::new_metric();
         for i in 0..(crate::spatial::MIN_INDEXED + 10) {
             let y = 100.0 + i as f64;
-            let l = EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(50.0, y, 0.0), b: Vec3::new(60.0, y, 0.0) });
+            let l = EntityKind::Line(snipecad_doc::Line { a: Vec3::new(50.0, y, 0.0), b: Vec3::new(60.0, y, 0.0) });
             d.add(&Space::Model, Common::default(), l).unwrap();
         }
         let h = d.add(&Space::Model, Common::default(), mtext_at("", 1, 0.0)).unwrap();
@@ -1488,9 +1488,9 @@ mod tests {
     /// the middle of the frame, or on a frame without both corners, does not.
     #[test]
     fn clicking_an_ole_frame_edge_selects_it() {
-        let tag = |code: i32, value: &str| cadcraft_doc::RawTag { code, value: value.into() };
+        let tag = |code: i32, value: &str| snipecad_doc::RawTag { code, value: value.into() };
         let frame =
-            |tags: Vec<cadcraft_doc::RawTag>| EntityKind::Unknown(cadcraft_doc::Unknown { dxf_type: "OLE2FRAME".into(), tags, graphics: Vec::new() });
+            |tags: Vec<snipecad_doc::RawTag>| EntityKind::Unknown(snipecad_doc::Unknown { dxf_type: "OLE2FRAME".into(), tags, graphics: Vec::new() });
         let mut d = Drawing::new_metric();
         let h = d.add(&Space::Model, Common::default(), frame(vec![tag(10, "30"), tag(20, "-19"), tag(11, "35"), tag(21, "-22")])).unwrap();
         d.add(&Space::Model, Common::default(), frame(vec![tag(10, "80"), tag(20, "80")])).unwrap();
@@ -1505,14 +1505,14 @@ mod tests {
     /// A block holding a diagonal dashed line, inserted at `scale`.
     fn dashed_block(length: f64, scale: f64) -> (Drawing, Handle) {
         let mut d = Drawing::new_imperial();
-        d.linetypes.extend(cadcraft_doc::library::standard_linetypes().into_iter().filter(|l| l.name == "DASHED"));
+        d.linetypes.extend(snipecad_doc::library::standard_linetypes().into_iter().filter(|l| l.name == "DASHED"));
         let mut line =
-            Entity::new(Handle(1), EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(0.0, 0.0, 0.0), b: Vec3::new(length, length, 0.0) }));
+            Entity::new(Handle(1), EntityKind::Line(snipecad_doc::Line { a: Vec3::new(0.0, 0.0, 0.0), b: Vec3::new(length, length, 0.0) }));
         line.common.linetype = "DASHED".into();
-        let mut blk = cadcraft_doc::Block::new("B");
+        let mut blk = snipecad_doc::Block::new("B");
         blk.entities.push(line);
         d.blocks.insert("B".into(), std::sync::Arc::new(blk));
-        let insert = cadcraft_doc::Insert {
+        let insert = snipecad_doc::Insert {
             block: "B".into(),
             insert: Vec3::new(0.0, 0.0, 0.0),
             scale: Vec3::new(scale, scale, 1.0),
@@ -1534,7 +1534,7 @@ mod tests {
     fn hit_testing_a_block_does_not_lay_out_its_dashes() {
         let (d, h) = dashed_block(20_000.0, 0.001);
         let e = d.entity(h).unwrap();
-        let drawn = cadcraft_render::build_entities(&d, std::iter::once(e.as_ref()), &cadcraft_render::Options { text: false, ..Default::default() });
+        let drawn = snipecad_render::build_entities(&d, std::iter::once(e.as_ref()), &snipecad_render::Options { text: false, ..Default::default() });
         assert!(drawn.prims.len() > 10_000, "the pattern draws {} dashes", drawn.prims.len());
         // Hit testing uses the line without laying out every dash.
         assert_eq!(hit_polylines(&d, e, 0.01).len(), 1);
@@ -1545,7 +1545,7 @@ mod tests {
     fn a_dashed_line_in_a_block_is_picked_in_a_gap() {
         let (d, h) = dashed_block(100.0, 1.0);
         let e = d.entity(h).unwrap();
-        let drawn = cadcraft_render::build_entities(&d, std::iter::once(e.as_ref()), &cadcraft_render::Options { text: false, ..Default::default() });
+        let drawn = snipecad_render::build_entities(&d, std::iter::once(e.as_ref()), &snipecad_render::Options { text: false, ..Default::default() });
         let (a, b) = (drawn.prims.first().unwrap(), drawn.prims.get(1).unwrap());
         let (end, start) = (*drawn.points(a).last().unwrap(), *drawn.points(b).first().unwrap());
         assert!(end.dist(start) > 0.01, "a gap between the first two dashes");
@@ -1556,15 +1556,15 @@ mod tests {
     #[test]
     fn crossing_a_transformed_block_requires_its_drawn_geometry() {
         let mut d = Drawing::new_metric();
-        let mut block = cadcraft_doc::Block::new("two lines");
+        let mut block = snipecad_doc::Block::new("two lines");
         for y in [0.0, 5.0] {
             block.entities.push(Entity::new(
                 Handle(10 + y as u64),
-                EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(0.0, y, 0.0), b: Vec3::new(10.0, y, 0.0) }),
+                EntityKind::Line(snipecad_doc::Line { a: Vec3::new(0.0, y, 0.0), b: Vec3::new(10.0, y, 0.0) }),
             ));
         }
         d.blocks.insert(block.name.clone(), std::sync::Arc::new(block));
-        let insert = cadcraft_doc::Insert {
+        let insert = snipecad_doc::Insert {
             block: "two lines".into(),
             insert: Vec3::new(30.0, 40.0, 0.0),
             scale: Vec3::new(2.0, 2.0, 1.0),
@@ -1589,13 +1589,13 @@ mod tests {
     #[test]
     fn crossing_a_block_fill_uses_the_filled_shape() {
         let mut d = Drawing::new_metric();
-        let mut block = cadcraft_doc::Block::new("filled triangle");
+        let mut block = snipecad_doc::Block::new("filled triangle");
         let a = Vec3::new(0.0, 0.0, 0.0);
         let b = Vec3::new(10.0, 0.0, 0.0);
         let c = Vec3::new(0.0, 10.0, 0.0);
-        block.entities.push(Entity::new(Handle(10), EntityKind::Solid(cadcraft_doc::Solid { corners: [a, b, c, c] })));
+        block.entities.push(Entity::new(Handle(10), EntityKind::Solid(snipecad_doc::Solid { corners: [a, b, c, c] })));
         d.blocks.insert(block.name.clone(), std::sync::Arc::new(block));
-        let insert = cadcraft_doc::Insert {
+        let insert = snipecad_doc::Insert {
             block: "filled triangle".into(),
             insert: Vec3::new(0.0, 0.0, 0.0),
             scale: Vec3::new(1.0, 1.0, 1.0),
@@ -1618,25 +1618,25 @@ mod tests {
     fn crossing_a_block_ray_and_xline_uses_their_direction() {
         for (kind, behind) in [(true, false), (false, true)] {
             let mut d = Drawing::new_metric();
-            let mut block = cadcraft_doc::Block::new("infinite");
+            let mut block = snipecad_doc::Block::new("infinite");
             let line = RayLine { base: Vec3::new(100.0, 100.0, 0.0), dir: Vec3::new(1.0, 0.0, 0.0) };
             block.entities.push(Entity::new(Handle(10), if kind { EntityKind::Ray(line) } else { EntityKind::XLine(line) }));
             block
                 .entities
-                .push(Entity::new(Handle(11), EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(0.0, 0.0, 0.0), b: Vec3::new(200.0, 0.0, 0.0) })));
+                .push(Entity::new(Handle(11), EntityKind::Line(snipecad_doc::Line { a: Vec3::new(0.0, 0.0, 0.0), b: Vec3::new(200.0, 0.0, 0.0) })));
             block.entities.push(Entity::new(
                 Handle(12),
-                EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(200.0, 0.0, 0.0), b: Vec3::new(200.0, 200.0, 0.0) }),
+                EntityKind::Line(snipecad_doc::Line { a: Vec3::new(200.0, 0.0, 0.0), b: Vec3::new(200.0, 200.0, 0.0) }),
             ));
             block.entities.push(Entity::new(
                 Handle(13),
-                EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(200.0, 200.0, 0.0), b: Vec3::new(0.0, 200.0, 0.0) }),
+                EntityKind::Line(snipecad_doc::Line { a: Vec3::new(200.0, 200.0, 0.0), b: Vec3::new(0.0, 200.0, 0.0) }),
             ));
             block
                 .entities
-                .push(Entity::new(Handle(14), EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(0.0, 200.0, 0.0), b: Vec3::new(0.0, 0.0, 0.0) })));
+                .push(Entity::new(Handle(14), EntityKind::Line(snipecad_doc::Line { a: Vec3::new(0.0, 200.0, 0.0), b: Vec3::new(0.0, 0.0, 0.0) })));
             d.blocks.insert(block.name.clone(), std::sync::Arc::new(block));
-            let insert = cadcraft_doc::Insert { block: "infinite".into(), ..Default::default() };
+            let insert = snipecad_doc::Insert { block: "infinite".into(), ..Default::default() };
             let h = d.add(&Space::Model, Common::default(), EntityKind::Insert(insert)).unwrap();
             let ahead = Bounds2::new(Vec2::new(149.0, 99.0), Vec2::new(151.0, 101.0));
             let back = Bounds2::new(Vec2::new(49.0, 99.0), Vec2::new(51.0, 101.0));
@@ -1649,7 +1649,7 @@ mod tests {
     fn crossing_a_block_image_respects_its_clip() {
         let mut d = Drawing::new_metric();
         d.rasters.insert("map.png", std::sync::Arc::new(Raster::new(2, 2, vec![255; 16]).unwrap()));
-        let mut block = cadcraft_doc::Block::new("picture");
+        let mut block = snipecad_doc::Block::new("picture");
         block.entities.push(Entity::new(
             Handle(10),
             EntityKind::Image(Image {
@@ -1665,7 +1665,7 @@ mod tests {
         ));
         d.blocks.insert(block.name.clone(), std::sync::Arc::new(block));
         let h = d
-            .add(&Space::Model, Common::default(), EntityKind::Insert(cadcraft_doc::Insert { block: "picture".into(), ..Default::default() }))
+            .add(&Space::Model, Common::default(), EntityKind::Insert(snipecad_doc::Insert { block: "picture".into(), ..Default::default() }))
             .unwrap();
         let visible = Bounds2::new(Vec2::new(2.0, 4.0), Vec2::new(3.0, 6.0));
         let hidden = Bounds2::new(Vec2::new(7.0, 4.0), Vec2::new(8.0, 6.0));
@@ -1683,7 +1683,7 @@ mod solid_interior_tests {
         let b = Vec2::new(10.0, 0.0).to3(0.0);
         let c = Vec2::new(0.0, 10.0).to3(0.0);
         let d = if triangular { c } else { Vec2::new(10.0, 10.0).to3(0.0) };
-        let solid = cadcraft_doc::Solid { corners: [a, b, c, d] };
+        let solid = snipecad_doc::Solid { corners: [a, b, c, d] };
         Entity::new(Handle(256), if kind { EntityKind::Solid(solid) } else { EntityKind::Trace(solid) })
     }
 
@@ -1728,8 +1728,8 @@ mod solid_interior_tests {
 #[cfg(test)]
 mod hatch_pattern_pick_tests {
     use super::*;
-    use cadcraft_doc::{Common, Hatch, HatchLoop};
-    use cadcraft_geom::PolyVertex;
+    use snipecad_doc::{Common, Hatch, HatchLoop};
+    use snipecad_geom::PolyVertex;
 
     fn square(lo: f64, hi: f64, outer: bool) -> HatchLoop {
         let vertices = [(lo, lo), (hi, lo), (hi, hi), (lo, hi)].iter().map(|&(x, y)| PolyVertex::new(Vec2::new(x, y))).collect();
@@ -1829,7 +1829,7 @@ mod hatch_pattern_pick_tests {
     /// widen the box a window has to contain (#2810).
     #[test]
     fn window_around_a_blank_multileader_still_selects_it() {
-        use cadcraft_geom::Vec3;
+        use snipecad_geom::Vec3;
         for scale in ["1:2", "2:1"] {
             let mut s = crate::Session::new();
             let r = s.execute("mleader", &serde_json::json!({ "points": [[0, 0], [20, 0]], "text": "   " })).unwrap();

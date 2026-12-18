@@ -1,7 +1,7 @@
 //! Plain render settings use a version-specific base class version. Mental ray and rapid RT
 //! settings keep their stored value across both DXF and DWG versions (#907, #2471).
 
-use cadcraft_io::{SaveOptions, Version};
+use snipecad_io::{SaveOptions, Version};
 
 /// A DXF of `version` with a named object dictionary, its render settings dictionary and one
 /// mental ray render settings object whose `AcDbRenderSettings` class version is `class_version`.
@@ -39,26 +39,26 @@ fn class_version(text: &str, kind: &str) -> Option<i64> {
     l[base..].windows(2).find(|w| w[0] == "90").map(|w| w[1].parse().unwrap())
 }
 
-fn written(d: &cadcraft_doc::Drawing, version: Version) -> String {
-    String::from_utf8(cadcraft_io::write_with(d, "x.dxf", &SaveOptions { version: Some(version), binary: false }).unwrap()).unwrap()
+fn written(d: &snipecad_doc::Drawing, version: Version) -> String {
+    String::from_utf8(snipecad_io::write_with(d, "x.dxf", &SaveOptions { version: Some(version), binary: false }).unwrap()).unwrap()
 }
 
 #[test]
 fn render_settings_class_version_takes_the_declared_versions_form() {
     let kind = "RENDERSETTINGS";
     // From a 2018 file (stored 2 = class version 1 in the 2013+ form).
-    let d = cadcraft_io::read_dxf(dxf("AC1032", kind, 2).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf("AC1032", kind, 2).as_bytes()).unwrap();
     assert_eq!(class_version(&written(&d, Version::R2018), kind), Some(2), "same version: as read");
     assert_eq!(class_version(&written(&d, Version::R2013), kind), Some(2));
     assert_eq!(class_version(&written(&d, Version::R2000), kind), Some(1), "2000 form: one lower");
     assert_eq!(class_version(&written(&d, Version::R2010), kind), Some(1));
     // From a 2000 file (stored 1), written as 2018: one higher.
-    let d = cadcraft_io::read_dxf(dxf("AC1015", kind, 1).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf("AC1015", kind, 1).as_bytes()).unwrap();
     assert_eq!(class_version(&written(&d, Version::R2000), kind), Some(1));
     assert_eq!(class_version(&written(&d, Version::R2018), kind), Some(2));
     // Rapid RT keeps the stored base class version across file versions.
     let kind = "RAPIDRTRENDERSETTINGS";
-    let d = cadcraft_io::read_dxf(dxf("AC1027", kind, 1).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf("AC1027", kind, 1).as_bytes()).unwrap();
     assert_eq!(class_version(&written(&d, Version::R2013), kind), Some(1));
     assert_eq!(class_version(&written(&d, Version::R2018), kind), Some(1));
     assert_eq!(class_version(&written(&d, Version::R2000), kind), Some(1));
@@ -71,7 +71,7 @@ fn render_settings_without_a_declared_version_are_written_as_read() {
     let kind = "RENDERSETTINGS";
     let text = dxf("AC1032", kind, 1).replace("9\n$ACADVER\n1\nAC1032\n", "");
     assert!(!text.contains("$ACADVER"));
-    let d = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(text.as_bytes()).unwrap();
     assert_eq!(d.foreign.version, None);
     assert_eq!(class_version(&written(&d, Version::R2000), kind), Some(1));
     assert_eq!(class_version(&written(&d, Version::R2018), kind), Some(1));
@@ -81,19 +81,19 @@ fn render_settings_without_a_declared_version_are_written_as_read() {
 /// 2018 file had: before, it came back one higher each time, and BricsCAD refused the DWG.
 #[test]
 fn render_settings_class_version_survives_the_dwg_bridge() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let kind = "MENTALRAYRENDERSETTINGS";
-    let d = cadcraft_io::read_dxf(dxf("AC1032", kind, 2).as_bytes()).unwrap();
-    let dwg = cadcraft_io::write(&d, "x.dwg").unwrap();
-    let back = cadcraft_io::read(&dwg, "x.dwg").unwrap();
+    let d = snipecad_io::read_dxf(dxf("AC1032", kind, 2).as_bytes()).unwrap();
+    let dwg = snipecad_io::write(&d, "x.dwg").unwrap();
+    let back = snipecad_io::read(&dwg, "x.dwg").unwrap();
     assert_eq!(class_version(&written(&back, Version::R2018), kind), Some(2), "{}", written(&back, Version::R2018));
-    let dwg = cadcraft_io::write(&back, "x.dwg").unwrap();
-    let again = cadcraft_io::read(&dwg, "x.dwg").unwrap();
+    let dwg = snipecad_io::write(&back, "x.dwg").unwrap();
+    let again = snipecad_io::read(&dwg, "x.dwg").unwrap();
     assert_eq!(class_version(&written(&again, Version::R2018), kind), Some(2));
 }
 
 /// The conversion mirrors how acadrust stores the value, so it is checked against acadrust itself:
-/// acadrust reads the fixture and writes it in each version, and CADCraft, reading any of those
+/// acadrust reads the fixture and writes it in each version, and SnipeCAD, reading any of those
 /// files and saving it in any version, stores what acadrust stores for that version. If acadrust
 /// changes the encoding, this fails before the DWG bridge drifts.
 #[test]
@@ -119,7 +119,7 @@ fn render_settings_class_version_matches_what_acadrust_writes() {
         let expected = if kind == "RENDERSETTINGS" { [1, 1, 2, 2] } else { [2, 2, 2, 2] };
         assert_eq!(forms, expected.map(Some), "{kind}: acadrust's own forms for 2000, 2010, 2013, 2018");
         for (read_from, text) in &by_acadrust {
-            let d = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+            let d = snipecad_io::read_dxf(text.as_bytes()).unwrap();
             for ((declared, _), form) in by_acadrust.iter().zip(&forms) {
                 assert_eq!(class_version(&written(&d, *declared), kind), *form, "{kind}: read from {read_from:?}, saved as {declared:?}");
             }

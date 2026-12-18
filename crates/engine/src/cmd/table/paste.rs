@@ -1,7 +1,7 @@
 //! Paste tabular clipboard data (TSV from Excel or other spreadsheets) as a native `ACAD_TABLE`.
 
-use cadcraft_doc::{CellStyle, EntityKind, Table, TableCell, TableStyle};
-use cadcraft_geom::Vec2;
+use snipecad_doc::{CellStyle, EntityKind, Table, TableCell, TableStyle};
+use snipecad_geom::Vec2;
 use serde_json::{Value, json};
 
 use super::{MAX_COLS, MAX_ROWS, style_of};
@@ -85,10 +85,10 @@ pub fn is_tsv_table(text: &str) -> bool {
 }
 
 /// Build an `ACAD_TABLE` entity from parsed cell strings, sizing columns and rows cleanly.
-fn build_table(doc: &cadcraft_doc::Drawing, st: &TableStyle, at: Vec2, data: &[Vec<String>], text_height: Option<f64>) -> Table {
+fn build_table(doc: &snipecad_doc::Drawing, st: &TableStyle, at: Vec2, data: &[Vec<String>], text_height: Option<f64>) -> Table {
     let cols = data.first().map_or(1, Vec::len).max(1);
     let th = text_height.unwrap_or_else(|| if st.text_height.is_finite() && st.text_height > 0.0 { st.text_height } else { 2.5 });
-    // Why: `cadcraft_render::table::layout` scales the resolved `Data` cell style's text height
+    // Why: `snipecad_render::table::layout` scales the resolved `Data` cell style's text height
     // and horizontal/vertical margins by `th / st.text_height`, so sizing widths, wrap width, and
     // row heights with the same scaled `Data` metrics keeps wrapped text inside custom-styled cells.
     let scale = if st.text_height.is_finite() && st.text_height > 0.0 { th / st.text_height } else { 1.0 };
@@ -107,7 +107,7 @@ fn build_table(doc: &cadcraft_doc::Drawing, st: &TableStyle, at: Vec2, data: &[V
             if let Some(slot) = col_chars.get_mut(c) {
                 *slot = (*slot).max(max_chars);
             }
-            table_row.push(TableCell { text: cadcraft_doc::mtext_literal(raw), ..TableCell::default() });
+            table_row.push(TableCell { text: snipecad_doc::mtext_literal(raw), ..TableCell::default() });
         }
         cells.push(table_row);
     }
@@ -124,11 +124,11 @@ fn build_table(doc: &cadcraft_doc::Drawing, st: &TableStyle, at: Vec2, data: &[V
                 continue;
             }
             // Why: share the renderer's resolved MTEXT sizing inputs (named font, width_factor,
-            // oblique) so pasted row heights match how `cadcraft_render::table::draw` wraps cells.
+            // oblique) so pasted row heights match how `snipecad_render::table::draw` wraps cells.
             let inner_w = col_widths.get(c).copied().unwrap_or(0.0) - 2.0 * margin_h;
             let wrap_w = if inner_w.is_finite() && inner_w > 0.0 { inner_w } else { 0.0 };
-            let mp = cadcraft_render::table_text_mtext_params(doc, &data_cs.text_style, Vec2::ZERO, cell_th, data_cs.align.clamp(1, 9), wrap_w);
-            let line_count = cadcraft_fonts::layout_mtext_with(&cell.text, &mp).lines.len().max(1);
+            let mp = snipecad_render::table_text_mtext_params(doc, &data_cs.text_style, Vec2::ZERO, cell_th, data_cs.align.clamp(1, 9), wrap_w);
+            let line_count = snipecad_fonts::layout_mtext_with(&cell.text, &mp).lines.len().max(1);
             max_lines = max_lines.max(line_count);
         }
         row_heights.push(cell_th * (max_lines as f64 * 5.0 / 3.0) + 2.0 * margin_v);
@@ -232,7 +232,7 @@ impl Session {
         let doc = match self.doc() {
             Ok(d) => d,
             Err(_) => {
-                fallback = cadcraft_doc::Drawing::default();
+                fallback = snipecad_doc::Drawing::default();
                 &fallback
             }
         };
@@ -292,7 +292,7 @@ mod tests {
             s.execute("pastetable", &json!({ "tsv": "ColA\tLong Header Value\n\"Row 1\nRow 2\"\t42", "at": [10, 20], "text_height": 2.0 })).unwrap();
         assert_eq!(res["rows"], 2);
         assert_eq!(res["cols"], 2);
-        let h = cadcraft_doc::Handle::parse_hex(res["handle"].as_str().unwrap()).unwrap();
+        let h = snipecad_doc::Handle::parse_hex(res["handle"].as_str().unwrap()).unwrap();
         let e = s.doc().unwrap().entity(h).unwrap();
         let EntityKind::Table(t) = &e.kind else { panic!("expected table") };
         assert_eq!(t.insert.xy(), Vec2::new(10.0, 20.0));
@@ -339,7 +339,7 @@ mod tests {
         assert!(long_cell.chars().count() > 60);
         let tsv = format!("Short\t{long_cell}\n\"First line\n{long_cell}\"\t\nA\tB",);
         let res = s.execute("pastetable", &json!({ "tsv": tsv, "at": [0, 0], "text_height": 2.0 })).unwrap();
-        let h = cadcraft_doc::Handle::parse_hex(res["handle"].as_str().unwrap()).unwrap();
+        let h = snipecad_doc::Handle::parse_hex(res["handle"].as_str().unwrap()).unwrap();
         let e = s.doc().unwrap().entity(h).unwrap();
         let EntityKind::Table(t) = &e.kind else { panic!("expected table") };
 
@@ -360,13 +360,13 @@ mod tests {
 
         let mut base = Session::new();
         let r_base = base.execute("pastetable", &json!({ "tsv": tsv, "at": [0, 0] })).unwrap();
-        let h_base = cadcraft_doc::Handle::parse_hex(r_base["handle"].as_str().unwrap()).unwrap();
+        let h_base = snipecad_doc::Handle::parse_hex(r_base["handle"].as_str().unwrap()).unwrap();
         let EntityKind::Table(t_base) = &base.doc().unwrap().entity(h_base).unwrap().kind else { panic!("expected table") };
 
         let mut custom = Session::new();
         {
             let doc = custom.doc_mut().unwrap();
-            doc.text_styles.push(cadcraft_doc::TextStyle { name: "WideNotes".into(), width_factor: 1.8, ..cadcraft_doc::TextStyle::default() });
+            doc.text_styles.push(snipecad_doc::TextStyle { name: "WideNotes".into(), width_factor: 1.8, ..snipecad_doc::TextStyle::default() });
             doc.table_styles.iter_mut().find(|ts| ts.name.eq_ignore_ascii_case("Standard")).unwrap().set_cell_style(CellStyle {
                 name: CellStyle::DATA.into(),
                 text_style: "WideNotes".into(),
@@ -377,7 +377,7 @@ mod tests {
             });
         }
         let r_custom = custom.execute("pastetable", &json!({ "tsv": tsv, "at": [0, 0] })).unwrap();
-        let h_custom = cadcraft_doc::Handle::parse_hex(r_custom["handle"].as_str().unwrap()).unwrap();
+        let h_custom = snipecad_doc::Handle::parse_hex(r_custom["handle"].as_str().unwrap()).unwrap();
         let doc = custom.doc().unwrap();
         let EntityKind::Table(t_custom) = &doc.entity(h_custom).unwrap().kind else { panic!("expected table") };
 
@@ -385,13 +385,13 @@ mod tests {
         assert!(t_custom.row_heights[0] > t_base.row_heights[0]);
         assert!(t_custom.row_heights[0] > t_custom.row_heights[1]);
 
-        let g = cadcraft_render::table_geometry(doc, t_custom);
+        let g = snipecad_render::table_geometry(doc, t_custom);
         let tx = g.texts.iter().find(|tx| tx.row == 0 && tx.col == 1).unwrap();
         assert_eq!(tx.style, "WideNotes");
-        let laid = cadcraft_render::layout_table_text(doc, tx);
-        let default_laid = cadcraft_fonts::layout_mtext_with(
+        let laid = snipecad_render::layout_table_text(doc, tx);
+        let default_laid = snipecad_fonts::layout_mtext_with(
             &tx.text,
-            &cadcraft_fonts::MTextParams { attach: tx.attach, width: tx.wrap_width, ..cadcraft_fonts::MTextParams::new(tx.at, tx.height) },
+            &snipecad_fonts::MTextParams { attach: tx.attach, width: tx.wrap_width, ..snipecad_fonts::MTextParams::new(tx.at, tx.height) },
         );
         assert!(laid.lines.len() > default_laid.lines.len(), "wider text style must wrap into more lines");
         assert!(t_custom.row_heights[0] >= laid.lines.len() as f64 * tx.height * 5.0 / 3.0 + 2.0 * 3.0 - 1e-6);
@@ -414,13 +414,13 @@ mod tests {
         let mut s = Session::new();
         let long_cell = vec!["word"; 800].join(" ");
         let res = s.execute("pastetable", &json!({ "tsv": format!("A\t{long_cell}\n1\t2"), "at": [0, 0], "text_height": 2.0 })).unwrap();
-        let h = cadcraft_doc::Handle::parse_hex(res["handle"].as_str().unwrap()).unwrap();
+        let h = snipecad_doc::Handle::parse_hex(res["handle"].as_str().unwrap()).unwrap();
         let doc = s.doc().unwrap();
         let EntityKind::Table(t) = &doc.entity(h).unwrap().kind else { panic!("expected table") };
 
-        let g = cadcraft_render::table_geometry(doc, t);
+        let g = snipecad_render::table_geometry(doc, t);
         let tx = g.texts.iter().find(|tx| tx.row == 0 && tx.col == 1).unwrap();
-        let laid = cadcraft_render::layout_table_text(doc, tx);
+        let laid = snipecad_render::layout_table_text(doc, tx);
         assert!(laid.lines.len() > 50, "expected >50 wrapped lines, got {}", laid.lines.len());
         let st = style_of(&s);
         let margin_v = st.margin * (2.0 / st.text_height);

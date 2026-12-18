@@ -7,8 +7,8 @@
 //! - Array asks for a number of items, the original included (2 to 32767), and puts them the
 //!   second point apart, or spread up to it with Fit; Enter there leaves them at the base.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
 use serde_json::json;
 
 /// A session with one line from (0, 0) to (1, 0) and COPYMODE set to `mode`.
@@ -236,9 +236,9 @@ fn copymode_is_a_profile_variable() {
     // name asks for it as for any variable.
     let mut s = with_line(1);
     assert_eq!(s.execute("options", &json!({})).unwrap()["COPYMODE"], json!(1));
-    let saved = cadcraft_engine::cmd::options::profile(&s);
+    let saved = snipecad_engine::cmd::options::profile(&s);
     let mut t = Session::new();
-    cadcraft_engine::cmd::options::restore(&mut t, &saved);
+    snipecad_engine::cmd::options::restore(&mut t, &saved);
     assert_eq!(copymode(&mut t), json!(1));
     s.execute("options", &json!({ "reset": true })).unwrap();
     assert_eq!(copymode(&mut s), json!(0));

@@ -1,6 +1,6 @@
 //! Saving an edited block as a copy must retain its source's last saved definition.
 
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use serde_json::json;
 
 /// Add a third line to a block and BSAVE it, BSAVEAS a copy, then edit and save the copy: the

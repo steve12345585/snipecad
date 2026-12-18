@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Block, Common, Entity, EntityKind, Handle, Line, RawTag, Space, Unknown};
-use cadcraft_engine::geom::Vec3;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Block, Common, Entity, EntityKind, Handle, Line, RawTag, Space, Unknown};
+use snipecad_engine::geom::Vec3;
 use serde_json::json;
 
 #[test]

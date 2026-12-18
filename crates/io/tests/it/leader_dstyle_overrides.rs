@@ -2,10 +2,10 @@
 //! read into the leader, survive a save and are written once; other `ACAD` data on the leader
 //! is kept beside them (#3721).
 
-use cadcraft_color::Color;
-use cadcraft_doc::{Common, DimStyle, Drawing, EntityKind, Leader, RawTag, Space};
-use cadcraft_geom::Vec3;
-use cadcraft_io::{SaveOptions, Version, read, read_dxf, write_dxf, write_with};
+use snipecad_color::Color;
+use snipecad_doc::{Common, DimStyle, Drawing, EntityKind, Leader, RawTag, Space};
+use snipecad_geom::Vec3;
+use snipecad_io::{SaveOptions, Version, read, read_dxf, write_dxf, write_with};
 
 /// Shorthand for a test's fallible result.
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
@@ -104,7 +104,7 @@ fn dxf_with_leader_xdata(acad: impl Fn(&str) -> Vec<(String, String)>) -> TestRe
 }
 
 /// The drawing's one leader and its entity.
-fn the_leader(d: &Drawing) -> TestResult<(&cadcraft_doc::Entity, &Leader)> {
+fn the_leader(d: &Drawing) -> TestResult<(&snipecad_doc::Entity, &Leader)> {
     d.model
         .iter()
         .find_map(|e| match &e.kind {
@@ -199,7 +199,7 @@ fn overrides_set_in_the_model_are_written_and_read_back() -> TestResult {
 /// Overrides set on a leader in the model come back from every DWG version.
 #[test]
 fn overrides_set_in_the_model_survive_dwg() -> TestResult {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let overrides = serde_json::json!({
         "arrowSize": 1.5,
         "scale": 2.0,

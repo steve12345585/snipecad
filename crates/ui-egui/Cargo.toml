@@ -1,6 +1,6 @@
 [package]
-name = "cadcraft-ui-egui"
-description = "CADCraft user interface (egui): the swappable front end"
+name = "snipecad-ui-egui"
+description = "SnipeCAD user interface (egui): the swappable front end"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -15,14 +15,14 @@ craft-behavior = { workspace = true }
 craft-host = { workspace = true }
 craft-keymap = { workspace = true, features = ["egui"] }
 craft-theme = { workspace = true }
-cadcraft-geom = { workspace = true }
-cadcraft-color = { workspace = true }
-cadcraft-doc = { workspace = true }
-cadcraft-render = { workspace = true }
-cadcraft-engine = { workspace = true }
-cadcraft-io = { workspace = true }
+snipecad-geom = { workspace = true }
+snipecad-color = { workspace = true }
+snipecad-doc = { workspace = true }
+snipecad-render = { workspace = true }
+snipecad-engine = { workspace = true }
+snipecad-io = { workspace = true }
 craft-image-codecs = { workspace = true }
-cadcraft-fonts = { workspace = true }
+snipecad-fonts = { workspace = true }
 craft-window = { workspace = true }
 egui = { workspace = true }
 egui_extras = { workspace = true }

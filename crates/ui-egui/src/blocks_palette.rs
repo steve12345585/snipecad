@@ -18,10 +18,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use cadcraft_engine::Input;
-use cadcraft_engine::doc::{Block, Drawing, Entity, EntityKind, HatchLoop, Insert, MAX_BLOCK_DEPTH};
-use cadcraft_engine::geom::{Bounds2, Vec2};
-use cadcraft_engine::render::{DisplayList, Kind, Options, build_entities};
+use snipecad_engine::Input;
+use snipecad_engine::doc::{Block, Drawing, Entity, EntityKind, HatchLoop, Insert, MAX_BLOCK_DEPTH};
+use snipecad_engine::geom::{Bounds2, Vec2};
+use snipecad_engine::render::{DisplayList, Kind, Options, build_entities};
 use egui::{Color32, Pos2, RichText, Sense, Stroke, vec2};
 use serde_json::{Value, json};
 
@@ -64,7 +64,7 @@ pub fn route(app: &mut CadApp, id: &str, params: &Value) -> Option<Result<Value,
     if !params.is_null() {
         return None;
     }
-    match cadcraft_engine::cmd::resolve_alias(id).as_str() {
+    match snipecad_engine::cmd::resolve_alias(id).as_str() {
         "blockspalette" => Some(open_palette(app)),
         _ => None,
     }
@@ -473,7 +473,7 @@ fn read_in_background(ctx: &egui::Context, path: &str, place: Read<'static>) -> 
 
 /// What a library holds: the blocks of a drawing file, or the drawings of a folder.
 fn read_library(path: &str) -> Loaded {
-    let listed = cadcraft_engine::cmd::list_library(path).map_err(|e| e.to_string())?;
+    let listed = snipecad_engine::cmd::list_library(path).map_err(|e| e.to_string())?;
     let text = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
     let truncated = listed.get("truncated").and_then(Value::as_bool).unwrap_or(false);
     if listed.get("kind").and_then(Value::as_str) == Some("folder") {
@@ -491,7 +491,7 @@ fn read_library(path: &str) -> Loaded {
         return Ok(Listing { items: Arc::new(items), truncated });
     }
     // A drawing file: its blocks, drawn from the file itself.
-    let drawing = cadcraft_engine::cmd::read_library_file(path).ok();
+    let drawing = snipecad_engine::cmd::read_library_file(path).ok();
     let blocks = listed.get("blocks").and_then(Value::as_array).cloned().unwrap_or_default();
     let items = blocks
         .iter()
@@ -1047,7 +1047,7 @@ fn libraries_bar(ui: &mut egui::Ui, st: &mut State, act: &mut Option<Act>) {
             .clicked()
         {
             // The files are parsed again, even one whose size and time look the same.
-            cadcraft_engine::cmd::clear_library_cache();
+            snipecad_engine::cmd::clear_library_cache();
             st.refresh = st.refresh.wrapping_add(1);
         }
     });
@@ -1325,14 +1325,14 @@ mod tests {
         assert!(!super::named("Valve", "pump"));
     }
 
-    use cadcraft_engine::Session;
+    use snipecad_engine::Session;
     use serde_json::json;
 
     use std::sync::Arc;
     use std::sync::atomic::AtomicBool;
 
-    use cadcraft_engine::doc::geom::Vec3;
-    use cadcraft_engine::doc::{Block, Drawing, Entity, EntityKind, Handle, Line};
+    use snipecad_engine::doc::geom::Vec3;
+    use snipecad_engine::doc::{Block, Drawing, Entity, EntityKind, Handle, Line};
     use egui::Pos2;
 
     use super::{Item, Lazy, PREVIEW_ENTITIES, PREVIEW_WORK, Picture, Pictures, Shape, Source, State, affordable, clipped, insert, outline, picture};
@@ -1414,7 +1414,7 @@ mod tests {
         let st = State { scale_on_screen: true, ..State::default() };
         assert!(insert(&mut app, &item("BOLT"), &st, false));
         assert!(right_click_cancels_placing(&app));
-        app.session.input(cadcraft_engine::Input::Keyword("Scale".into())).unwrap();
+        app.session.input(snipecad_engine::Input::Keyword("Scale".into())).unwrap();
         let asked = app.session.current_prompt().map(|p| p.message).unwrap_or_default();
         assert_ne!(asked, "Specify insertion point", "the scale prompt is on screen: {asked}");
         assert!(!right_click_cancels_placing(&app), "the scale prompt keeps Enter");
@@ -1427,7 +1427,7 @@ mod tests {
         assert!(!right_click_cancels_placing(&app), "nothing runs");
 
         app.session.start("insert").unwrap();
-        app.session.input(cadcraft_engine::Input::Text("BOLT".into())).unwrap();
+        app.session.input(snipecad_engine::Input::Text("BOLT".into())).unwrap();
         assert!(!right_click_cancels_placing(&app), "a typed INSERT is not the palette's");
     }
 
@@ -1448,7 +1448,7 @@ mod tests {
         let mut app = CadApp::new(s, Services::default());
         let st = State { rotation_on_screen: false, rotation: 90.0, ..State::default() };
         assert!(insert(&mut app, &item("B"), &st, false));
-        app.session.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
+        app.session.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
         assert_eq!(app.session.prompt_text(), "Command:", "the options answered every prompt");
         let d = app.session.doc().unwrap();
         let rotation = d.model.iter().find_map(|e| if let EntityKind::Insert(i) = &e.kind { Some(i.rotation) } else { None });
@@ -1466,7 +1466,7 @@ mod tests {
             let mut app = CadApp::new(s, Services::default());
             let st = State { scale_on_screen: false, scale, ..State::default() };
             assert!(insert(&mut app, &item("B"), &st, false));
-            app.session.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
+            app.session.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
             assert_eq!(app.session.prompt_text(), "Command:", "the options answered every prompt");
             let d = app.session.doc().unwrap();
             let placed = d.model.iter().find_map(|e| if let EntityKind::Insert(i) = &e.kind { Some(i.scale) } else { None });
@@ -1515,8 +1515,8 @@ mod tests {
     /// before anything is drawn; ordinary ones are drawn.
     #[test]
     fn work_is_counted_before_drawing() {
-        use cadcraft_engine::doc::LwPolyline;
-        use cadcraft_engine::geom::{PolyVertex, Vec2};
+        use snipecad_engine::doc::LwPolyline;
+        use snipecad_engine::geom::{PolyVertex, Vec2};
         let poly = |n: usize| {
             let vertices = (0..n).map(|i| PolyVertex { p: Vec2::new(i as f64, (i % 7) as f64), ..PolyVertex::default() }).collect();
             Entity::new(
@@ -1551,8 +1551,8 @@ mod tests {
     /// Lists of every kind, long texts and the blocks a dimension or a multileader draws count.
     #[test]
     fn work_covers_every_list_and_the_blocks_objects_draw() {
-        use cadcraft_engine::doc::{HatchLoop, LwPolyline, MLine, MLineJust, MLineStyle, Region, Wipeout};
-        use cadcraft_engine::geom::{PolyVertex, Vec2};
+        use snipecad_engine::doc::{HatchLoop, LwPolyline, MLine, MLineJust, MLineStyle, Region, Wipeout};
+        use snipecad_engine::geom::{PolyVertex, Vec2};
         /// Whether an object of this kind is refused before anything is drawn.
         fn too_much(d: &Drawing, kind: EntityKind) -> bool {
             !affordable(d, &[&Entity::new(Handle(0x200), kind)])
@@ -1606,7 +1606,7 @@ mod tests {
     /// stays a small part of the picture.
     #[test]
     fn a_point_preview_does_not_follow_the_drawing_extents() {
-        use cadcraft_engine::doc::{Common, Point, Space};
+        use snipecad_engine::doc::{Common, Point, Space};
         let mut d = Drawing::new_metric();
         d.header.set_i64("PDMODE", 3);
         let far = Line { a: Vec3::new(0.0, 0.0, 0.0), b: Vec3::new(1e6, 1e6, 0.0) };

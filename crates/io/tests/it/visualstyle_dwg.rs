@@ -2,8 +2,8 @@
 //! The fixed fields follow Autodesk's 2010 DXF Reference, VISUALSTYLE, pp. 208-210:
 //! https://images.autodesk.com/adsk/files/acad_dxf1.pdf
 
-use cadcraft_doc::EntityKind;
-use cadcraft_io::{SaveOptions, Version};
+use snipecad_doc::EntityKind;
+use snipecad_io::{SaveOptions, Version};
 
 fn source(version: &str) -> String {
     let mut text = format!(
@@ -30,15 +30,15 @@ fn source(version: &str) -> String {
 
 #[test]
 fn legacy_visualstyles_are_reported_and_left_out_of_2007_dwg_only() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     for from in ["AC1021", "AC1024"] {
-        let drawing = cadcraft_io::read_dxf(source(from).as_bytes()).unwrap();
+        let drawing = snipecad_io::read_dxf(source(from).as_bytes()).unwrap();
         let styles = || drawing.foreign.objects.iter().filter(|object| object.kind == "VISUALSTYLE").count();
         assert_eq!(styles(), 2);
         for version in [Version::R2007, Version::R2013] {
             let options = SaveOptions { version: Some(version), binary: false };
-            let (bytes, report) = cadcraft_io::write_noted(&drawing, "styles.dwg", &options).unwrap();
-            let back = cadcraft_io::read(&bytes, "styles.dwg").unwrap();
+            let (bytes, report) = snipecad_io::write_noted(&drawing, "styles.dwg", &options).unwrap();
+            let back = snipecad_io::read(&bytes, "styles.dwg").unwrap();
             assert!(back.model.iter().any(|entity| matches!(entity.kind, EntityKind::Line(_))));
             let retained = back
                 .foreign
@@ -52,9 +52,9 @@ fn legacy_visualstyles_are_reported_and_left_out_of_2007_dwg_only() {
                 assert!(!report.contains_key("VISUALSTYLE"));
                 assert!(retained);
             }
-            let (dxf, report) = cadcraft_io::write_noted(&drawing, "styles.dxf", &options).unwrap();
+            let (dxf, report) = snipecad_io::write_noted(&drawing, "styles.dxf", &options).unwrap();
             assert!(report.is_empty());
-            let back = cadcraft_io::read_dxf(&dxf).unwrap();
+            let back = snipecad_io::read_dxf(&dxf).unwrap();
             assert_eq!(back.foreign.objects.iter().filter(|object| object.kind == "VISUALSTYLE").count(), styles());
         }
         assert_eq!(styles(), 2);
@@ -63,29 +63,29 @@ fn legacy_visualstyles_are_reported_and_left_out_of_2007_dwg_only() {
 
 #[test]
 fn orphaned_legacy_visualstyles_are_not_reported_as_compatibility_omissions() {
-    cadcraft_io::dwg_worker::allow_in_process();
-    let mut drawing = cadcraft_io::read_dxf(source("AC1021").as_bytes()).unwrap();
+    snipecad_io::dwg_worker::allow_in_process();
+    let mut drawing = snipecad_io::read_dxf(source("AC1021").as_bytes()).unwrap();
     let foreign = std::sync::Arc::make_mut(&mut drawing.foreign);
     let orphan = foreign.objects.iter_mut().find(|object| object.kind == "VISUALSTYLE").unwrap();
     orphan.tags.iter_mut().find(|tag| tag.code == 330).unwrap().value = "FF".into();
     let options = SaveOptions { version: Some(Version::R2007), binary: false };
-    let (bytes, report) = cadcraft_io::write_noted(&drawing, "styles.dwg", &options).unwrap();
-    let back = cadcraft_io::read(&bytes, "styles.dwg").unwrap();
+    let (bytes, report) = snipecad_io::write_noted(&drawing, "styles.dwg", &options).unwrap();
+    let back = snipecad_io::read(&bytes, "styles.dwg").unwrap();
     assert!(back.model.iter().any(|entity| matches!(entity.kind, EntityKind::Line(_))));
     assert_eq!(report.get("VISUALSTYLE"), Some(&1));
 }
 
 #[test]
 fn newer_visualstyle_properties_are_kept_in_2007_dwg() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let document = acadrust::DxfReader::from_reader(std::io::Cursor::new(source("AC1027").into_bytes())).unwrap().read().unwrap();
     let modern = acadrust::DxfWriter::new(&document).write_to_vec().unwrap();
-    let drawing = cadcraft_io::read_dxf(&modern).unwrap();
+    let drawing = snipecad_io::read_dxf(&modern).unwrap();
     assert!(drawing.foreign.objects.iter().any(|object| object.kind == "VISUALSTYLE" && object.tags.iter().any(|tag| tag.code == 176)));
     let options = SaveOptions { version: Some(Version::R2007), binary: false };
-    let (bytes, report) = cadcraft_io::write_noted(&drawing, "styles.dwg", &options).unwrap();
+    let (bytes, report) = snipecad_io::write_noted(&drawing, "styles.dwg", &options).unwrap();
     assert!(!report.contains_key("VISUALSTYLE"));
-    let back = cadcraft_io::read(&bytes, "styles.dwg").unwrap();
+    let back = snipecad_io::read(&bytes, "styles.dwg").unwrap();
     assert!(
         back.foreign
             .objects

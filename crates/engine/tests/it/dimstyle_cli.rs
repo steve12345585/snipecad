@@ -1,8 +1,8 @@
 //! -DIMSTYLE at the command line and as JSON (save, annotative, restore, status, variables,
 //! apply, list), and `dimstyle.overrides`, which sets the current style's overrides.
 
-use cadcraft_engine::doc::{Dimension, EntityKind, Handle};
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::{Dimension, EntityKind, Handle};
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
 fn dimension(s: &mut Session) -> Handle {
@@ -66,7 +66,7 @@ fn apply_gives_dimensions_the_current_settings() {
     let d = dim(&s, h);
     assert_eq!(d.style, "Plan");
     assert_eq!(d.overrides.get("decimals"), Some(&json!(1)));
-    let g = cadcraft_engine::render::dimension_in(s.doc().unwrap(), &d);
+    let g = snipecad_engine::render::dimension_in(s.doc().unwrap(), &d);
     assert_eq!(g.value, "10.0");
 }
 
@@ -215,11 +215,11 @@ fn hostile_requests_never_panic() {
         json!({ "option": 5 }),
     ] {
         let r = s.execute("-dimstyle", &p);
-        assert!(!matches!(r, Err(cadcraft_engine::EngineError::Internal(..))), "{p}: {r:?}");
+        assert!(!matches!(r, Err(snipecad_engine::EngineError::Internal(..))), "{p}: {r:?}");
     }
     for p in [json!({ "DIMTXT": "x" }), json!({ "DIMBLK": [1] }), json!({ "DIMCLRT": { "a": 1 } }), json!({ "clear": "yes" })] {
         let r = s.execute("dimstyle.overrides", &p);
-        assert!(!matches!(r, Err(cadcraft_engine::EngineError::Internal(..))), "{p}: {r:?}");
+        assert!(!matches!(r, Err(snipecad_engine::EngineError::Internal(..))), "{p}: {r:?}");
     }
     for line in ["-DIMSTYLE", "?", "", "-DIMSTYLE", "V", "", "-DIMSTYLE", "AN", "N", "?", "Bad/Name", "Good"] {
         let _ = s.cmdline(line);

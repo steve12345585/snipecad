@@ -2,8 +2,8 @@
 //! FLATTEN, plus the fillet/trim/extend extensions used by modify.rs (arcs, polylines,
 //! ellipses and splines).
 
-use cadcraft_doc::{Common, Entity, EntityKind, Handle, LwPolyline, MAX_BLOCK_DEPTH, Space};
-use cadcraft_geom::{
+use snipecad_doc::{Common, Entity, EntityKind, Handle, LwPolyline, MAX_BLOCK_DEPTH, Space};
+use snipecad_geom::{
     Arc, Ellipse, Line, Mat3, PolyVertex, Polyline, Segment, Spline, TAU, Vec2, Vec3, ccw_sweep, intersect_ext, line_circle, line_line_infinite,
     norm_angle,
 };
@@ -128,8 +128,8 @@ pub(crate) fn as_lwpoly(k: &EntityKind) -> Option<LwPolyline> {
 /// line's height, or at the arc's centre height measured along its normal (a mirrored arc whose
 /// centre is at world Z -5 gives elevation 5, one at Z 5 elevation -5); the thickness stays the
 /// object's. A sloped line still comes out at elevation 0: AutoCAD makes a polyline in the line's
-/// vertical plane, which a CADCraft polyline can't be. An arc in a tilted plane (normal neither up
-/// nor down Z), which CADCraft keeps only approximately, keeps its normal and goes by the sign of
+/// vertical plane, which a SnipeCAD polyline can't be. An arc in a tilted plane (normal neither up
+/// nor down Z), which SnipeCAD keeps only approximately, keeps its normal and goes by the sign of
 /// its Z as above; AutoCAD's result for one isn't measured. A polyline is returned as it is.
 pub(crate) fn polyline_of(e: &Entity) -> Option<(LwPolyline, Vec3)> {
     let mut pl = as_lwpoly(&e.kind)?;

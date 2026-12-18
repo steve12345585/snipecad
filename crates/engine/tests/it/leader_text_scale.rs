@@ -1,8 +1,8 @@
 //! #1056: a leader's annotation is drawn at the dimension text size, DIMTXT × DIMSCALE, like the
 //! dimensions beside it.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
 use serde_json::json;
 
 #[test]
@@ -25,9 +25,9 @@ fn leader_text_of_an_annotative_style_is_annotative() {
     let e = d.model.iter().find(|e| matches!(e.kind, EntityKind::MText(_))).unwrap();
     let EntityKind::MText(m) = &e.kind else { unreachable!() };
     assert!((m.height - 0.25).abs() < 1e-9, "{}", m.height);
-    assert!(cadcraft_engine::doc::is_annotative(e), "annotative like the style");
+    assert!(snipecad_engine::doc::is_annotative(e), "annotative like the style");
     // Drawn at an annotation scale of 1:50, it is as high as the dimension text: DIMTXT × 50.
-    let scaled = cadcraft_engine::doc::anno_scaled(e, 50.0);
+    let scaled = snipecad_engine::doc::anno_scaled(e, 50.0);
     let EntityKind::MText(m) = &scaled.kind else { unreachable!() };
     assert!((m.height - 12.5).abs() < 1e-9, "{}", m.height);
 }

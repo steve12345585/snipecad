@@ -1,40 +1,40 @@
-# CADCraft and AI agents (MCP)
+# SnipeCAD and AI agents (MCP)
 
-CADCraft speaks the [Model Context Protocol](https://modelcontextprotocol.io) over stdio.
+SnipeCAD speaks the [Model Context Protocol](https://modelcontextprotocol.io) over stdio.
 
 ## Start it
 
-The ArtCraft Launcher adds CADCraft to your AI apps: turn on **ArtCraft Launcher › Settings › AI
+The ArtCraft Launcher adds SnipeCAD to your AI apps: turn on **ArtCraft Launcher › Settings › AI
 agents**. It writes the MCP client entries itself (one `ArtCraft` entry in Claude Desktop, Claude
-Code, Cursor and LM Studio); CADCraft writes no client configuration of its own.
+Code, Cursor and LM Studio); SnipeCAD writes no client configuration of its own.
 
 ```sh
-# What the launcher's entry runs: the open CADCraft window while the launcher lets agents use it,
+# What the launcher's entry runs: the open SnipeCAD window while the launcher lets agents use it,
 # otherwise a headless drawing session.
-cadcraft-cli mcp
+snipecad-cli mcp
 
 # Never the window: an in-process drawing session.
-cadcraft-cli mcp --headless
+snipecad-cli mcp --headless
 ```
 
 ### Agents in the open window
 
-While the launcher's switch names CADCraft (the suite's `AI-MCP` flag is on), the open app serves its
+While the launcher's switch names SnipeCAD (the suite's `AI-MCP` flag is on), the open app serves its
 control channel on `127.0.0.1` for agents and publishes where in `agent-connection.json` in its
-settings folder (`CADCRAFT_CONFIG_DIR`, a portable copy's `CADCraftData`, else `%APPDATA%\CADCraft`,
-`~/Library/Application Support/CADCraft` or `~/.config/cadcraft`), with its token in
+settings folder (`SNIPECAD_CONFIG_DIR`, a portable copy's `SnipeCADData`, else `%APPDATA%\SnipeCAD`,
+`~/Library/Application Support/SnipeCAD` or `~/.config/snipecad`), with its token in
 `agent-control.token` beside it (owner-only). When the switch turns off the server stops and the file
 goes, without a restart.
 
-Plain `cadcraft-cli mcp` reads that file before every tool call, so the MCP client's configuration
-holds no port and no token, and CADCraft may open, quit or change port while the client stays
+Plain `snipecad-cli mcp` reads that file before every tool call, so the MCP client's configuration
+holds no port and no token, and SnipeCAD may open, quit or change port while the client stays
 connected:
 
-- **CADCraft open:** the call goes to its window. The client signs in with a challenge handshake:
-  CADCraft first proves it holds the token, and the token itself never crosses the wire, so a
-  program that took the port of a CADCraft that quit gets nothing.
-- **CADCraft closed, agents allowed:** Options › AI Agents › When CADCraft is closed decides, or
-  `--when-closed launch|headless|error`: open CADCraft and wait for it (up to 45 s), work without a
+- **SnipeCAD open:** the call goes to its window. The client signs in with a challenge handshake:
+  SnipeCAD first proves it holds the token, and the token itself never crosses the wire, so a
+  program that took the port of a SnipeCAD that quit gets nothing.
+- **SnipeCAD closed, agents allowed:** Options › AI Agents › When SnipeCAD is closed decides, or
+  `--when-closed launch|headless|error`: open SnipeCAD and wait for it (up to 45 s), work without a
   window, or an error saying to open it. A session that went headless stays headless, so the drawing
   doesn't move under the agent.
 - **Agents not allowed** (switch off, or no `AI-MCP` flag): a headless session, as `mcp` always was.
@@ -42,34 +42,34 @@ connected:
 Agent requests in the window are held to the folders of **Options › AI Agents**: files are opened
 only from the read folder (or the write folder) and saved only in the write folder, with the same
 checks as the headless roots below. An empty folder setting is the default agent folder,
-`Documents/ArtCraft/Agents/CADCraft` (made when first used). A folder that can't be used grants no
+`Documents/ArtCraft/Agents/SnipeCAD` (made when first used). A folder that can't be used grants no
 access through it (with neither usable, every file is refused, never none); a usable write folder
 still allows reads inside it. What an agent's queued input (`ui.click`, `ui.key`, `ui.text`) or a
-LISP routine it started does in later frames is held to the same folders. A headless session made because CADCraft is closed uses the
+LISP routine it started does in later frames is held to the same folders. A headless session made because SnipeCAD is closed uses the
 same folders unless `--automation-read-root` / `--automation-write-root` name others. The
 `agent_folders` tool tells the agent which folders it has (`read_folder`, `write_folder`; with several roots of a kind, `read_folders` or `write_folders` lists them all) and whether
 files outside them are refused (`confined`).
 
 Only you change these settings, in the Options dialog: the `options` command has no such keys, and
 the tab refuses changes while an agent's request or input is being handled, so an agent can't widen
-its own folders. The tab also shows whether agents can connect and on which port. With several CADCraft windows on
+its own folders. The tab also shows whether agents can connect and on which port. With several SnipeCAD windows on
 the same settings folder, the first one takes the agents; another takes over when it closes.
-`cadcraft --control PORT` keeps its own server for the whole run; the tab then says the launch
+`snipecad --control PORT` keeps its own server for the whole run; the tab then says the launch
 options manage the connection. A Nightly build takes no agents this way.
 
 ### `--connect` (deprecated)
 
-`cadcraft-cli mcp --connect HOST:PORT` still bridges to an app started with `--control PORT` for
+`snipecad-cli mcp --connect HOST:PORT` still bridges to an app started with `--control PORT` for
 one more release, and prints a deprecation line on stderr; plain `mcp` replaces it. `--lazy` reaches
-the app at the first tool call instead of at startup, and `--launch` also opens CADCraft (macOS)
-with that control port at a call that finds nothing. Without an address `cadcraft-cli mcp --connect`
+the app at the first tool call instead of at startup, and `--launch` also opens SnipeCAD (macOS)
+with that control port at a call that finds nothing. Without an address `snipecad-cli mcp --connect`
 exits with an error instead of falling back to a headless session. The `--control` server is held
 to no folders (#1585).
 
 ## Confining file access
 
 ```sh
-cadcraft-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
+snipecad-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
 ```
 
 The two flags, each of which may be repeated to give more folders (PhotoCraft, VectorCraft and the other Craft apps take the same ones, so one client
@@ -124,7 +124,7 @@ configuration works across the suite) keep the agent to the folders you give it:
   checked against the roots first, whatever its name: a font that is a link leading out of the
   roots is skipped, and the rest of the folder is still used.
 - The server itself still reads the system's fonts, from the system font folders and
-  `CADCRAFT_SHXPATH`. Their paths come from the server's setup, never from the agent, but a font file
+  `SNIPECAD_SHXPATH`. Their paths come from the server's setup, never from the agent, but a font file
   named by a drawing can decide which of them is read.
 - The roots must be existing folders; a missing one stops the server with an error. Each flag
   takes one folder (`--flag <dir>` or `--flag=<dir>`) and may be given again for another.
@@ -159,7 +159,7 @@ sandbox as well if other programs can change these folders.
 | `agent_folders` | The folders this session may open from (`read_folder`) and save to (`write_folder`), and whether files outside them are refused (`confined`). A headless session given several roots of a kind names the first there and lists them all in `read_folders` or `write_folders`. |
 | `screenshot`, `ui_inspect`, `ui_click {x, y}` | Only when connected to the app. |
 
-Resources: `cadcraft://drawing` (inspect JSON) and `cadcraft://commands` (catalog).
+Resources: `snipecad://drawing` (inspect JSON) and `snipecad://commands` (catalog).
 
 Arguments are checked against each tool's input schema. An unknown tool, `arguments` that aren't an
 object, a missing required argument or one of the wrong type is a JSON-RPC error `-32602` (invalid

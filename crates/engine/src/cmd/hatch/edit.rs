@@ -2,9 +2,9 @@
 //! associativity (unlink, or link to boundary objects), separate hatches and recreated
 //! boundaries of existing hatches.
 
-use cadcraft_color::Color;
-use cadcraft_doc::{Drawing, EntityKind, Gradient, Handle, Hatch, HatchLoop, entity_bounds};
-use cadcraft_geom::{Bounds2, Polyline, Vec2, point_in_polygon};
+use snipecad_color::Color;
+use snipecad_doc::{Drawing, EntityKind, Gradient, Handle, Hatch, HatchLoop, entity_bounds};
+use snipecad_geom::{Bounds2, Polyline, Vec2, point_in_polygon};
 use serde_json::{Value, json};
 
 use super::assoc::{detach, same_shape};
@@ -103,7 +103,7 @@ fn link(d: &Drawing, handle: Handle, h: &mut Hatch, boundary: Option<&[Handle]>,
         *budget -= 1;
         let lb = Bounds2::from_points(outline(l));
         let eps = 1e-4 * (1.0 + lb.width() + lb.height());
-        let fits = |e: &cadcraft_doc::Entity| {
+        let fits = |e: &snipecad_doc::Entity| {
             let eb = entity_bounds(d, e, 0);
             e.handle != handle
                 && eb.min.dist(lb.min) <= eps
@@ -131,7 +131,7 @@ fn link(d: &Drawing, handle: Handle, h: &mut Hatch, boundary: Option<&[Handle]>,
 fn areas(h: &Hatch) -> Vec<Vec<HatchLoop>> {
     let polys: Vec<Vec<Vec2>> = h.loops.iter().map(outline).collect();
     let first: Vec<Option<Vec2>> = polys.iter().map(|p| p.first().copied()).collect();
-    let area = |i: usize| polys.get(i).map_or(0.0, |p| cadcraft_geom::shoelace(p).abs());
+    let area = |i: usize| polys.get(i).map_or(0.0, |p| snipecad_geom::shoelace(p).abs());
     // The loops containing each loop, smallest first.
     let parents: Vec<Vec<usize>> = (0..polys.len())
         .map(|i| {
@@ -195,7 +195,7 @@ fn separate(s: &mut Session, handle: Handle) -> Result<Vec<Handle>> {
 }
 
 /// Pattern, scale and angle (degrees) from the parameters.
-fn properties(h: &mut Hatch, p: &Value, local: Option<&[cadcraft_doc::library::PatternLine]>) {
+fn properties(h: &mut Hatch, p: &Value, local: Option<&[snipecad_doc::library::PatternLine]>) {
     if let Some(v) = str_param(p, "pattern") {
         set_pattern(h, v, local);
     }
@@ -207,10 +207,10 @@ fn properties(h: &mut Hatch, p: &Value, local: Option<&[cadcraft_doc::library::P
     }
 }
 
-/// Whether the pattern called `up` (upper case) is defined: SOLID, one CADCraft defines, or a
+/// Whether the pattern called `up` (upper case) is defined: SOLID, one SnipeCAD defines, or a
 /// loaded .pat pattern.
 fn defined_pattern(up: &str) -> bool {
-    up == "SOLID" || cadcraft_doc::library::pattern(up).is_some() || super::patfile::user_pattern(up).is_some()
+    up == "SOLID" || snipecad_doc::library::pattern(up).is_some() || super::patfile::user_pattern(up).is_some()
 }
 
 /// Whether `h` can take the pattern called `name`: a defined one, or the hatch's own (a pattern
@@ -222,7 +222,7 @@ pub(crate) fn takes_pattern(h: &Hatch, name: &str) -> bool {
 
 /// Give `h` the pattern called `name` (HATCHEDIT's and Properties' pattern edit); false, and
 /// nothing changes, for a blank name or one the hatch can't take ([`takes_pattern`]).
-pub(crate) fn set_pattern(h: &mut Hatch, name: &str, local: Option<&[cadcraft_doc::library::PatternLine]>) -> bool {
+pub(crate) fn set_pattern(h: &mut Hatch, name: &str, local: Option<&[snipecad_doc::library::PatternLine]>) -> bool {
     let name = name.trim();
     if name.is_empty() || (local.is_none() && !takes_pattern(h, name)) {
         return false;
@@ -236,7 +236,7 @@ pub(crate) fn set_pattern(h: &mut Hatch, name: &str, local: Option<&[cadcraft_do
     if !h.solid {
         // A library pattern is drawn from the library; a loaded .pat pattern brings its lines;
         // any other name is the hatch's own and keeps its definition.
-        if cadcraft_doc::library::pattern(&h.pattern).is_some() {
+        if snipecad_doc::library::pattern(&h.pattern).is_some() {
             h.pattern_lines.clear();
         } else if keep_lines {
             return true;
@@ -482,7 +482,7 @@ pub(super) fn run_hatchedit(s: &mut Session, p: &Value) -> Result<Value> {
     if grad.is_some() && str_param(p, "pattern").map(|v| v.trim().to_ascii_uppercase()).is_some_and(|v| !v.is_empty() && v != "SOLID") {
         return Err(bad("hatchedit", "give `pattern` or `gradient`, not both"));
     }
-    // Like the prompt: a pattern must be one CADCraft defines, SOLID, or the hatches' own (a
+    // Like the prompt: a pattern must be one SnipeCAD defines, SOLID, or the hatches' own (a
     // pattern read from a file keeps its definition).
     let local = str_param(p, "pattern").and_then(|n| super::drawing_lines(s.try_doc()?, n.trim()));
     if let Some(up) = str_param(p, "pattern").map(|v| v.trim().to_ascii_uppercase()).filter(|v| !v.is_empty())
@@ -727,7 +727,7 @@ impl Interactive for HatchEditM {
             (Ask::Pattern, _) => {
                 if let Some(t) = text.filter(|t| !t.is_empty()) {
                     let up = t.to_ascii_uppercase();
-                    if cadcraft_doc::library::pattern(&up).is_none()
+                    if snipecad_doc::library::pattern(&up).is_none()
                         && super::patfile::user_pattern(&up).is_none()
                         && super::drawing_lines(s.doc()?, &up).is_none()
                     {

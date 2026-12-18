@@ -1,8 +1,8 @@
 //! AutoLISP in the app (#758): a dropped `.lsp` file loads (its `c:` functions become
 //! commands), and a long routine runs a slice per frame so the window stays live.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 
 #[test]
 fn a_dropped_lisp_file_loads_and_defines_its_commands() {
@@ -21,7 +21,7 @@ fn a_long_routine_runs_across_frames() {
     app.open_bytes("loop.lsp", b"(setq i 0) (while (< i 2000000) (setq i (1+ i))) (princ \"done\")");
     assert!(app.session.lisp_busy(), "a slice per frame");
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     let mut frames = 0;
     while app.session.lisp_running() && frames < 1000 {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -40,12 +40,12 @@ fn a_long_routine_runs_across_frames() {
 /// and clicks used to go to object selection instead (found running the app by hand).
 #[test]
 fn a_canvas_click_answers_a_routine_waiting_for_a_point() {
-    use cadcraft_engine::geom::Vec2;
+    use snipecad_engine::geom::Vec2;
     use egui::{Event, Modifiers, PointerButton, vec2};
     let mut app = CadApp::new(Session::new(), Services::default());
     app.canvas.zoom_pending = false;
     let mut h = egui_kittest::Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut CadApp| {

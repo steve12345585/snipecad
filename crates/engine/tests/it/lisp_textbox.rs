@@ -1,13 +1,13 @@
 //! LISP `textbox` (#3676): the smallest box around a TEXT as drawn, relative to its insertion
 //! point and unrotated.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{EntityCodec, set_entity_codec};
-use cadcraft_engine::doc::Space;
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{EntityCodec, set_entity_codec};
+use snipecad_engine::doc::Space;
 use serde_json::json;
 
 fn session() -> Session {
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     Session::new()
 }
 
@@ -73,7 +73,7 @@ fn textbox_measures_text_as_drawn() {
     // The box holds what the renderer draws for the text at the origin, control codes included.
     lisp(&mut s, "(entmake '((0 . \"TEXT\") (10 0.0 0.0 0.0) (40 . 2.5) (51 . 0.3) (1 . \"%%uAgy%%d jQ\")))");
     let drawn = textbox(&mut s, "(entget (entlast))").unwrap();
-    let list = cadcraft_engine::render::build(s.doc().unwrap(), &Space::Model, &Default::default());
+    let list = snipecad_engine::render::build(s.doc().unwrap(), &Space::Model, &Default::default());
     let ink: Vec<_> = list.verts.iter().chain(&list.tris).collect();
     assert!(!ink.is_empty());
     let tol = 1e-6 * 2.5;

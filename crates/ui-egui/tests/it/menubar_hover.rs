@@ -1,8 +1,8 @@
 //! The in-window menu bar (#1567): once a menu is open, pointing at another title switches to that
 //! menu. With no menu open, pointing at a title opens nothing.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
@@ -19,7 +19,7 @@ fn harness() -> Harness<'static, CadApp> {
     let mut app = CadApp::new(Session::default(), Services::default());
     app.ui.in_window_menu = true;
     let mut harness =
-        Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1280.0, 760.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1280.0, 760.0)).build_ui_state(
             |ui, app: &mut CadApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

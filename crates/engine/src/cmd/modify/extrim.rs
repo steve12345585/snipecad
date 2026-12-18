@@ -5,9 +5,9 @@
 
 use std::cell::RefCell;
 
-use cadcraft_color::Color;
-use cadcraft_doc::{Drawing, Entity, EntityKind, Handle, entity_bounds};
-use cadcraft_geom::{Bounds2, Line, Vec2, line_line, point_in_polygon};
+use snipecad_color::Color;
+use snipecad_doc::{Drawing, Entity, EntityKind, Handle, entity_bounds};
+use snipecad_geom::{Bounds2, Line, Vec2, line_line, point_in_polygon};
 use serde_json::{Value, json};
 
 use super::offset::offset_points;
@@ -55,7 +55,7 @@ fn closed_kind(k: &EntityKind) -> bool {
         EntityKind::Circle(_) => true,
         EntityKind::LwPolyline(p) => p.closed,
         EntityKind::Ellipse(e) => {
-            cadcraft_geom::Ellipse { center: e.center.xy(), major: e.major.xy(), ratio: e.ratio, start: e.start, end: e.end }.is_full()
+            snipecad_geom::Ellipse { center: e.center.xy(), major: e.major.xy(), ratio: e.ratio, start: e.start, end: e.end }.is_full()
         }
         EntityKind::Spline(sp) => sp.closed,
         _ => false,
@@ -402,7 +402,7 @@ fn stretches_of(pts: &[Vec2], closed: bool, edge: &Grid, trace: &Grid) -> Option
 /// The trim of everything crossing `edge` on `side`, worked out without changing anything.
 /// `frozen`: the layers the active layout viewport freezes, whose objects it doesn't draw and
 /// so leaves alone, as a selection through it does.
-fn plan(d: &Drawing, space: &cadcraft_doc::Space, frozen: &[String], edge: &Edge, side: Side) -> Result<Plan> {
+fn plan(d: &Drawing, space: &snipecad_doc::Space, frozen: &[String], edge: &Edge, side: Side) -> Result<Plan> {
     let trace = edge.trace(side);
     let trace_grid = Grid::new(&trace);
     let edge_grid = Grid::new(&edge.pts);
@@ -619,13 +619,13 @@ fn trim_side(s: &mut Session, edge: &Edge, side: Side) -> Result<Value> {
 
 /// An object's outline as exact lines and arcs, when it is made of nothing else (lines, arcs,
 /// circles, polylines); `None` for ellipses, splines and the rest.
-fn exact_outline(k: &EntityKind) -> Option<Vec<cadcraft_geom::Segment>> {
+fn exact_outline(k: &EntityKind) -> Option<Vec<snipecad_geom::Segment>> {
     let mut out = Vec::new();
     for p in k.prims() {
         match p {
-            cadcraft_doc::Prim::Seg(sg) => out.push(sg),
-            cadcraft_doc::Prim::Circle(c) => out.push(cadcraft_geom::Segment::Arc {
-                arc: cadcraft_geom::Arc { center: c.center, radius: c.radius, start: 0.0, end: std::f64::consts::TAU },
+            snipecad_doc::Prim::Seg(sg) => out.push(sg),
+            snipecad_doc::Prim::Circle(c) => out.push(snipecad_geom::Segment::Arc {
+                arc: snipecad_geom::Arc { center: c.center, radius: c.radius, start: 0.0, end: std::f64::consts::TAU },
                 ccw: true,
             }),
             _ => return None,
@@ -635,12 +635,12 @@ fn exact_outline(k: &EntityKind) -> Option<Vec<cadcraft_geom::Segment>> {
 }
 
 /// The point of `segs` nearest `p`.
-fn on_outline(segs: &[cadcraft_geom::Segment], p: Vec2) -> Vec2 {
+fn on_outline(segs: &[snipecad_geom::Segment], p: Vec2) -> Vec2 {
     segs.iter().map(|sg| sg.closest(p)).min_by(|a, b| a.dist(p).total_cmp(&b.dist(p))).unwrap_or(p)
 }
 
 /// The parts the trim would remove, drawn red.
-fn preview(d: &Drawing, space: &cadcraft_doc::Space, frozen: &[String], edge: &Edge, side: Side) -> Vec<Entity> {
+fn preview(d: &Drawing, space: &snipecad_doc::Space, frozen: &[String], edge: &Edge, side: Side) -> Vec<Entity> {
     let Ok(plan) = plan(d, space, frozen, edge, side) else { return Vec::new() };
     let tol = edge.gap / 20.0;
     // What costs is what is drawn: an object can lose many stretches, each of several parts.
@@ -653,7 +653,7 @@ fn preview(d: &Drawing, space: &cadcraft_doc::Space, frozen: &[String], edge: &E
     for (h, stretches) in plan.work {
         let Some(e) = d.entity(h) else { continue };
         for part in stretches.into_iter().filter(|st| !too_short(st, tol)).flat_map(|st| st.parts).filter(|p| p.len() >= 2) {
-            let mut ent = Entity::new(Handle(0), lwpoly(part.into_iter().map(cadcraft_geom::PolyVertex::new).collect(), false));
+            let mut ent = Entity::new(Handle(0), lwpoly(part.into_iter().map(snipecad_geom::PolyVertex::new).collect(), false));
             ent.common.color = Color::Index(1);
             ent.common.layer = e.common.layer.clone();
             out.push(ent);
@@ -665,7 +665,7 @@ fn preview(d: &Drawing, space: &cadcraft_doc::Space, frozen: &[String], edge: &E
 /// EXTRIM at the prompts: the cutting edge (or the one object selected beforehand), then the side,
 /// with the parts that will go shown red as the cursor moves.
 /// What a cached EXTRIM preview was worked out for: the space being edited and the frozen layers.
-type PreviewFor = (cadcraft_doc::Space, Vec<String>);
+type PreviewFor = (snipecad_doc::Space, Vec<String>);
 
 pub(super) struct ExtrimM {
     edge: Option<Edge>,

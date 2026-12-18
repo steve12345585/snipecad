@@ -1,9 +1,9 @@
 //! The canvas's right-click menu (#325): Repeat, the Clipboard commands with AutoCAD's rules for
 //! what is available, and the selection commands.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::menus::Entry;
-use cadcraft_ui_egui::{CadApp, Services, context_menu};
+use snipecad_engine::Session;
+use snipecad_ui_egui::menus::Entry;
+use snipecad_ui_egui::{CadApp, Services, context_menu};
 use serde_json::json;
 
 /// (label, id, enabled) of the items, with submenu items prefixed by "Sub/".
@@ -87,7 +87,7 @@ fn clipboard_events_run_the_clipboard_commands() {
     let ctx = egui::Context::default();
     let frame = |app: &mut CadApp, events: Vec<egui::Event>| {
         ctx.begin_pass(egui::RawInput { events, ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
         ctx.end_pass().textures_delta.clear();
     };
     frame(&mut app, vec![egui::Event::Copy]);
@@ -146,10 +146,10 @@ fn snap_menu_types_point_modifiers_and_snap_overrides() {
     app.cmdline("LINE");
     assert!(snap_items(&app).iter().all(|(_, _, on)| *on), "everything at a point prompt");
     context_menu::choose_snap(&mut app, "_endp");
-    assert_eq!(app.session.snap_override(), Some(cadcraft_engine::snap::mode::END));
+    assert_eq!(app.session.snap_override(), Some(snipecad_engine::snap::mode::END));
     assert!(app.session.prompt_text().ends_with("Endpoint of:"), "{}", app.session.prompt_text());
-    app.session.input(cadcraft_engine::Input::Point(cadcraft_geom::Vec2::new(9.98, 0.02))).unwrap();
-    assert_eq!(app.session.last_point, cadcraft_geom::Vec2::new(10.0, 0.0));
+    app.session.input(snipecad_engine::Input::Point(snipecad_geom::Vec2::new(9.98, 0.02))).unwrap();
+    assert_eq!(app.session.last_point, snipecad_geom::Vec2::new(10.0, 0.0));
     context_menu::choose_snap(&mut app, "_non");
     assert_eq!(app.session.snap_override(), Some(0));
     context_menu::choose_snap(&mut app, "_from");
@@ -188,7 +188,7 @@ fn painted(app: &mut CadApp, ctx: &egui::Context, mut events: Vec<egui::Event>, 
 fn shift_right_click_opens_the_snap_menu() {
     let mut app = CadApp::new(Session::new(), Services::default());
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     app.logic(&ctx);
     painted(&mut app, &ctx, Vec::new(), egui::Modifiers::NONE);
     app.cmdline("LINE 0,0");
@@ -212,7 +212,7 @@ fn shift_right_click_opens_the_snap_menu() {
 fn quick_right_click_cancels_a_palette_placement_only() {
     let mut app = CadApp::new(Session::new(), Services::default());
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     app.logic(&ctx);
     painted(&mut app, &ctx, Vec::new(), egui::Modifiers::NONE);
     app.session.execute("line", &json!({ "points": [[0, 0], [4, 0]] })).unwrap();
@@ -249,9 +249,9 @@ fn quick_right_click_cancels_a_palette_placement_only() {
 #[test]
 fn menu_and_typed_paste_ask_the_window_for_the_system_clipboard() {
     let mut app = CadApp::new(Session::new(), Services::default());
-    let spec = cadcraft_engine::find_command("pasteclip").unwrap();
+    let spec = snipecad_engine::find_command("pasteclip").unwrap();
     assert!(app.session.clipboard.is_empty());
-    assert!(cadcraft_ui_egui::clipboard::offered(&app.session, spec), "offered while the system clipboard may hold objects");
+    assert!(snipecad_ui_egui::clipboard::offered(&app.session, spec), "offered while the system clipboard may hold objects");
     app.run("line", json!({ "points": [[0, 0], [10, 0]] })).unwrap();
     let h = app.session.doc().unwrap().model.handles();
     app.session.set_selection(h);
@@ -261,7 +261,7 @@ fn menu_and_typed_paste_ask_the_window_for_the_system_clipboard() {
     let mut frame = |app: &mut CadApp, events: Vec<egui::Event>, dt: f64| {
         now += dt;
         ctx.begin_pass(egui::RawInput { events, time: Some(now), ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
         let mut out = ctx.end_pass();
         out.textures_delta.clear();
         out.viewport_output.into_values().flat_map(|v| v.commands).any(|c| c == egui::ViewportCommand::RequestPaste)
@@ -301,7 +301,7 @@ fn a_held_paste_is_cancelled_by_escape_and_runs_once() {
     let mut frame = |app: &mut CadApp, events: Vec<egui::Event>, dt: f64| {
         now += dt;
         ctx.begin_pass(egui::RawInput { events, time: Some(now), ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
         ctx.end_pass().textures_delta.clear();
     };
     let running = |app: &CadApp| app.session.running.as_ref().map(|r| r.id.clone());
@@ -310,16 +310,16 @@ fn a_held_paste_is_cancelled_by_escape_and_runs_once() {
     // Escape while held: the answer and the timeout paste nothing.
     app.start("pasteclip");
     frame(&mut app, vec![], 0.01);
-    cadcraft_ui_egui::cmdline::escape(&mut app);
+    snipecad_ui_egui::cmdline::escape(&mut app);
     frame(&mut app, paste(), 0.01);
     assert_eq!(running(&app), None, "an escaped paste does not run when the text arrives");
     app.start("pasteclip");
     frame(&mut app, vec![], 5.0);
-    cadcraft_ui_egui::cmdline::escape(&mut app);
+    snipecad_ui_egui::cmdline::escape(&mut app);
     frame(&mut app, vec![], 5.0);
     assert_eq!(running(&app), None, "an escaped paste does not run at the timeout");
     app.start("pasteclip");
-    cadcraft_ui_egui::cmdline::escape(&mut app);
+    snipecad_ui_egui::cmdline::escape(&mut app);
     frame(&mut app, vec![], 5.0);
     frame(&mut app, vec![], 5.0);
     assert_eq!(running(&app), None, "an escaped paste is dropped before it asks");
@@ -392,7 +392,7 @@ fn a_held_paste_is_cancelled_by_escape_and_runs_once() {
     // command: that one keeps waiting and runs on its own answer, or at its own deadline.
     app.start("pasteclip");
     frame(&mut app, vec![], 0.01);
-    cadcraft_ui_egui::cmdline::escape(&mut app);
+    snipecad_ui_egui::cmdline::escape(&mut app);
     app.start("pasteblock");
     frame(&mut app, vec![], 0.01);
     frame(&mut app, paste(), 0.01);
@@ -402,7 +402,7 @@ fn a_held_paste_is_cancelled_by_escape_and_runs_once() {
     app.session.cancel();
     app.start("pasteclip");
     frame(&mut app, vec![], 0.01);
-    cadcraft_ui_egui::cmdline::escape(&mut app);
+    snipecad_ui_egui::cmdline::escape(&mut app);
     app.start("pasteblock");
     frame(&mut app, vec![], 0.01);
     frame(&mut app, paste(), 0.01);
@@ -427,7 +427,7 @@ fn without_late_answers_a_paste_after_the_next_frame_is_ordinary() {
     let mut frame = |app: &mut CadApp, events: Vec<egui::Event>| {
         now += 0.01;
         ctx.begin_pass(egui::RawInput { events, time: Some(now), ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
         ctx.end_pass().textures_delta.clear();
     };
     let running = |app: &CadApp| app.session.running.as_ref().map(|r| r.id.clone());
@@ -477,7 +477,7 @@ fn a_paste_bound_to_another_key_asks_the_window_for_the_system_clipboard() {
     let mut frame = |app: &mut CadApp, events: Vec<egui::Event>| {
         now += 0.01;
         ctx.begin_pass(egui::RawInput { events, time: Some(now), ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
         let mut out = ctx.end_pass();
         out.textures_delta.clear();
         out.viewport_output.into_values().flat_map(|v| v.commands).any(|c| c == egui::ViewportCommand::RequestPaste)
@@ -508,7 +508,7 @@ fn a_held_paste_does_not_run_in_another_drawing() {
     let mut frame = |app: &mut CadApp, events: Vec<egui::Event>, dt: f64| {
         now += dt;
         ctx.begin_pass(egui::RawInput { events, time: Some(now), ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
         ctx.end_pass().textures_delta.clear();
     };
     let running = |app: &CadApp| app.session.running.as_ref().map(|r| r.id.clone());
@@ -556,7 +556,7 @@ fn input_to_the_running_command_drops_a_held_paste() {
     let mut frame = |app: &mut CadApp, events: Vec<egui::Event>, dt: f64| {
         now += dt;
         ctx.begin_pass(egui::RawInput { events, time: Some(now), ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
         ctx.end_pass().textures_delta.clear();
     };
     let running = |app: &CadApp| app.session.running.as_ref().map(|r| r.id.clone());
@@ -576,7 +576,7 @@ fn input_to_the_running_command_drops_a_held_paste() {
     // A picked point, and no answer.
     app.start("pasteclip");
     frame(&mut app, vec![], 0.01);
-    app.session.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
+    app.session.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
     frame(&mut app, vec![], 5.0);
     assert_eq!(running(&app).as_deref(), Some("line"));
 

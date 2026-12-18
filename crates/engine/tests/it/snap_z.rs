@@ -3,10 +3,10 @@
 //! elevation instead of lying at z = 0. OSNAPZ 1 uses the current elevation; an unsnapped pick
 //! stays at z = 0. LINE and POINT keep the Z of typed points too.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, LwPolyline, Point, Space};
-use cadcraft_engine::geom::{PolyVertex, Vec2, Vec3};
-use cadcraft_engine::snap::{self, mode};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, LwPolyline, Point, Space};
+use snipecad_engine::geom::{PolyVertex, Vec2, Vec3};
+use snipecad_engine::snap::{self, mode};
 
 fn survey(s: &mut Session) {
     s.add_entity(EntityKind::Point(Point { p: Vec3::new(0.0, 0.0, 1880.0), angle: 0.0 })).unwrap();
@@ -39,7 +39,7 @@ fn a_line_snapped_to_a_survey_point_and_a_contour_keeps_their_levels() {
     s.cmdline("line").unwrap();
     click(&mut s, Vec2::new(0.01, 0.0), mode::NOD);
     click(&mut s, Vec2::new(10.0, 0.01), mode::END);
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     assert_eq!(lines(&s), vec![(Vec3::new(0.0, 0.0, 1880.0), Vec3::new(10.0, 0.0, 1881.0))]);
 }
 
@@ -51,8 +51,8 @@ fn osnapz_on_uses_the_current_elevation_and_a_plain_pick_stays_flat() {
     s.doc_mut().unwrap().header.set_f64("ELEVATION", 5.0);
     s.cmdline("line").unwrap();
     click(&mut s, Vec2::new(0.01, 0.0), mode::NOD);
-    s.input(cadcraft_engine::Input::Point(Vec2::new(20.0, 20.0))).unwrap();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Point(Vec2::new(20.0, 20.0))).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     assert_eq!(lines(&s), vec![(Vec3::new(0.0, 0.0, 5.0), Vec3::new(20.0, 20.0, 0.0))]);
     assert_eq!(s.execute("getvar", &serde_json::json!({ "name": "OSNAPZ" })).unwrap()["value"], 1);
 }
@@ -95,11 +95,11 @@ fn m2p_with_a_typed_snap_for_each_point_takes_their_levels() {
     s.cmdline("point").unwrap();
     s.cmdline("m2p").unwrap();
     s.cmdline("nod").unwrap();
-    s.input(cadcraft_engine::Input::Point(Vec2::new(0.01, 0.0))).unwrap();
+    s.input(snipecad_engine::Input::Point(Vec2::new(0.01, 0.0))).unwrap();
     s.cmdline("end").unwrap();
-    s.input(cadcraft_engine::Input::Point(Vec2::new(10.0, 0.01))).unwrap();
+    s.input(snipecad_engine::Input::Point(Vec2::new(10.0, 0.01))).unwrap();
     s.cmdline("point").unwrap();
-    s.input(cadcraft_engine::Input::Point(Vec2::new(50.0, 50.0))).unwrap();
+    s.input(snipecad_engine::Input::Point(Vec2::new(50.0, 50.0))).unwrap();
     let pts: Vec<Vec3> = s.doc().unwrap().model.iter().filter_map(|e| if let EntityKind::Point(p) = &e.kind { Some(p.p) } else { None }).collect();
     assert!(pts.contains(&Vec3::new(5.0, 0.0, 1880.5)), "{pts:?}");
     assert!(pts.contains(&Vec3::new(50.0, 50.0, 0.0)), "{pts:?}");
@@ -125,7 +125,7 @@ fn a_deferred_tangent_start_keeps_the_next_points_z() {
     s.cmdline("zoom e").ok();
     s.cmdline("line").unwrap();
     s.cmdline("tan").unwrap();
-    s.input(cadcraft_engine::Input::Point(Vec2::new(-1.4, 1.4))).unwrap();
+    s.input(snipecad_engine::Input::Point(Vec2::new(-1.4, 1.4))).unwrap();
     s.cmdline("10,10,5").unwrap();
     s.cmdline("20,10,1").unwrap();
     s.cmdline("").unwrap();
@@ -144,7 +144,7 @@ fn points(s: &Session) -> Vec<Vec3> {
 #[test]
 fn a_center_snap_takes_the_circles_z() {
     let mut s = Session::new();
-    s.add_entity(EntityKind::Circle(cadcraft_engine::doc::Circle { center: Vec3::new(0.0, 0.0, 5.0), radius: 10.0 })).unwrap();
+    s.add_entity(EntityKind::Circle(snipecad_engine::doc::Circle { center: Vec3::new(0.0, 0.0, 5.0), radius: 10.0 })).unwrap();
     s.cmdline("zoom e").ok();
     s.cmdline("point").unwrap();
     click(&mut s, Vec2::new(0.01, 0.01), mode::CEN);
@@ -156,8 +156,8 @@ fn a_center_snap_takes_the_circles_z() {
 #[test]
 fn an_intersection_takes_the_z_of_the_first_object() {
     let mut s = Session::new();
-    s.add_entity(EntityKind::Line(cadcraft_engine::doc::Line { a: Vec3::new(-5.0, 0.0, 0.0), b: Vec3::new(5.0, 0.0, 0.0) })).unwrap();
-    s.add_entity(EntityKind::Line(cadcraft_engine::doc::Line { a: Vec3::new(0.0, -5.0, 3.0), b: Vec3::new(0.0, 5.0, 3.0) })).unwrap();
+    s.add_entity(EntityKind::Line(snipecad_engine::doc::Line { a: Vec3::new(-5.0, 0.0, 0.0), b: Vec3::new(5.0, 0.0, 0.0) })).unwrap();
+    s.add_entity(EntityKind::Line(snipecad_engine::doc::Line { a: Vec3::new(0.0, -5.0, 3.0), b: Vec3::new(0.0, 5.0, 3.0) })).unwrap();
     s.cmdline("zoom e").ok();
     s.cmdline("point").unwrap();
     click(&mut s, Vec2::new(0.01, 0.01), mode::INT);
@@ -166,7 +166,7 @@ fn an_intersection_takes_the_z_of_the_first_object() {
 
 /// A reference to `block` at `at`, scaled by `z_scale` in Z only.
 fn reference(block: &str, at: Vec3, z_scale: f64) -> EntityKind {
-    EntityKind::Insert(cadcraft_engine::doc::Insert {
+    EntityKind::Insert(snipecad_engine::doc::Insert {
         block: block.into(),
         insert: at,
         scale: Vec3::new(1.0, 1.0, z_scale),
@@ -184,13 +184,13 @@ fn reference(block: &str, at: Vec3, z_scale: f64) -> EntityKind {
 /// 3 units up.
 fn blocks(s: &mut Session) {
     let d = s.doc_mut().unwrap();
-    let mut b = cadcraft_engine::doc::Block::new("B");
-    let line = cadcraft_engine::doc::Line { a: Vec3::new(0.0, 0.0, 0.0), b: Vec3::new(10.0, 0.0, 10.0) };
-    b.entities.push(cadcraft_engine::doc::Entity::new(d.new_handle(), EntityKind::Line(line)));
-    b.entities.push(cadcraft_engine::doc::Entity::new(d.new_handle(), EntityKind::Point(Point { p: Vec3::new(5.0, 5.0, 5.0), angle: 0.0 })));
+    let mut b = snipecad_engine::doc::Block::new("B");
+    let line = snipecad_engine::doc::Line { a: Vec3::new(0.0, 0.0, 0.0), b: Vec3::new(10.0, 0.0, 10.0) };
+    b.entities.push(snipecad_engine::doc::Entity::new(d.new_handle(), EntityKind::Line(line)));
+    b.entities.push(snipecad_engine::doc::Entity::new(d.new_handle(), EntityKind::Point(Point { p: Vec3::new(5.0, 5.0, 5.0), angle: 0.0 })));
     d.blocks.insert("B".into(), std::sync::Arc::new(b));
-    let mut c = cadcraft_engine::doc::Block::new("C");
-    c.entities.push(cadcraft_engine::doc::Entity::new(d.new_handle(), reference("B", Vec3::new(0.0, 0.0, 3.0), 1.0)));
+    let mut c = snipecad_engine::doc::Block::new("C");
+    c.entities.push(snipecad_engine::doc::Entity::new(d.new_handle(), reference("B", Vec3::new(0.0, 0.0, 3.0), 1.0)));
     d.blocks.insert("C".into(), std::sync::Arc::new(c));
 }
 
@@ -216,7 +216,7 @@ fn a_snap_inside_a_block_takes_the_z_of_the_object_there() {
 #[test]
 fn ellipse_snaps_take_the_ellipses_z() {
     let mut s = Session::new();
-    let e = cadcraft_engine::doc::Ellipse {
+    let e = snipecad_engine::doc::Ellipse {
         center: Vec3::new(300.0, 0.0, 3.0),
         major: Vec3::new(10.0, 0.0, 0.0),
         ratio: 0.5,
@@ -263,6 +263,6 @@ fn undoing_a_line_segment_restores_the_previous_points_z() {
     assert_eq!(lines(&s), vec![(a, b)]);
 
     s.cmdline("20,20,1889").unwrap();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     assert_eq!(lines(&s), vec![(a, b), (b, Vec3::new(20.0, 20.0, 1889.0))]);
 }

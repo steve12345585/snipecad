@@ -3,10 +3,10 @@
 //! pointer movement during the double-click still opens the box, the existing expression starts
 //! selected so typing replaces it, and Enter or focus loss commits while Escape cancels.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Drawing, EntityKind};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Drawing, EntityKind};
+use snipecad_engine::geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, pos2, vec2};
 use egui_kittest::Harness;
@@ -25,7 +25,7 @@ fn harness() -> Harness<'static, CadApp> {
     app.canvas.zoom_pending = false;
     // 60 frames a second: the default step (0.25 s) spreads two clicks past the double-click delay.
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1280.0, 760.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(
@@ -261,7 +261,7 @@ fn switching_drawing_tabs_drops_pending_edit_without_writing_to_other_drawing() 
     let mut app = CadApp::new(session, Services::default());
     app.canvas.zoom_pending = false;
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1280.0, 760.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(

@@ -1,6 +1,6 @@
 //! Map the shared SHX pen interpreter's neutral strokes into CAD geometry.
 use super::{ShxFont, ShxGlyph, ShxKind};
-use cadcraft_geom::Vec2;
+use snipecad_geom::Vec2;
 
 impl craft_shx::program::Font for ShxFont {
     fn kind(&self) -> ShxKind {

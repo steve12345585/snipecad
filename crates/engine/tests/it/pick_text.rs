@@ -1,11 +1,11 @@
 //! Picking (and the hover highlight, which picks the same way) finds dimensions and multileaders
 //! anywhere on their words, as plain text is found anywhere inside its box.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle, Space};
-use cadcraft_engine::geom::{Bounds2, Vec2};
-use cadcraft_engine::render;
-use cadcraft_engine::select::pick;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle, Space};
+use snipecad_engine::geom::{Bounds2, Vec2};
+use snipecad_engine::render;
+use snipecad_engine::select::pick;
 use serde_json::json;
 
 /// The last entity of `kind` and the box (centre, half size along the text, angle) of its words.
@@ -89,9 +89,9 @@ fn a_dimension_drawn_from_its_block_is_picked_on_the_block_text() {
     let text = d.model.iter().find(|e| matches!(e.kind, EntityKind::MText(_))).unwrap().as_ref().clone();
     let dim = d.model.iter().find(|e| matches!(e.kind, EntityKind::Dimension(_))).unwrap().handle;
     d.model.remove(text.handle);
-    let mut entities = cadcraft_engine::doc::EntityStore::new();
+    let mut entities = snipecad_engine::doc::EntityStore::new();
     entities.push(text);
-    let block = cadcraft_engine::doc::Block {
+    let block = snipecad_engine::doc::Block {
         xref_overlay: false,
         xref_status: Default::default(),
         name: "*D1".into(),
@@ -131,7 +131,7 @@ fn a_dimension_drawn_from_its_block_is_picked_on_the_block_text() {
 /// reaches out to its definition points, so its bottom edge lay on the line between them.
 #[test]
 fn bounding_box_edges_pick_nothing() {
-    use cadcraft_engine::doc::entity_bounds;
+    use snipecad_engine::doc::entity_bounds;
     let mut s = Session::new();
     s.execute("dimlinear", &json!({"p1": [0, 0], "p2": [100, 0], "at": [50, 30], "text": "16.00"})).unwrap();
     let d = s.doc().unwrap();
@@ -167,13 +167,13 @@ fn bounding_box_edges_pick_nothing() {
 }
 
 /// The first TEXT of block `name`.
-fn text_def(d: &cadcraft_engine::doc::Drawing, name: &str) -> cadcraft_engine::doc::Text {
+fn text_def(d: &snipecad_engine::doc::Drawing, name: &str) -> snipecad_engine::doc::Text {
     d.block(name).unwrap().entities.iter().find_map(|e| if let EntityKind::Text(t) = &e.kind { Some(t.clone()) } else { None }).unwrap()
 }
 
 /// The centre of the box around what `t` draws, turned with it, and that box's upright corners
 /// (the box around the turned text, whose corners hold nothing drawn when it is turned).
-fn turned_box(d: &cadcraft_engine::doc::Drawing, t: &cadcraft_engine::doc::Text) -> (Vec2, [Vec2; 4]) {
+fn turned_box(d: &snipecad_engine::doc::Drawing, t: &snipecad_engine::doc::Text) -> (Vec2, [Vec2; 4]) {
     let (shaped, _) = render::place_text_entity(d, t, &t.value);
     let pts: Vec<Vec2> = shaped.strokes.into_iter().flatten().chain(shaped.glyphs.into_iter().flatten().flatten()).collect();
     let b = Bounds2::from_points(pts.iter().map(|q| q.rotate(-t.rotation)));
@@ -184,7 +184,7 @@ fn turned_box(d: &cadcraft_engine::doc::Drawing, t: &cadcraft_engine::doc::Text)
 /// away from the lines its block also draws; the edges of its bounding box still select nothing.
 #[test]
 fn a_fence_or_crossing_across_block_text_selects_the_reference() {
-    use cadcraft_engine::select::{select_fence, select_polygon, select_window};
+    use snipecad_engine::select::{select_fence, select_polygon, select_window};
     let mut s = Session::new();
     let l = s.execute("line", &json!({"points": [[0, 0], [10, 10]]})).unwrap()["handles"][0].clone();
     let t = s.execute("text", &json!({"at": [20, 0], "height": 2, "text": "TAG"})).unwrap()["handle"].clone();
@@ -208,9 +208,9 @@ fn a_fence_or_crossing_across_block_text_selects_the_reference() {
 /// empty space, which its bounding box also covers, selects nothing.
 #[test]
 fn a_crossing_inside_block_text_or_fill_selects_the_reference_and_empty_space_does_not() {
-    use cadcraft_engine::doc::{Common, Solid};
-    use cadcraft_engine::geom::Vec3;
-    use cadcraft_engine::select::{select_polygon, select_window};
+    use snipecad_engine::doc::{Common, Solid};
+    use snipecad_engine::geom::Vec3;
+    use snipecad_engine::select::{select_polygon, select_window};
     let mut s = Session::new();
     let l = s.execute("line", &json!({"points": [[0, 0], [10, 10]]})).unwrap()["handles"][0].clone();
     let t = s.execute("text", &json!({"at": [20, 0], "height": 2, "text": "TAG"})).unwrap()["handle"].clone();
@@ -238,9 +238,9 @@ fn a_crossing_inside_block_text_or_fill_selects_the_reference_and_empty_space_do
 /// edge of a filled triangle selects the reference, and nothing joins one fill to the next.
 #[test]
 fn block_fills_are_hit_on_their_closed_outline() {
-    use cadcraft_engine::doc::{Common, Solid};
-    use cadcraft_engine::geom::Vec3;
-    use cadcraft_engine::select::{hit_polylines, select_window};
+    use snipecad_engine::doc::{Common, Solid};
+    use snipecad_engine::geom::Vec3;
+    use snipecad_engine::select::{hit_polylines, select_window};
     let mut s = Session::new();
     let v = |x: f64, y: f64| Vec3::new(x, y, 0.0);
     let mut solids = Vec::new();
@@ -269,7 +269,7 @@ fn block_fills_are_hit_on_their_closed_outline() {
 /// Normal shows the visible attribute, ON also the invisible one, OFF neither.
 #[test]
 fn attribute_text_picks_only_what_attdisp_shows() {
-    use cadcraft_engine::select::select_window;
+    use snipecad_engine::select::select_window;
     let mut s = Session::new();
     let l = s.execute("line", &json!({"points": [[0, 0], [10, 10]]})).unwrap()["handles"][0].clone();
     let shown = s.execute("attdef", &json!({"tag": "ID", "default": "A1", "at": [20, 0], "height": 2})).unwrap()["handle"].clone();
@@ -301,8 +301,8 @@ fn attribute_text_picks_only_what_attdisp_shows() {
     let frozen = ["Labels".to_string()];
     let text = inside_shown.center();
     assert_eq!(pick(d, &Space::Model, text, 0.01), Some(h));
-    assert_eq!(cadcraft_engine::select::pick_in(d, &Space::Model, &frozen, text, 0.01), None);
-    assert!(cadcraft_engine::select::select_window_in(d, &Space::Model, &frozen, inside_shown, true).is_empty());
+    assert_eq!(snipecad_engine::select::pick_in(d, &Space::Model, &frozen, text, 0.01), None);
+    assert!(snipecad_engine::select::select_window_in(d, &Space::Model, &frozen, inside_shown, true).is_empty());
 }
 
 /// Each copy of a block array (MINSERT rows and columns) is picked inside its text, as the first
@@ -386,7 +386,7 @@ fn turned_block_text_and_attributes_are_picked_in_their_turned_box() {
 /// closed boundary, not on its two triangles read as one polyline (whose diagonal crosses the text).
 #[test]
 fn a_dimension_text_background_is_hit_on_its_outline() {
-    use cadcraft_engine::select::hit_polylines;
+    use snipecad_engine::select::hit_polylines;
     let mut s = Session::new();
     s.execute("setvar", &json!({"name": "DIMTFILL", "value": 1})).unwrap();
     s.execute("dimlinear", &json!({"p1": [0, 0], "p2": [100, 0], "at": [50, 30], "text": "16.00"})).unwrap();
@@ -404,7 +404,7 @@ fn a_dimension_text_background_is_hit_on_its_outline() {
 /// window there does.
 #[test]
 fn a_crossing_polygon_inside_a_block_wipeout_selects_the_reference() {
-    use cadcraft_engine::select::{select_polygon, select_window};
+    use snipecad_engine::select::{select_polygon, select_window};
     let mut s = Session::new();
     let l = s.execute("line", &json!({"points": [[0, 0], [10, 10]]})).unwrap()["handles"][0].clone();
     let w = s.execute("wipeout", &json!({"points": [[20, 0], [30, 0], [30, 10], [20, 10]]})).unwrap()["handle"].clone();

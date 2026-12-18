@@ -2,16 +2,16 @@
 //! shown in and directions are measured in.
 //!
 //! Model space keeps its current UCS in the drawing header (UCSORG, UCSXDIR, UCSYDIR, UCSNAME,
-//! as a DXF file does), each layout its paper-space UCS ([`cadcraft_doc::Layout::ucs`]). The
+//! as a DXF file does), each layout its paper-space UCS ([`snipecad_doc::Layout::ucs`]). The
 //! drawing itself stays in world coordinates: a UCS changes how points are read and shown,
 //! never the stored geometry, so it costs nothing while drawing or regenerating.
 //!
-//! CADCraft draws in the world XY plane. A UCS whose XY plane is that plane (any origin, any
+//! SnipeCAD draws in the world XY plane. A UCS whose XY plane is that plane (any origin, any
 //! rotation about Z) is used in full; one tilted out of it is kept and saved as it is, while
 //! points are read in the World UCS ([`Session::input_ucs`]).
 
-use cadcraft_doc::{Drawing, HVal, Space, Ucs};
-use cadcraft_geom::{Vec2, Vec3};
+use snipecad_doc::{Drawing, HVal, Space, Ucs};
+use snipecad_geom::{Vec2, Vec3};
 
 use crate::{Result, Session};
 
@@ -232,7 +232,7 @@ impl Session {
     }
 
     /// The UCS points are typed in and shown in: the current one, or the World UCS while the
-    /// current one is tilted out of the XY plane (CADCraft draws in that plane).
+    /// current one is tilted out of the XY plane (SnipeCAD draws in that plane).
     pub fn input_ucs(&self) -> UcsFrame {
         let u = self.ucs();
         if u.is_planar() { u } else { UcsFrame::WORLD }
@@ -256,7 +256,7 @@ impl Session {
 
     /// A world direction (radians from world +X) measured from the current UCS X axis.
     pub fn ucs_angle(&self, a: f64) -> f64 {
-        cadcraft_geom::norm_angle(a - self.input_ucs().rotation())
+        snipecad_geom::norm_angle(a - self.input_ucs().rotation())
     }
 
     /// Make `frame` the current UCS (named `name`; empty for an unnamed one), remembering the one

@@ -7,10 +7,10 @@
 //! viewport and one frozen for the whole drawing. In a viewport that does not freeze the layer
 //! and on the Model tab everything is as before.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::Handle;
-use cadcraft_engine::geom::{Bounds2, Vec2};
-use cadcraft_engine::select;
+use snipecad_engine::Session;
+use snipecad_engine::doc::Handle;
+use snipecad_engine::geom::{Bounds2, Vec2};
+use snipecad_engine::select;
 use serde_json::json;
 
 /// Draws a line from `a` to `b` on layer 0, or on "Hidden" when `hidden`, and returns its handle.
@@ -102,12 +102,12 @@ fn parts(crowded: bool) -> Parts {
     let between = line(&mut s, [80.0, 5.0], [90.0, 5.0], true);
     let q = block(&mut s, "BQ", [80.0, 0.0], &[low, high, between]);
     if crowded {
-        let far: Vec<[f64; 2]> = (0..=cadcraft_engine::spatial::MIN_INDEXED).map(|i| [1000.0 + i as f64, 1000.0 + (i % 2) as f64]).collect();
+        let far: Vec<[f64; 2]> = (0..=snipecad_engine::spatial::MIN_INDEXED).map(|i| [1000.0 + i as f64, 1000.0 + (i % 2) as f64]).collect();
         s.execute("line", &json!({ "points": far })).unwrap();
     }
     let only_hidden = line(&mut s, [20.0, 5.0], [30.0, 5.0], true);
     let h = block(&mut s, "BH", [20.0, 5.0], &[only_hidden]);
-    assert_eq!(s.doc().unwrap().model.len() >= cadcraft_engine::spatial::MIN_INDEXED, crowded, "whether model space is indexed");
+    assert_eq!(s.doc().unwrap().model.len() >= snipecad_engine::spatial::MIN_INDEXED, crowded, "whether model space is indexed");
     s.execute("layout.set", &json!({ "name": "Layout1" })).unwrap();
     let v = s.execute("mview", &json!({ "count": 2, "p1": [20, 20], "p2": [220, 120] })).unwrap();
     let (a, b) = (v["viewports"][0].as_str().unwrap().to_string(), v["viewports"][1].as_str().unwrap().to_string());
@@ -136,7 +136,7 @@ fn window(s: &Session, a: [f64; 2], b: [f64; 2], crossing: bool) -> Vec<Handle> 
 
 /// The objects of the selection set the AutoLISP `code` returns (none for nil), in handle order.
 fn lisp_set(s: &mut Session, code: &str) -> Vec<Handle> {
-    use cadcraft_engine::lisp::value::Value as Lisp;
+    use snipecad_engine::lisp::value::Value as Lisp;
     match s.lisp_eval(code, false, true, Vec::new()).unwrap() {
         Some(Ok(Lisp::PickSet(set))) => sorted(set.items.lock().unwrap().clone()),
         Some(Ok(Lisp::Nil)) => Vec::new(),
@@ -382,7 +382,7 @@ fn a_clipped_reference_with_no_part_drawn_is_selected_by_its_boundary() {
         {
             let st = s.state().unwrap();
             let reference = st.doc.entity(c).unwrap();
-            let drawn = cadcraft_engine::render::build_entities_in_viewport(
+            let drawn = snipecad_engine::render::build_entities_in_viewport(
                 &st.doc,
                 std::iter::once(&**reference),
                 &Default::default(),
@@ -459,31 +459,31 @@ fn an_inverted_clip_is_hit_on_its_frame_through_the_viewport() {
 
 /// What a pick at `p` finds in the model space of `d` through a viewport that freezes the layers
 /// in `frozen`, or on the Model tab with no layer.
-fn picked(d: &cadcraft_engine::doc::Drawing, frozen: &[String], p: [f64; 2]) -> Option<Handle> {
-    select::pick_in(d, &cadcraft_engine::doc::Space::Model, frozen, Vec2::new(p[0], p[1]), 0.2)
+fn picked(d: &snipecad_engine::doc::Drawing, frozen: &[String], p: [f64; 2]) -> Option<Handle> {
+    select::pick_in(d, &snipecad_engine::doc::Space::Model, frozen, Vec2::new(p[0], p[1]), 0.2)
 }
 
 /// What a window from `a` to `b` takes there ([`picked`]).
-fn windowed(d: &cadcraft_engine::doc::Drawing, frozen: &[String], a: [f64; 2], b: [f64; 2]) -> Vec<Handle> {
+fn windowed(d: &snipecad_engine::doc::Drawing, frozen: &[String], a: [f64; 2], b: [f64; 2]) -> Vec<Handle> {
     let area = Bounds2::new(Vec2::new(a[0], a[1]), Vec2::new(b[0], b[1]));
-    select::select_window_in(d, &cadcraft_engine::doc::Space::Model, frozen, area, false)
+    select::select_window_in(d, &snipecad_engine::doc::Space::Model, frozen, area, false)
 }
 
 /// What a crossing window from `a` to `b` takes there ([`picked`]).
-fn crossed(d: &cadcraft_engine::doc::Drawing, frozen: &[String], a: [f64; 2], b: [f64; 2]) -> Vec<Handle> {
+fn crossed(d: &snipecad_engine::doc::Drawing, frozen: &[String], a: [f64; 2], b: [f64; 2]) -> Vec<Handle> {
     let area = Bounds2::new(Vec2::new(a[0], a[1]), Vec2::new(b[0], b[1]));
-    select::select_window_in(d, &cadcraft_engine::doc::Space::Model, frozen, area, true)
+    select::select_window_in(d, &snipecad_engine::doc::Space::Model, frozen, area, true)
 }
 
 /// What a fence from `a` to `b` takes there ([`picked`]).
-fn fenced(d: &cadcraft_engine::doc::Drawing, frozen: &[String], a: [f64; 2], b: [f64; 2]) -> Vec<Handle> {
-    select::select_fence_in(d, &cadcraft_engine::doc::Space::Model, frozen, &[Vec2::new(a[0], a[1]), Vec2::new(b[0], b[1])])
+fn fenced(d: &snipecad_engine::doc::Drawing, frozen: &[String], a: [f64; 2], b: [f64; 2]) -> Vec<Handle> {
+    select::select_fence_in(d, &snipecad_engine::doc::Space::Model, frozen, &[Vec2::new(a[0], a[1]), Vec2::new(b[0], b[1])])
 }
 
 /// The objects of the two tests about the layer Defpoints, built by hand in model space.
 struct OnDefpoints {
     /// The drawing that holds them.
-    d: cadcraft_engine::doc::Drawing,
+    d: snipecad_engine::doc::Drawing,
     /// A dimension like the one AutoCAD made for DIMLINEAR from (0, 5) to (40, 15), with the
     /// dimension line at y = 40 and the extension lines starting 2 from those points.
     dim: Handle,
@@ -515,8 +515,8 @@ struct OnDefpoints {
 /// The drawing of [`OnDefpoints`]. With `crowded`, model space also holds enough lines, far from
 /// those objects, for selections to go through the spatial index instead of scanning the space.
 fn defpoints_objects(crowded: bool) -> OnDefpoints {
-    use cadcraft_engine::doc::{Block, Common, DimKind, Dimension, Drawing, Entity, EntityKind, Insert, Line, Point, Space};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::doc::{Block, Common, DimKind, Dimension, Drawing, Entity, EntityKind, Insert, Line, Point, Space};
+    use snipecad_engine::geom::Vec3;
     let mut d = Drawing::new_metric();
     d.ensure_layer("Defpoints");
     d.ensure_layer("Hidden");
@@ -619,12 +619,12 @@ fn defpoints_objects(crowded: bool) -> OnDefpoints {
     let with_moved_line = measured(DimKind::Aligned, [340.0, 40.0], [300.0, 5.0], [340.0, 15.0], "*D4");
     let moved = d.add(&model, Common::default(), EntityKind::Dimension(with_moved_line)).unwrap();
     if crowded {
-        for i in 0..=cadcraft_engine::spatial::MIN_INDEXED {
+        for i in 0..=snipecad_engine::spatial::MIN_INDEXED {
             let x = 1000.0 + i as f64;
             d.add(&model, Common::default(), line([x, 1000.0], [x, 1001.0])).unwrap();
         }
     }
-    assert_eq!(d.model.len() >= cadcraft_engine::spatial::MIN_INDEXED, crowded, "whether model space is indexed");
+    assert_eq!(d.model.len() >= snipecad_engine::spatial::MIN_INDEXED, crowded, "whether model space is indexed");
     OnDefpoints { d, dim, holder, ord, plain, reference, pointed, between, deep, other, moved }
 }
 
@@ -733,7 +733,7 @@ fn a_line_and_a_block_part_on_defpoints_follow_the_viewport() {
 /// 2022 was given.
 struct BlockDrawers {
     /// The drawing that holds them.
-    d: cadcraft_engine::doc::Drawing,
+    d: snipecad_engine::doc::Drawing,
     /// A 2 x 2 array of references (MINSERT) from (0, -30), its rows 12 and its columns 15 apart.
     array: Handle,
     /// A reference at (70, 30) with an attribute on "Hidden" 4 above its line.
@@ -751,11 +751,11 @@ struct BlockDrawers {
 /// The drawing of [`BlockDrawers`]: every block has a line on layer 0 and, above it, one on
 /// "Hidden", but for the one with the attribute, where the attribute is on "Hidden".
 fn block_drawers() -> BlockDrawers {
-    use cadcraft_engine::doc::{
+    use snipecad_engine::doc::{
         AnnoScale, Attrib, AttribProps, Block, Common, DimKind, Dimension, Drawing, Entity, EntityKind, HAlign, Insert, Line, MLeader, Space, Text,
         VAlign,
     };
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::geom::Vec3;
     let mut d = Drawing::new_metric();
     d.ensure_layer("Hidden");
     let line = |handle: u64, a: [f64; 2], b: [f64; 2], layer: &str| {
@@ -916,7 +916,7 @@ fn annotative_references_multileaders_and_dimensions_follow_the_viewport() {
 /// a block, built by hand in model space with the coordinates AutoCAD 2022 was given.
 struct PointHolders {
     /// The drawing that holds them.
-    d: cadcraft_engine::doc::Drawing,
+    d: snipecad_engine::doc::Drawing,
     /// A 2 x 2 array of references (MINSERT) from (0, -30), its rows 12 and its columns 15 apart,
     /// to a block with a line on layer 0 and, 3 above its middle, a point on Defpoints.
     array: Handle,
@@ -945,10 +945,10 @@ struct PointHolders {
 
 /// The drawing of [`PointHolders`].
 fn point_holders() -> PointHolders {
-    use cadcraft_engine::doc::{
+    use snipecad_engine::doc::{
         AnnoScale, Block, ClipBoundary, Common, DimKind, Dimension, Drawing, Entity, EntityKind, Insert, Line, MLeader, Point, Space,
     };
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::geom::Vec3;
     let mut d = Drawing::new_metric();
     d.ensure_layer("Defpoints");
     d.ensure_layer("Hidden");
@@ -1124,8 +1124,8 @@ fn a_clipped_reference_inside_a_block_is_selected_by_its_boundary() {
 /// selection as a viewport gives them.
 #[test]
 fn a_crossing_window_tests_the_parts_the_viewport_draws() {
-    use cadcraft_engine::doc::{Block, Common, DimKind, Dimension, Drawing, Entity, EntityKind, Line, Space};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::doc::{Block, Common, DimKind, Dimension, Drawing, Entity, EntityKind, Line, Space};
+    use snipecad_engine::geom::Vec3;
     let mut d = Drawing::new_metric();
     d.ensure_layer("Hidden");
     let mut block = Block::new("*D1");
@@ -1178,8 +1178,8 @@ fn a_crossing_window_tests_the_parts_the_viewport_draws() {
 /// viewport gives them.
 #[test]
 fn a_proxy_in_a_block_counts_by_the_graphics_the_viewport_draws() {
-    use cadcraft_engine::doc::{Block, Common, Drawing, Entity, EntityKind, Insert, Line, Space, Unknown};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::doc::{Block, Common, Drawing, Entity, EntityKind, Insert, Line, Space, Unknown};
+    use snipecad_engine::geom::Vec3;
     let mut d = Drawing::new_metric();
     d.ensure_layer("Hidden");
     let line = |y: f64, layer: &str| {
@@ -1211,8 +1211,8 @@ fn a_proxy_in_a_block_counts_by_the_graphics_the_viewport_draws() {
 /// and the pick takes it. The frozen layers are given to the selection as a viewport gives them.
 #[test]
 fn a_constant_attribute_value_counts_where_the_viewport_draws_it() {
-    use cadcraft_engine::doc::{Attrib, Block, Common, Drawing, Entity, EntityKind, HAlign, Insert, Line, Space, Text, VAlign};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::doc::{Attrib, Block, Common, Drawing, Entity, EntityKind, HAlign, Insert, Line, Space, Text, VAlign};
+    use snipecad_engine::geom::Vec3;
     let mut d = Drawing::new_metric();
     d.ensure_layer("Hidden");
     let value = Text {
@@ -1262,9 +1262,9 @@ fn a_constant_attribute_value_counts_where_the_viewport_draws_it() {
 /// built by hand with the coordinates of the block AutoCAD made, without the arrowheads and the
 /// definition points: two extension lines and the two halves of the dimension line on layer 0,
 /// and between them the text, 3 high, on the layer "Hidden". The drawing and the dimension.
-fn dimension_with_its_text_on_hidden() -> (cadcraft_engine::doc::Drawing, Handle) {
-    use cadcraft_engine::doc::{Block, Common, DimKind, Dimension, Drawing, Entity, EntityKind, Line, MText, Space};
-    use cadcraft_engine::geom::Vec3;
+fn dimension_with_its_text_on_hidden() -> (snipecad_engine::doc::Drawing, Handle) {
+    use snipecad_engine::doc::{Block, Common, DimKind, Dimension, Drawing, Entity, EntityKind, Line, MText, Space};
+    use snipecad_engine::geom::Vec3;
     let mut d = Drawing::new_metric();
     d.ensure_layer("Hidden");
     // A horizontal dimension from (0, 5) and (40, 15) with its line along y = 40 and text 3 high:
@@ -1330,7 +1330,7 @@ fn dimension_with_its_text_on_hidden() -> (cadcraft_engine::doc::Drawing, Handle
 /// remains selectable. A window polygon takes what a window of the same shape takes.
 #[test]
 fn a_dimension_is_not_picked_on_text_that_is_not_drawn() {
-    use cadcraft_engine::doc::Space;
+    use snipecad_engine::doc::Space;
     let (d, dim) = dimension_with_its_text_on_hidden();
     let through = ["Hidden".to_string()];
     let (middle, dimension_line, extension_line) = ([20.0, 40.0], [3.0, 40.0], [0.0, 20.0]);
@@ -1381,7 +1381,7 @@ fn a_dimension_is_not_picked_on_text_that_is_not_drawn() {
 /// viewport also freezes the text layer.
 #[test]
 fn text_the_drawing_hides_keeps_no_room_in_a_dimensions_rectangle() {
-    use cadcraft_engine::doc::Space;
+    use snipecad_engine::doc::Space;
     let (mut d, dim) = dimension_with_its_text_on_hidden();
     let through = ["Hidden".to_string()];
     let (top_side, dimension_line) = ([31.0, 42.49], [3.0, 40.0]);

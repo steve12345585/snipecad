@@ -1,7 +1,7 @@
 //! Interaction and optional offscreen evidence for the application's painted controls.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services, icons, theme};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services, icons, theme};
 use egui::{Event, Key, Modifiers, PointerButton, Response, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -41,7 +41,7 @@ fn pointer(pos: egui::Pos2, pressed: bool) -> Event {
 #[test]
 fn drafting_button_preserves_multicolor_selection_and_accessibility() {
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     ctx.enable_accesskit();
     let mut state = ButtonState { selected: true, ..Default::default() };
     button_frame(&ctx, &mut state, vec![]);
@@ -64,7 +64,7 @@ fn drafting_button_preserves_multicolor_selection_and_accessibility() {
 fn drafting_button_keyboard_disabled_state_and_click_cancellation() {
     for key_code in [Key::Enter, Key::Space] {
         let ctx = egui::Context::default();
-        cadcraft_ui_egui::framework::install_headless(&ctx);
+        snipecad_ui_egui::framework::install_headless(&ctx);
         ctx.enable_accesskit();
         let mut state = ButtonState::default();
         button_frame(&ctx, &mut state, vec![]);
@@ -93,7 +93,7 @@ fn drafting_button_keyboard_disabled_state_and_click_cancellation() {
 
 #[test]
 fn drafting_palette_pointer_and_keyboard_start_the_same_commands() {
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
@@ -123,7 +123,7 @@ fn right_palettes_collapse_arrow_hides_menu() {
     let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_context_setup(|ctx| theme::install_fonts(ctx, "en")).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
-            cadcraft_ui_egui::palettes::right_palettes(app, ui);
+            snipecad_ui_egui::palettes::right_palettes(app, ui);
         },
         app(),
     );
@@ -141,7 +141,7 @@ fn toolsets_collapse_arrow_hides_menu() {
     let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
-            cadcraft_ui_egui::palettes::toolsets(app, ui);
+            snipecad_ui_egui::palettes::toolsets(app, ui);
         },
         app(),
     );
@@ -160,7 +160,7 @@ fn shared_controls_visuals() {
     std::fs::create_dir_all(&directory).unwrap();
     for scale in [1.0, 2.0] {
         let mut h = Harness::builder()
-            .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+            .with_context_setup(snipecad_ui_egui::framework::install_headless)
             .with_size(vec2(1600.0, 1000.0))
             .with_pixels_per_point(scale)
             .wgpu()
@@ -174,7 +174,7 @@ fn shared_controls_visuals() {
         for (name, size) in [("normal", vec2(1600.0, 1000.0)), ("narrow", vec2(900.0, 600.0))] {
             h.set_size(size);
             h.run_steps(6);
-            h.render().unwrap().save(directory.join(format!("cadcraft-{name}-dark-{scale}x.png"))).unwrap();
+            h.render().unwrap().save(directory.join(format!("snipecad-{name}-dark-{scale}x.png"))).unwrap();
         }
         let mut controls = Harness::builder().with_size(vec2(340.0, 150.0)).with_pixels_per_point(scale).wgpu().build_ui_state(
             |ui, rects: &mut Vec<egui::Rect>| {
@@ -195,7 +195,7 @@ fn shared_controls_visuals() {
             Vec::new(),
         );
         controls.run_steps(4);
-        controls.render().unwrap().save(directory.join(format!("cadcraft-controls-dark-{scale}x.png"))).unwrap();
+        controls.render().unwrap().save(directory.join(format!("snipecad-controls-dark-{scale}x.png"))).unwrap();
         for (name, index, pressed) in [("hover", 0, false), ("selected-hover", 3, false), ("disabled-hover", 6, false), ("pressed", 0, true)] {
             let center = controls.state()[index].center();
             controls.event(Event::PointerMoved(center));
@@ -203,13 +203,13 @@ fn shared_controls_visuals() {
                 controls.event(pointer(center, true));
             }
             controls.run_steps(2);
-            controls.render().unwrap().save(directory.join(format!("cadcraft-controls-{name}-dark-{scale}x.png"))).unwrap();
+            controls.render().unwrap().save(directory.join(format!("snipecad-controls-{name}-dark-{scale}x.png"))).unwrap();
         }
         controls.event(pointer(controls.state()[0].center(), false));
         controls.event(Event::PointerGone);
         controls.run_steps(2);
         controls.key_press(Key::Tab);
         controls.run_steps(2);
-        controls.render().unwrap().save(directory.join(format!("cadcraft-controls-focus-dark-{scale}x.png"))).unwrap();
+        controls.render().unwrap().save(directory.join(format!("snipecad-controls-focus-dark-{scale}x.png"))).unwrap();
     }
 }

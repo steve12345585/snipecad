@@ -2,8 +2,8 @@
 //! on Windows and Linux the in-window menu bar is the only menu, so with it hidden typing these
 //! is the way back, as in AutoCAD.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use serde_json::json;
 
 fn app() -> CadApp {
@@ -98,11 +98,11 @@ fn menubar_started_from_the_ui_offers_the_bar_as_shown_now() {
 fn enter_through_the_control_api_applies_the_bar_before_the_next_request() {
     let mut app = app();
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     app.ui.show_toolbar = false;
     app.start("toolbar");
-    let (req, _pending) = cadcraft_ui_egui::control::ControlRequest::new("cmdline.key", serde_json::json!({ "key": "enter" }));
-    cadcraft_ui_egui::control::handle(&mut app, &ctx, &req);
+    let (req, _pending) = snipecad_ui_egui::control::ControlRequest::new("cmdline.key", serde_json::json!({ "key": "enter" }));
+    snipecad_ui_egui::control::handle(&mut app, &ctx, &req);
     assert!(app.session.running.is_none());
     assert!(app.ui.show_toolbar, "TOOLBAR's default Show is applied before the next request");
 }

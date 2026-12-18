@@ -1,7 +1,7 @@
 //! `grip.*` commands: the undoable, scriptable form of grip editing (see `crate::grips`).
 
-use cadcraft_doc::{Drawing, Entity, EntityKind, Handle};
-use cadcraft_geom::{Mat3, Vec2, Vec3};
+use snipecad_doc::{Drawing, Entity, EntityKind, Handle};
+use snipecad_geom::{Mat3, Vec2, Vec3};
 use serde_json::{Value, json};
 
 use super::curves;
@@ -69,8 +69,8 @@ fn stretch(s: &mut Session, cmd: &str, p: &Value) -> Result<Value> {
     for (o, ne) in &mut edits {
         let (k, moves) = (&mut ne.kind, &ne.common.anno_moves);
         // A dimension's text moved by its grip: with DIMTMOVE 0 the dimension line follows.
-        if let cadcraft_doc::EntityKind::Dimension(dm) = k
-            && let Some(cadcraft_doc::EntityKind::Dimension(old)) = d.entity(*o).map(|e| &e.kind)
+        if let snipecad_doc::EntityKind::Dimension(dm) = k
+            && let Some(snipecad_doc::EntityKind::Dimension(old)) = d.entity(*o).map(|e| &e.kind)
             && dm.text_mid != old.text_mid
         {
             let st = d.dim_style(&dm.style).cloned().unwrap_or_default().with_overrides(&dm.overrides);
@@ -87,8 +87,8 @@ fn stretch(s: &mut Session, cmd: &str, p: &Value) -> Result<Value> {
 /// Z coordinate of grip `index` on `kind` (matching `EntityKind::grips()` order), when the
 /// entity stores a 3D position for that grip.
 fn grip_z(kind: &EntityKind, index: usize) -> Option<f64> {
-    let text_z = |t: &cadcraft_doc::Text| match (t.halign, t.valign) {
-        (cadcraft_doc::HAlign::Left, cadcraft_doc::VAlign::Baseline) | (cadcraft_doc::HAlign::Aligned | cadcraft_doc::HAlign::Fit, _) => t.insert.z,
+    let text_z = |t: &snipecad_doc::Text| match (t.halign, t.valign) {
+        (snipecad_doc::HAlign::Left, snipecad_doc::VAlign::Baseline) | (snipecad_doc::HAlign::Aligned | snipecad_doc::HAlign::Fit, _) => t.insert.z,
         _ => t.align_pt.unwrap_or(t.insert).z,
     };
     let z = match kind {

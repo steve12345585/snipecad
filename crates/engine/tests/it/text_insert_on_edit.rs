@@ -1,8 +1,8 @@
 //! A justified TEXT opened from a file and edited by a command is saved with the baseline start
 //! (DXF group 10) of what it now shows, not the one it was read with (#3729).
-use cadcraft_doc::{Drawing, EntityKind, HAlign, Handle, Text};
-use cadcraft_engine::Session;
-use cadcraft_geom::Vec3;
+use snipecad_doc::{Drawing, EntityKind, HAlign, Handle, Text};
+use snipecad_engine::Session;
+use snipecad_geom::Vec3;
 use serde_json::{Value, json};
 
 const BEFORE: &str = "ABCDEFGHIJ";
@@ -13,7 +13,7 @@ fn opened(justify: &[&str]) -> (Session, Vec<Handle>) {
     for (i, j) in justify.iter().enumerate() {
         s.execute("text", &json!({ "at": [100, 20 * i], "text": BEFORE, "height": 5, "justify": j })).unwrap();
     }
-    let read = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+    let read = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
     let mut s = Session::empty();
     s.open_drawing(read, "Opened", None);
     let handles = s.doc().unwrap().model.iter().map(|e| e.handle).collect();
@@ -27,16 +27,16 @@ fn text_of(d: &Drawing, h: Handle) -> Text {
 
 /// Whether text `t`, placed baseline-left at `start`, covers what is drawn for it.
 fn starts_at(d: &Drawing, t: &Text, start: Vec3) -> bool {
-    let (_, want) = cadcraft_render::place_text_entity(d, t, &t.value);
-    let left = Text { insert: start, align_pt: None, halign: HAlign::Left, valign: cadcraft_doc::VAlign::Baseline, ..t.clone() };
-    let (_, got) = cadcraft_render::place_text_entity(d, &left, &left.value);
-    let near = |a: cadcraft_geom::Vec2, b: cadcraft_geom::Vec2| a.dist(b) < 1e-6;
+    let (_, want) = snipecad_render::place_text_entity(d, t, &t.value);
+    let left = Text { insert: start, align_pt: None, halign: HAlign::Left, valign: snipecad_doc::VAlign::Baseline, ..t.clone() };
+    let (_, got) = snipecad_render::place_text_entity(d, &left, &left.value);
+    let near = |a: snipecad_geom::Vec2, b: snipecad_geom::Vec2| a.dist(b) < 1e-6;
     near(got.min, want.min) && near(got.max, want.max)
 }
 
 #[test]
 fn commands_that_change_a_justified_text_refresh_its_saved_insertion_point() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let edits: [(&str, Value); 4] = [
         ("textedit", json!({ "text": "ABCDEFGHIJK" })),
         ("properties.set", json!({ "text": "ABCDEFGHIJK" })),
@@ -52,7 +52,7 @@ fn commands_that_change_a_justified_text_refresh_its_saved_insertion_point() {
             s.execute(cmd, &p).unwrap();
         }
         for name in ["edited.dxf", "edited.dwg"] {
-            let back = cadcraft_io::read(&cadcraft_io::write(s.doc().unwrap(), name).unwrap(), name).unwrap();
+            let back = snipecad_io::read(&snipecad_io::write(s.doc().unwrap(), name).unwrap(), name).unwrap();
             for (h, old) in handles.iter().zip(&before) {
                 let now = text_of(s.doc().unwrap(), *h);
                 let saved = text_of(&back, *h);

@@ -1,13 +1,13 @@
 //! WBLOCKPICK: the Write Block dialog's canvas picks (objects, base point) and their cancel.
 
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
-fn session_with_line() -> (Session, cadcraft_engine::doc::Handle) {
+fn session_with_line() -> (Session, snipecad_engine::doc::Handle) {
     let mut s = Session::new();
     let r = s.execute("line", &json!({ "points": [[0, 0], [5, 0]] })).unwrap();
-    let h = cadcraft_engine::doc::Handle::parse_hex(r["handles"][0].as_str().unwrap()).unwrap();
+    let h = snipecad_engine::doc::Handle::parse_hex(r["handles"][0].as_str().unwrap()).unwrap();
     s.set_selection(Vec::new());
     (s, h)
 }

@@ -163,15 +163,15 @@ impl DocState {
         if self.active_viewport().is_some() { Space::Model } else { self.space.clone() }
     }
     /// The active MSPACE viewport, if it still exists in the current layout.
-    pub fn active_viewport(&self) -> Option<(Handle, cadcraft_doc::Viewport)> {
+    pub fn active_viewport(&self) -> Option<(Handle, snipecad_doc::Viewport)> {
         self.active_viewport_ref().map(|(h, v)| (h, v.clone()))
     }
     /// [`DocState::active_viewport`] without copying the viewport.
-    fn active_viewport_ref(&self) -> Option<(Handle, &cadcraft_doc::Viewport)> {
+    fn active_viewport_ref(&self) -> Option<(Handle, &snipecad_doc::Viewport)> {
         let h = self.mspace?;
         let e = self.doc.space(&self.space)?.get(h)?;
         match &e.kind {
-            cadcraft_doc::EntityKind::Viewport(v) if v.height > 1e-12 && v.view_height > 1e-12 => Some((h, v)),
+            snipecad_doc::EntityKind::Viewport(v) if v.height > 1e-12 && v.view_height > 1e-12 => Some((h, v)),
             _ => None,
         }
     }
@@ -193,13 +193,13 @@ impl DocState {
     /// Whether `e` is a model-space object the active MSPACE viewport does not draw: it is on a
     /// layer frozen in that viewport ([`DocState::viewport_frozen`]). Objects on the sheet are not
     /// drawn through the viewport, so its frozen layers do not hide them.
-    pub fn hidden_in_viewport(&self, e: &cadcraft_doc::Entity) -> bool {
+    pub fn hidden_in_viewport(&self, e: &snipecad_doc::Entity) -> bool {
         crate::select::on_frozen_layer(self.viewport_frozen(), e) && self.doc.model.contains(e.handle)
     }
     /// Whether the view being edited shows `e`: the drawing shows it ([`Drawing::is_visible`]),
     /// and the active MSPACE viewport, if there is one, draws it
     /// ([`DocState::hidden_in_viewport`]).
-    pub fn shows(&self, e: &cadcraft_doc::Entity) -> bool {
+    pub fn shows(&self, e: &snipecad_doc::Entity) -> bool {
         self.doc.is_visible(e) && !self.hidden_in_viewport(e)
     }
     /// `handles` without the objects the active MSPACE viewport does not draw
@@ -211,7 +211,7 @@ impl DocState {
             return handles.to_vec();
         }
         let model = &self.doc.model;
-        let hidden = |e: &Arc<cadcraft_doc::Entity>| crate::select::on_frozen_layer(frozen, e);
+        let hidden = |e: &Arc<snipecad_doc::Entity>| crate::select::on_frozen_layer(frozen, e);
         // The UI asks for the selection several times a frame. A few handles are looked up one
         // by one; beyond that, one pass over model space costs less than the lookups.
         if handles.len().saturating_mul(LOOKUP_COST) < model.len() {
@@ -272,7 +272,7 @@ impl DocState {
                 let doc = Arc::make_mut(&mut self.doc);
                 if let Some(store) = doc.space_mut(&self.space.clone()) {
                     store.modify(h, |e| {
-                        if let cadcraft_doc::EntityKind::Viewport(x) = &mut e.kind {
+                        if let snipecad_doc::EntityKind::Viewport(x) = &mut e.kind {
                             x.view_center = center;
                             x.view_height = height;
                             x.twist = twist;
@@ -305,8 +305,8 @@ impl DocState {
         }
     }
     fn keep_untiled_twist(&mut self, v: View) {
-        use cadcraft_doc::{VportConfig, VportTile};
-        let twist = cadcraft_geom::norm_angle(v.twist);
+        use snipecad_doc::{VportConfig, VportTile};
+        let twist = snipecad_geom::norm_angle(v.twist);
         let active = self.doc.vports.iter().find(|c| c.is_active());
         if active.is_some_and(|c| c.tiles.len() > 1) {
             return;
@@ -342,7 +342,7 @@ impl DocState {
     /// The active MSPACE viewport when ZOOM works on its own view, as in AutoCAD: extents and
     /// windows fit the viewport, and zooms keep its centre. A locked viewport keeps its scale, so
     /// zooming it moves the sheet instead (see `store_view`).
-    pub fn zoom_viewport(&self) -> Option<cadcraft_doc::Viewport> {
+    pub fn zoom_viewport(&self) -> Option<snipecad_doc::Viewport> {
         self.active_viewport().map(|(_, v)| v).filter(|v| !v.locked && v.width > 1e-12)
     }
     /// The view ZOOM starts from: the model view of the active unlocked viewport, else [`Self::view`].

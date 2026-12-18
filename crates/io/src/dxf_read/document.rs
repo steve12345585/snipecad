@@ -369,15 +369,15 @@ impl LayerSet {
         Self(d.layers.iter().map(|l| l.name.to_ascii_lowercase()).collect())
     }
     /// [`Drawing::ensure_layer`] through the set.
-    fn ensure(&mut self, layers: &mut Vec<cadcraft_doc::Layer>, name: &str) {
+    fn ensure(&mut self, layers: &mut Vec<snipecad_doc::Layer>, name: &str) {
         if self.0.insert(name.to_ascii_lowercase()) {
-            layers.push(cadcraft_doc::Layer::new(name));
+            layers.push(snipecad_doc::Layer::new(name));
         }
     }
     /// The layer `e` names, and those its block reference's attributes name for themselves.
-    fn ensure_entity(&mut self, layers: &mut Vec<cadcraft_doc::Layer>, e: &cadcraft_doc::Entity) {
+    fn ensure_entity(&mut self, layers: &mut Vec<snipecad_doc::Layer>, e: &snipecad_doc::Entity) {
         self.ensure(layers, &e.common.layer);
-        if let cadcraft_doc::EntityKind::Insert(ins) = &e.kind {
+        if let snipecad_doc::EntityKind::Insert(ins) = &e.kind {
             for l in ins.attribs.iter().filter_map(|a| a.props.layer.as_deref()) {
                 self.ensure(layers, l);
             }
@@ -430,7 +430,7 @@ pub(super) fn place_blocks(
             continue;
         }
         // Generated geometry we rebuild on save: table blocks, and standard arrowhead blocks
-        // nothing inserts whose content is the one CADCraft writes. An arrowhead block with other
+        // nothing inserts whose content is the one SnipeCAD writes. An arrowhead block with other
         // content (AutoCAD's `_Dot`, a user's redefinition) is kept, so dimensions keep it.
         let generated_arrow = || {
             let own: Vec<&Entity> = ents.iter().map(|(_, _, e)| e).collect();

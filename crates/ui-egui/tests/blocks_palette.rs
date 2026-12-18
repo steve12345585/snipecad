@@ -1,8 +1,8 @@
 //! The Blocks palette: BLOCKSPALETTE opens it, it lists the drawing's blocks, a click
 //! starts INSERT for the block, and the options settle the scale and rotation prompts.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services, docking::Panel};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services, docking::Panel};
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -26,7 +26,7 @@ fn drawing() -> CadApp {
 
 fn harness(app: CadApp) -> Harness<'static, CadApp> {
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1400.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(
@@ -89,7 +89,7 @@ fn a_click_starts_insert_for_the_block() {
 /// The options wait while a block is being placed, and Repeat Placement goes on until Escape.
 #[test]
 fn options_are_off_while_placing_and_the_block_is_placed_again_until_cancelled() {
-    use cadcraft_engine::Input;
+    use snipecad_engine::Input;
     let mut app = drawing();
     for panel in ["layers", "properties"] {
         app.run("ui.dock", json!({ "operation": "close", "panel": panel })).unwrap();
@@ -98,7 +98,7 @@ fn options_are_off_while_placing_and_the_block_is_placed_again_until_cancelled()
     app.ui.in_window_menu = false;
     let mut h = harness(app);
     let inserts = |h: &Harness<'static, CadApp>| {
-        h.state().session.doc().unwrap().model.iter().filter(|e| matches!(e.kind, cadcraft_engine::doc::EntityKind::Insert(_))).count()
+        h.state().session.doc().unwrap().model.iter().filter(|e| matches!(e.kind, snipecad_engine::doc::EntityKind::Insert(_))).count()
     };
     assert!(!h.get_by_label("Repeat Placement").accesskit_node().is_disabled());
     h.get_by_label("Door").click();
@@ -106,11 +106,11 @@ fn options_are_off_while_placing_and_the_block_is_placed_again_until_cancelled()
     // Placing: the options are off.
     assert!(h.get_by_label("Repeat Placement").accesskit_node().is_disabled());
     // The first block is placed and the same block is attached again (Repeat Placement is on).
-    h.state_mut().session.input(Input::Point(cadcraft_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
+    h.state_mut().session.input(Input::Point(snipecad_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
     h.run_steps(3);
     assert_eq!(inserts(&h), 1);
     assert!(h.state().session.prompt_text().starts_with("INSERT Specify insertion point"), "{}", h.state().session.prompt_text());
-    h.state_mut().session.input(Input::Point(cadcraft_engine::geom::Vec2::new(9.0, 5.0))).unwrap();
+    h.state_mut().session.input(Input::Point(snipecad_engine::geom::Vec2::new(9.0, 5.0))).unwrap();
     h.run_steps(3);
     assert_eq!(inserts(&h), 2);
     // Cancelling ends it: nothing is placed again and the options are back.
@@ -125,8 +125,8 @@ fn options_are_off_while_placing_and_the_block_is_placed_again_until_cancelled()
 /// the drawing too, but that is no placement of the block: nothing starts placing it again.
 #[test]
 fn another_command_between_two_frames_ends_the_repeat() {
-    use cadcraft_engine::Input;
-    use cadcraft_engine::geom::Vec2;
+    use snipecad_engine::Input;
+    use snipecad_engine::geom::Vec2;
     let mut app = drawing();
     for panel in ["layers", "properties"] {
         app.run("ui.dock", json!({ "operation": "close", "panel": panel })).unwrap();
@@ -179,8 +179,8 @@ fn another_command_between_two_frames_ends_the_repeat() {
 /// INSERT resumes and the block goes on being placed again.
 #[test]
 fn a_transparent_command_while_placing_keeps_the_repeat() {
-    use cadcraft_engine::Input;
-    use cadcraft_engine::geom::Vec2;
+    use snipecad_engine::Input;
+    use snipecad_engine::geom::Vec2;
     let mut app = drawing();
     for panel in ["layers", "properties"] {
         app.run("ui.dock", json!({ "operation": "close", "panel": panel })).unwrap();
@@ -206,7 +206,7 @@ fn a_transparent_command_while_placing_keeps_the_repeat() {
 /// command) is not the INSERT ending: cancelling the INSERT then places nothing again.
 #[test]
 fn a_transparent_command_ending_inside_the_insert_does_not_count_as_a_placement() {
-    use cadcraft_engine::Input;
+    use snipecad_engine::Input;
     let mut app = drawing();
     for panel in ["layers", "properties"] {
         app.run("ui.dock", json!({ "operation": "close", "panel": panel })).unwrap();
@@ -229,7 +229,7 @@ fn a_transparent_command_ending_inside_the_insert_does_not_count_as_a_placement(
 /// INSERT started as the palette starts it stops at the insertion point.
 #[test]
 fn insert_started_by_the_palette_flow_waits_for_the_point() {
-    use cadcraft_engine::Input;
+    use snipecad_engine::Input;
     let mut app = drawing();
     app.session.start("insert").unwrap();
     app.session.input(Input::Text("Door".into())).unwrap();
@@ -238,9 +238,9 @@ fn insert_started_by_the_palette_flow_waits_for_the_point() {
     app.session.input(Input::Keyword("Rotate".into())).unwrap();
     app.session.input(Input::Text("90".into())).unwrap();
     assert!(app.session.prompt_text().starts_with("INSERT Specify insertion point"), "{}", app.session.prompt_text());
-    app.session.input(Input::Point(cadcraft_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
+    app.session.input(Input::Point(snipecad_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
     let ins = app.session.doc().unwrap().model.iter().find_map(|e| match &e.kind {
-        cadcraft_engine::doc::EntityKind::Insert(i) => Some(i.clone()),
+        snipecad_engine::doc::EntityKind::Insert(i) => Some(i.clone()),
         _ => None,
     });
     let ins = ins.expect("the block was inserted");
@@ -265,9 +265,9 @@ static READS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::n
 
 /// Every library file reads as a drawing with a block "Valve" (a line), whatever its bytes, and
 /// takes long enough to see the palette go on drawing meanwhile.
-fn read_library(_bytes: &[u8], _name: &str) -> Result<cadcraft_engine::doc::Drawing, String> {
-    use cadcraft_engine::doc::geom::Vec3;
-    use cadcraft_engine::doc::{Block, Drawing, Entity, EntityKind, Handle, Line};
+fn read_library(_bytes: &[u8], _name: &str) -> Result<snipecad_engine::doc::Drawing, String> {
+    use snipecad_engine::doc::geom::Vec3;
+    use snipecad_engine::doc::{Block, Drawing, Entity, EntityKind, Handle, Line};
     READS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     std::thread::sleep(std::time::Duration::from_millis(300));
     let mut d = Drawing::new_metric();
@@ -292,11 +292,11 @@ fn wait_for(h: &mut Harness<'static, CadApp>, label: &str) {
 /// The whole life of a library: added, read in the background, refreshed, placed from, removed.
 #[test]
 fn a_library_is_added_listed_placed_and_removed() {
-    use cadcraft_engine::cmd::file::{IoHooks, set_io};
+    use snipecad_engine::cmd::file::{IoHooks, set_io};
     set_io(IoHooks { read: read_library, write: |_, _| Err("no writer in this test".into()), plot: None });
     // No settings folder: the real library list is never written.
-    cadcraft_engine::settings_dir::set(None);
-    let dir = std::env::temp_dir().join(format!("cadcraft-blocks-palette-{}", std::process::id()));
+    snipecad_engine::settings_dir::set(None);
+    let dir = std::env::temp_dir().join(format!("snipecad-blocks-palette-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("valves.dxf");
     std::fs::write(&file, b"x").unwrap();
@@ -333,7 +333,7 @@ fn a_library_is_added_listed_placed_and_removed() {
     assert!(h.state().session.doc().unwrap().block("Valve").is_some(), "{}", h.state().session.prompt_text());
     let prompt = h.state().session.prompt_text();
     assert!(prompt.starts_with("INSERT"), "{prompt}");
-    h.state_mut().session.input(cadcraft_engine::Input::Cancel).unwrap();
+    h.state_mut().session.input(snipecad_engine::Input::Cancel).unwrap();
     assert!(!h.state().status.as_ref().is_some_and(|(m, _)| m.contains("already in the drawing")));
 
     // Placing it again uses the definition now in the drawing, and says so.
@@ -342,10 +342,10 @@ fn a_library_is_added_listed_placed_and_removed() {
     assert!(h.state().status.as_ref().is_some_and(|(m, _)| m.contains("already in the drawing")), "{:?}", h.state().status);
     // A repeat placement of that block does not say it again.
     h.state_mut().status = None;
-    h.state_mut().session.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
+    h.state_mut().session.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
     h.run_steps(3);
     assert!(h.state().status.is_none(), "{:?}", h.state().status);
-    h.state_mut().session.input(cadcraft_engine::Input::Cancel).unwrap();
+    h.state_mut().session.input(snipecad_engine::Input::Cancel).unwrap();
     h.run_steps(3);
 
     // One undo takes the placed block away, a second the definition the palette imported.
@@ -363,7 +363,7 @@ fn a_library_is_added_listed_placed_and_removed() {
     h.run_steps(3);
     assert!(h.state().session.prompt_text().starts_with("INSERT"), "{}", h.state().session.prompt_text());
     assert_eq!(h.state().session.state().unwrap().undo.len(), steps + 1);
-    h.state_mut().session.input(cadcraft_engine::Input::Cancel).unwrap();
+    h.state_mut().session.input(snipecad_engine::Input::Cancel).unwrap();
     h.run_steps(3);
     h.state_mut().run("undo", serde_json::Value::Null).unwrap();
     assert!(h.state().session.doc().unwrap().block("Valve").is_none());
@@ -391,7 +391,7 @@ fn the_toolbar_icon_and_the_window_menu_open_the_palette_not_a_dialog() {
 /// An exploded block leaves no reference, and it repeats all the same.
 #[test]
 fn repeat_placement_goes_on_when_the_block_is_placed_exploded() {
-    use cadcraft_engine::Input;
+    use snipecad_engine::Input;
     let mut app = drawing();
     for panel in ["layers", "properties"] {
         app.run("ui.dock", json!({ "operation": "close", "panel": panel })).unwrap();
@@ -400,18 +400,18 @@ fn repeat_placement_goes_on_when_the_block_is_placed_exploded() {
     app.ui.in_window_menu = false;
     let mut h = harness(app);
     let count = |h: &Harness<'static, CadApp>, refs: bool| {
-        h.state().session.doc().unwrap().model.iter().filter(|e| matches!(e.kind, cadcraft_engine::doc::EntityKind::Insert(_)) == refs).count()
+        h.state().session.doc().unwrap().model.iter().filter(|e| matches!(e.kind, snipecad_engine::doc::EntityKind::Insert(_)) == refs).count()
     };
     h.get(egui_kittest::kittest::by().role(egui::accesskit::Role::CheckBox).label("Explode")).click();
     h.run_steps(2);
     h.get_by_label("Door").click();
     h.run_steps(3);
     // An exploded block leaves no reference, only its objects, and the next one is attached.
-    h.state_mut().session.input(Input::Point(cadcraft_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
+    h.state_mut().session.input(Input::Point(snipecad_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
     h.run_steps(3);
     assert_eq!((count(&h, true), count(&h, false)), (0, 1));
     assert!(h.state().session.prompt_text().starts_with("INSERT Specify insertion point"), "{}", h.state().session.prompt_text());
-    h.state_mut().session.input(Input::Point(cadcraft_engine::geom::Vec2::new(9.0, 5.0))).unwrap();
+    h.state_mut().session.input(Input::Point(snipecad_engine::geom::Vec2::new(9.0, 5.0))).unwrap();
     h.run_steps(3);
     assert_eq!((count(&h, true), count(&h, false)), (0, 2));
     // Cancelling still ends it.
@@ -424,7 +424,7 @@ fn repeat_placement_goes_on_when_the_block_is_placed_exploded() {
 /// What ran while the palette was hidden went unwatched: nothing repeats when it comes back.
 #[test]
 fn a_hidden_palette_does_not_start_placing_again_when_it_comes_back() {
-    use cadcraft_engine::Input;
+    use snipecad_engine::Input;
     let mut app = drawing();
     for panel in ["layers", "properties"] {
         app.run("ui.dock", json!({ "operation": "close", "panel": panel })).unwrap();
@@ -437,7 +437,7 @@ fn a_hidden_palette_does_not_start_placing_again_when_it_comes_back() {
     // The palette goes away while the block is being placed, and other commands run.
     h.state_mut().run("ui.dock", json!({ "operation": "close", "panel": "blocks" })).unwrap();
     h.run_steps(3);
-    h.state_mut().session.input(Input::Point(cadcraft_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
+    h.state_mut().session.input(Input::Point(snipecad_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
     h.state_mut().run("line", json!({ "points": [[0, 0], [2, 0]] })).unwrap();
     h.run_steps(3);
     assert_eq!(h.state().session.prompt_text(), "Command:");
@@ -471,7 +471,7 @@ fn repeat_placement_does_not_carry_over_to_another_drawing() {
 
 /// How many INSERT references model space holds.
 fn references(app: &CadApp) -> usize {
-    app.session.doc().unwrap().model.iter().filter(|e| matches!(e.kind, cadcraft_engine::doc::EntityKind::Insert(_))).count()
+    app.session.doc().unwrap().model.iter().filter(|e| matches!(e.kind, snipecad_engine::doc::EntityKind::Insert(_))).count()
 }
 
 /// `app` with the palette open and the panels above it closed, so its gallery has room.
@@ -508,7 +508,7 @@ fn a_placed_block_is_one_undo_step() {
     h.run_steps(2);
     h.get_by_label("Door").click();
     h.run_steps(3);
-    h.state_mut().session.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
+    h.state_mut().session.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(5.0, 5.0))).unwrap();
     h.run_steps(3);
     assert_eq!(references(h.state()), 1);
     h.state_mut().run("undo", serde_json::Value::Null).unwrap();

@@ -1,18 +1,18 @@
 //! The user's plot style folder: plot style tables kept as files on the computer, which every
 //! drawing can use (STYLESMANAGER `where: "folder"`, `docs/plot-styles.md`).
 //!
-//! Each table is one file in our own format ([`cadcraft_doc::PlotStyleTable::to_file_text`]),
+//! Each table is one file in our own format ([`snipecad_doc::PlotStyleTable::to_file_text`]),
 //! named after the table plus `.json`: `studio.ctb.json` holds `studio.ctb`. Native builds use
-//! the `plotstyles` folder of the CADCraft settings directory ([`crate::settings_dir::current`]);
+//! the `plotstyles` folder of the SnipeCAD settings directory ([`crate::settings_dir::current`]);
 //! the web keeps the tables for the session. A host can install another store with
 //! [`set_plot_style_store`] (first call wins).
 //!
-//! The tables read are handed to `cadcraft_doc` ([`cadcraft_doc::set_plot_style_folder`]), so
+//! The tables read are handed to `snipecad_doc` ([`snipecad_doc::set_plot_style_folder`]), so
 //! layouts, plots and the screen find them by name like the drawing's own tables.
 
 use std::sync::{Mutex, OnceLock};
 
-use cadcraft_doc::PlotStyleTable;
+use snipecad_doc::PlotStyleTable;
 
 /// Ending of a table file.
 pub const FILE_EXT: &str = ".json";
@@ -39,7 +39,7 @@ static WARNINGS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// named after its table (`studio.json` holds `studio.ctb`), and edits go back to that file.
 static SOURCES: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 static READ_ONCE: OnceLock<()> = OnceLock::new();
-/// Held through a whole read, so a read that started before a change can't hand `cadcraft_doc`
+/// Held through a whole read, so a read that started before a change can't hand `snipecad_doc`
 /// its older list after the read that follows the change.
 static READING: Mutex<()> = Mutex::new(());
 
@@ -90,7 +90,7 @@ impl PlotStyleStore {
         }
     }
 
-    /// The `plotstyles` folder of the CADCraft settings directory.
+    /// The `plotstyles` folder of the SnipeCAD settings directory.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn settings_folder() -> PlotStyleStore {
         fn dir() -> std::result::Result<std::path::PathBuf, String> {
@@ -121,7 +121,7 @@ impl PlotStyleStore {
             read: |n| {
                 let p = file(n)?;
                 crate::file_access::check_read(&p)?;
-                let bytes = crate::capped_read::read_capped(&p, cadcraft_doc::MAX_TABLE_FILE).map_err(|e| format!("{n}: {e}"))?;
+                let bytes = crate::capped_read::read_capped(&p, snipecad_doc::MAX_TABLE_FILE).map_err(|e| format!("{n}: {e}"))?;
                 String::from_utf8(bytes).map_err(|e| format!("{n}: {e}"))
             },
             write: |n, t| {
@@ -183,7 +183,7 @@ fn kind_words(t: &PlotStyleTable) -> &'static str {
     if t.is_color_dependent() { "colour-dependent (.ctb)" } else { "named (.stb)" }
 }
 
-/// Read the folder again and hand its tables to `cadcraft_doc`. Unreadable files are skipped and
+/// Read the folder again and hand its tables to `snipecad_doc`. Unreadable files are skipped and
 /// listed in [`warnings`]; a folder that can't be listed counts as empty.
 pub fn reload() -> Vec<PlotStyleTable> {
     let _reading = READING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -219,7 +219,7 @@ pub fn reload() -> Vec<PlotStyleTable> {
     if let Ok(mut x) = SOURCES.lock() {
         *x = sources;
     }
-    cadcraft_doc::set_plot_style_folder(tables.clone());
+    snipecad_doc::set_plot_style_folder(tables.clone());
     let _ = READ_ONCE.set(());
     tables
 }

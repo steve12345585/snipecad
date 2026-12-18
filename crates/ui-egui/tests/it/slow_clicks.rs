@@ -6,10 +6,10 @@
 //! selection window that never left the click, a window of no size, and nothing was selected; when
 //! no frame ran while the button was down, egui reported nothing at all.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Drawing, Handle, Space};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Drawing, Handle, Space};
+use snipecad_engine::geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -35,7 +35,7 @@ fn harness_stepping(step: f32) -> (Harness<'static, CadApp>, Handle) {
     let mut app = CadApp::new(session, Services::default());
     app.canvas.zoom_pending = false;
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         .with_step_dt(step)
         .build_ui_state(
@@ -139,7 +139,7 @@ fn a_slow_click_picks_at_select_objects() {
     h.run_steps(2);
     let at = screen(&h, Vec2::new(20.0, 10.0));
     slow_click(&mut h, at, at, 2);
-    h.state_mut().session.input(cadcraft_engine::Input::Enter).unwrap();
+    h.state_mut().session.input(snipecad_engine::Input::Enter).unwrap();
     h.run_steps(2);
     let d = h.state().session.doc().unwrap();
     assert!(d.entity(line).is_none(), "the line was picked and erased");

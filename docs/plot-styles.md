@@ -1,6 +1,6 @@
 # Plot styles
 
-A plot style table decides how objects print. CADCraft applies it to PDF plots (PLOT,
+A plot style table decides how objects print. SnipeCAD applies it to PDF plots (PLOT,
 EXPORTPDF and anything that plots through them). It also applies it to a layout shown with
 **Display plot styles** on: on screen and in the layout's PNG and SVG exports.
 
@@ -39,7 +39,7 @@ white and still hides what is under it. The other fields of the nearest index co
   `diamond` points out one half width. `object` is round, as lines are drawn anyway.
 - **`fill`** replaces the solid fill of filled areas: 2D solids, traces, wide polylines,
   solid hatches and filled text. `solid` and `object` keep it solid. The patterns are
-  CADCraft's own definitions, measured on paper and anchored to the sheet's origin. They
+  SnipeCAD's own definitions, measured on paper and anchored to the sheet's origin. They
   repeat every 1 mm:
 
 | Fill | Pattern |
@@ -57,7 +57,7 @@ plot draws them at its plot scale.
 
 ### Built-in tables
 
-These are CADCraft's own definitions, not copies of any vendor's files.
+These are SnipeCAD's own definitions, not copies of any vendor's files.
 
 | Table | What it does |
 |---|---|
@@ -72,9 +72,9 @@ A table kept in the drawing shadows a built-in table of the same name.
 ### The plot styles folder
 
 Tables can also be kept as files on the computer, so every drawing can use them. The folder is
-`plotstyles` in the CADCraft settings folder (`CADCRAFT_CONFIG_DIR`, else
-`~/Library/Application Support/CADCraft` on macOS, `%APPDATA%\CADCraft` on Windows and
-`~/.config/cadcraft` on Linux). The web build keeps them for the session.
+`plotstyles` in the SnipeCAD settings folder (`SNIPECAD_CONFIG_DIR`, else
+`~/Library/Application Support/SnipeCAD` on macOS, `%APPDATA%\SnipeCAD` on Windows and
+`~/.config/snipecad` on Linux). The web build keeps them for the session.
 
 - Each table is one file in the format below, named after the table plus `.json`:
   `studio.ctb.json` holds `studio.ctb`. The file name wins over the `name` inside, so renaming
@@ -82,7 +82,7 @@ Tables can also be kept as files on the computer, so every drawing can use them.
   ending doesn't match its kind is skipped, as is any file we can't read. Saving a change to a
   table moves it to the file named after it (`studio.json` becomes `studio.ctb.json`). The first
   1000 files by name are read. STYLESMANAGER `list` reports the skipped files in `warnings`.
-- The folder is read when CADCraft starts and each time the Plot Style Manager opens.
+- The folder is read when SnipeCAD starts and each time the Plot Style Manager opens.
 - A layout that chooses a folder table takes a copy of it into the drawing. From then on the
   drawing plots with its copy: editing, renaming or deleting the file doesn't change it, and the
   drawing plots the same on a computer without the file. Choosing the table again keeps the copy
@@ -142,7 +142,7 @@ object's" are omitted.
 
 ```json
 {
-  "cadcraftPlotStyleTable": 1,
+  "snipecadPlotStyleTable": 1,
   "name": "office.stb",
   "description": "Office pens",
   "kind": "named",
@@ -177,5 +177,5 @@ Binary `.ctb`/`.stb` files are not read. We haven't found a public specification
   `ACAD_PLOTSTYLENAME` is an `ACDBDICTIONARYWDFLT` whose entries name `ACDBPLACEHOLDER` objects
   (default `Normal`). Layers and objects point at them with group 390. An object without a 390
   is `ByLayer`. `ByBlock` isn't written, so it reads back as `ByLayer`.
-- Tables kept in the drawing travel in the `CADCRAFT_PLOTSTYLES` XRECORD (JSON) of the named
+- Tables kept in the drawing travel in the `SNIPECAD_PLOTSTYLES` XRECORD (JSON) of the named
   object dictionary.

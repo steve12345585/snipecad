@@ -9,10 +9,10 @@
 //! (a circle, X Distance1/Y Distance1 from the origin to (10, 10), columns every 5 and rows every
 //! 4, distances at least 0).
 
-use cadcraft_doc::dynblock::{ActionKind, GripPart, GripShape, ParameterKind, custom_properties, drag_grip, dynamic_block, grips, set_property};
-use cadcraft_doc::geom::{Vec2, Vec3};
-use cadcraft_doc::{Drawing, EntityKind, Handle};
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_doc::dynblock::{ActionKind, GripPart, GripShape, ParameterKind, custom_properties, drag_grip, dynamic_block, grips, set_property};
+use snipecad_doc::geom::{Vec2, Vec3};
+use snipecad_doc::{Drawing, EntityKind, Handle};
+use snipecad_io::{read_dxf, write_dxf};
 
 fn dxf(src: &str) -> String {
     src.lines()
@@ -28,7 +28,7 @@ fn dxf(src: &str) -> String {
 /// The fixture with a reference to `block` at (100, 100).
 fn reference(block: &str) -> (Drawing, Handle) {
     let mut d = read_dxf(dxf(&include_str!("../data/dynblock_arrays.txt").replace("\r\n", "\n")).as_bytes()).unwrap();
-    let ins = cadcraft_doc::Insert {
+    let ins = snipecad_doc::Insert {
         block: block.into(),
         insert: Vec3::new(100.0, 100.0, 0.0),
         scale: Vec3::new(1.0, 1.0, 1.0),
@@ -40,7 +40,7 @@ fn reference(block: &str) -> (Drawing, Handle) {
         row_spacing: 0.0,
         clip: None,
     };
-    let r = d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
+    let r = d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
     (d, r)
 }
 
@@ -71,7 +71,7 @@ fn places(d: &Drawing, r: Handle) -> Vec<(f64, f64)> {
 /// Whether each object of the reference's block is marked as an array's copy.
 fn marked(d: &Drawing, r: Handle) -> Vec<bool> {
     let Some(EntityKind::Insert(i)) = d.entity(r).map(|e| &e.kind) else { panic!("a reference") };
-    let mark = |e: &cadcraft_doc::Entity| e.common.xdata.iter().any(|t| t.code == 1001 && t.value == "AcDbBlockArrayActionTag");
+    let mark = |e: &snipecad_doc::Entity| e.common.xdata.iter().any(|t| t.code == 1001 && t.value == "AcDbBlockArrayActionTag");
     d.block(&i.block).unwrap().entities.iter().map(|e| mark(e)).collect()
 }
 
@@ -253,7 +253,7 @@ fn hatched_row() -> (Drawing, Handle) {
         .replace("1005 30\n0 ENDBLK", &format!("1005 30\n{hatch}\n0 ENDBLK"))
         .replace("71 1\n330 30\n1010 4", "71 2\n330 30\n330 31\n1010 4");
     let mut d = read_dxf(dxf(&src).as_bytes()).unwrap();
-    let ins = cadcraft_doc::Insert {
+    let ins = snipecad_doc::Insert {
         block: "Row".into(),
         insert: Vec3::new(100.0, 100.0, 0.0),
         scale: Vec3::new(1.0, 1.0, 1.0),
@@ -265,7 +265,7 @@ fn hatched_row() -> (Drawing, Handle) {
         row_spacing: 0.0,
         clip: None,
     };
-    let r = d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
+    let r = d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
     (d, r)
 }
 
@@ -275,14 +275,14 @@ fn a_repeated_associative_hatch_follows_its_own_outline() {
     set_property(&mut d, r, "Distance1", "9").unwrap();
     let Some(EntityKind::Insert(i)) = d.entity(r).map(|e| &e.kind) else { panic!("a reference") };
     let b = d.block(&i.block).unwrap();
-    let first_x = |e: &cadcraft_doc::Entity| match &e.kind {
+    let first_x = |e: &snipecad_doc::Entity| match &e.kind {
         EntityKind::LwPolyline(p) => Some(p.vertices[0].p.x),
         EntityKind::Hatch(h) => h.loops[0].vertices.first().map(|v| v.p.x),
         _ => None,
     };
     let outlines: Vec<(Handle, f64)> =
         b.entities.iter().filter(|e| matches!(e.kind, EntityKind::LwPolyline(_))).filter_map(|e| Some((e.handle, first_x(e)?))).collect();
-    let hatches: Vec<&cadcraft_doc::Entity> = b.entities.iter().filter(|e| matches!(e.kind, EntityKind::Hatch(_))).map(|e| &**e).collect();
+    let hatches: Vec<&snipecad_doc::Entity> = b.entities.iter().filter(|e| matches!(e.kind, EntityKind::Hatch(_))).map(|e| &**e).collect();
     assert_eq!((outlines.len(), hatches.len()), (3, 3), "the square and its hatch, three times");
     let mut xs = Vec::new();
     for h in hatches {
@@ -305,7 +305,7 @@ fn a_polar_end_grip_snaps_its_angle_to_the_angle_value_set() {
     assert_eq!(src.matches(free).count(), 1);
     let src = src.replace(free, &free.replace("97 0\n145 0\n146 0\n147 0\n176 0", "97 8\n145 0\n146 0\n147 0\n176 2\n148 0\n148 1.5707963267948966"));
     let mut d = read_dxf(dxf(&src).as_bytes()).unwrap();
-    let ins = cadcraft_doc::Insert {
+    let ins = snipecad_doc::Insert {
         block: "Fan".into(),
         insert: Vec3::new(100.0, 100.0, 0.0),
         scale: Vec3::new(1.0, 1.0, 1.0),
@@ -317,7 +317,7 @@ fn a_polar_end_grip_snaps_its_angle_to_the_angle_value_set() {
         row_spacing: 0.0,
         clip: None,
     };
-    let r = d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
+    let r = d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
     // Dragged toward 40°: the nearest allowed angle is 0°, the distance kept.
     drag_grip(&mut d, r, 1, GripPart::End, Vec2::new(100.0 + 6.0 * 40f64.to_radians().cos(), 100.0 + 6.0 * 40f64.to_radians().sin())).unwrap();
     assert_eq!(props(&d, r), pairs(&[("Distance1", "6.0000"), ("Angle1", "0")]));

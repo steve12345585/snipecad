@@ -100,7 +100,7 @@ fn spline_close(sp: &Spline) -> Spline {
     }
     let mut out = if sp.fit.len() >= 2 {
         // The open ends' tangents don't carry over: the closed curve takes its own where it closes.
-        let opts = cadcraft_geom::FitOptions { start_tangent: None, end_tangent: None, ..sp.fit_opts };
+        let opts = snipecad_geom::FitOptions { start_tangent: None, end_tangent: None, ..sp.fit_opts };
         Spline::fit_with_end_derivatives(&sp.fit, true, opts)
     } else {
         let mut c = sp.control.clone();

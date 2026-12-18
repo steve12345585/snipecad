@@ -35,7 +35,7 @@ pub(super) fn split_embedded(tags: &[Tag]) -> (&[Tag], Option<&[Tag]>) {
 /// A multiline attribute's text, from the MTEXT groups embedded in it.
 pub(super) fn multiline_attrib(embedded: Option<&[Tag]>, c: &Common) -> Option<MultilineAttrib> {
     let mtext = mtext_from(embedded.filter(|e| !e.is_empty())?, c);
-    let read_as = cadcraft_fonts::plain_mtext(&mtext.contents);
+    let read_as = snipecad_fonts::plain_mtext(&mtext.contents);
     Some(MultilineAttrib { mtext, read_as })
 }
 
@@ -65,7 +65,7 @@ pub(super) fn mtext_from(tags: &[Tag], c: &Common) -> MText {
         // Insertion point and direction are WCS, but the line height runs along extrusion ×
         // direction: under (0,0,-1) the glyphs are mirrored. Drawn readable (MIRRTEXT = 0) with
         // the same footprint, the text turns round and left/right attachment swap.
-        rotation = cadcraft_geom::norm_angle(rotation + std::f64::consts::PI);
+        rotation = snipecad_geom::norm_angle(rotation + std::f64::consts::PI);
         attach = match attach {
             1 | 4 | 7 => attach + 2,
             3 | 6 | 9 => attach - 2,
@@ -75,12 +75,12 @@ pub(super) fn mtext_from(tags: &[Tag], c: &Common) -> MText {
     let background = own.i(90).filter(|&m| (m & 0x03) != 0).map(|m| {
         let mask = (m & 0x03) as u8;
         let color = if let Some(tc) = own.i(421) {
-            Some(cadcraft_color::Color::True(cadcraft_color::Rgb::from_u32(tc as u32)))
+            Some(snipecad_color::Color::True(snipecad_color::Rgb::from_u32(tc as u32)))
         } else {
-            own.i(63).map(|aci| cadcraft_color::Color::from_aci(aci as i16))
+            own.i(63).map(|aci| snipecad_color::Color::from_aci(aci as i16))
         };
         let scale = own.fd(45, 1.5).clamp(1.0, 5.0);
-        cadcraft_doc::MTextBackground { mask, color, scale }
+        snipecad_doc::MTextBackground { mask, color, scale }
     });
     MText {
         insert: t.p(10),
@@ -144,11 +144,11 @@ pub(super) fn text_from(t: &T) -> Text {
 }
 
 /// TEXT / ATTRIB / ATTDEF with extrusion (0,0,-1): the points are OCS and the text runs from its
-/// insertion point towards -x in the WCS, with mirrored glyphs. CADCraft draws text readable
+/// insertion point towards -x in the WCS, with mirrored glyphs. SnipeCAD draws text readable
 /// (MIRRTEXT = 0), so it keeps the mirrored footprint: the direction turns to -rotation and
 /// left/right justification swap ends (start ↔ end point).
 fn mirror_text(t: &mut Text, align: Option<Vec3>, insert: Vec3) {
-    t.rotation = cadcraft_geom::norm_angle(-t.rotation);
+    t.rotation = snipecad_geom::norm_angle(-t.rotation);
     let baseline_left = |t: &Text, p: Vec3| if t.valign == VAlign::Baseline { None } else { Some(p) };
     match t.halign {
         HAlign::Left => {
@@ -193,12 +193,12 @@ pub(super) fn flatten_tilted(text: &mut Text, t: &T) -> bool {
     if unit.z < 0.0 || (unit.x.abs() < 1e-12 && unit.y.abs() < 1e-12) {
         return false;
     }
-    let m = cadcraft_geom::Mat4::ocs(n);
+    let m = snipecad_geom::Mat4::ocs(n);
     text.insert = m.apply(text.insert);
     text.align_pt = text.align_pt.map(|a| m.apply(a));
     let along = m.apply(Vec3::new(text.rotation.cos(), text.rotation.sin(), 0.0)).xy();
     if along.len() > 1e-9 {
-        text.rotation = cadcraft_geom::norm_angle(along.angle());
+        text.rotation = snipecad_geom::norm_angle(along.angle());
     }
     true
 }

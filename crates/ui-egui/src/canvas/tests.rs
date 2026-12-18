@@ -1,6 +1,6 @@
 use super::cursor::tooltip_angle;
 use super::*;
-use cadcraft_render::DPrim;
+use snipecad_render::DPrim;
 
 /// Tracking tooltips give angles in the current UCS: a path along a UCS turned 30° reads 0°,
 /// one along World X reads 330°, and the World UCS reads world angles.
@@ -126,7 +126,7 @@ fn hs(v: &[u64]) -> Vec<Handle> {
 #[test]
 fn anno_others_follow_a_viewport_zoom() {
     use serde_json::json;
-    let mut s = cadcraft_engine::Session::new();
+    let mut s = snipecad_engine::Session::new();
     s.execute("style", &json!({ "name": "Notes", "annotative": true, "current": true })).unwrap();
     let r = s.execute("text", &json!({ "at": [0, 0], "text": "NOTE", "height": 0.25 })).unwrap();
     let h = r["handle"].as_str().unwrap().to_string();
@@ -142,7 +142,7 @@ fn anno_others_follow_a_viewport_zoom() {
     others.update(&s, &sel, 1.0);
     let before = others.key;
     let v = s.state().unwrap().view();
-    s.state_mut().unwrap().set_view_quiet(cadcraft_engine::View { height: v.height / 50.0, ..v });
+    s.state_mut().unwrap().set_view_quiet(snipecad_engine::View { height: v.height / 50.0, ..v });
     assert!((s.anno_view().unwrap() - 1.0).abs() < 1e-9, "{:?}", s.anno_view());
     others.update(&s, &sel, 1.0);
     assert_ne!(others.key, before);
@@ -152,11 +152,11 @@ fn anno_others_follow_a_viewport_zoom() {
 /// on, and is opaque when it is off.
 #[test]
 fn dragged_objects_keep_their_transparency() {
-    let mut d = cadcraft_doc::Drawing::new_metric();
-    let common = cadcraft_doc::Common { transparency: cadcraft_doc::Transparency::Percent(50), ..Default::default() };
-    let line = cadcraft_doc::Line { a: cadcraft_geom::Vec3::ZERO, b: cadcraft_geom::Vec3::new(10.0, 0.0, 0.0) };
-    let h = d.add(&cadcraft_doc::Space::Model, common, cadcraft_doc::EntityKind::Line(line)).unwrap();
-    let drag = cadcraft_engine::Drag { handles: vec![h], matrix: cadcraft_geom::Mat3::IDENTITY, extra: Vec::new(), clipboard: false };
+    let mut d = snipecad_doc::Drawing::new_metric();
+    let common = snipecad_doc::Common { transparency: snipecad_doc::Transparency::Percent(50), ..Default::default() };
+    let line = snipecad_doc::Line { a: snipecad_geom::Vec3::ZERO, b: snipecad_geom::Vec3::new(10.0, 0.0, 0.0) };
+    let h = d.add(&snipecad_doc::Space::Model, common, snipecad_doc::EntityKind::Line(line)).unwrap();
+    let drag = snipecad_engine::Drag { handles: vec![h], matrix: snipecad_geom::Mat3::IDENTITY, extra: Vec::new(), clipboard: false };
     let rect = Rect::from_min_size(Pos2::ZERO, vec2(200.0, 100.0));
     let xf = Xf { rect, center: Vec2::new(5.0, 0.0), scale: 10.0, twist: 0.0 };
     let painter = egui::Painter::new(egui::Context::default(), egui::LayerId::background(), rect);
@@ -178,9 +178,9 @@ fn dragged_objects_keep_their_transparency() {
 /// was drawn, and CLAYER's transparency isn't the objects'.
 #[test]
 fn rebuilt_previews_stay_opaque_on_a_transparent_current_layer() {
-    let mut s = cadcraft_engine::Session::new();
+    let mut s = snipecad_engine::Session::new();
     let d = s.doc_mut().unwrap();
-    d.layers.push(cadcraft_doc::Layer { name: "Glass".into(), transparency: 40, ..Default::default() });
+    d.layers.push(snipecad_doc::Layer { name: "Glass".into(), transparency: 40, ..Default::default() });
     d.header.set_str("CLAYER", "Glass");
     assert!(s.settings.transparency_display);
     // LINE: the segment from the first point to the cursor.
@@ -191,7 +191,7 @@ fn rebuilt_previews_stay_opaque_on_a_transparent_current_layer() {
     assert_eq!(ents[0].common.layer, "Glass");
     let doc = s.doc().unwrap();
     // Built with transparency, the preview would take CLAYER's 40 %.
-    let with = cadcraft_render::build_entities(doc, ents.iter(), &cadcraft_render::Options { transparency: true, ..preview_options(1.0) });
+    let with = snipecad_render::build_entities(doc, ents.iter(), &snipecad_render::Options { transparency: true, ..preview_options(1.0) });
     assert!(with.prims.iter().all(|p| p.transparency == 40));
     let list = rebuilt_preview(doc, ents.iter(), 1.0);
     assert!(!list.prims.is_empty() && list.prims.iter().all(|p| p.transparency == 0));
@@ -219,25 +219,25 @@ fn viewport_highlight_tolerance_is_constant_within_a_zoom_band() {
 
 #[test]
 fn selection_area_fill_follows_the_area_effect_settings() {
-    let mut s = cadcraft_engine::Settings::default();
+    let mut s = snipecad_engine::Settings::default();
     // Window: ACI 150 at 25 %; crossing: ACI 100.
     let rgb = |c: Rgb| Color32::from_rgb(c.0, c.1, c.2);
-    assert_eq!(selection_area_fill(&s, false), Some(rgb(cadcraft_color::aci_rgb(150)).gamma_multiply(0.25)));
-    assert_eq!(selection_area_fill(&s, true), Some(rgb(cadcraft_color::aci_rgb(100)).gamma_multiply(0.25)));
+    assert_eq!(selection_area_fill(&s, false), Some(rgb(snipecad_color::aci_rgb(150)).gamma_multiply(0.25)));
+    assert_eq!(selection_area_fill(&s, true), Some(rgb(snipecad_color::aci_rgb(100)).gamma_multiply(0.25)));
     s.selectionareaopacity = 100;
-    assert_eq!(selection_area_fill(&s, false), Some(rgb(cadcraft_color::aci_rgb(150))));
+    assert_eq!(selection_area_fill(&s, false), Some(rgb(snipecad_color::aci_rgb(150))));
     s.selectionarea = false;
     assert_eq!(selection_area_fill(&s, false), None, "Indicate selection area off: no fill");
 }
 
 #[test]
 fn viewport_highlight_is_tessellated_once_per_selection_and_zoom_band() {
-    use cadcraft_doc::{Circle, Common, Drawing, EntityKind, Space};
+    use snipecad_doc::{Circle, Common, Drawing, EntityKind, Space};
     let mut d = Drawing::new_imperial();
-    let circle = |r| EntityKind::Circle(Circle { center: cadcraft_geom::Vec3::new(0.0, 0.0, 0.0), radius: r });
+    let circle = |r| EntityKind::Circle(Circle { center: snipecad_geom::Vec3::new(0.0, 0.0, 0.0), radius: r });
     let a = d.add(&Space::Model, Common::default(), circle(10.0)).unwrap();
     let b = d.add(&Space::Model, Common::default(), circle(5.0)).unwrap();
-    let st = cadcraft_engine::DocState::new(d, "highlight", None);
+    let st = snipecad_engine::DocState::new(d, "highlight", None);
     let points = |l: &DisplayList| l.prims.iter().map(|p| l.points(p).len()).sum::<usize>();
     let (mut sel, mut hover) = (VpHighlight::default(), VpHighlight::default());
     sel.update(&st, &[a], 10.0);
@@ -354,7 +354,7 @@ fn painted_text_with(app: &mut CadApp, ctx: &egui::Context, pointer: Pos2, modif
 /// units (LUNITS/LUPREC), as DIST and the status bar do (#841).
 #[test]
 fn dynamic_input_distance_follows_the_drawing_units() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     app.session.execute("units", &serde_json::json!({"lunits": 4, "luprec": 4})).unwrap();
     let ctx = egui::Context::default();
     crate::framework::install_headless(&ctx);
@@ -365,12 +365,12 @@ fn dynamic_input_distance_follows_the_drawing_units() {
     painted_text(&mut app, &ctx, at);
     let text = painted_text(&mut app, &ctx, at);
     let c = app.canvas.cursor.unwrap();
-    let arch = |v: f64| cadcraft_engine::units::format_distance(v, 4, 4);
+    let arch = |v: f64| snipecad_engine::units::format_distance(v, 4, 4);
     // The status bar shows X and Y in the same units: the distance must be neither.
     assert!(arch(c.len()) != arch(c.x) && arch(c.len()) != arch(c.y), "{c:?}");
     assert!(text.contains(&arch(c.len())), "no {} in:\n{text}", arch(c.len()));
     // Without the value boxes (a window corner pending) the tooltip shows the distance too.
-    app.session.pending_window = Some(cadcraft_engine::PendingWindow { corner: Vec2::ZERO, during_command: true });
+    app.session.pending_window = Some(snipecad_engine::PendingWindow { corner: Vec2::ZERO, during_command: true });
     let text = painted_text(&mut app, &ctx, at);
     assert!(text.contains(&format!("   {}  <", arch(c.len()))), "no {} in:\n{text}", arch(c.len()));
 }
@@ -379,7 +379,7 @@ fn dynamic_input_distance_follows_the_drawing_units() {
 /// painted, so clicking another hot grip must not stretch the hidden object along with it.
 #[test]
 fn clicking_a_hot_grip_leaves_hidden_objects_out_of_the_stretch() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     for y in [0, 30] {
         app.run("line", serde_json::json!({ "points": [[0, y], [100, y]] })).unwrap();
     }
@@ -397,7 +397,7 @@ fn clicking_a_hot_grip_leaves_hidden_objects_out_of_the_stretch() {
 /// point prompts draw the crosshair lines.
 #[test]
 fn cursor_shows_pickbox_only_at_command_object_selection_prompts() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     let rect = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
     let at = pos2(400.0, 300.0);
     let paint = |app: &CadApp| {
@@ -444,7 +444,7 @@ fn cursor_shows_pickbox_only_at_command_object_selection_prompts() {
     app.session.settings.pickbox = 3.0;
 
     // 6. While picking the second corner of a selection window, the crosshair lines return.
-    app.session.pending_window = Some(cadcraft_engine::PendingWindow { corner: Vec2::ZERO, during_command: true });
+    app.session.pending_window = Some(snipecad_engine::PendingWindow { corner: Vec2::ZERO, during_command: true });
     assert_eq!(paint(&app), (4, 0), "selection window second corner");
     app.session.pending_window = None;
     app.session.cancel();
@@ -470,7 +470,7 @@ fn viewports_freezing_hidden(app: &mut CadApp) -> (String, String) {
 /// [`viewports_freezing_hidden`]: (app, the first line, the second line, the viewport that
 /// freezes "Hidden", the viewport that freezes nothing).
 fn lines_in_two_viewports() -> (CadApp, Handle, Handle, String, String) {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     for y in [0, 30] {
         app.run("line", serde_json::json!({ "points": [[0, y], [100, y]] })).unwrap();
     }
@@ -531,7 +531,7 @@ fn the_cursor_finds_no_grip_of_an_object_the_viewport_does_not_draw() {
 /// The hatch under the cursor, which a double-click edits, is one the viewport draws.
 #[test]
 fn the_cursor_finds_no_hatch_the_viewport_does_not_draw() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     let handle = |v: &serde_json::Value| Handle::parse_hex(v.get("handle").unwrap_or(&v["handles"][0]).as_str().unwrap()).unwrap();
     let square = app.session.execute("pline", &serde_json::json!({ "vertices": [[0, 0], [20, 0], [20, 20], [0, 20]], "closed": true })).unwrap();
     let hatch = handle(&app.session.execute("hatch", &serde_json::json!({ "handles": [handle(&square).hex()], "pattern": "SOLID" })).unwrap());
@@ -576,7 +576,7 @@ fn the_viewport_highlight_leaves_out_objects_the_viewport_does_not_draw() {
 /// draws: not its part on a layer frozen there, which the other viewport's highlight shows.
 #[test]
 fn the_viewport_highlight_of_a_reference_leaves_out_the_parts_the_viewport_does_not_draw() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     for y in [0, 30] {
         app.run("line", serde_json::json!({ "points": [[0, y], [100, y]] })).unwrap();
     }
@@ -608,7 +608,7 @@ fn the_viewport_highlight_of_a_reference_leaves_out_the_parts_the_viewport_does_
 /// layer of one of them is frozen there, and comes back when the layer is thawed.
 #[test]
 fn the_cycling_badge_follows_the_frozen_layers_under_a_resting_pointer() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     for _ in 0..2 {
         app.run("line", serde_json::json!({ "points": [[0, 0], [100, 0]] })).unwrap();
     }
@@ -637,7 +637,7 @@ fn the_cycling_badge_follows_the_frozen_layers_under_a_resting_pointer() {
 /// highlight shows only the piece a click there removes, worked out once while the cursor rests.
 #[test]
 fn trim_highlights_the_piece_a_click_removes_once_per_cursor_position() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     for points in [[[0, -5], [0, 5]], [[10, -5], [10, 5]], [[-5, 0], [15, 0]]] {
         app.run("line", serde_json::json!({ "points": points })).unwrap();
     }
@@ -664,7 +664,7 @@ fn trim_highlights_the_piece_a_click_removes_once_per_cursor_position() {
 
 #[test]
 fn a_fence_point_taken_back_with_undo_updates_the_highlight_at_once() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     for points in [[[0, -5], [0, 5]], [[10, -5], [10, 5]], [[-5, 0], [15, 0]], [[-5, 3], [15, 3]]] {
         app.run("line", serde_json::json!({ "points": points })).unwrap();
     }
@@ -698,7 +698,7 @@ fn a_fence_point_taken_back_with_undo_updates_the_highlight_at_once() {
 /// The cursor stays fixed; only `shift_down` changes across the frames below.
 #[test]
 fn trim_shift_flips_the_cached_crossing_highlight_with_a_steady_prompt() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     for points in [[[4, -5], [4, 5]], [[10, -5], [10, 5]], [[0, 0], [8, 0]]] {
         app.run("line", serde_json::json!({ "points": points })).unwrap();
     }
@@ -736,7 +736,7 @@ fn trim_shift_flips_the_cached_crossing_highlight_with_a_steady_prompt() {
 /// cursor: `canvas.rs` reads `p.mods.shift` into `session.shift_down`.
 #[test]
 fn shift_modifier_at_rest_flips_the_rollover_preview_through_the_canvas() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     for points in [[[4, -5], [4, 5]], [[10, -5], [10, 5]], [[0, 0], [8, 0]]] {
         app.run("line", serde_json::json!({ "points": points })).unwrap();
     }

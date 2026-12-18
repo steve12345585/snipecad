@@ -1,7 +1,7 @@
-use cadcraft_color::Color;
-use cadcraft_doc::Handle;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{HatchPicks, PickMode, Session};
+use snipecad_color::Color;
+use snipecad_doc::Handle;
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{HatchPicks, PickMode, Session};
 use serde_json::json;
 
 use super::*;
@@ -35,8 +35,8 @@ fn pick_points_hides_the_dialog_and_brings_it_back_with_the_points() {
     assert!(app.session.prompt_text().contains("Pick internal point"));
     resume(&mut app);
     assert_eq!(app.ui.dialog, None, "still picking");
-    app.session.input(cadcraft_engine::Input::Point(Vec2::new(5.0, 5.0))).unwrap();
-    app.session.input(cadcraft_engine::Input::Enter).unwrap();
+    app.session.input(snipecad_engine::Input::Point(Vec2::new(5.0, 5.0))).unwrap();
+    app.session.input(snipecad_engine::Input::Enter).unwrap();
     resume(&mut app);
     assert_eq!(app.ui.dialog.as_deref(), Some("hatch"));
     let st = app.hatch_dlg.clone().unwrap();
@@ -52,7 +52,7 @@ fn escape_brings_the_dialog_back_unchanged() {
     }
     let before = app.hatch_dlg.clone();
     start_pick(&mut app, PickMode::Points);
-    app.session.input(cadcraft_engine::Input::Point(Vec2::new(5.0, 5.0))).unwrap();
+    app.session.input(snipecad_engine::Input::Point(Vec2::new(5.0, 5.0))).unwrap();
     app.session.cancel();
     resume(&mut app);
     assert_eq!(app.ui.dialog.as_deref(), Some("hatch"));
@@ -64,8 +64,8 @@ fn switching_drawings_drops_the_dialog() {
     let (mut app, _) = app_with_rect();
     open_create(&mut app, false);
     start_pick(&mut app, PickMode::Points);
-    app.session.input(cadcraft_engine::Input::Point(Vec2::new(5.0, 5.0))).unwrap();
-    app.session.input(cadcraft_engine::Input::Enter).unwrap();
+    app.session.input(snipecad_engine::Input::Point(Vec2::new(5.0, 5.0))).unwrap();
+    app.session.input(snipecad_engine::Input::Enter).unwrap();
     app.session.new_drawing(false);
     resume(&mut app);
     assert_eq!(app.ui.dialog, None);
@@ -78,13 +78,13 @@ fn hatch_pick_opens_edit_mode_or_nothing() {
     let hx = app.session.execute("hatch", &json!({ "points": [[5, 5]] })).unwrap()["handle"].as_str().unwrap().to_string();
     open_create(&mut app, false);
     start_pick(&mut app, PickMode::Hatch);
-    app.session.input(cadcraft_engine::Input::Pick(vec![Handle::parse_hex(&hx).unwrap()])).unwrap();
+    app.session.input(snipecad_engine::Input::Pick(vec![Handle::parse_hex(&hx).unwrap()])).unwrap();
     resume(&mut app);
     assert_eq!(app.ui.dialog.as_deref(), Some("hatch"));
     assert_eq!(app.hatch_dlg.clone().unwrap().edit, vec![Handle::parse_hex(&hx).unwrap()]);
     // Nothing picked: no dialog.
     start_pick(&mut app, PickMode::Hatch);
-    app.session.input(cadcraft_engine::Input::Enter).unwrap();
+    app.session.input(snipecad_engine::Input::Enter).unwrap();
     resume(&mut app);
     assert_eq!((app.ui.dialog.clone(), app.hatch_dlg.clone()), (None, None));
 }
@@ -168,7 +168,7 @@ fn create_ok_runs_and_makes_one_hatch() {
     st.handles.push(c);
     let (cmd, p) = ok_call(&st).unwrap();
     s.execute(cmd, &p).unwrap();
-    let n = s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, cadcraft_doc::EntityKind::Hatch(_))).count();
+    let n = s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, snipecad_doc::EntityKind::Hatch(_))).count();
     assert_eq!(n, 1);
 }
 
@@ -292,7 +292,7 @@ fn ok_makes_the_hatch_and_closes() {
     }
     assert!(ok(&mut app));
     assert_eq!(app.hatch_dlg, None);
-    assert!(app.session.doc().unwrap().model.iter().any(|e| matches!(e.kind, cadcraft_doc::EntityKind::Hatch(_))));
+    assert!(app.session.doc().unwrap().model.iter().any(|e| matches!(e.kind, snipecad_doc::EntityKind::Hatch(_))));
 }
 
 #[test]
@@ -376,7 +376,7 @@ fn hatchedit_opens_edit_mode_on_the_selection_or_asks_for_a_hatch() {
     app.cmdline("hatchedit");
     assert_eq!(app.ui.dialog, None);
     assert!(app.session.prompt_text().contains("Select hatch object"), "{}", app.session.prompt_text());
-    app.session.input(cadcraft_engine::Input::Pick(vec![h])).unwrap();
+    app.session.input(snipecad_engine::Input::Pick(vec![h])).unwrap();
     resume(&mut app);
     assert_eq!(app.ui.dialog.as_deref(), Some("hatch"));
     assert_eq!(app.hatch_dlg.clone().unwrap().edit, vec![h]);
@@ -393,7 +393,7 @@ fn hatchedit_opens_edit_mode_on_the_selection_or_asks_for_a_hatch() {
     }
     assert!(ok(&mut app));
     let d = app.session.doc().unwrap();
-    assert!(matches!(&d.entity(h).unwrap().kind, cadcraft_doc::EntityKind::Hatch(x) if x.pattern == "BRICK"));
+    assert!(matches!(&d.entity(h).unwrap().kind, snipecad_doc::EntityKind::Hatch(x) if x.pattern == "BRICK"));
     // -HATCHEDIT: the command line (the window, not `ok`, closes the dialog).
     app.ui.dialog = None;
     app.cmdline("-hatchedit");
@@ -418,8 +418,8 @@ fn switching_to_a_layout_drops_the_picks() {
     let (mut app, r) = app_with_rect();
     open_create(&mut app, false);
     start_pick(&mut app, PickMode::Objects);
-    app.session.input(cadcraft_engine::Input::Pick(vec![r])).unwrap();
-    app.session.input(cadcraft_engine::Input::Enter).unwrap();
+    app.session.input(snipecad_engine::Input::Pick(vec![r])).unwrap();
+    app.session.input(snipecad_engine::Input::Enter).unwrap();
     app.run("layout", json!({ "option": "set", "name": "Layout1" })).unwrap();
     resume(&mut app);
     assert_eq!((app.ui.dialog.clone(), app.hatch_dlg.clone()), (None, None), "model-space picks never hatch a layout");
@@ -442,7 +442,7 @@ fn a_gradient_hatch_offers_the_current_pattern_on_the_pattern_tab() {
     let (cmd, p) = ok_call(&st).unwrap();
     s.execute(cmd, &p).unwrap();
     match &s.doc().unwrap().entity(h).unwrap().kind {
-        cadcraft_doc::EntityKind::Hatch(x) => assert!(x.gradient.is_none() && x.pattern == "ANSI31"),
+        snipecad_doc::EntityKind::Hatch(x) => assert!(x.gradient.is_none() && x.pattern == "ANSI31"),
         k => panic!("{k:?}"),
     }
 }
@@ -481,8 +481,8 @@ fn edit_mode_leaves_out_a_selected_hatch_the_viewport_does_not_draw() {
 
 #[test]
 fn captured_tile_keeps_l_segments_and_excludes_outside_line() {
-    use cadcraft_doc::{Common, Line};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_doc::{Common, Line};
+    use snipecad_engine::geom::Vec3;
     let mut app = CadApp::new(Session::new(), Services::default());
     for (a, b) in [([32., 42.], [32., 46.]), ([35., 42.], [32., 42.]), ([50., 60.], [57., 60.])] {
         app.session
@@ -495,7 +495,7 @@ fn captured_tile_keeps_l_segments_and_excludes_outside_line() {
     app.hatch_dlg.as_mut().unwrap().capture_tile = true;
     start_pick(&mut app, PickMode::TileRect);
     for point in [Vec2::new(40., 50.), Vec2::new(30., 40.)] {
-        app.session.input(cadcraft_engine::Input::Point(point)).unwrap();
+        app.session.input(snipecad_engine::Input::Point(point)).unwrap();
     }
     resume(&mut app);
     let (_, text) = app.hatch_dlg.as_ref().unwrap().custom.as_ref().unwrap().encode().unwrap();
@@ -506,14 +506,14 @@ fn captured_tile_keeps_l_segments_and_excludes_outside_line() {
     app.hatch_dlg.as_mut().unwrap().handles.push(Handle::parse_hex(rect["handle"].as_str().unwrap()).unwrap());
     assert!(ok(&mut app));
     let d = app.session.doc().unwrap();
-    let reopened = cadcraft_io::read_dxf(cadcraft_io::write_dxf(d).as_bytes()).unwrap();
+    let reopened = snipecad_io::read_dxf(snipecad_io::write_dxf(d).as_bytes()).unwrap();
     for drawing in [d, &reopened] {
         let handle = drawing.model.iter().find(|e| matches!(e.kind, EntityKind::Hatch(_))).unwrap().handle;
-        let list = cadcraft_render::build(drawing, &Space::Model, &Default::default());
+        let list = snipecad_render::build(drawing, &Space::Model, &Default::default());
         let segments: Vec<_> = list
             .prims
             .iter()
-            .filter(|p| p.handle == handle && p.kind == cadcraft_render::Kind::Polyline)
+            .filter(|p| p.handle == handle && p.kind == snipecad_render::Kind::Polyline)
             .map(|p| &list.verts[p.start as usize..(p.start + p.len) as usize])
             .collect();
         assert_eq!(segments.len(), 12, "two segments in each of six tiles: {segments:?}");
@@ -537,15 +537,15 @@ fn tile_corners_do_not_require_closed_boundaries() {
     let mut app = CadApp::new(Session::new(), Services::default());
     open_create(&mut app, false);
     start_pick(&mut app, PickMode::TileRect);
-    app.session.input(cadcraft_engine::Input::Enter).unwrap();
+    app.session.input(snipecad_engine::Input::Enter).unwrap();
     assert!(app.session.prompt_text().contains("first corner"));
-    app.session.input(cadcraft_engine::Input::Point(Vec2::new(20.0, 30.0))).unwrap();
-    app.session.input(cadcraft_engine::Input::Enter).unwrap();
+    app.session.input(snipecad_engine::Input::Point(Vec2::new(20.0, 30.0))).unwrap();
+    app.session.input(snipecad_engine::Input::Enter).unwrap();
     assert!(app.session.prompt_text().contains("opposite corner"));
     app.session.cmdline("Undo").unwrap();
     assert!(app.session.prompt_text().contains("first corner"));
-    app.session.input(cadcraft_engine::Input::Point(Vec2::new(20.0, 30.0))).unwrap();
-    app.session.input(cadcraft_engine::Input::Point(Vec2::new(40.0, 50.0))).unwrap();
+    app.session.input(snipecad_engine::Input::Point(Vec2::new(20.0, 30.0))).unwrap();
+    app.session.input(snipecad_engine::Input::Point(Vec2::new(40.0, 50.0))).unwrap();
     assert!(app.session.running.is_none());
     assert_eq!(app.session.hatch_picks.as_ref().unwrap().points.len(), 2);
 }
@@ -571,15 +571,15 @@ fn a_custom_hatch_created_in_the_dialog_stores_its_line_families() {
     // Replace the in-memory definition so success requires reading the saved families.
     restarted.session.execute("hatch.patterns", &json!({"text":"*DIEVART_TEST_HATCH, temporary\n0,0,0,0,7\n"})).unwrap();
     restarted.load_prefs(&prefs);
-    let restored = cadcraft_engine::pattern_choices().into_iter().find(|p| p.name == hatch.pattern).unwrap();
+    let restored = snipecad_engine::pattern_choices().into_iter().find(|p| p.name == hatch.pattern).unwrap();
     assert_eq!(restored.lines, expected);
     assert_ne!(available_name(&hatch.pattern), hatch.pattern);
     assert_eq!(restarted.ui.hatch_patterns, app.ui.hatch_patterns);
     // An older DXF has an embedded definition, even on a machine without the author's preferences.
-    let dxf = cadcraft_io::write_dxf(drawing).replace("DIEVART_TEST_HATCH", "OLDER_EMBEDDED_TEST");
-    let reopened = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+    let dxf = snipecad_io::write_dxf(drawing).replace("DIEVART_TEST_HATCH", "OLDER_EMBEDDED_TEST");
+    let reopened = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
     create_state(&reopened, 99, false);
-    let embedded = cadcraft_engine::pattern_choices().into_iter().find(|p| p.name == "OLDER_EMBEDDED_TEST").unwrap();
+    let embedded = snipecad_engine::pattern_choices().into_iter().find(|p| p.name == "OLDER_EMBEDDED_TEST").unwrap();
     assert_eq!(embedded.lines.len(), expected.len());
 }
 
@@ -598,8 +598,8 @@ fn escape_closes_the_dialog_as_cancel_does() {
 
 #[test]
 fn stone_tile_excludes_skewed_frame_and_repeats_open_and_closed_polylines() {
-    use cadcraft_doc::{Common, LwPolyline};
-    use cadcraft_geom::PolyVertex;
+    use snipecad_doc::{Common, LwPolyline};
+    use snipecad_geom::PolyVertex;
     let mut app = CadApp::new(Session::new(), Services::default());
     let u = Vec2::new(700., 0.35);
     let v = Vec2::new(0., 700.);
@@ -618,13 +618,13 @@ fn stone_tile_excludes_skewed_frame_and_repeats_open_and_closed_polylines() {
     state.custom = Some(custom);
     state.handles.push(Handle::parse_hex(rect["handle"].as_str().unwrap()).unwrap());
     assert!(ok(&mut app));
-    let drawing = cadcraft_io::read_dxf(cadcraft_io::write_dxf(app.session.doc().unwrap()).as_bytes()).unwrap();
+    let drawing = snipecad_io::read_dxf(snipecad_io::write_dxf(app.session.doc().unwrap()).as_bytes()).unwrap();
     let handle = drawing.model.iter().find(|e| matches!(e.kind, EntityKind::Hatch(_))).unwrap().handle;
-    let list = cadcraft_render::build(&drawing, &Space::Model, &Default::default());
+    let list = snipecad_render::build(&drawing, &Space::Model, &Default::default());
     let runs: Vec<_> = list
         .prims
         .iter()
-        .filter(|p| p.handle == handle && p.kind == cadcraft_render::Kind::Polyline)
+        .filter(|p| p.handle == handle && p.kind == snipecad_render::Kind::Polyline)
         .map(|p| &list.verts[p.start as usize..(p.start + p.len) as usize])
         .collect();
     for offset in [Vec2::ZERO, u] {
@@ -640,8 +640,8 @@ fn stone_tile_excludes_skewed_frame_and_repeats_open_and_closed_polylines() {
 
 #[test]
 fn crossed_four_corner_polyline_is_part_of_the_motif() {
-    use cadcraft_doc::{Common, LwPolyline};
-    use cadcraft_geom::PolyVertex;
+    use snipecad_doc::{Common, LwPolyline};
+    use snipecad_geom::PolyVertex;
     let mut app = CadApp::new(Session::new(), Services::default());
     let corners = [Vec2::ZERO, Vec2::new(10., 10.), Vec2::new(0., 10.), Vec2::new(10., 0.)];
     let poly =
@@ -664,8 +664,8 @@ fn shallow_captured_edge_repeats_over_a_hundred_by_a_hundred_tiles() {
     app.session.execute("hatch", &json!({"handles":[r["handle"]],"pattern":"SHALLOW_CAPTURE_TEST","patternText":text})).unwrap();
     let d = app.session.doc().unwrap();
     let h = d.model.iter().find(|e| matches!(e.kind, EntityKind::Hatch(_))).unwrap().handle;
-    let list = cadcraft_render::build(d, &Space::Model, &Default::default());
-    let runs = list.prims.iter().filter(|p| p.handle == h && p.kind == cadcraft_render::Kind::Polyline);
+    let list = snipecad_render::build(d, &Space::Model, &Default::default());
+    let runs = list.prims.iter().filter(|p| p.handle == h && p.kind == snipecad_render::Kind::Polyline);
     let full = runs
         .filter(|p| {
             let seg = &list.verts[p.start as usize..(p.start + p.len) as usize];
@@ -688,7 +688,7 @@ fn save_pattern_without_applying_it_then_use_it_in_a_new_drawing() {
     reopened.load_prefs(&app.prefs_json());
     open_create(&mut reopened, false);
     let st = reopened.hatch_dlg.as_mut().unwrap();
-    st.fill.pattern = cadcraft_engine::pattern_choices().into_iter().find(|p| p.name == "UNAPPLIED_TILE_TEST").unwrap().name;
+    st.fill.pattern = snipecad_engine::pattern_choices().into_iter().find(|p| p.name == "UNAPPLIED_TILE_TEST").unwrap().name;
     st.handles.push(boundary);
     assert!(ok(&mut reopened));
     assert!(
@@ -709,7 +709,7 @@ fn gallery_filters_by_description_and_selects_the_pattern_in_list_view() {
     session.execute("hatch.patterns", &json!({"text":"*GALLERY_TEST, Quarry sample\n0,0,0,0,1\n"})).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(360., 420.)).build_ui_state(
         |ui, selected: &mut String| {
-            if let Some(name) = crate::palettes::patterns::manager(ui, selected, &cadcraft_engine::pattern_choices()) {
+            if let Some(name) = crate::palettes::patterns::manager(ui, selected, &snipecad_engine::pattern_choices()) {
                 *selected = name;
             }
         },
@@ -737,7 +737,7 @@ fn same_name_in_two_drawings_uses_the_active_drawings_geometry() {
     let make = |spacing| {
         let (mut app, boundary) = app_with_rect();
         app.run("hatch", json!({"handles":[boundary.hex()],"pattern":name,"patternText":format!("*{name}, local\n0,0,0,0,{spacing}\n")})).unwrap();
-        let reopened = cadcraft_io::read_dxf(cadcraft_io::write_dxf(app.session.doc().unwrap()).as_bytes()).unwrap();
+        let reopened = snipecad_io::read_dxf(snipecad_io::write_dxf(app.session.doc().unwrap()).as_bytes()).unwrap();
         app.session.open_drawing(reopened, "Reopened", None);
         (app, boundary, spacing)
     };
@@ -767,14 +767,14 @@ fn same_name_in_two_drawings_uses_the_active_drawings_geometry() {
 
 #[test]
 fn aligned_sparse_marks_still_get_a_visible_swatch() {
-    let family = cadcraft_doc::library::PatternLine { angle: 0., origin: (70., 0.), delta: (100., 1.), dashes: vec![1., -99.] };
-    assert!(!cadcraft_render::pattern_swatch(&[family], 1.).is_empty());
+    let family = snipecad_doc::library::PatternLine { angle: 0., origin: (70., 0.), delta: (100., 1.), dashes: vec![1., -99.] };
+    assert!(!snipecad_render::pattern_swatch(&[family], 1.).is_empty());
 }
 
 #[test]
 fn capture_refuses_a_polyline_with_a_segment_lost_to_rounding() {
-    use cadcraft_doc::{Common, LwPolyline};
-    use cadcraft_geom::PolyVertex;
+    use snipecad_doc::{Common, LwPolyline};
+    use snipecad_geom::PolyVertex;
     let mut app = CadApp::new(Session::new(), Services::default());
     let vertices = [Vec2::new(1., 1.), Vec2::new(1.001, 1.), Vec2::new(8., 6.)].into_iter().map(PolyVertex::new).collect();
     let poly = LwPolyline { vertices, closed: false, const_width: 0., elevation: 0., plinegen: false };
@@ -814,7 +814,7 @@ fn applying_a_just_saved_pattern_uses_its_new_spacing() {
 
 #[test]
 fn reserved_user_hatch_cannot_be_shadowed_by_a_custom_pattern() {
-    use cadcraft_doc::library::is_user_pattern;
+    use snipecad_doc::library::is_user_pattern;
     let (mut app, boundary) = app_with_rect();
     let reserved = "_uSeR";
     let ordinary = "RESERVED_NAME_CONTROL";
@@ -841,10 +841,10 @@ fn reserved_user_hatch_cannot_be_shadowed_by_a_custom_pattern() {
             .unwrap()
     };
     let native = hatch(reserved);
-    assert_eq!(native.pattern_lines, cadcraft_doc::library::user_defined_lines(true));
+    assert_eq!(native.pattern_lines, snipecad_doc::library::user_defined_lines(true));
     assert_eq!(native.scale, 100.);
     assert_eq!(hatch(ordinary).pattern_lines[0].delta.1, 7.);
-    cadcraft_engine::register_drawing_patterns(drawing);
-    assert!(!cadcraft_engine::pattern_choices_in(drawing).iter().any(|p| is_user_pattern(&p.name)));
-    assert!(!cadcraft_engine::pattern_choices().iter().any(|p| is_user_pattern(&p.name)));
+    snipecad_engine::register_drawing_patterns(drawing);
+    assert!(!snipecad_engine::pattern_choices_in(drawing).iter().any(|p| is_user_pattern(&p.name)));
+    assert!(!snipecad_engine::pattern_choices().iter().any(|p| is_user_pattern(&p.name)));
 }

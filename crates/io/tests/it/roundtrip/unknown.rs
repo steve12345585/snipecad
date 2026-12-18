@@ -3,9 +3,9 @@
 //! owner handles may be reallocated, but the DXF owner must still resolve to model space.
 //! DWG may explicitly refuse an unregistered class; a successful save must not silently drop it.
 
-use cadcraft_doc::{Common, Drawing, Entity, EntityKind, Line, RawTag, Unknown};
-use cadcraft_geom::Vec3;
-use cadcraft_io::{SaveOptions, Version, read, write_with};
+use snipecad_doc::{Common, Drawing, Entity, EntityKind, Line, RawTag, Unknown};
+use snipecad_geom::Vec3;
+use snipecad_io::{SaveOptions, Version, read, write_with};
 use craft_dxf::{records, sections};
 
 fn drawing() -> Drawing {
@@ -69,7 +69,7 @@ fn dxf_owner(bytes: &[u8]) {
 }
 
 pub(super) fn check(path: &str, version: Version, binary: bool) {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let original = drawing();
     let mut current = original.clone();
     for pass in 1..=2 {

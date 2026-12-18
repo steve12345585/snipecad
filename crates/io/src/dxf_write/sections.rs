@@ -5,19 +5,19 @@ use super::ctx::{AssocObj, Ctx};
 use super::entity::{entity, hatch_reactors};
 use super::header::{code_page, header_vars, model_ucs};
 use super::layout::{paper_views, record_head, sheet_first, table_head, table_head_x, vport_table};
-use super::objects::{cadcraft_fonts_name, group_obj, mleader_style_obj, scale_list, table_style_obj};
+use super::objects::{snipecad_fonts_name, group_obj, mleader_style_obj, scale_list, table_style_obj};
 use super::{
     Block, Color, DimStyle, DimVal, Drawing, Entity, EntityKind, EntityStore, Group, HVal, Handle, HashMap, HashSet, Layout, MLeaderStyle, PageSetup,
     Space, TableStyle, Tag, Ucs, Vec2, Vec3, Version, W, dxf_ext,
 };
 use super::{entity_handles, structural_start};
-use cadcraft_render::dim_block_entities;
+use snipecad_render::dim_block_entities;
 
 struct TableWritePlan<'a> {
     d: &'a Drawing,
     version: Version,
     cx: &'a mut Ctx,
-    ext: cadcraft_geom::Bounds2,
+    ext: snipecad_geom::Bounds2,
     /// The most dash elements a linetype is written with (a DWG's count is one byte); `None`
     /// writes every element.
     max_dashes: Option<usize>,
@@ -103,9 +103,9 @@ fn write_tables(w: &mut W, plan: TableWritePlan<'_>) -> (HashMap<String, String>
         w.i(71, if s.backwards { 2 } else { 0 } | if s.upside_down { 4 } else { 0 });
         w.f(42, 0.2);
         // The built-in font goes out as `txt`, which every reader has, and a Linux font as its
-        // Windows one with portable fonts; CADCraft's own name travels in `CADCRAFT` xdata
+        // Windows one with portable fonts; SnipeCAD's own name travels in `SNIPECAD` xdata
         // (`1000 FONT`, name) so the style reopens with it.
-        let file = if s.font == cadcraft_fonts_name() { "txt" } else { cadcraft_fonts::windows::written_font(&s.font, d.portable_fonts) };
+        let file = if s.font == snipecad_fonts_name() { "txt" } else { snipecad_fonts::windows::written_font(&s.font, d.portable_fonts) };
         w.s(3, file);
         w.s(4, &s.big_font);
         if s.annotative {
@@ -141,14 +141,14 @@ fn write_tables(w: &mut W, plan: TableWritePlan<'_>) -> (HashMap<String, String>
             *t = Tag::s(340, h.unwrap_or_else(|| fallback_style.clone()));
         }
     }
-    // VIEW: named views (DXF Reference, VIEW). A view's layer state is CADCraft xdata.
+    // VIEW: named views (DXF Reference, VIEW). A view's layer state is SnipeCAD xdata.
     let th = table_head(w, "VIEW", d.views.len());
     for v in &d.views {
         record_head(w, "VIEW", &th, "AcDbViewTableRecord");
         w.s(2, &v.name);
         w.i(70, i64::from(v.layout.is_some()));
         w.f(40, v.height);
-        let twist = cadcraft_geom::norm_angle(v.twist);
+        let twist = snipecad_geom::norm_angle(v.twist);
         w.p2(10, dxf_ext::model_center_to_dcs(v.center, twist));
         w.f(41, v.width);
         w.p(11, Vec3::Z);
@@ -219,7 +219,7 @@ fn write_layer_table(w: &mut W, d: &Drawing, states: &mut crate::dxf_layer_state
         let xref = if crate::dxf_xref::dependent(&l.name) { 48 } else { 0 };
         w.i(70, i64::from(l.frozen) | if l.vp_freeze_new { 2 } else { 0 } | if l.locked { 4 } else { 0 } | xref);
         let aci = match l.color {
-            Color::True(rgb) => i64::from(cadcraft_color::nearest_aci(rgb)),
+            Color::True(rgb) => i64::from(snipecad_color::nearest_aci(rgb)),
             c => i64::from(c.to_aci()).clamp(1, 255),
         };
         w.i(62, if l.on { aci } else { -aci });
@@ -231,7 +231,7 @@ fn write_layer_table(w: &mut W, d: &Drawing, states: &mut crate::dxf_layer_state
             w.i(290, 0);
         }
         w.i(370, i64::from(l.lineweight.to_dxf()));
-        let normal = w.pstyles.get(&cadcraft_doc::NORMAL_STYLE.to_ascii_uppercase()).cloned();
+        let normal = w.pstyles.get(&snipecad_doc::NORMAL_STYLE.to_ascii_uppercase()).cloned();
         if let Some(h) = w.pstyles.get(&l.plot_style.trim().to_ascii_uppercase()).cloned().or(normal) {
             w.s(390, h);
         }
@@ -435,10 +435,10 @@ struct LayoutWriteData<'a> {
     model: bool,
 }
 
-/// The plot layout flags (AcDbPlotSettings group 70) for `page`. The bits CADCraft models come
+/// The plot layout flags (AcDbPlotSettings group 70) for `page`. The bits SnipeCAD models come
 /// from the page: 2 display plot styles, 4 centred, 128 lineweights, and 16 standard scale where
 /// the scale decides it (scaled to fit: set; a custom scale: clear). The rest are kept as the file
-/// had them (#3227); a page CADCraft made gets 512 (plot paper space last) and 32 (plot with plot
+/// had them (#3227); a page SnipeCAD made gets 512 (plot paper space last) and 32 (plot with plot
 /// styles), and 16 when its scale is standard. 1024 ("ModelType", DXF Reference, PLOTSETTINGS
 /// group 70) follows the layout: set for the Model layout, cleared for a paper-space layout even
 /// when the file had it, since it would mark that layout as model space.
@@ -458,8 +458,8 @@ fn plot_layout_flags(page: &PageSetup, standard: bool, model: bool) -> i64 {
 
 /// A LAYOUT object's own flags (group 70 after AcDbLayout; DXF Reference, LAYOUT: 1 is the
 /// layout's PSLTSCALE and 2 its LIMCHECK, each the value while it is current): the bits the file
-/// had, else the drawing's PSLTSCALE, which CADCraft draws every layout with, and LIMCHECK off, as
-/// CADCraft has no limits check. Other bits have no meaning in the Reference and are not written.
+/// had, else the drawing's PSLTSCALE, which SnipeCAD draws every layout with, and LIMCHECK off, as
+/// SnipeCAD has no limits check. Other bits have no meaning in the Reference and are not written.
 fn layout_flags(d: &Drawing, kept: Option<i64>) -> i64 {
     const PSLTSCALE: i64 = 1;
     const LIMCHECK: i64 = 2;
@@ -523,7 +523,7 @@ fn write_plot_settings(w: &mut W, d: &Drawing, page: &PageSetup, model: bool) {
     }
     w.i(70, plot_flags);
     // Plot paper units: 1 millimetres, 0 inches (#1058).
-    w.i(72, i64::from(cadcraft_render::paper::page_unit_mm(d, page) == 1.0));
+    w.i(72, i64::from(snipecad_render::paper::page_unit_mm(d, page) == 1.0));
     w.i(73, rotation);
     w.i(74, plot_type);
     w.s(7, &page.plot_style_table);
@@ -602,9 +602,9 @@ fn write_layout_data(w: &mut W, d: &Drawing, ucs_names: &dxf_ext::UcsNames<'_>, 
     if let Some(h) = named.and_then(|u| w.ucss.get(&u.name.to_ascii_uppercase())).cloned() {
         w.s(345, h);
     }
-    // CADCraft xdata: the saved paper-space view (centre, height), and the layout's paper units.
+    // SnipeCAD xdata: the saved paper-space view (centre, height), and the layout's paper units.
     // Group 72 cannot carry the choice on its own: 0 means inches, but it is also what earlier
-    // CADCraft versions wrote for a layout that follows MEASUREMENT, and 1 is what a layout that
+    // SnipeCAD versions wrote for a layout that follows MEASUREMENT, and 1 is what a layout that
     // inherits a metric MEASUREMENT writes too. PSUNITS keeps the three states apart: 0 inches,
     // 1 millimetres, 2 follows MEASUREMENT (#3249).
     let view = view.filter(|(c, v)| c.x.is_finite() && c.y.is_finite() && v.is_finite());
@@ -613,7 +613,7 @@ fn write_layout_data(w: &mut W, d: &Drawing, ucs_names: &dxf_ext::UcsNames<'_>, 
         Some(true) => Some(1),
         // An inherited imperial layout writes group 72 = 0, which already reads back as
         // inherited; only group 72 = 1 is ambiguous and needs the marker.
-        None if cadcraft_render::paper::page_unit_mm(d, page) == 1.0 => Some(2),
+        None if snipecad_render::paper::page_unit_mm(d, page) == 1.0 => Some(2),
         None => None,
     };
     if view.is_some() || unit_marker.is_some() {
@@ -650,7 +650,7 @@ struct ObjectWritePlan<'a> {
     ps_brs: &'a [(String, String, &'a Layout)],
     layout_handles: &'a [String],
     xrecords: &'a [(&'static str, String, Vec<String>)],
-    scales: &'a [(&'a cadcraft_doc::AnnoScale, String)],
+    scales: &'a [(&'a snipecad_doc::AnnoScale, String)],
     pstyles: &'a [(String, String)],
     table_styles: &'a [TableStyle],
     mleader_styles: &'a [MLeaderStyle],
@@ -850,7 +850,7 @@ fn write_named_objects(w: &mut W, plan: &ObjectWritePlan<'_>) {
         w.group("ACAD_REACTORS", 330, &[pstyle_dict]);
         w.s(330, pstyle_dict.clone());
     }
-    // Parametric constraints and parameters, saved layer states, plot style tables (CADCraft
+    // Parametric constraints and parameters, saved layer states, plot style tables (SnipeCAD
     // data).
     for (_, h, chunks) in xrecords {
         w.s(0, "XRECORD");
@@ -1006,12 +1006,12 @@ fn annotative_dimension_blocks(
 /// The dimensions' anonymous blocks, and the blocks of each annotative dimension by scale (from
 /// The scales annotative text, MText and dimensions support that the drawing's scale list lacks
 /// (each context names its SCALE object, so they are added to the list written).
-fn missing_anno_scales(d: &Drawing, all_spaces: &[&EntityStore]) -> Vec<cadcraft_doc::AnnoScale> {
-    let mut extra: Vec<cadcraft_doc::AnnoScale> = Vec::new();
+fn missing_anno_scales(d: &Drawing, all_spaces: &[&EntityStore]) -> Vec<snipecad_doc::AnnoScale> {
+    let mut extra: Vec<snipecad_doc::AnnoScale> = Vec::new();
     for e in all_spaces.iter().flat_map(|s| s.iter()).filter(|e| crate::dxf_anno::has_contexts(e)) {
         for s in crate::dxf_anno::scales(d, e).0 {
-            let known = |x: &cadcraft_doc::AnnoScale| x.is_valid() && x.name.eq_ignore_ascii_case(&s.name);
-            if !d.scales.iter().any(known) && !extra.iter().any(known) && extra.len() < cadcraft_doc::MAX_SCALES {
+            let known = |x: &snipecad_doc::AnnoScale| x.is_valid() && x.name.eq_ignore_ascii_case(&s.name);
+            if !d.scales.iter().any(known) && !extra.iter().any(known) && extra.len() < snipecad_doc::MAX_SCALES {
                 extra.push(s);
             }
         }
@@ -1024,7 +1024,7 @@ fn missing_anno_scales(d: &Drawing, all_spaces: &[&EntityStore]) -> Vec<cadcraft
 fn plan_anno_contexts(
     d: &Drawing,
     all_spaces: &[&EntityStore],
-    scales: &[(&cadcraft_doc::AnnoScale, String)],
+    scales: &[(&snipecad_doc::AnnoScale, String)],
     anno_dim_blocks: &HashMap<Handle, Vec<String>>,
     w: &mut W,
     cx: &mut Ctx,
@@ -1258,7 +1258,7 @@ pub(super) fn tags_kept_for(
     cx.block_records = user_blocks.iter().map(|(n, h, _)| (n.to_ascii_uppercase(), h.clone())).collect();
     let all_spaces: Vec<&EntityStore> = std::iter::once(&d.model).chain(d.layouts.iter().map(|l| &l.entities)).collect();
     // Annotation scale contexts (from AutoCAD 2008, the 2007 format). Not through the DWG bridge
-    // yet, which doesn't convert them (storytold/craft-libs#2005): a DWG keeps CADCraft's own
+    // yet, which doesn't convert them (steve12345585/snipe-libs#2005): a DWG keeps SnipeCAD's own
     // record of the scales instead, as an older format does.
     let contexts = target >= Version::R2007 && !bridge;
     let (mut dim_defs, anno_dim_blocks) = dimension_block_definitions(d, &all_spaces, (&dim_plan, contexts), &mut w, &mut cx);
@@ -1286,7 +1286,7 @@ pub(super) fn tags_kept_for(
     let group_dict = w.h();
     let layout_dict = w.h();
     let table_style_dict = w.h();
-    // CADCraft data in XRECORDs of the named object dictionary: (key, handle, text chunks).
+    // SnipeCAD data in XRECORDs of the named object dictionary: (key, handle, text chunks).
     let mut xrecords: Vec<(&str, String, Vec<String>)> = Vec::new();
     // The drawing's own next handle: table records and objects are numbered above it, so
     // reading it back (instead of $HANDSEED) keeps their handles across saves (#495).
@@ -1301,7 +1301,7 @@ pub(super) fn tags_kept_for(
     if let Some(chunks) = dxf_ext::constraint_chunks(&d.constraints, &d.parametric) {
         xrecords.push((dxf_ext::CONSTRAINTS_KEY, w.h(), chunks));
     }
-    // Saved layer states: AutoCAD's dictionary holds those it can, CADCraft's record the others.
+    // Saved layer states: AutoCAD's dictionary holds those it can, SnipeCAD's record the others.
     cx.layer_states = crate::dxf_layer_states::Plan::new(&d.layer_states, || w.h());
     if let Some(chunks) = dxf_ext::layer_state_chunks(&crate::dxf_layer_states::own(&d.layer_states)) {
         xrecords.push((dxf_ext::LAYER_STATES_KEY, w.h(), chunks));
@@ -1339,7 +1339,7 @@ pub(super) fn tags_kept_for(
     // Scales annotative objects support that the list lacks are added to it (each context names
     // its SCALE object).
     let extra_scales = if contexts { missing_anno_scales(d, &all_spaces) } else { Vec::new() };
-    let scales: Vec<(&cadcraft_doc::AnnoScale, String)> =
+    let scales: Vec<(&snipecad_doc::AnnoScale, String)> =
         d.scales.iter().filter(|s| s.is_valid()).chain(extra_scales.iter()).map(|s| (s, w.h())).collect();
     if contexts {
         plan_anno_contexts(d, &all_spaces, &scales, &anno_dim_blocks, &mut w, &mut cx);
@@ -1348,7 +1348,7 @@ pub(super) fn tags_kept_for(
     // a drawing of named plot styles also those of the layers of saved layer states, which name
     // theirs by placeholder.
     let pstyle_dict = w.h();
-    let mut pstyle_names: Vec<String> = vec![cadcraft_doc::NORMAL_STYLE.to_string()];
+    let mut pstyle_names: Vec<String> = vec![snipecad_doc::NORMAL_STYLE.to_string()];
     let mut seen: std::collections::HashSet<String> = pstyle_names.iter().map(|n| n.to_ascii_uppercase()).collect();
     let named_styles = d.header.i64("PSTYLEMODE", 1) == 0;
     let in_states = d.layer_states.iter().filter(|_| named_styles).flat_map(|s| s.layers.iter());
@@ -1386,7 +1386,7 @@ pub(super) fn tags_kept_for(
         // whether references are annotative (`AcadAnnotative` xdata: without it AutoCAD scales
         // the references by their units instead of the annotation scale). Not in a DWG yet: the
         // bridge drops the references' contexts, and the flag alone would have AutoCAD scale them
-        // by the annotation scale once more (storytold/craft-libs#2005).
+        // by the annotation scale once more (steve12345585/snipe-libs#2005).
         if let Some(b) = blk {
             w.i(70, i64::from(b.units));
             w.i(280, i64::from(b.explodable));

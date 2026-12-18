@@ -1,7 +1,7 @@
 //! `properties.describe`: the Properties palette's rows for text, mtext and dimensions, with
 //! shared values, *VARIES*, units, and the reason a dimension's text height can't be edited.
 
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use serde_json::{Value, json};
 
 fn handle(r: &Value) -> String {
@@ -202,8 +202,8 @@ fn rotations_show_as_the_drawing_measures_directions() {
 
 #[test]
 fn empty_arrowheads_read_as_the_ones_drawn() {
-    use cadcraft_engine::doc::DimStyle;
-    use cadcraft_engine::properties::{DIM_PROPS, dim_value};
+    use snipecad_engine::doc::DimStyle;
+    use snipecad_engine::properties::{DIM_PROPS, dim_value};
     let st = serde_json::to_value(DimStyle { arrow_block: "_DOT".into(), ..DimStyle::default() }).unwrap();
     let p = |field: &str| DIM_PROPS.iter().find(|p| p.field == field).unwrap();
     // An empty per-end arrowhead draws DIMBLK's; an empty leader arrowhead is closed filled.

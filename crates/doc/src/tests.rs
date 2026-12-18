@@ -1,5 +1,5 @@
 use crate::*;
-use cadcraft_geom::{Bounds2, Mat3, PolyVertex, Vec2, Vec3};
+use snipecad_geom::{Bounds2, Mat3, PolyVertex, Vec2, Vec3};
 
 fn line(a: (f64, f64), b: (f64, f64)) -> EntityKind {
     EntityKind::Line(Line { a: Vec3::new(a.0, a.1, 0.0), b: Vec3::new(b.0, b.1, 0.0) })
@@ -266,7 +266,7 @@ fn transform_arc_mirror_keeps_shape() {
     let mut k = EntityKind::Arc(Arc { center: Vec3::ZERO, radius: 1.0, start: 0.0, end: std::f64::consts::FRAC_PI_2 });
     k.transform(&Mat3::mirror(Vec2::ZERO, Vec2::Y));
     if let EntityKind::Arc(a) = k {
-        let g = cadcraft_geom::Arc::new(a.center.xy(), a.radius, a.start, a.end);
+        let g = snipecad_geom::Arc::new(a.center.xy(), a.radius, a.start, a.end);
         assert!(g.mid_point().near(Vec2::from_angle(3.0 * std::f64::consts::FRAC_PI_4), 1e-9));
     } else {
         panic!()
@@ -848,7 +848,7 @@ fn mirroring_a_gradient_hatch_reflects_its_angles() {
     k.transform(&Mat3::mirror(Vec2::ZERO, Vec2::X));
     let EntityKind::Hatch(h) = k else { panic!("a hatch") };
     let g = h.gradient.expect("the gradient");
-    let down = cadcraft_geom::norm_angle(-quarter);
+    let down = snipecad_geom::norm_angle(-quarter);
     assert!((h.angle - down).abs() < 1e-9, "the pattern angle: {:?}", h.angle);
     assert!((g.angle - down).abs() < 1e-9, "the gradient angle: {:?}", g.angle);
 }

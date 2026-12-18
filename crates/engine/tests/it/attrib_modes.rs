@@ -3,14 +3,14 @@
 
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Attrib, AttribModes, Block, Entity, EntityKind, MText, MultilineAttrib, Text};
-use cadcraft_engine::geom::Vec3;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Attrib, AttribModes, Block, Entity, EntityKind, MText, MultilineAttrib, Text};
+use snipecad_engine::geom::Vec3;
 use serde_json::json;
 
 #[test]
 fn references_take_lock_position_from_the_definition() {
-    let mut d = cadcraft_engine::doc::Drawing::new_imperial();
+    let mut d = snipecad_engine::doc::Drawing::new_imperial();
     let text = Text {
         insert: Vec3::ZERO,
         align_pt: None,
@@ -43,7 +43,7 @@ fn references_take_lock_position_from_the_definition() {
     let mut s = Session::empty();
     s.open_drawing(d, "tags", None);
     let r = s.execute("insert", &json!({ "name": "TAG", "at": [10, 5] })).unwrap();
-    let h = cadcraft_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
+    let h = snipecad_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
     let Some(EntityKind::Insert(i)) = s.doc().unwrap().entity(h).map(|e| e.kind.clone()) else { panic!("no reference") };
     assert_eq!(i.attribs[0].modes, AttribModes { verify: false, preset: false, lock_position: true, hidden: false });
 }
@@ -85,7 +85,7 @@ fn definition(tag: &str, x: f64, modes: AttribModes, invisible: bool, multiline:
 
 #[test]
 fn only_shown_unlocked_attributes_have_grips_and_a_multiline_one_moves_its_text() {
-    let mut d = cadcraft_engine::doc::Drawing::new_imperial();
+    let mut d = snipecad_engine::doc::Drawing::new_imperial();
     let locked = AttribModes { lock_position: true, ..AttribModes::default() };
     let mut b = Block::new("TAG");
     for a in [
@@ -101,7 +101,7 @@ fn only_shown_unlocked_attributes_have_grips_and_a_multiline_one_moves_its_text(
     let mut s = Session::empty();
     s.open_drawing(d, "tags", None);
     let r = s.execute("insert", &json!({ "name": "TAG", "at": [100, 0] })).unwrap();
-    let h = cadcraft_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
+    let h = snipecad_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
     // The insertion point, FREE and NOTE: no grip for the locked or the invisible attribute.
     let g = s.grips_of(h).unwrap();
     assert_eq!(g.iter().map(|p| p.x).collect::<Vec<_>>(), [100.0, 100.0, 130.0]);
@@ -119,11 +119,11 @@ fn only_shown_unlocked_attributes_have_grips_and_a_multiline_one_moves_its_text(
 /// its text picks nothing, while the attribute beside it keeps all three.
 #[test]
 fn an_attribute_a_visibility_state_hides_gives_no_snap_listing_or_pick() {
-    use cadcraft_engine::doc::Space;
-    use cadcraft_engine::geom::Vec2;
-    use cadcraft_engine::select::pick;
-    use cadcraft_engine::snap::{self, mode};
-    let mut d = cadcraft_engine::doc::Drawing::new_imperial();
+    use snipecad_engine::doc::Space;
+    use snipecad_engine::geom::Vec2;
+    use snipecad_engine::select::pick;
+    use snipecad_engine::snap::{self, mode};
+    let mut d = snipecad_engine::doc::Drawing::new_imperial();
     let mut b = Block::new("STATES");
     for a in [definition("SHOWN", 0.0, AttribModes::default(), false, false), definition("STATE", 20.0, AttribModes::default(), false, false)] {
         let h = d.new_handle();
@@ -133,7 +133,7 @@ fn an_attribute_a_visibility_state_hides_gives_no_snap_listing_or_pick() {
     let mut s = Session::empty();
     s.open_drawing(d, "states", None);
     let r = s.execute("insert", &json!({ "name": "STATES", "at": [100, 0] })).unwrap();
-    let h = cadcraft_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
+    let h = snipecad_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
     // Hidden as a visibility state that leaves STATE's definition out hides it.
     s.doc_mut().unwrap().model.modify(h, |e| {
         let EntityKind::Insert(i) = &mut e.kind else { panic!("expected a block reference") };

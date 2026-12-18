@@ -13,18 +13,18 @@ done
 # shellcheck source=../nightly-common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../nightly-common.sh"
 nightly_init linux "$ARCH" x86_64-unknown-linux-gnu
-OUTPUT="$DIST/cadcraft-$VERSION-linux-x86_64-nightly.tar.gz"
+OUTPUT="$DIST/snipecad-$VERSION-linux-x86_64-nightly.tar.gz"
 [[ ! -e "$OUTPUT" && ! -L "$OUTPUT" ]] || nightly_die 'refusing to replace an existing nightly archive'
 nightly_build_gui
 STAGE="$NIGHTLY_WORK/stage"
 mkdir -p "$STAGE"
-# The kit's flat tar layout: `cadcraft` is the launcher people run and `cadcraft-bin` the GUI it
+# The kit's flat tar layout: `snipecad` is the launcher people run and `snipecad-bin` the GUI it
 # starts with this channel's own profile, so an unpacked copy never writes stable's settings.
-cp "$NIGHTLY_GUI" "$STAGE/cadcraft-bin"
-chmod 755 "$STAGE/cadcraft-bin"
-cp "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/cadcraft"
-chmod 755 "$STAGE/cadcraft"
-cp "$ROOT/assets/app-icon/cadcraft-nightly.png" "$STAGE/cadcraft-nightly.png"
+cp "$NIGHTLY_GUI" "$STAGE/snipecad-bin"
+chmod 755 "$STAGE/snipecad-bin"
+cp "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/snipecad"
+chmod 755 "$STAGE/snipecad"
+cp "$ROOT/assets/app-icon/snipecad-nightly.png" "$STAGE/snipecad-nightly.png"
 nightly_copy_notices "$STAGE"
 # The private mktemp cwd is the helper authority root, not a CLI path parent.
 (cd "$NIGHTLY_WORK" && python3 "$ROOT/packaging/nightly-archive.py" linux stage archive.tar.gz)

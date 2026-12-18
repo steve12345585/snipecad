@@ -4,9 +4,9 @@
 //! leaves open. A window that held all of a text tested that box, so it could miss the text. A
 //! crossing window still selects the text by touching its box, as before.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Common, Entity, EntityKind, HAlign, MText, RawTag, Space, Text, VAlign, entity_bounds};
-use cadcraft_engine::geom::{Bounds2, Vec2, Vec3};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Common, Entity, EntityKind, HAlign, MText, RawTag, Space, Text, VAlign, entity_bounds};
+use snipecad_engine::geom::{Bounds2, Vec2, Vec3};
 use serde_json::{Value, json};
 
 /// Rotations the tests turn the text by, in degrees: none, a right angle and an oblique angle.
@@ -16,7 +16,7 @@ const JUSTIFY: [&str; 4] = ["L", "C", "R", "MC"];
 
 /// The points of what the renderer draws for `e` in model space (none when it draws nothing).
 fn drawn_points(s: &Session, e: &Entity) -> Vec<Vec2> {
-    let list = cadcraft_engine::render::build(s.doc().unwrap(), &Space::Model, &Default::default());
+    let list = snipecad_engine::render::build(s.doc().unwrap(), &Space::Model, &Default::default());
     list.prims.iter().filter(|p| p.handle == e.handle).flat_map(|p| list.points(p).to_vec()).collect()
 }
 

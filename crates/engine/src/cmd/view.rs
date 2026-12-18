@@ -1,8 +1,8 @@
 //! View menu: ZOOM (with Realtime and Dynamic), PAN, REGEN, REDRAW, named views (VIEW), the view
 //! twist (DVIEW TWist), layout switching.
 
-use cadcraft_doc::{BlockBoundsCache, Drawing, Space, entity_bounds, entity_bounds_cached};
-use cadcraft_geom::{Bounds2, Vec2};
+use snipecad_doc::{BlockBoundsCache, Drawing, Space, entity_bounds, entity_bounds_cached};
+use snipecad_geom::{Bounds2, Vec2};
 use serde_json::{Value, json};
 
 use super::machines::{SelectRun, number};
@@ -349,7 +349,7 @@ fn run_view_set(s: &mut Session, p: &Value) -> Result<Value> {
             dview::set_twist(s, t, twist)?;
             s.state()?.view().twist
         }
-        Some(dview::Target::Model) => cadcraft_geom::norm_angle(twist),
+        Some(dview::Target::Model) => snipecad_geom::norm_angle(twist),
         None => 0.0,
     };
     if !s.state_mut()?.set_view(View { center: c, height: h, twist }) {
@@ -403,7 +403,7 @@ fn run_layout_set(s: &mut Session, p: &Value) -> Result<Value> {
             let (center, bw, bh) = View::twisted_box(ext, 0.0);
             let height = bh.max(bw / aspect.max(1e-6)).max(1e-6) * 1.15;
             st.set_view_quiet(View { center, height, twist: 0.0 });
-        } else if let Some(sh) = cadcraft_render::paper::sheet(&st.doc, n) {
+        } else if let Some(sh) = snipecad_render::paper::sheet(&st.doc, n) {
             // Default paper view: the layout's sheet in its own paper units.
             st.set_view_quiet(View { center: sh.bounds().center(), height: sh.size.y * 1.15, twist: 0.0 });
         }
@@ -638,7 +638,7 @@ impl Interactive for ZoomM {
             _ => Ok(Step::Continue),
         }
     }
-    fn preview(&self, _s: &Session, c: Vec2) -> Vec<cadcraft_doc::EntityKind> {
+    fn preview(&self, _s: &Session, c: Vec2) -> Vec<snipecad_doc::EntityKind> {
         use super::helpers::{line, lwpoly, rect_vertices};
         let rect = |r: Bounds2| lwpoly(rect_vertices(r.min, r.max), true);
         if let ZoomStage::Dynamic(b) = self.stage {
@@ -786,7 +786,7 @@ impl Interactive for PanPointsM {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cadcraft_doc::Drawing;
+    use snipecad_doc::Drawing;
 
     #[test]
     fn layout_set_initial_view_uses_sheet_paper_units_and_orientation() {
@@ -803,7 +803,7 @@ mod tests {
         s.state_mut().unwrap().doc = d.into();
         s.execute("layout.set", &json!({ "name": "Layout1" })).unwrap();
         let v = s.state().unwrap().view();
-        let sh = cadcraft_render::paper::sheet(s.doc().unwrap(), "Layout1").unwrap();
+        let sh = snipecad_render::paper::sheet(s.doc().unwrap(), "Layout1").unwrap();
         assert!(v.center.dist(sh.bounds().center()) < 1e-9, "expected sheet center {:?}, got {:?}", sh.bounds().center(), v.center);
         assert!(v.center.x > v.center.y, "landscape sheet should stay wider than tall: {:?}", v.center);
         assert!((v.height - sh.size.y * 1.15).abs() < 1e-9, "expected sheet height {}, got {}", sh.size.y * 1.15, v.height);

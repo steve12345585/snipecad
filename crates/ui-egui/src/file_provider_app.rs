@@ -1,6 +1,6 @@
 //! DXF capture over the existing format hooks; no storage backend or filesystem authority.
 use crate::{CadApp, file_providers::Action};
-use cadcraft_engine::cmd::file::{self, SaveAs};
+use snipecad_engine::cmd::file::{self, SaveAs};
 use serde_json::{Value, json};
 
 pub(crate) fn save(app: &mut CadApp, save_as: bool) -> Result<Value, String> {
@@ -94,13 +94,13 @@ pub(crate) fn tick(app: &mut CadApp) {
 
 /// The same modeled dependency boundary applies before provider Save and Open. In particular,
 /// provider bytes must not reach native OPEN's automatic IMAGE/XREF filesystem loaders.
-fn has_external_files(drawing: &cadcraft_doc::Drawing) -> bool {
+fn has_external_files(drawing: &snipecad_doc::Drawing) -> bool {
     drawing
         .model
         .iter()
         .chain(drawing.layouts.iter().flat_map(|layout| layout.entities.iter()))
         .chain(drawing.blocks.values().flat_map(|block| block.entities.iter()))
-        .any(|entity| matches!(&entity.kind, cadcraft_doc::EntityKind::Image(image) if !image.path.is_empty()))
+        .any(|entity| matches!(&entity.kind, snipecad_doc::EntityKind::Image(image) if !image.path.is_empty()))
         || drawing.blocks.values().any(|block| block.xref_path.as_ref().is_some_and(|path| !path.is_empty()))
 }
 

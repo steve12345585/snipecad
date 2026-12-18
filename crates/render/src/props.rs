@@ -3,22 +3,22 @@ use super::{Color, Ctx, Drawing, Entity, Ink, Lineweight, ink};
 
 /// An object's colour, lineweight (mm), linetype, linetype scale, visibility, the transparency
 /// of the layer it is drawn on (for ByLayer, see [`transparency`]) and its locked-layer fade.
-type Resolved = (Ink, f32, Option<cadcraft_doc::Linetype>, f64, bool, u8, u8);
+type Resolved = (Ink, f32, Option<snipecad_doc::Linetype>, f64, bool, u8, u8);
 
 pub(crate) fn resolve(ctx: &Ctx, e: &Entity, plotting: bool) -> Resolved {
     // A selection through a viewport counts a point on Defpoints inside a block whatever the
     // viewport freezes.
-    let kept = ctx.selecting && ctx.depth > 0 && cadcraft_doc::point_on_defpoints(e);
+    let kept = ctx.selecting && ctx.depth > 0 && snipecad_doc::point_on_defpoints(e);
     resolve_in(ctx, &e.common, plotting, if kept { &[] } else { ctx.frozen })
 }
 
 /// [`resolve`] for an object's properties `c`.
-pub(crate) fn resolve_common(ctx: &Ctx, c: &cadcraft_doc::Common, plotting: bool) -> Resolved {
+pub(crate) fn resolve_common(ctx: &Ctx, c: &snipecad_doc::Common, plotting: bool) -> Resolved {
     resolve_in(ctx, c, plotting, ctx.frozen)
 }
 
 /// [`resolve_common`] with `frozen` as the layers the viewport leaves out.
-fn resolve_in(ctx: &Ctx, c: &cadcraft_doc::Common, plotting: bool, frozen: &[String]) -> Resolved {
+fn resolve_in(ctx: &Ctx, c: &snipecad_doc::Common, plotting: bool, frozen: &[String]) -> Resolved {
     let d = ctx.d;
     // Layer "0" inside a block takes the insert's layer.
     let layer_name = if c.layer == "0" { ctx.block_layer.as_deref().unwrap_or("0") } else { c.layer.as_str() };
@@ -48,7 +48,7 @@ fn resolve_in(ctx: &Ctx, c: &cadcraft_doc::Common, plotting: bool, frozen: &[Str
 
 /// The fade (percent, 0..=90) of an object on `layer`: LAYLOCKFADECTL when the layer is locked
 /// (0 or negative: no fade); plots never fade. Only [`Options::on_screen`] builds apply it.
-fn lock_fade(d: &Drawing, layer: Option<&cadcraft_doc::Layer>, plotting: bool) -> u8 {
+fn lock_fade(d: &Drawing, layer: Option<&snipecad_doc::Layer>, plotting: bool) -> u8 {
     if plotting || !layer.is_some_and(|l| l.locked) {
         return 0;
     }
@@ -59,11 +59,11 @@ fn lock_fade(d: &Drawing, layer: Option<&cadcraft_doc::Layer>, plotting: bool) -
 /// layer's `layer` when ByLayer (layer 0 inside a block: the block reference's layer, as
 /// [`resolve_common`] finds it), the block reference's `block` when ByBlock (opaque outside
 /// blocks).
-pub(crate) fn transparency(t: cadcraft_doc::Transparency, layer: u8, block: u8) -> u8 {
+pub(crate) fn transparency(t: snipecad_doc::Transparency, layer: u8, block: u8) -> u8 {
     let t = match t {
-        cadcraft_doc::Transparency::Percent(p) => p,
-        cadcraft_doc::Transparency::ByBlock => block,
-        cadcraft_doc::Transparency::ByLayer => layer,
+        snipecad_doc::Transparency::Percent(p) => p,
+        snipecad_doc::Transparency::ByBlock => block,
+        snipecad_doc::Transparency::ByLayer => layer,
     };
     t.min(MAX_TRANSPARENCY)
 }

@@ -1,10 +1,10 @@
 //! Table cell styles, row/cell styles and formulas survive a DXF round trip (#534); other readers
 //! get the documented TABLESTYLE groups and a block drawn with the styles.
 
-use cadcraft_color::{Color, Rgb};
-use cadcraft_doc::*;
-use cadcraft_geom::Vec3;
-use cadcraft_io::SaveOptions;
+use snipecad_color::{Color, Rgb};
+use snipecad_doc::*;
+use snipecad_geom::Vec3;
+use snipecad_io::SaveOptions;
 use craft_dxf::Version;
 
 #[test]
@@ -23,11 +23,11 @@ fn modern_table_cell_values_have_reference_groups() {
         let table = Table { col_widths: vec![2.0; cols], row_heights: vec![0.5; rows], cells, title: merged, ..Table::default() };
         d.add(&Space::Model, Common::default(), EntityKind::Table(table.clone())).unwrap();
         if !merged {
-            let bytes = cadcraft_io::write_with(&d, "t.dxf", &SaveOptions { version: Some(Version::R2018), binary: true }).unwrap();
-            assert_eq!(first_table(&cadcraft_io::read(&bytes, "t.dxf").unwrap()).cells, table.cells);
+            let bytes = snipecad_io::write_with(&d, "t.dxf", &SaveOptions { version: Some(Version::R2018), binary: true }).unwrap();
+            assert_eq!(first_table(&snipecad_io::read(&bytes, "t.dxf").unwrap()).cells, table.cells);
         }
         for version in [Version::R2007, Version::R2010, Version::R2013, Version::R2018] {
-            let bytes = cadcraft_io::write_with(&d, "t.dxf", &SaveOptions { version: Some(version), binary: false }).unwrap();
+            let bytes = snipecad_io::write_with(&d, "t.dxf", &SaveOptions { version: Some(version), binary: false }).unwrap();
             let text = String::from_utf8(bytes.clone()).unwrap();
             let lines: Vec<_> = text.lines().map(str::trim).collect();
             let pairs: Vec<_> = lines.as_chunks::<2>().0.iter().map(|p| (p[0], p[1])).collect();
@@ -97,10 +97,10 @@ fn modern_table_cell_values_have_reference_groups() {
                     vec![("302", "")]
                 );
             }
-            assert_eq!(first_table(&cadcraft_io::read(&bytes, "t.dxf").unwrap()).cells, table.cells);
+            assert_eq!(first_table(&snipecad_io::read(&bytes, "t.dxf").unwrap()).cells, table.cells);
         }
         if merged {
-            let bytes = cadcraft_io::write_with(&d, "t.dxf", &SaveOptions { version: Some(Version::R2004), binary: false }).unwrap();
+            let bytes = snipecad_io::write_with(&d, "t.dxf", &SaveOptions { version: Some(Version::R2004), binary: false }).unwrap();
             let text = String::from_utf8(bytes).unwrap();
             let lines: Vec<_> = text.lines().map(str::trim).collect();
             let pairs: Vec<_> = lines.as_chunks::<2>().0.iter().map(|pair| (pair[0], pair[1])).collect();
@@ -126,7 +126,7 @@ fn modern_table_cell_values_have_reference_groups() {
 fn formatted_cell_text_reads_without_typed_text() {
     // Synthetic DXF with one complete value and one value split across chunks.
     let dxf = "0\nSECTION\n2\nENTITIES\n0\nACAD_TABLE\n100\nAcDbTable\n91\n1\n92\n2\n171\n1\n301\nCELL_VALUE\n302\nSingle\n304\nACVALUE_END\n171\n1\n301\nCELL_VALUE\n303\nFirst \n302\nsecond\n304\nACVALUE_END\n0\nENDSEC\n0\nEOF\n";
-    let table = first_table(&cadcraft_io::read(dxf.as_bytes(), "table.dxf").unwrap());
+    let table = first_table(&snipecad_io::read(dxf.as_bytes(), "table.dxf").unwrap());
     assert_eq!(table.cells[0][0].text, "Single");
     assert_eq!(table.cells[0][1].text, "First second");
 }
@@ -135,7 +135,7 @@ fn formatted_cell_text_reads_without_typed_text() {
 fn legacy_table_cell_text_stays_in_legacy_groups() {
     let (drawing, table) = sample();
     for version in [Version::R2000, Version::R2004] {
-        let bytes = cadcraft_io::write_with(&drawing, "t.dxf", &SaveOptions { version: Some(version), binary: false }).unwrap();
+        let bytes = snipecad_io::write_with(&drawing, "t.dxf", &SaveOptions { version: Some(version), binary: false }).unwrap();
         let text = String::from_utf8(bytes.clone()).unwrap();
         let lines: Vec<_> = text.lines().map(str::trim).collect();
         let pairs: Vec<_> = lines.as_chunks::<2>().0.iter().map(|pair| (pair[0], pair[1])).collect();
@@ -144,7 +144,7 @@ fn legacy_table_cell_text_stays_in_legacy_groups() {
         assert!(!pairs[start..end].iter().any(|pair| matches!(pair.0, "301" | "302" | "303" | "304")));
         let values: Vec<_> = pairs[start..end].iter().filter(|pair| pair.0 == "1").map(|pair| pair.1).collect();
         assert_eq!(values, table.cells.iter().flatten().map(|cell| cell.text.as_str()).collect::<Vec<_>>());
-        assert_eq!(first_table(&cadcraft_io::read(&bytes, "t.dxf").unwrap()).cells, table.cells);
+        assert_eq!(first_table(&snipecad_io::read(&bytes, "t.dxf").unwrap()).cells, table.cells);
     }
 }
 
@@ -160,7 +160,7 @@ fn long_modern_cell_text_roundtrips() {
     };
     d.add(&Space::Model, Common::default(), EntityKind::Table(table)).unwrap();
     for version in [Version::R2007, Version::R2018] {
-        let bytes = cadcraft_io::write_with(&d, "t.dxf", &SaveOptions { version: Some(version), binary: false }).unwrap();
+        let bytes = snipecad_io::write_with(&d, "t.dxf", &SaveOptions { version: Some(version), binary: false }).unwrap();
         let text = String::from_utf8(bytes.clone()).unwrap();
         let lines: Vec<_> = text.lines().collect();
         let pairs: Vec<_> = lines.as_chunks::<2>().0.iter().map(|pair| (pair[0].trim(), pair[1])).collect();
@@ -168,7 +168,7 @@ fn long_modern_cell_text_roundtrips() {
         let end = start + pairs[start..].iter().position(|pair| *pair == ("304", "ACVALUE_END")).unwrap();
         let formatted: String = pairs[start..end].iter().filter(|pair| matches!(pair.0, "302" | "303")).map(|pair| pair.1).collect();
         assert_eq!(formatted, value);
-        assert_eq!(first_table(&cadcraft_io::read(&bytes, "t.dxf").unwrap()).cells[0][0].text, value);
+        assert_eq!(first_table(&snipecad_io::read(&bytes, "t.dxf").unwrap()).cells[0][0].text, value);
     }
 }
 
@@ -219,13 +219,13 @@ fn first_table(d: &Drawing) -> Table {
 #[test]
 fn cell_styles_rows_and_formulas_roundtrip() {
     let (d, t) = sample();
-    let bytes = cadcraft_io::write(&d, "t.dxf").unwrap();
-    let back = cadcraft_io::read(&bytes, "t.dxf").unwrap();
+    let bytes = snipecad_io::write(&d, "t.dxf").unwrap();
+    let back = snipecad_io::read(&bytes, "t.dxf").unwrap();
     let st = back.table_styles.iter().find(|s| s.name == "Costs").unwrap();
     assert_eq!(st, d.table_styles.iter().find(|s| s.name == "Costs").unwrap());
     assert_eq!(first_table(&back), t);
     // And again (our own file read back writes the same).
-    let again = cadcraft_io::read(&cadcraft_io::write(&back, "t.dxf").unwrap(), "t.dxf").unwrap();
+    let again = snipecad_io::read(&snipecad_io::write(&back, "t.dxf").unwrap(), "t.dxf").unwrap();
     assert_eq!(first_table(&again), t);
     // Plain styles stay plain.
     let std = back.table_styles.iter().find(|s| s.name == "Standard").unwrap();
@@ -235,10 +235,10 @@ fn cell_styles_rows_and_formulas_roundtrip() {
 #[test]
 fn documented_groups_carry_the_builtin_styles() {
     let (d, _) = sample();
-    let text = String::from_utf8(cadcraft_io::write(&d, "t.dxf").unwrap()).unwrap();
+    let text = String::from_utf8(snipecad_io::write(&d, "t.dxf").unwrap()).unwrap();
     // Without our xdata a reader still gets the header fill and colours from the groups.
     let foreign = text.replace("CELLSTYLES", "SOMETHING_ELSE");
-    let back = cadcraft_io::read(foreign.as_bytes(), "t.dxf").unwrap();
+    let back = snipecad_io::read(foreign.as_bytes(), "t.dxf").unwrap();
     let st = back.table_styles.iter().find(|s| s.name == "Costs").unwrap();
     let h = st.cell_style(CellStyle::HEADER);
     assert_eq!((h.fill, h.text_color, h.borders.bottom.lineweight), (Some(Color::Index(2)), Color::Index(5), Lineweight::Mm100(50)));
@@ -249,7 +249,7 @@ fn documented_groups_carry_the_builtin_styles() {
 #[test]
 fn table_block_draws_fills_and_styles() {
     let (d, _) = sample();
-    let text = String::from_utf8(cadcraft_io::write(&d, "t.dxf").unwrap()).unwrap();
+    let text = String::from_utf8(snipecad_io::write(&d, "t.dxf").unwrap()).unwrap();
     // The (code, value) pairs of the BLOCKS section.
     let lines: Vec<&str> = text.lines().map(str::trim).collect();
     let pairs: Vec<(&str, &str)> = lines.chunks(2).filter_map(|c| if let [a, b] = c { Some((*a, *b)) } else { None }).collect();
@@ -267,10 +267,10 @@ fn table_block_draws_fills_and_styles() {
 #[test]
 fn hostile_table_xdata_is_ignored() {
     let (d, _) = sample();
-    let text = String::from_utf8(cadcraft_io::write(&d, "t.dxf").unwrap()).unwrap();
+    let text = String::from_utf8(snipecad_io::write(&d, "t.dxf").unwrap()).unwrap();
     // Broken JSON in both payloads: the file still opens, styles fall back to the groups.
     let broken = text.replace("{\"v\":1", "{\"v\":[[[");
-    let back = cadcraft_io::read(broken.as_bytes(), "t.dxf").unwrap();
+    let back = snipecad_io::read(broken.as_bytes(), "t.dxf").unwrap();
     let t = first_table(&back);
     assert!(t.row_styles.is_empty());
     assert_eq!(t.cells[3][1].text, "1.000");
@@ -280,12 +280,12 @@ fn hostile_table_xdata_is_ignored() {
 fn breaks_and_data_links_roundtrip_and_the_block_draws_the_parts() {
     let (mut d, mut t) = sample();
     t.breaks =
-        Some(TableBreak { enabled: true, height: 1.5, spacing: 0.5, offsets: vec![cadcraft_geom::Vec2::new(0.0, -1.0)], ..TableBreak::default() });
+        Some(TableBreak { enabled: true, height: 1.5, spacing: 0.5, offsets: vec![snipecad_geom::Vec2::new(0.0, -1.0)], ..TableBreak::default() });
     t.data_link = Some(DataLink { path: "costs.csv".into(), start_row: 1 });
     let h = d.model.iter().next().unwrap().handle;
     d.modify_entity(h, |e| e.kind = EntityKind::Table(t.clone())).unwrap();
-    let bytes = cadcraft_io::write(&d, "t.dxf").unwrap();
-    let back = cadcraft_io::read(&bytes, "t.dxf").unwrap();
+    let bytes = snipecad_io::write(&d, "t.dxf").unwrap();
+    let back = snipecad_io::read(&bytes, "t.dxf").unwrap();
     assert_eq!(first_table(&back), t);
     // Two parts: the block repeats the header row (Item / Cost).
     let text = String::from_utf8(bytes).unwrap();

@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used)]
 use super::*;
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 fn host() -> Host {
     let h = Host::default();
     h.set_session("0123456789abcdef0123456789abcdef".into()).unwrap();

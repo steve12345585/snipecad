@@ -2,10 +2,10 @@
 //! directions read in the current UCS, coordinates shown in it, the UCS system variables,
 //! UCSICON, paper space's own UCS, undo, and hostile input.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, HVal, Space};
-use cadcraft_engine::geom::{Vec2, Vec3};
-use cadcraft_engine::ucs::UcsFrame;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, HVal, Space};
+use snipecad_engine::geom::{Vec2, Vec3};
+use snipecad_engine::ucs::UcsFrame;
 use serde_json::{Value, json};
 
 const TAU: f64 = std::f64::consts::TAU;
@@ -48,7 +48,7 @@ fn logged(s: &Session, text: &str) -> bool {
 }
 
 fn var(s: &Session, name: &str) -> Value {
-    cadcraft_engine::sysvars::get(s, name).unwrap_or(Value::Null)
+    snipecad_engine::sysvars::get(s, name).unwrap_or(Value::Null)
 }
 
 fn vec3(v: &Value) -> Vec3 {
@@ -119,14 +119,14 @@ fn ucs_z_turns_about_z_and_defaults_to_ucsaxisang() {
     assert!(ang_eq(s.ucs().rotation(), 30f64.to_radians()));
     typed(&mut s, &["ucs z "]);
     assert!(ang_eq(s.ucs().rotation(), 120f64.to_radians()), "Enter takes UCSAXISANG (90)");
-    cadcraft_engine::sysvars::set(&mut s, "UCSAXISANG", &json!(45)).unwrap();
+    snipecad_engine::sysvars::set(&mut s, "UCSAXISANG", &json!(45)).unwrap();
     typed(&mut s, &["ucs z "]);
     assert!(ang_eq(s.ucs().rotation(), 165f64.to_radians()));
-    assert!(cadcraft_engine::sysvars::set(&mut s, "UCSAXISANG", &json!(33)).is_err(), "only the listed angles");
+    assert!(snipecad_engine::sysvars::set(&mut s, "UCSAXISANG", &json!(33)).is_err(), "only the listed angles");
     typed(&mut s, &["ucs z -165"]);
     assert!(ang_eq(s.ucs().rotation(), 0.0));
     // 30 is one of the listed angles too.
-    cadcraft_engine::sysvars::set(&mut s, "UCSAXISANG", &json!(30)).unwrap();
+    snipecad_engine::sysvars::set(&mut s, "UCSAXISANG", &json!(30)).unwrap();
     typed(&mut s, &["ucs z "]);
     assert!(ang_eq(s.ucs().rotation(), 30f64.to_radians()));
 }
@@ -197,7 +197,7 @@ fn ucs_object_follows_each_kind_of_object() {
         s.execute("ucs", &json!({"option": "object", "handle": h.hex(), "at": pick})).map_err(|e| e.to_string())?;
         Ok(s.ucs())
     };
-    use cadcraft_engine::doc::{Arc, Circle, Face3d, Line, LwPolyline, Point};
+    use snipecad_engine::doc::{Arc, Circle, Face3d, Line, LwPolyline, Point};
     // A line: the nearer end; X along the line.
     let u = at(&mut s, EntityKind::Line(Line { a: Vec3::new(10.0, 10.0, 0.0), b: Vec3::new(10.0, 30.0, 0.0) }), [10.0, 29.0]).unwrap();
     assert!(near3(u.origin, Vec3::new(10.0, 30.0, 0.0)) && near3(u.x, Vec3::new(0.0, -1.0, 0.0)), "{u:?}");
@@ -210,9 +210,9 @@ fn ucs_object_follows_each_kind_of_object() {
     // A polyline: its first vertex; X toward the next.
     let pl = LwPolyline {
         vertices: vec![
-            cadcraft_engine::geom::PolyVertex::new(Vec2::new(1.0, 1.0)),
-            cadcraft_engine::geom::PolyVertex::new(Vec2::new(1.0, 1.0)),
-            cadcraft_engine::geom::PolyVertex::new(Vec2::new(-4.0, 1.0)),
+            snipecad_engine::geom::PolyVertex::new(Vec2::new(1.0, 1.0)),
+            snipecad_engine::geom::PolyVertex::new(Vec2::new(1.0, 1.0)),
+            snipecad_engine::geom::PolyVertex::new(Vec2::new(-4.0, 1.0)),
         ],
         closed: false,
         const_width: 0.0,
@@ -237,7 +237,7 @@ fn ucs_object_follows_each_kind_of_object() {
     assert!(near3(u.x, Vec3::new(0.0, 1.0, 0.0)) && u.is_planar());
     let tilted = Face3d { corners: [Vec3::ZERO, Vec3::new(5.0, 0.0, 0.0), Vec3::new(5.0, 0.0, 5.0), Vec3::new(0.0, 0.0, 5.0)], hidden_edges: 0 };
     assert!(at(&mut s, EntityKind::Face3d(tilted), [0.0, 0.0]).unwrap_err().contains("not available yet"));
-    let ell = cadcraft_engine::doc::Ellipse { center: Vec3::ZERO, major: Vec3::new(2.0, 0.0, 0.0), ratio: 0.5, start: 0.0, end: TAU };
+    let ell = snipecad_engine::doc::Ellipse { center: Vec3::ZERO, major: Vec3::new(2.0, 0.0, 0.0), ratio: 0.5, start: 0.0, end: TAU };
     assert!(at(&mut s, EntityKind::Ellipse(ell), [0.0, 0.0]).is_err());
     assert!(at(&mut s, EntityKind::Line(Line { a: Vec3::ZERO, b: Vec3::new(0.0, 0.0, 9.0) }), [0.0, 0.0]).is_err());
     assert!(s.ucs().is_world(), "a refused object leaves the UCS");
@@ -369,7 +369,7 @@ fn paper_space_has_its_own_ucs() {
     assert!(logged(&s, "There is no previous UCS."), "model space's history isn't paper space's");
     s.execute("layout.set", &json!({"name": "Model"})).unwrap();
     assert!(near3(s.ucs().x, Vec3::new(0.0, 1.0, 0.0)), "model space kept its own");
-    let (m, _) = cadcraft_engine::ucs::current(s.doc().unwrap(), &Space::Model);
+    let (m, _) = snipecad_engine::ucs::current(s.doc().unwrap(), &Space::Model);
     assert!(near3(m.origin, Vec3::new(100.0, 50.0, 0.0)));
 }
 
@@ -426,7 +426,7 @@ fn directions_are_measured_from_the_ucs_x_axis() {
     let rot = s.doc().unwrap().model.iter().find_map(|e| if let EntityKind::Text(t) = &e.kind { Some(t.rotation) } else { None }).unwrap();
     assert!(ang_eq(rot, 30f64.to_radians()), "{rot}");
     // ANGBASE is measured from the UCS X axis too.
-    cadcraft_engine::sysvars::set(&mut s, "ANGBASE", &json!(90)).unwrap();
+    snipecad_engine::sysvars::set(&mut s, "ANGBASE", &json!(90)).unwrap();
     typed(&mut s, &["line 0,0 @10<0 "]);
     let (a, b) = last_line(&s);
     assert!(ang_eq((b - a).angle(), 120f64.to_radians()), "{:?}", (b - a).angle().to_degrees());
@@ -434,7 +434,7 @@ fn directions_are_measured_from_the_ucs_x_axis() {
     typed(&mut s, &["line 0,0 @10<<0 "]);
     let (a, b) = last_line(&s);
     assert!(ang_eq((b - a).angle(), 30f64.to_radians()));
-    cadcraft_engine::sysvars::set(&mut s, "ANGBASE", &json!(0)).unwrap();
+    snipecad_engine::sysvars::set(&mut s, "ANGBASE", &json!(0)).unwrap();
     // A rotation by an angle is a size, the same in any UCS.
     let h = s.execute("line", &json!({"points": [[0, 0], [10, 0]]})).unwrap()["handles"][0].as_str().unwrap().to_string();
     typed(&mut s, &["rotate l  0,0 90"]);
@@ -472,7 +472,7 @@ fn coordinates_are_shown_in_the_ucs() {
 fn ucs_variables_are_read_only() {
     let mut s = session();
     for v in ["UCSNAME", "UCSORG", "UCSXDIR", "UCSYDIR", "WORLDUCS"] {
-        assert!(cadcraft_engine::sysvars::set(&mut s, v, &json!(1)).is_err(), "{v}");
+        assert!(snipecad_engine::sysvars::set(&mut s, v, &json!(1)).is_err(), "{v}");
     }
     typed(&mut s, &["ucs 5,6 ", "ucs na s A"]);
     assert_eq!(var(&s, "UCSNAME"), json!("A"));
@@ -496,7 +496,7 @@ fn ucsicon_options() {
     assert_eq!(r, json!({"on": false, "origin": false}));
     assert_eq!(var(&s, "UCSICON"), json!(0));
     assert!(s.execute("ucsicon", &json!({"on": "yes"})).is_err());
-    assert!(cadcraft_engine::sysvars::set(&mut s, "UCSICON", &json!(9)).is_err());
+    assert!(snipecad_engine::sysvars::set(&mut s, "UCSICON", &json!(9)).is_err());
 }
 
 /// Asking UCSICON (or setting what is already set) leaves the drawing unmodified.
@@ -561,7 +561,7 @@ fn a_tilted_ucs_from_a_file_is_kept_and_input_stays_in_the_world_ucs() {
     // The UCS itself is untouched until the user sets another.
     assert!(near3(vec3(&var(&s, "UCSYDIR")), Vec3::new(0.0, 0.0, 1.0)));
     // A tilted named UCS isn't restored.
-    s.doc_mut().unwrap().ucss.push(cadcraft_engine::doc::Ucs {
+    s.doc_mut().unwrap().ucss.push(snipecad_engine::doc::Ucs {
         name: "FRONT".into(),
         origin: Vec3::ZERO,
         x_axis: Vec3::new(1.0, 0.0, 0.0),
@@ -617,8 +617,8 @@ fn hostile_ucs_input_never_panics() {
 /// ANGBASE), like every other typed direction.
 #[test]
 fn deferred_line_polar_follows_the_ucs() {
-    use cadcraft_engine::Input;
-    use cadcraft_engine::snap::{Deferred, SnapCurve, mode};
+    use snipecad_engine::Input;
+    use snipecad_engine::snap::{Deferred, SnapCurve, mode};
     let mut s = session();
     turned(&mut s);
     s.start("line").unwrap();
@@ -864,7 +864,7 @@ fn ucs_list_shows_far_axes_and_unusable_records() {
     s.execute("ucs", &json!({"option": "world"})).unwrap();
     let text = list(&mut s, "FAR");
     assert!(text.contains("X Axis = <1"), "{text}");
-    s.doc_mut().unwrap().ucss.push(cadcraft_engine::doc::Ucs {
+    s.doc_mut().unwrap().ucss.push(snipecad_engine::doc::Ucs {
         name: "BROKEN".into(),
         origin: Vec3::ZERO,
         x_axis: Vec3::ZERO,

@@ -1,8 +1,8 @@
 //! Readers recognise a saved revision cloud (#1570): a closed polyline with `RevcloudProps`
 //! xdata whose every arc has bulge 0.520567 (they accept 0.02 either way; 0.5 was just outside).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Drawing, EntityKind, Handle, RawTag};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Drawing, EntityKind, Handle, RawTag};
 use serde_json::{Value, json};
 
 const BULGE: f64 = 0.520567050552;
@@ -74,12 +74,12 @@ fn every_way_of_drawing_a_cloud_is_recognised() {
 fn a_saved_cloud_reads_back_as_a_cloud() {
     let mut s = Session::new();
     s.execute("revcloud", &json!({"p1": [0, 0], "p2": [100, 50], "arcLength": 15})).unwrap();
-    let text = cadcraft_io::write_dxf(s.doc().unwrap());
+    let text = snipecad_io::write_dxf(s.doc().unwrap());
     let lines: Vec<&str> = text.lines().map(str::trim).collect();
     let appid = lines.windows(2).any(|w| w[0] == "0" && w[1] == "APPID")
         && lines.windows(4).any(|w| w[0] == "AcDbRegAppTableRecord" && w[1] == "2" && w[2] == "RevcloudProps");
     assert!(appid, "RevcloudProps is a registered application");
-    let read = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+    let read = snipecad_io::read_dxf(text.as_bytes()).unwrap();
     let cloud = read.model.iter().find(|e| matches!(e.kind, EntityKind::LwPolyline(_))).map(|e| e.handle).unwrap();
     assert_cloud(&read, cloud, 15.0);
 }

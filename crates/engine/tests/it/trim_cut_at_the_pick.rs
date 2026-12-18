@@ -3,8 +3,8 @@
 //! over, and the piece runs on across it to the next cut either side. With no cut left, nothing is
 //! trimmed.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
 use serde_json::{Value, json};
 
 fn handle(v: &Value) -> Handle {

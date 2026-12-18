@@ -2,9 +2,9 @@
 //! objects inside it, placed by the reference (insertion point, scale, rotation), nested
 //! references too, and only the objects that are drawn.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Block, Entity, EntityKind, Handle, Line};
-use cadcraft_engine::geom::{Vec2, Vec3};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Block, Entity, EntityKind, Handle, Line};
+use snipecad_engine::geom::{Vec2, Vec3};
 use serde_json::{Value, json};
 
 /// The object a command made: its `handle`, or the first of its `handles`.
@@ -299,7 +299,7 @@ fn the_rollover_highlight_shows_the_cut_at_a_reference() {
     s.start("trim").unwrap();
     // Quick mode: every object is an edge. The piece past the reference's line is what goes.
     let part = s.highlight(l, Vec2::new(90.0, 0.0)).expect("a part of the line is highlighted");
-    let outline: Vec<Vec2> = part.iter().flat_map(|e| cadcraft_engine::select::hit_polylines(s.doc().unwrap(), e, 1e-4)).flatten().collect();
+    let outline: Vec<Vec2> = part.iter().flat_map(|e| snipecad_engine::select::hit_polylines(s.doc().unwrap(), e, 1e-4)).flatten().collect();
     let by_x = |a: &Vec2, b: &Vec2| a.x.total_cmp(&b.x);
     let (near, far) = (outline.iter().copied().min_by(by_x).unwrap(), outline.iter().copied().max_by(by_x).unwrap());
     assert!(near.near(Vec2::new(70.0, 0.0), 1e-6) && far.near(Vec2::new(100.0, 0.0), 1e-6), "{near:?} to {far:?}");
@@ -400,7 +400,7 @@ fn a_run_on_edge_in_a_large_reference_reaches_no_farther_than_outside_a_block() 
 /// A drawing whose block "TINY" holds `part` alone, referenced at the origin with `scale` on both
 /// axes. Returns the reference. The part goes into the block as it is, however small.
 fn one_part_reference(part: EntityKind, scale: f64) -> (Session, Handle) {
-    use cadcraft_engine::doc::{Common, Insert, Space};
+    use snipecad_engine::doc::{Common, Insert, Space};
     let mut s = Session::new();
     let d = s.doc_mut().unwrap();
     let mut blk = Block::new("TINY");
@@ -416,7 +416,7 @@ fn one_part_reference(part: EntityKind, scale: f64) -> (Session, Handle) {
 /// outside a block does.
 #[test]
 fn an_endless_line_in_a_very_small_or_large_reference_still_cuts() {
-    use cadcraft_engine::doc::RayLine;
+    use snipecad_engine::doc::RayLine;
     let along_x = RayLine { base: Vec3::ZERO, dir: Vec3::new(1.0, 0.0, 0.0) };
     for scale in [1e-10, 1e-6, 1.0, 1e6, 1e10] {
         for part in [EntityKind::XLine(along_x.clone()), EntityKind::Ray(along_x.clone())] {
@@ -448,7 +448,7 @@ fn a_run_on_edge_runs_along_the_placed_line_however_short_it_is_in_its_block() {
 /// the only one drawn. `in_block`: the proxy is the one part of a block referenced at the origin,
 /// else it is in the drawing itself. Returns the reference or the proxy.
 fn proxy_with_one_drawn_graphic(in_block: bool) -> (Session, Handle) {
-    use cadcraft_engine::doc::{Common, Insert, Space, Unknown};
+    use snipecad_engine::doc::{Common, Insert, Space, Unknown};
     let mut s = Session::new();
     let d = s.doc_mut().unwrap();
     for (name, on, frozen) in [("OFF", false, false), ("FROZEN", true, true)] {
@@ -509,7 +509,7 @@ fn proxy_graphics_that_are_not_drawn_are_not_edges() {
 /// reference had the whole bound to itself, so the walk over all of them had none.)
 #[test]
 fn the_look_for_edges_in_references_is_bounded_over_all_of_them() {
-    use cadcraft_engine::doc::{Common, Insert, Space};
+    use snipecad_engine::doc::{Common, Insert, Space};
     let (mut s, _) = one_reference();
     let d = s.doc_mut().unwrap();
     let at = |x: f64, y: f64| EntityKind::Insert(Insert { block: "B".into(), insert: Vec3::new(x, y, 0.0), ..Insert::default() });
@@ -530,7 +530,7 @@ fn the_look_for_edges_in_references_is_bounded_over_all_of_them() {
 /// above the X axis. The graphics of the six are more than one look for edges may visit.
 /// `drawn`: whether the short lines are drawn, or hidden (the vertical line always is drawn).
 fn references_to_a_proxy_with_many_graphics(drawn: bool) -> Session {
-    use cadcraft_engine::doc::{Common, Insert, Space, Unknown};
+    use snipecad_engine::doc::{Common, Insert, Space, Unknown};
     let mut s = Session::new();
     let d = s.doc_mut().unwrap();
     let graphic =
@@ -583,7 +583,7 @@ fn the_graphics_of_a_proxy_in_references_count_toward_the_bound() {
         s.zoom_extents().unwrap();
         s.start("trim").unwrap();
         let part = s.highlight(l, Vec2::new(10.0, 0.0)).expect("a part of the line is highlighted");
-        let outline: Vec<Vec2> = part.iter().flat_map(|e| cadcraft_engine::select::hit_polylines(s.doc().unwrap(), e, 1e-4)).flatten().collect();
+        let outline: Vec<Vec2> = part.iter().flat_map(|e| snipecad_engine::select::hit_polylines(s.doc().unwrap(), e, 1e-4)).flatten().collect();
         let by_x = |a: &Vec2, b: &Vec2| a.x.total_cmp(&b.x);
         let (near, far) = (outline.iter().copied().min_by(by_x).unwrap(), outline.iter().copied().max_by(by_x).unwrap());
         if !(near.near(Vec2::new(0.0, 0.0), 1e-6) && far.near(Vec2::new(70.0, 0.0), 1e-6)) {

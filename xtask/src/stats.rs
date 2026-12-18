@@ -140,7 +140,7 @@ mod tests {
     /// (planted by another user, or a symlink) makes the test fail instead of redirecting its writes.
     fn fresh_dir(tag: &str) -> std::path::PathBuf {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
-        let p = std::env::temp_dir().join(format!("cadcraft-{tag}-{}-{nanos}", std::process::id()));
+        let p = std::env::temp_dir().join(format!("snipecad-{tag}-{}-{nanos}", std::process::id()));
         #[cfg_attr(not(unix), allow(unused_mut))]
         let mut b = std::fs::DirBuilder::new();
         #[cfg(unix)]

@@ -1,8 +1,8 @@
 //! Ctrl+=, Ctrl++, Ctrl+- and Ctrl+0 (Cmd on macOS) change the interface scale of the Options dialog.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::docking::Panel;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::docking::Panel;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Key, Modifiers, accesskit::Role, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{Queryable, by};
@@ -12,7 +12,7 @@ fn harness() -> Harness<'static, CadApp> {
     let mut app = CadApp::new(Session::default(), Services::default());
     app.ui.start_tab = false;
     app.ui.in_window_menu = false;
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1280.0, 800.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1280.0, 800.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);

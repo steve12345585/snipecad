@@ -5,9 +5,9 @@
 //! and the factor offered next time work as before. Without the option a point's factor is its
 //! distance from the base point, as before.
 
-use cadcraft_engine::doc::EntityKind;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::EntityKind;
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
 
 /// A session with an open `w` x `h` frame of two lines, (0,0)-(w,0) and (w,0)-(w,h).
 fn frame(w: f64, h: f64) -> Session {

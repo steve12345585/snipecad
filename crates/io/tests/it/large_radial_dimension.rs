@@ -1,9 +1,9 @@
-//! A dimension CADCraft keeps as read (LARGE_RADIAL_DIMENSION, ARC_DIMENSION) draws its `*D`
+//! A dimension SnipeCAD keeps as read (LARGE_RADIAL_DIMENSION, ARC_DIMENSION) draws its `*D`
 //! block, as AutoCAD does, else the proxy graphics in its AcDbEntity part (#3438); saving keeps
 //! the block, which AutoCAD needs to read the dimension (#1161).
 
-use cadcraft_doc::{EntityKind, Space};
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_doc::{EntityKind, Space};
+use snipecad_io::{read_dxf, write_dxf};
 
 fn chunk(kind: u32, data: &[u8]) -> Vec<u8> {
     let mut d = data.to_vec();
@@ -122,7 +122,7 @@ fn file(block: bool) -> String {
     t.iter().map(|(c, v)| format!("{c}\n{v}\n")).collect()
 }
 
-fn graphics_kinds(d: &cadcraft_doc::Drawing) -> Vec<String> {
+fn graphics_kinds(d: &snipecad_doc::Drawing) -> Vec<String> {
     d.model
         .iter()
         .find_map(|e| match &e.kind {
@@ -147,7 +147,7 @@ fn a_kept_dimension_draws_its_block_and_saving_keeps_it() {
         _ => None,
     });
     assert!(
-        reference.is_some_and(|c| c.transparency == cadcraft_doc::Transparency::ByBlock && c.plot_style == "ByBlock" && c.layer == "0"),
+        reference.is_some_and(|c| c.transparency == snipecad_doc::Transparency::ByBlock && c.plot_style == "ByBlock" && c.layer == "0"),
         "the reference passes the dimension's traits on"
     );
     let b = d.extents(&Space::Model);

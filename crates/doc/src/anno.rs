@@ -14,7 +14,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use cadcraft_geom::{Mat3, Vec2};
+use snipecad_geom::{Mat3, Vec2};
 
 use crate::{Common, Drawing, Entity, EntityKind};
 
@@ -181,7 +181,7 @@ pub fn shift_position(k: &mut EntityKind, by: Vec2) {
     if !by.is_finite() || by == Vec2::ZERO {
         return;
     }
-    let add = |p: &mut cadcraft_geom::Vec3| {
+    let add = |p: &mut snipecad_geom::Vec3| {
         p.x += by.x;
         p.y += by.y;
     };

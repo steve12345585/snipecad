@@ -2,7 +2,7 @@
 //! hard owner reference (360), is kept with it, as one application's proxy object held by another.
 //! In DXF and in DWG, save after save.
 
-use cadcraft_io::{read, read_dxf, write, write_dxf};
+use snipecad_io::{read, read_dxf, write, write_dxf};
 
 /// A named object dictionary entry `OTHER_APP` (a dictionary) with an XRECORD that holds a second
 /// XRECORD by a 360 reference; the second one's owner is null. An object nothing keeps names the
@@ -91,7 +91,7 @@ fn check(text: &str, label: &str) {
 
 #[test]
 fn an_object_held_by_a_kept_one_is_kept() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut d = read_dxf(source().as_bytes()).expect("read");
     for generation in 1..=2 {
         let text = write_dxf(&d);
@@ -109,7 +109,7 @@ fn an_object_held_by_a_kept_one_is_kept() {
 /// Mutual hard owners must not erase the live path through a retained dictionary entry.
 #[test]
 fn cyclic_hard_owners_with_a_live_holder_stay_kept() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let groups = [
         (0, "SECTION"),
         (2, "OBJECTS"),

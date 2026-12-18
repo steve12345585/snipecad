@@ -1,5 +1,5 @@
 //! Edit Attributes: INSERT asks for its attribute values in one dialog when ATTDIA is 1
-//! ([`cadcraft_engine::Session::attribute_entry`]). OK answers INSERT's prompts in turn, Cancel
+//! ([`snipecad_engine::Session::attribute_entry`]). OK answers INSERT's prompts in turn, Cancel
 //! cancels the command; values typed at the command line still work, and the dialog goes away
 //! after the first one. The draft, the window and its fields belong to the drawing and command
 //! that asked for them, so an INSERT started after a cancel starts again from its own defaults
@@ -13,7 +13,7 @@ use crate::theme::Tokens;
 /// The values being edited, for the drawing and command that asked for them.
 #[derive(Clone)]
 struct State {
-    /// The drawing and the command instance ([`cadcraft_engine::AttribEntry`]): a draft made for
+    /// The drawing and the command instance ([`snipecad_engine::AttribEntry`]): a draft made for
     /// one command is never used by another, even for the same block.
     drawing: u64,
     command: u64,
@@ -29,7 +29,7 @@ struct State {
 
 impl State {
     /// Whether this draft is the one `entry` asks for.
-    fn owns(&self, entry: &cadcraft_engine::AttribEntry) -> bool {
+    fn owns(&self, entry: &snipecad_engine::AttribEntry) -> bool {
         self.drawing == entry.drawing && self.command == entry.command && self.block == entry.block && self.values.len() == entry.rows.len()
     }
 }
@@ -41,7 +41,7 @@ fn state_id() -> egui::Id {
 /// The dialog's window id, with the drawing and command it belongs to: the window and every
 /// widget in it are new for a replacement command, so a press on the old dialog's OK never ends
 /// on the new one, and no focus, keyboard or scroll state carries over.
-fn window_id(entry: &cadcraft_engine::AttribEntry) -> egui::Id {
+fn window_id(entry: &snipecad_engine::AttribEntry) -> egui::Id {
     egui::Id::unique(("Edit Attributes", entry.drawing, entry.command))
 }
 
@@ -138,7 +138,7 @@ pub fn show(app: &mut CadApp, ctx: &egui::Context) {
         Done::Ok => {
             ctx.data_mut(|d| d.remove::<State>(state_id()));
             for a in entry.answers(&st.values) {
-                if app.session.input(cadcraft_engine::Input::Text(a)).is_err() {
+                if app.session.input(snipecad_engine::Input::Text(a)).is_err() {
                     break;
                 }
             }

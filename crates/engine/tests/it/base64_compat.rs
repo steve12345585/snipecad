@@ -1,5 +1,5 @@
-//! File and automation inputs retain CADCraft's accepted Base64 forms.
-use cadcraft_engine::cmd::file::{base64_decode, base64_encode};
+//! File and automation inputs retain SnipeCAD's accepted Base64 forms.
+use snipecad_engine::cmd::file::{base64_decode, base64_encode};
 
 #[test]
 fn legacy_inputs_and_standard_outputs_survive_the_shared_cutover() {

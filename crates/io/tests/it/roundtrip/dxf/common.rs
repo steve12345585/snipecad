@@ -6,10 +6,10 @@
 //! https://ezdxf.readthedocs.io/en/stable/concepts/true_color.html
 //! https://ezdxf.readthedocs.io/en/stable/concepts/transparency.html
 
-use cadcraft_color::{Color, Rgb};
-use cadcraft_doc::{Common, Drawing, EntityKind, Layer, Lineweight, Transparency};
-use cadcraft_geom::Vec3;
-use cadcraft_io::{SaveOptions, Version, read, write_with};
+use snipecad_color::{Color, Rgb};
+use snipecad_doc::{Common, Drawing, EntityKind, Layer, Lineweight, Transparency};
+use snipecad_geom::Vec3;
+use snipecad_io::{SaveOptions, Version, read, write_with};
 use craft_dxf::{Tag, records, sections};
 
 fn fixture(properties: &str) -> Drawing {

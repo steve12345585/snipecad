@@ -2,7 +2,7 @@
 //! variables and ENDSECs between them, and no EOF). Every section is read, not just the last
 //! one (#865).
 
-use cadcraft_doc::{EntityKind, Handle};
+use snipecad_doc::{EntityKind, Handle};
 
 #[test]
 fn entities_of_every_entities_section_are_read() {
@@ -12,7 +12,7 @@ fn entities_of_every_entities_section_are_read() {
                 0\nENDSEC\n9\n$EXTMIN\n10\n0\n20\n0\n0\nENDSEC\n\
                 0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n0\n20\n1\n11\n1\n21\n1\n0\nENDSEC\n\
                 0\nSECTION\n2\nENTITIES\n0\nENDSEC\n";
-    let d = cadcraft_io::read(text.as_bytes(), "t.dxf").unwrap();
+    let d = snipecad_io::read(text.as_bytes(), "t.dxf").unwrap();
     let lines = d.model.iter().filter(|e| matches!(e.kind, EntityKind::Line(_))).count();
     let texts = d.model.iter().filter(|e| matches!(e.kind, EntityKind::Text(_))).count();
     assert_eq!((lines, texts, d.model.len()), (2, 1, 3));
@@ -28,7 +28,7 @@ fn repeated_handles_across_entities_sections_keep_both_entities() {
                 0\nENDSEC\n\
                 0\nSECTION\n2\nENTITIES\n0\nLINE\n5\n300\n8\n0\n10\n0\n20\n1\n11\n1\n21\n1\n0\nENDSEC\n\
                 0\nEOF\n";
-    let d = cadcraft_io::read(text.as_bytes(), "t.dxf").unwrap();
+    let d = snipecad_io::read(text.as_bytes(), "t.dxf").unwrap();
     let lines = d.model.iter().filter(|e| matches!(e.kind, EntityKind::Line(_))).count();
     assert_eq!(lines, 2, "the second section's line replaced the first");
     let handles: Vec<Handle> = d.model.iter().map(|e| e.handle).collect();
@@ -51,7 +51,7 @@ fn duplicate_mleader_handles_keep_each_deferred_style_fixup() {
         mleader("B"),
         mleader("C"),
     );
-    let d = cadcraft_io::read(text.as_bytes(), "t.dxf").unwrap();
+    let d = snipecad_io::read(text.as_bytes(), "t.dxf").unwrap();
     let mut handles_by_style = std::collections::HashMap::new();
     for e in d.model.iter() {
         if let EntityKind::MLeader(m) = &e.kind {
@@ -77,7 +77,7 @@ fn duplicate_table_handles_keep_each_deferred_style_fixup() {
         table("A"),
         table("B"),
     );
-    let d = cadcraft_io::read(text.as_bytes(), "t.dxf").unwrap();
+    let d = snipecad_io::read(text.as_bytes(), "t.dxf").unwrap();
     let tables: Vec<_> = d
         .model
         .iter()

@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use cadcraft_fonts::shx;
+use snipecad_fonts::shx;
 
 const FONT: &str = "*0,4,closed\n6,2,0,0\n*65,7,UCA\n1,064,040,06C,2,020,0\n";
 
@@ -24,7 +24,7 @@ impl Drop for TestDir {
 fn fresh_dir(tag: &str) -> TestDir {
     let mut n = 0u32;
     loop {
-        let dir = std::env::temp_dir().join(format!("cadcraft-shx-{tag}-{}-{n}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-shx-{tag}-{}-{n}", std::process::id()));
         match std::fs::create_dir(&dir) {
             Ok(()) => return TestDir(dir),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
@@ -40,11 +40,11 @@ fn guards_that_ran_out_refuse_every_font() {
     let bytes = shx::compile(FONT).unwrap();
     let owner = fresh_dir("closed");
     let dir = owner.0.clone();
-    std::fs::write(dir.join("cadcraft-closed-ok.shx"), &bytes).unwrap();
+    std::fs::write(dir.join("snipecad-closed-ok.shx"), &bytes).unwrap();
     shx::set_font_dirs(vec![dir.clone()]);
-    assert!(shx::find("cadcraft-closed-ok.shx").is_some(), "found while nothing guards the folder");
+    assert!(shx::find("snipecad-closed-ok.shx").is_some(), "found while nothing guards the folder");
     for n in 0..6000 {
         shx::add_drawing_dir_guarded(&dir.join(format!("drawings-{n}")), "closed", Arc::new(|_: &Path| true));
     }
-    assert!(shx::find("cadcraft-closed-ok.shx").is_none(), "refused once the guards ran out");
+    assert!(shx::find("snipecad-closed-ok.shx").is_none(), "refused once the guards ran out");
 }

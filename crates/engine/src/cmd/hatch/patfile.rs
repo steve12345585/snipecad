@@ -8,8 +8,8 @@
 
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
-use cadcraft_doc::library::files::{UserPattern, parse_pat};
-use cadcraft_doc::library::{PatternLine, is_reserved_pattern_name, standard_patterns};
+use snipecad_doc::library::files::{UserPattern, parse_pat};
+use snipecad_doc::library::{PatternLine, is_reserved_pattern_name, standard_patterns};
 use serde_json::{Value, json};
 
 use super::super::helpers::support_text;
@@ -70,17 +70,17 @@ pub fn pattern_choices() -> Vec<PatternChoice> {
     v
 }
 
-fn embedded(d: &cadcraft_doc::Drawing) -> impl Iterator<Item = &cadcraft_doc::Hatch> {
+fn embedded(d: &snipecad_doc::Drawing) -> impl Iterator<Item = &snipecad_doc::Hatch> {
     let stores = std::iter::once(&d.model)
         .chain(d.layouts.iter().map(|l| &l.entities))
         .chain(d.blocks.values().filter(|b| b.xref_path.is_none()).map(|b| &b.entities));
     stores.flat_map(|s| s.iter()).filter_map(|e| match &e.kind {
-        cadcraft_doc::EntityKind::Hatch(h) if !h.pattern_lines.is_empty() => Some(h),
+        snipecad_doc::EntityKind::Hatch(h) if !h.pattern_lines.is_empty() => Some(h),
         _ => None,
     })
 }
 
-pub(crate) fn drawing_lines(d: &cadcraft_doc::Drawing, name: &str) -> Option<Vec<PatternLine>> {
+pub(crate) fn drawing_lines(d: &snipecad_doc::Drawing, name: &str) -> Option<Vec<PatternLine>> {
     if is_reserved_pattern_name(name) {
         return None;
     }
@@ -88,7 +88,7 @@ pub(crate) fn drawing_lines(d: &cadcraft_doc::Drawing, name: &str) -> Option<Vec
 }
 
 /// An embedded definition takes precedence over the session library in its own drawing.
-pub fn pattern_choices_in(d: &cadcraft_doc::Drawing) -> Vec<PatternChoice> {
+pub fn pattern_choices_in(d: &snipecad_doc::Drawing) -> Vec<PatternChoice> {
     let mut choices = pattern_choices();
     let mut seen = std::collections::HashSet::new();
     for h in embedded(d) {
@@ -105,7 +105,7 @@ pub fn pattern_choices_in(d: &cadcraft_doc::Drawing) -> Vec<PatternChoice> {
 }
 
 /// Make embedded custom definitions available when opening the hatch manager in an older drawing.
-pub fn register_drawing_patterns(d: &cadcraft_doc::Drawing) {
+pub fn register_drawing_patterns(d: &snipecad_doc::Drawing) {
     let mut user = store();
     let mut known: std::collections::HashSet<_> = user.iter().map(|p| p.name.to_ascii_uppercase()).collect();
     for h in embedded(d) {

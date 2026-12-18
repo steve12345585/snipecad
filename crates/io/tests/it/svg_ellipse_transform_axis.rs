@@ -1,8 +1,8 @@
 //! SVG import of an ellipse under a rotation, skew or non-uniform scale: the major axis of the
 //! resulting `ELLIPSE` must point along the major axis of the transformed shape in the output plane.
 
-use cadcraft_doc::EntityKind;
-use cadcraft_io::read;
+use snipecad_doc::EntityKind;
+use snipecad_io::read;
 
 /// Reads `<ellipse rx=20 ry=10>` under `transform` and returns (major direction angle, ratio).
 fn import(transform: &str) -> (f64, f64) {

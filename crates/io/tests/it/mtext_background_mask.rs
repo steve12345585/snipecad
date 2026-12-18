@@ -1,9 +1,9 @@
 //! MTEXT background mask (DXF groups 90, 63/421, 45) conditional emission and round-trip.
 
-use cadcraft_color::{Color, Rgb};
-use cadcraft_doc::{Common, Drawing, EntityKind, MText, MTextBackground, MTextColumnType, MTextColumns, Space};
-use cadcraft_geom::Vec3;
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_color::{Color, Rgb};
+use snipecad_doc::{Common, Drawing, EntityKind, MText, MTextBackground, MTextColumnType, MTextColumns, Space};
+use snipecad_geom::Vec3;
+use snipecad_io::{read_dxf, write_dxf};
 
 fn make_mtext(background: Option<MTextBackground>, columns: Option<MTextColumns>) -> MText {
     MText {

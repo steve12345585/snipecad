@@ -12,9 +12,9 @@ use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::sync::{Arc, Mutex, Weak};
 
-use cadcraft_doc::Raster;
-use cadcraft_geom::{Bounds2, Vec2};
-use cadcraft_render::{DImage, DisplayList, Kind};
+use snipecad_doc::Raster;
+use snipecad_geom::{Bounds2, Vec2};
+use snipecad_render::{DImage, DisplayList, Kind};
 use egui::{Color32, Mesh, Rect, Shape, TextureHandle, TextureOptions, epaint::Vertex, pos2};
 
 use super::Xf;
@@ -182,7 +182,7 @@ pub(super) fn draw(p: &egui::Painter, xf: &Xf, list: &DisplayList) {
 
 /// The image tiles uploaded so far, kept between frames.
 fn textures(ctx: &egui::Context) -> Textures {
-    ctx.data_mut(|d| d.get_temp_mut_or_default::<Textures>(egui::Id::unique("cadcraft-raster-textures")).clone())
+    ctx.data_mut(|d| d.get_temp_mut_or_default::<Textures>(egui::Id::unique("snipecad-raster-textures")).clone())
 }
 
 /// Draw one image as textured meshes, one per tile on screen: its rectangle, or the outline it is
@@ -282,7 +282,7 @@ fn cut<'a>(img: &'a DImage, xf: &Xf, canvas: Rect) -> Cut<'a> {
 fn triangles(img: &DImage, outline: Option<&[Vec2]>) -> Vec<Vec2> {
     match outline {
         Some(o) => {
-            let mut t = cadcraft_render::triangulate_evenodd(&[o.to_vec()]);
+            let mut t = snipecad_render::triangulate_evenodd(&[o.to_vec()]);
             t.truncate(t.len() - t.len() % 3);
             t
         }
@@ -296,9 +296,9 @@ fn triangles(img: &DImage, outline: Option<&[Vec2]>) -> Vec<Vec2> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cadcraft_doc::{Common, Drawing, EntityKind, Image, Space};
-    use cadcraft_geom::Vec3;
-    use cadcraft_render::{Options, build};
+    use snipecad_doc::{Common, Drawing, EntityKind, Image, Space};
+    use snipecad_geom::Vec3;
+    use snipecad_render::{Options, build};
     use egui::epaint::ClippedShape;
 
     fn v(x: f64, y: f64) -> Vec2 {
@@ -515,7 +515,7 @@ mod tests {
     /// changes with it.
     #[test]
     fn on_screen_images_lie_under_the_lines_whatever_the_draw_order() {
-        use cadcraft_doc::Line;
+        use snipecad_doc::Line;
         let line = EntityKind::Line(Line { a: Vec3::new(0.0, 5.0, 0.0), b: Vec3::new(10.0, 5.0, 0.0) });
         let image = EntityKind::Image(Image {
             u: Vec3::new(5.0, 0.0, 0.0),
@@ -536,7 +536,7 @@ mod tests {
             let xf = Xf { rect, center: v(5.0, 5.0), scale: 10.0, twist: 0.0 };
             let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(rect), ..Default::default() }, |ui| {
                 let painter = ui.ctx().layer_painter(egui::LayerId::background()).with_clip_rect(rect);
-                crate::canvas::draw_list(&painter, &xf, &l, cadcraft_color::Rgb(0, 0, 0), false);
+                crate::canvas::draw_list(&painter, &xf, &l, snipecad_color::Rgb(0, 0, 0), false);
             });
             out.textures_delta.clear();
             let kinds: Vec<bool> = out.shapes.iter().map(|s| matches!(s.shape, Shape::Mesh(_))).collect();

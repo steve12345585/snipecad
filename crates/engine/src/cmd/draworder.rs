@@ -1,10 +1,10 @@
 //! Draw order: DRAWORDER (Above objects / Under objects / Front / Back), TEXTTOFRONT and
 //! HATCHTOBACK. The order is the order of a space's entity store, which DXF files keep as the
-//! order of their entity records (`cadcraft-io` also applies a SORTENTSTABLE when it reads one).
+//! order of their entity records (`snipecad-io` also applies a SORTENTSTABLE when it reads one).
 
 use std::collections::{HashMap, HashSet};
 
-use cadcraft_doc::{EntityKind, Handle};
+use snipecad_doc::{EntityKind, Handle};
 use serde_json::{Value, json};
 
 use super::machines::{SelOutcome, SelectPhase, SelectRun};
@@ -63,7 +63,7 @@ enum Order {
     Under,
 }
 
-fn reorder_store(st: &mut cadcraft_doc::EntityStore, hs: &[Handle], order: Order) -> usize {
+fn reorder_store(st: &mut snipecad_doc::EntityStore, hs: &[Handle], order: Order) -> usize {
     let index: HashMap<Handle, usize> = st.handles().into_iter().enumerate().map(|(i, h)| (h, i)).collect();
     let mut moving: Vec<(usize, Handle)> = hs.iter().filter_map(|h| index.get(h).map(|i| (*i, *h))).collect();
     moving.sort_unstable();

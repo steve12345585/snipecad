@@ -1,9 +1,9 @@
 //! A solid fill is plotted to PDF as the outline of its triangles (#3459): far less path data,
 //! the same filled area, islands still empty.
 
-use cadcraft_doc::{Common, Drawing, EntityKind, Hatch, HatchLoop, Space};
-use cadcraft_geom::{PolyVertex, Vec2};
-use cadcraft_io::plotter;
+use snipecad_doc::{Common, Drawing, EntityKind, Hatch, HatchLoop, Space};
+use snipecad_geom::{PolyVertex, Vec2};
+use snipecad_io::plotter;
 use serde_json::json;
 
 /// Vertices of the outer boundary.

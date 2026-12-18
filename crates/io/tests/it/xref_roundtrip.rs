@@ -5,10 +5,10 @@
 
 use std::sync::Arc;
 
-use cadcraft_color::Color;
-use cadcraft_doc::*;
-use cadcraft_geom::Vec3;
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_color::Color;
+use snipecad_doc::*;
+use snipecad_geom::Vec3;
+use snipecad_io::{read_dxf, write_dxf};
 use craft_dxf::{Tag, parse_ascii, records, sections, write_ascii};
 
 fn roundtrip(d: &Drawing) -> Drawing {

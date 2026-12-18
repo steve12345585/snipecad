@@ -131,8 +131,8 @@ pub const UI_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = &[
     ("ui.dialog.dsettings", "Drafting Settings...", &[], None),
     #[cfg(not(target_arch = "wasm32"))]
     ("ui.updates.check", "Check for Updates…", &["Help", "Check for Updates…"], None),
-    ("ui.dialog.about", "About CADCraft", &["Help", "About CADCraft"], None),
-    ("ui.dialog.commands", "Command Reference", &["Help", "CADCraft Help"], Some("F1")),
+    ("ui.dialog.about", "About SnipeCAD", &["Help", "About SnipeCAD"], None),
+    ("ui.dialog.commands", "Command Reference", &["Help", "SnipeCAD Help"], Some("F1")),
     ("ui.toggle.history", "Command History", &["Window", "Command History"], Some("F2")),
     ("ui.cmdline.lines", "Command Line History Lines", &[], None),
     ("ui.cmdline.clear", "Clear Command History", &[], None),
@@ -141,7 +141,7 @@ pub const UI_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = &[
     ("ui.shortcuts", "Keyboard Shortcuts...", &["Tools", "Customize", "Keyboard Shortcuts..."], None),
     ("ui.language", "Language", &[], None),
     ("ui.noop", "", &[], None),
-    ("ui.quit", "Quit CADCraft", &[], Some("Cmd+Q")),
+    ("ui.quit", "Quit SnipeCAD", &[], Some("Cmd+Q")),
 ];
 
 pub fn is_ui_command(id: &str) -> bool {
@@ -536,7 +536,7 @@ fn run_ui_command_inner(app: &mut CadApp, id: &str, params: &Value) -> Option<Re
             });
         }
         "ui.sample" => {
-            let d = cadcraft_engine::sample::default_sample();
+            let d = snipecad_engine::sample::default_sample();
             app.session.open_drawing(d, "Bracket", None);
             app.canvas.zoom_pending = true;
             app.ui.start_tab = false;
@@ -650,11 +650,11 @@ fn run_ui_command_inner(app: &mut CadApp, id: &str, params: &Value) -> Option<Re
         // open the Array window on it. ARRAY and -ARRAY stay on the command line, and JSON calls
         // keep the JSON form.
         "arrayrect" if params.is_null() => {
-            crate::arraydlg::open(app, cadcraft_engine::ArrayLiveKind::Rectangular);
+            crate::arraydlg::open(app, snipecad_engine::ArrayLiveKind::Rectangular);
             Ok(Value::Null)
         }
         "arraypolar" if params.is_null() => {
-            crate::arraydlg::open(app, cadcraft_engine::ArrayLiveKind::Polar);
+            crate::arraydlg::open(app, snipecad_engine::ArrayLiveKind::Polar);
             Ok(Value::Null)
         }
         // Typed or from the Tools menu: the Command Aliases dialog. JSON calls keep the JSON form.
@@ -760,7 +760,7 @@ pub fn tree(app: &CadApp) -> Vec<(String, Vec<Entry>)> {
             }
         }
     };
-    for c in cadcraft_engine::command_specs() {
+    for c in snipecad_engine::command_specs() {
         if !c.menu.is_empty() {
             add(c.menu, c.label, c.id, c.shortcut, crate::clipboard::offered(&app.session, c));
         }
@@ -1002,7 +1002,7 @@ pub fn run_transparent(app: &mut CadApp, id: &str) {
     }
 }
 
-/// CADCraft's keyboard shortcuts and function keys, each with the command it runs. Every shortcut a
+/// SnipeCAD's keyboard shortcuts and function keys, each with the command it runs. Every shortcut a
 /// command shows (its registry `key`, or a UI command's) must be here, or pressing it does nothing.
 pub(crate) fn builtin_shortcuts() -> Vec<(egui::KeyboardShortcut, &'static str)> {
     use egui::{Key, KeyboardShortcut, Modifiers};
@@ -1048,7 +1048,7 @@ pub(crate) fn builtin_shortcuts() -> Vec<(egui::KeyboardShortcut, &'static str)>
     ]
 }
 
-/// Keyboard shortcuts and function keys: the user's ([`crate::keys`]) and CADCraft's own.
+/// Keyboard shortcuts and function keys: the user's ([`crate::keys`]) and SnipeCAD's own.
 pub fn shortcuts(app: &mut CadApp, ctx: &egui::Context) {
     use egui::{Key, KeyboardShortcut, Modifiers};
     // A recording ends with the dialog it was started in; while it lasts the keys are its own, and so
@@ -1151,13 +1151,13 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use cadcraft_engine::Session;
-    use cadcraft_engine::cmd::file::{IoHooks, io, set_io};
+    use snipecad_engine::Session;
+    use snipecad_engine::cmd::file::{IoHooks, io, set_io};
     use serde_json::{Value, json};
 
     use crate::{CadApp, Services};
 
-    fn fake_plot(_: &cadcraft_doc::Drawing, _: &cadcraft_doc::Space, _: &Value) -> Result<Vec<u8>, String> {
+    fn fake_plot(_: &snipecad_doc::Drawing, _: &snipecad_doc::Space, _: &Value) -> Result<Vec<u8>, String> {
         Ok(b"%PDF-1.4 test".to_vec())
     }
 
@@ -1199,7 +1199,7 @@ mod tests {
         // macOS app menu, the only place that shows it.
         let elsewhere = [("Delete", "erase.selection"), ("Cmd+8", "ui.toggle.quickcalc"), ("Cmd+Q", "ui.quit")];
         let table = super::builtin_shortcuts();
-        let shown = cadcraft_engine::command_specs()
+        let shown = snipecad_engine::command_specs()
             .iter()
             .filter_map(|c| Some((c.shortcut?, c.id)))
             .chain(super::UI_COMMANDS.iter().filter_map(|(id, _, _, sc)| Some(((*sc)?, *id))));
@@ -1223,7 +1223,7 @@ mod tests {
         if io().and_then(|h| h.plot).is_none() {
             return; // another test installed hooks without a plotter first
         }
-        let path = std::env::temp_dir().join(format!("cadcraft-print-test-{}.pdf", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipecad-print-test-{}.pdf", std::process::id()));
         let ps = path.to_string_lossy().to_string();
         let _ = std::fs::remove_file(&path);
         let (mut app, asked) = app_with_picker(Some(ps.clone()));
@@ -1262,7 +1262,7 @@ mod tests {
 
 #[cfg(test)]
 mod reference_order_tests {
-    use cadcraft_engine::Session;
+    use snipecad_engine::Session;
 
     use super::{Entry, Reference, reference, tree};
     use crate::{CadApp, Services};
@@ -1354,7 +1354,7 @@ mod shortcut_label_tests {
 
 #[cfg(test)]
 mod units_dialog_tests {
-    use cadcraft_engine::Session;
+    use snipecad_engine::Session;
     use serde_json::json;
 
     use crate::{CadApp, Services};
@@ -1378,7 +1378,7 @@ mod units_dialog_tests {
 
 #[cfg(test)]
 mod clipboard_order_tests {
-    use cadcraft_engine::Session;
+    use snipecad_engine::Session;
     use serde_json::json;
 
     use crate::{CadApp, Services};
@@ -1386,7 +1386,7 @@ mod clipboard_order_tests {
     fn app_with_selected_line() -> CadApp {
         let mut app = CadApp::new(Session::new(), Services::default());
         let r = app.session.execute("line", &json!({ "points": [[0, 0], [10, 0]] })).unwrap();
-        let h = cadcraft_doc::Handle::parse_hex(r["handles"][0].as_str().unwrap()).unwrap();
+        let h = snipecad_doc::Handle::parse_hex(r["handles"][0].as_str().unwrap()).unwrap();
         app.session.set_selection(vec![h]);
         app
     }

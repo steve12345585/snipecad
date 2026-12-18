@@ -2,7 +2,7 @@
 //! Clear for the selected dimensions) and Save as New Style (a style made of a dimension's
 //! settings, its overrides included, which the dimension then uses).
 
-use cadcraft_doc::{DimStyle, EntityKind, Handle};
+use snipecad_doc::{DimStyle, EntityKind, Handle};
 use serde_json::{Value, json};
 
 use super::machines::SelectRun;

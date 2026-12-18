@@ -1,8 +1,8 @@
 //! A handle given more than once in `handles` names one object: the edit is applied to it once,
 //! and a copy is made of it once, as the selection set it stands for holds each object once.
 
-use cadcraft_doc::{EntityKind, Handle};
-use cadcraft_engine::Session;
+use snipecad_doc::{EntityKind, Handle};
+use snipecad_engine::Session;
 use serde_json::{Value, json};
 
 /// A drawing with the line 0,0 – 10,0; its handle.

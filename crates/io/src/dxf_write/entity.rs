@@ -37,7 +37,7 @@ pub(super) fn hatch_reactors(d: &Drawing) -> HashMap<Handle, Vec<String>> {
 /// (128) per face that names them (the others draw nothing and are dropped, as on read). Counts
 /// and indices are 16-bit groups (71–74), and no index is above the vertex count: a mesh too large
 /// for them is written as its 3D faces rather than with numbers cut short.
-fn polyface(w: &mut W, d: &Drawing, e: &Entity, m: &cadcraft_doc::PolyfaceMesh, owner: &str, paper: bool, cx: &Ctx) {
+fn polyface(w: &mut W, d: &Drawing, e: &Entity, m: &snipecad_doc::PolyfaceMesh, owner: &str, paper: bool, cx: &Ctx) {
     let faces: Vec<&[i32; 4]> = m.faces.iter().filter(|f| m.face3d(f).is_some()).collect();
     let max = usize::try_from(i16::MAX).unwrap_or(usize::MAX);
     if m.vertices.len() > max || faces.len() > max {
@@ -172,7 +172,7 @@ fn write_basic_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper: bo
             // The vertex identifiers the file gave the polyline (DXF 2010 and later), while its
             // vertices are where they were read: geometric constraints name its segments by them.
             let kept = d.foreign.entities.get(&e.handle).map(|x| x.vertex_ids.as_slice()).filter(|_| cx.target >= Version::R2010);
-            let ids = kept.and_then(|kept| cadcraft_doc::foreign::vertex_ids_for(kept, p.vertices.iter().map(|v| (v.p.x, v.p.y))));
+            let ids = kept.and_then(|kept| snipecad_doc::foreign::vertex_ids_for(kept, p.vertices.iter().map(|v| (v.p.x, v.p.y))));
             for (i, v) in p.vertices.iter().enumerate() {
                 w.p2(10, v.p);
                 if v.start_width != 0.0 || v.end_width != 0.0 {
@@ -390,7 +390,7 @@ fn write_text_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper: boo
                     {
                         match c {
                             Color::True(rgb) => {
-                                w.i(63, i64::from(cadcraft_color::nearest_aci(rgb)));
+                                w.i(63, i64::from(snipecad_color::nearest_aci(rgb)));
                                 w.i(421, i64::from(rgb.to_u32()));
                             }
                             c => w.i(63, i64::from(c.to_aci())),
@@ -433,7 +433,7 @@ fn write_insert_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper: b
             // The block's definitions by tag, gathered once for all the attributes (#1923).
             let defs = d.block(&i.block).map(|b| b.attdefs_by_tag()).unwrap_or_default();
             for (index, a) in i.attribs.iter().enumerate() {
-                let base = defs.get(&cadcraft_doc::TagKey(&a.tag)).map(|de| &de.common);
+                let base = defs.get(&snipecad_doc::TagKey(&a.tag)).map(|de| &de.common);
                 attrib_record(w, d, e, index, a, base, cx);
             }
             seqend_record(w, e);
@@ -487,7 +487,7 @@ fn write_dimension_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper
             Some(EntityKind::Dimension(s)) => s,
             _ => dm,
         };
-        let g = cadcraft_render::dimension_geometry(at, &style, d.header.f64("DIMSCALE", 1.0));
+        let g = snipecad_render::dimension_geometry(at, &style, d.header.f64("DIMSCALE", 1.0));
         w.p(11, if dm.user_text_pos { dm.text_mid } else { g.text_pos.to3(0.0) });
         // Group 12: a block read from a file keeps the dimension's moved-by offset (AutoCAD
         // draws the block translated by it); regenerated geometry already sits where the
@@ -503,7 +503,7 @@ fn write_dimension_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper
             DimKind::Radius => 4,
             DimKind::Angular3P => 5,
             DimKind::Ordinate { x_type } => 6 | if x_type { 64 } else { 0 },
-            // Written as aligned, marked by CADCraft xdata (see `dim_xdata`).
+            // Written as aligned, marked by SnipeCAD xdata (see `dim_xdata`).
             DimKind::ArcLength => 1,
         };
         w.i(70, ty | 32 | if dm.user_text_pos { 128 } else { 0 });
@@ -603,7 +603,7 @@ fn write_table_entity(w: &mut W, _d: &Drawing, e: &Entity, owner: &str, paper: b
         for c in t.col_widths.iter().take(cols) {
             w.f(142, *c);
         }
-        let cov = cadcraft_render::table_covered(t);
+        let cov = snipecad_render::table_covered(t);
         let span = |v: u32| i64::from(v.min(i16::MAX as u32));
         for r in 0..rows {
             for c in 0..cols {
@@ -775,7 +775,7 @@ fn write_hatch_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper: bo
         w.i(75, i64::from(h.style));
         // Pattern type: 0 for a user-defined hatch (its lines come from its angle, spacing and
         // double flag, groups 52, 41 and 77); 1 for a predefined (library) pattern.
-        let user = cadcraft_doc::library::is_user_pattern(&h.pattern);
+        let user = snipecad_doc::library::is_user_pattern(&h.pattern);
         w.i(76, if user { 0 } else { 1 });
         // Angle, scale and double flag are a pattern fill's: AutoCAD 2024 writes none of them on a
         // solid or gradient fill, and refuses a file whose solid HATCH has any of them ("Error:
@@ -785,7 +785,7 @@ fn write_hatch_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper: bo
             w.f(41, h.scale);
             // The lines read from the file, else the library's pattern of that name.
             let lines = if h.pattern_lines.is_empty() {
-                cadcraft_doc::library::pattern_for(d, &h.pattern).map(|p| p.lines).unwrap_or_default()
+                snipecad_doc::library::pattern_for(d, &h.pattern).map(|p| p.lines).unwrap_or_default()
             } else {
                 h.pattern_lines.clone()
             };
@@ -798,7 +798,7 @@ fn write_hatch_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper: bo
             w.i(78, lines.len() as i64);
             // The scale the renderer and the reader use: one too small to draw is 1, so a resave
             // writes the lines it read back.
-            let k = cadcraft_doc::library::effective_hatch_pattern_scale(h.scale);
+            let k = snipecad_doc::library::effective_hatch_pattern_scale(h.scale);
             for pl in lines {
                 let ang = pl.angle.to_radians() + h.angle;
                 w.f(53, ang.to_degrees());
@@ -839,7 +839,7 @@ fn write_viewport_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper:
         w.i(68, if v.on { i64::from(v.id.clamp(1, 32767)) } else { 0 });
         w.i(69, i64::from(v.id));
         // Within one turn, so a hostile twist (from JSON or MCP) writes a sane angle.
-        let twist = cadcraft_geom::norm_angle(v.view_twist());
+        let twist = snipecad_geom::norm_angle(v.view_twist());
         // The view centre in display coordinates (turned by the twist).
         w.p2(12, dxf_ext::model_center_to_dcs(v.view_center, twist));
         w.f(45, v.view_height);
@@ -852,7 +852,7 @@ fn write_viewport_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper:
         let clip = v.clip.filter(|h| *h != e.handle && d.entity(*h).is_some());
         let flags = 32768 | if v.locked { 16384 } else { 0 } | if clip.is_some() { 65536 } else { 0 } | if v.on { 0 } else { 131072 };
         // AutoCAD's frozen-layer list, before group 90 as in the DXF Reference: one pointer per
-        // layer, to its LAYER record. A name with no record goes in CADCraft's xdata below.
+        // layer, to its LAYER record. A name with no record goes in SnipeCAD's xdata below.
         let mut unrecorded: Vec<String> = Vec::new();
         for name in &v.frozen_layers {
             match w.layers.get(&name.to_ascii_uppercase()).cloned() {
@@ -886,7 +886,7 @@ fn write_viewport_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper:
         }
         let has_ucs_names = ucs_names.0.is_some() || ucs_names.1.is_some();
         let has_extra = v.extra.iter().any(|t| !crate::dxf_raw::is_pointer(t.code));
-        // One CADCraft xdata group holds all the lists: readers stop at the first group of an app.
+        // One SnipeCAD xdata group holds all the lists: readers stop at the first group of an app.
         if !unrecorded.is_empty() || !v.layer_colors.is_empty() || has_ucs_names || has_extra {
             w.s(1001, dxf_ext::APP);
             if !unrecorded.is_empty() {
@@ -946,7 +946,7 @@ fn write_other_entity(w: &mut W, _d: &Drawing, e: &Entity, owner: &str, paper: b
             w.s(1, &t.text);
             w.p(11, t.dir);
         }
-        // Entity types CADCraft doesn't model aren't written; the save command reports them.
+        // Entity types SnipeCAD doesn't model aren't written; the save command reports them.
         EntityKind::Unknown(_) => {}
         _ => {}
     }
@@ -976,7 +976,7 @@ fn mleader_fallback(w: &mut W, d: &Drawing, e: &Entity, m: &MLeader, owner: &str
 /// A hatch's gradient fill (DXF Reference, HATCH group codes 450–470): two-colour gradient
 /// with its rotation (radians), shift (0 = centered, 1 = shifted) and per-colour 463 records
 /// carrying ACI (63) and, for true colours, the RGB value (421). Those groups belong to R2004+
-/// files, so the same gradient also travels as `CADCRAFT` xdata, which survives this R2000
+/// files, so the same gradient also travels as `SNIPECAD` xdata, which survives this R2000
 /// file's conversion to DWG (where the native fields don't exist).
 fn gradient(w: &mut W, g: &Gradient) {
     w.i(450, 1);
@@ -990,7 +990,7 @@ fn gradient(w: &mut W, g: &Gradient) {
         w.f(463, k);
         match c {
             Color::True(rgb) => {
-                w.i(63, i64::from(cadcraft_color::nearest_aci(rgb)));
+                w.i(63, i64::from(snipecad_color::nearest_aci(rgb)));
                 w.i(421, i64::from(rgb.to_u32()));
             }
             c => w.i(63, i64::from(c.to_aci())),
@@ -1037,11 +1037,11 @@ fn extrusion(w: &mut W, e: &Entity) {
     }
 }
 
-/// Hatch origin and background colour as `CADCRAFT` xdata: `1000 HATCH`, the origin as a
+/// Hatch origin and background colour as `SNIPECAD` xdata: `1000 HATCH`, the origin as a
 /// world position (`1011`, moved with the hatch by other programs) and the background colour
 /// name (`1000`, empty for none). The DXF Reference has no HATCH groups for either: other
 /// readers get the origin through the pattern lines' base points (43/44), the background isn't
-/// carried. Appended to the gradient's `CADCRAFT` xdata when there is one.
+/// carried. Appended to the gradient's `SNIPECAD` xdata when there is one.
 fn hatch_xdata(w: &mut W, h: &Hatch) {
     if h.origin == Vec2::ZERO && h.background.is_none() {
         return;

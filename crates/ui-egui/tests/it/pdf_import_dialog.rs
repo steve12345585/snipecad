@@ -1,10 +1,10 @@
 //! PDF import exposes named placement controls and gives the page field initial keyboard focus.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::exchange::set_pdf_import;
-use cadcraft_engine::doc::{Common, Drawing, EntityKind, Line, Space};
-use cadcraft_engine::geom::Vec3;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::exchange::set_pdf_import;
+use snipecad_engine::doc::{Common, Drawing, EntityKind, Line, Space};
+use snipecad_engine::geom::Vec3;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::{Action, ActionData, ActionRequest, Live, Role};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -27,7 +27,7 @@ fn harness(path: String) -> Harness<'static, CadApp> {
     let services = Services { pick_open: Some(Box::new(move || Some(path.clone()))), ..Services::default() };
     let mut app = CadApp::new(Session::new(), services);
     app.start("pdfimport");
-    Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(egui::vec2(900.0, 700.0)).build_ui_state(
+    Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(egui::vec2(900.0, 700.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
@@ -48,7 +48,7 @@ fn set_number(h: &mut Harness<'_, CadApp>, name: &str, value: f64) {
 }
 
 fn pdf_path() -> (std::path::PathBuf, String) {
-    let name = format!("cadcraft-import-{}-{}.pdf", std::process::id(), NEXT_FILE.fetch_add(1, Ordering::Relaxed));
+    let name = format!("snipecad-import-{}-{}.pdf", std::process::id(), NEXT_FILE.fetch_add(1, Ordering::Relaxed));
     let path = std::env::temp_dir().join(name);
     std::fs::write(&path, b"%PDF-1.7\nsynthetic\n").unwrap();
     (path.clone(), path.to_string_lossy().into_owned())

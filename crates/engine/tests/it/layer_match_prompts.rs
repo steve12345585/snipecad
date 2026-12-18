@@ -1,9 +1,9 @@
 //! Typed LAYMCUR and LAYMCH ask for what they need (#3677), as LAYFRZ does; their JSON forms never
 //! prompt.
 
-use cadcraft_engine::doc::Handle;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::Handle;
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
 /// A line on layer "A" and one on "0" (the current layer), with nothing selected.
@@ -55,7 +55,7 @@ fn laymch_asks_for_objects_then_a_layer() {
 fn laymch_takes_the_picked_layer_as_it_is_spelled() {
     let (mut s, a, zero) = two_layers();
     s.execute("layer.new", &json!({ "name": "B" })).unwrap();
-    s.doc_mut().unwrap().layers.push(cadcraft_engine::doc::Layer::new(" B"));
+    s.doc_mut().unwrap().layers.push(snipecad_engine::doc::Layer::new(" B"));
     s.doc_mut().unwrap().modify_entity(a, |e| e.common.layer = " B".into()).unwrap();
     s.start("laymch").unwrap();
     s.input(Input::Pick(vec![zero])).unwrap();
@@ -72,7 +72,7 @@ fn laymch_takes_a_layer_by_name_and_a_selection_made_before() {
     s.cmdline("laymch").unwrap();
     // The selection is taken: the first question is the layer. Only a layer of the drawing does,
     // and none an xref brings.
-    s.doc_mut().unwrap().layers.push(cadcraft_engine::doc::Layer::new("Site|Walls"));
+    s.doc_mut().unwrap().layers.push(snipecad_engine::doc::Layer::new("Site|Walls"));
     for name in ["nosuch", "Site|Walls", "0"] {
         assert_eq!(layer_of(&s, a), "A");
         s.cmdline("n").unwrap();

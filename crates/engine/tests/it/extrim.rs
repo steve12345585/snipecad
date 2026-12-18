@@ -1,8 +1,8 @@
 //! EXTRIM (#2802): everything that crosses one cutting edge loses its part on the side picked.
 
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
 use serde_json::{Value, json};
 
 /// The handle a drawing command returns.
@@ -56,7 +56,7 @@ fn preview_segment(k: &EntityKind) -> [[i64; 2]; 2] {
 fn points_but(s: &Session, edge: &str) -> Vec<Vec2> {
     let d = s.doc().unwrap();
     let skip = Handle::parse_hex(edge).unwrap();
-    d.model.iter().filter(|e| e.handle != skip).flat_map(|e| cadcraft_engine::select::hit_polylines(d, e, 1e-4).into_iter().flatten()).collect()
+    d.model.iter().filter(|e| e.handle != skip).flat_map(|e| snipecad_engine::select::hit_polylines(d, e, 1e-4).into_iter().flatten()).collect()
 }
 
 /// The highest point of every object but `edge`.
@@ -542,7 +542,7 @@ fn large_radius_arcs_weaving_through_a_short_edge_lose_every_stretch_on_the_side
         .model
         .iter()
         .filter(|e| e.handle != skip)
-        .flat_map(|e| cadcraft_engine::select::hit_polylines(d, e, 1e-9).into_iter().flatten())
+        .flat_map(|e| snipecad_engine::select::hit_polylines(d, e, 1e-9).into_iter().flatten())
         .filter(|p| p.x > 0.0 && p.x < 1.0)
         .map(|p| p.y - zig(p.x))
         .fold(f64::NEG_INFINITY, f64::max);

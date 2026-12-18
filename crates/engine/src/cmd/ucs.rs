@@ -3,11 +3,11 @@
 //! UCS sets the current UCS of the space commands act on: by an origin and points on the new X
 //! axis and XY plane (the default option), World, Previous, NAmed (Restore, Save, Delete, `?`),
 //! OBject (lined up with an object), View and Z (a turn about Z). X, Y, ZAxis and Face tilt the
-//! UCS out of the XY plane, which CADCraft doesn't draw in yet; they say so. A UCS change is part
+//! UCS out of the XY plane, which SnipeCAD doesn't draw in yet; they say so. A UCS change is part
 //! of the command's undo step, as an edit is.
 
-use cadcraft_doc::{Drawing, EntityKind, Space, Ucs};
-use cadcraft_geom::{Vec2, Vec3};
+use snipecad_doc::{Drawing, EntityKind, Space, Ucs};
+use snipecad_geom::{Vec2, Vec3};
 use serde_json::{Value, json};
 
 use super::utility::num_text;
@@ -189,7 +189,7 @@ fn set_by_points(s: &mut Session, origin: Vec3, x: Option<Vec3>, xy: Option<Vec3
 /// along the screen's horizontal. The drawing appears turned by the view twist (the Model tab's,
 /// or the active layout viewport's), so the screen's X is the world direction at -twist.
 fn view_ucs(s: &Session) -> UcsFrame {
-    let twist = cadcraft_geom::norm_angle(s.state().map_or(0.0, |st| st.view().twist));
+    let twist = snipecad_geom::norm_angle(s.state().map_or(0.0, |st| st.view().twist));
     UcsFrame::WORLD.rotated_z(-twist).with_origin(s.ucs().origin)
 }
 
@@ -199,7 +199,7 @@ fn rotate_z(s: &mut Session, angle: f64) -> Result<()> {
 }
 
 /// UCS OBject: the UCS lined up with object `h`, picked at `at` (world) when known.
-fn set_by_object(s: &mut Session, h: cadcraft_doc::Handle, at: Option<Vec2>) -> Result<()> {
+fn set_by_object(s: &mut Session, h: snipecad_doc::Handle, at: Option<Vec2>) -> Result<()> {
     let d = s.doc()?;
     let e = d.entity(h).ok_or_else(|| EngineError::Other("No such object.".into()))?;
     let ext = e.common.extrusion;

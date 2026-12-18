@@ -477,7 +477,7 @@ mod tests {
     #[test]
     fn read_config_skips_oversize_files_and_lists_conf_files() {
         let dir = std::env::temp_dir().join(format!(
-            "cadcraft-fontdirs-{}-{}",
+            "snipecad-fontdirs-{}-{}",
             std::process::id(),
             std::time::UNIX_EPOCH.elapsed().map(|d| d.as_nanos()).unwrap_or(0)
         ));

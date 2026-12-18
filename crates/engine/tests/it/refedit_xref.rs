@@ -5,22 +5,22 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use cadcraft_engine::cmd::file::{IoHooks, Version, set_io, set_write_as};
-use cadcraft_engine::doc::geom::{Vec2, Vec3};
-use cadcraft_engine::doc::{Block, Circle, Drawing, Entity, EntityKind, Handle, Insert, Layer, Line, XrefStatus};
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::cmd::file::{IoHooks, Version, set_io, set_write_as};
+use snipecad_engine::doc::geom::{Vec2, Vec3};
+use snipecad_engine::doc::{Block, Circle, Drawing, Entity, EntityKind, Handle, Insert, Layer, Line, XrefStatus};
+use snipecad_engine::{Input, Session};
 use serde_json::{Value, json};
 
 /// The real file formats, for every test in this binary that opens or saves files (the hooks are
 /// process-wide and the first ones set stay).
 pub(crate) fn hooks() {
     set_io(IoHooks {
-        read: |b, name| cadcraft_io::read(b, name).map_err(|e| e.to_string()),
-        write: |d, name| cadcraft_io::write(d, name).map_err(|e| e.to_string()),
+        read: |b, name| snipecad_io::read(b, name).map_err(|e| e.to_string()),
+        write: |d, name| snipecad_io::write(d, name).map_err(|e| e.to_string()),
         plot: None,
     });
     set_write_as(|d, name, o| {
-        cadcraft_io::write_with(d, name, &cadcraft_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
+        snipecad_io::write_with(d, name, &snipecad_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
     });
 }
 
@@ -49,11 +49,11 @@ fn folder(tag: &str) -> Folder {
 }
 
 fn save(d: &Drawing, path: &Path) {
-    std::fs::write(path, cadcraft_io::write(d, path).unwrap()).unwrap();
+    std::fs::write(path, snipecad_io::write(d, path).unwrap()).unwrap();
 }
 
 fn read(path: &Path) -> Drawing {
-    cadcraft_io::read(&std::fs::read(path).unwrap(), path).unwrap()
+    snipecad_io::read(&std::fs::read(path).unwrap(), path).unwrap()
 }
 
 fn line(d: &mut Drawing, layer: &str, a: (f64, f64), b: (f64, f64)) -> Handle {
@@ -289,7 +289,7 @@ fn is_plain_file(p: &Path) -> bool {
 }
 
 /// Review of #2355: a link planted at the temporary or backup path beside the xref must not take
-/// the write (CWE-59). Before, the new bytes went into `victim.txt` through `site.dxf.cadcraft-tmp`
+/// the write (CWE-59). Before, the new bytes went into `victim.txt` through `site.dxf.snipecad-tmp`
 /// and `site.dxf` itself became that link.
 #[test]
 fn links_planted_beside_the_xref_are_not_written_through() {
@@ -298,7 +298,7 @@ fn links_planted_beside_the_xref_are_not_written_through() {
     let (victim, other) = (dir.join("victim.txt"), dir.join("other.txt"));
     std::fs::write(&victim, b"victim").unwrap();
     std::fs::write(&other, b"other").unwrap();
-    if symlink(&victim, &dir.join("site.dxf.cadcraft-tmp")).is_none() {
+    if symlink(&victim, &dir.join("site.dxf.snipecad-tmp")).is_none() {
         return;
     }
     symlink(&other, &dir.join("site.dxf.bak")).unwrap();
@@ -347,7 +347,7 @@ fn an_xref_path_turned_into_a_link_during_the_edit_is_not_written() {
 #[test]
 fn xrefs_of_one_name_in_one_folder_keep_their_own_backups() {
     // These files are our own: DWG is read and written in this process.
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     hooks();
     let dir = folder("two-backups");
     let (d, _) = site();
@@ -392,14 +392,14 @@ fn dxf_version(bytes: &[u8]) -> Option<String> {
 #[test]
 fn an_xref_is_written_back_in_the_version_it_was_read_in() {
     // These files are our own: DWG is read and written in this process.
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     hooks();
     let dir = folder("versions");
     let (d, _) = site();
     let write = |name: &str, version: Version, binary: bool| {
         let p = dir.join(name);
-        let opts = cadcraft_io::SaveOptions { version: Some(version), binary };
-        std::fs::write(&p, cadcraft_io::write_with(&d, &p, &opts).unwrap()).unwrap();
+        let opts = snipecad_io::SaveOptions { version: Some(version), binary };
+        std::fs::write(&p, snipecad_io::write_with(&d, &p, &opts).unwrap()).unwrap();
         p
     };
     let dwg = write("old.dwg", Version::R2000, false);
@@ -417,14 +417,14 @@ fn an_xref_is_written_back_in_the_version_it_was_read_in() {
     assert_eq!(&dwg_bytes[..6], b"AC1015", "the R2000 DWG stays R2000");
     assert_eq!(dxf_version(&dxf_bytes).as_deref(), Some("AC1018"), "the 2004 DXF stays 2004");
     assert!(bin_bytes.starts_with(b"AutoCAD Binary DXF"), "the binary DXF stays binary");
-    assert_eq!(read(&bin).header.get("ACADVER").and_then(cadcraft_engine::doc::HVal::as_str), Some("AC1024"), "and 2010");
+    assert_eq!(read(&bin).header.get("ACADVER").and_then(snipecad_engine::doc::HVal::as_str), Some("AC1024"), "and 2010");
     assert_eq!((read(&dwg).model.len(), read(&dxf).model.len(), read(&bin).model.len()), (3, 3, 3), "each holds its edit");
 }
 
-/// Review of #2355: an R12 DXF xref came back as an R2000 one. CADCraft doesn't write R12, so the
+/// Review of #2355: an R12 DXF xref came back as an R2000 one. SnipeCAD doesn't write R12, so the
 /// edit is refused before it begins (no work lost), and the file is left as it is.
 #[test]
-fn an_xref_in_a_version_cadcraft_cannot_write_is_not_edited_in_place() {
+fn an_xref_in_a_version_snipecad_cannot_write_is_not_edited_in_place() {
     hooks();
     let dir = folder("r12");
     let r12 = "0
@@ -648,7 +648,7 @@ fn host_multileader_and_table_styles_come_along() {
 /// write. The refusals leave the xref, its backup and the host as they were.
 #[test]
 fn a_confined_session_does_not_write_an_xref_outside_its_write_root() {
-    use cadcraft_engine::file_access::{AutomationRoots, confine};
+    use snipecad_engine::file_access::{AutomationRoots, confine};
     let (mut s, dir, _, insert) = attached("confined");
     let file = dir.join("site.dxf");
     let before = std::fs::read(&file).unwrap();
@@ -733,7 +733,7 @@ fn a_host_dimension_styles_arrow_block_comes_along() {
         let h = d.new_handle();
         pin.entities.push(Entity::new(h, EntityKind::Circle(Circle { center: Vec3::ZERO, radius: 0.5 })));
         d.blocks.insert("Pin".into(), Arc::new(pin));
-        d.dim_styles.push(cadcraft_engine::doc::DimStyle { name: "Pinned".into(), arrow_block: "Pin".into(), ..Default::default() });
+        d.dim_styles.push(snipecad_engine::doc::DimStyle { name: "Pinned".into(), arrow_block: "Pin".into(), ..Default::default() });
         d.header.set_str("DIMSTYLE", "Pinned");
     }
     s.execute("refedit", &json!({ "handle": insert })).unwrap();
@@ -869,7 +869,7 @@ fn a_dangling_reference_the_xref_file_already_had_is_saved_as_it_was() {
 /// text elements name, so the file named a style it doesn't define. The style comes along.
 #[test]
 fn a_host_linetype_brings_the_text_styles_its_dashes_use() {
-    use cadcraft_engine::doc::{DashElement, Linetype, TextStyle};
+    use snipecad_engine::doc::{DashElement, Linetype, TextStyle};
     let (mut s, dir, _, insert) = attached("ltype-style");
     {
         let d = s.doc_mut().unwrap();

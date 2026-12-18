@@ -4,7 +4,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use cadcraft_geom::Vec2;
+use snipecad_geom::Vec2;
 use serde_json::json;
 
 use super::value::to_text;
@@ -12,7 +12,7 @@ use crate::Session;
 use crate::cmd::file::{EntityCodec, set_entity_codec};
 
 fn session() -> Session {
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     let mut s = Session::new();
     s.new_drawing(false);
     s
@@ -76,12 +76,12 @@ fn trans_between_a_viewports_display_and_paper_space() {
     let layout = s.doc().unwrap().layouts[0].name.clone();
     s.execute("layout.set", &json!({"name": layout})).unwrap();
     let r = s.execute("mview", &json!({"p1": [20, 20], "p2": [220, 120]})).unwrap();
-    let h = cadcraft_doc::Handle::parse_hex(r["viewports"][0].as_str().unwrap()).unwrap();
+    let h = snipecad_doc::Handle::parse_hex(r["viewports"][0].as_str().unwrap()).unwrap();
     // Scale 1:2 (the viewport is 100 high on the sheet), its view centred on model (30, 40).
     s.doc_mut()
         .unwrap()
         .modify_entity(h, |e| {
-            if let cadcraft_doc::EntityKind::Viewport(v) = &mut e.kind {
+            if let snipecad_doc::EntityKind::Viewport(v) = &mut e.kind {
                 v.view_height = 2.0 * v.height;
                 v.view_center = Vec2::new(30.0, 40.0);
             }
@@ -92,13 +92,13 @@ fn trans_between_a_viewports_display_and_paper_space() {
         s.doc_mut()
             .unwrap()
             .modify_entity(h, |e| {
-                if let cadcraft_doc::EntityKind::Viewport(v) = &mut e.kind {
+                if let snipecad_doc::EntityKind::Viewport(v) = &mut e.kind {
                     v.twist = f64::to_radians(twist);
                 }
             })
             .unwrap();
         let vp = match &s.doc().unwrap().entity(h).unwrap().kind {
-            cadcraft_doc::EntityKind::Viewport(v) => v.clone(),
+            snipecad_doc::EntityKind::Viewport(v) => v.clone(),
             k => panic!("{k:?}"),
         };
         let k = vp.scale();
@@ -156,7 +156,7 @@ fn getpoint_answers_in_the_ucs_and_command_reads_ucs_points() {
     // `command` takes those points as UCS points: the line lands at the world places clicked.
     ok(&mut s, "(command \"_.LINE\" p q \"\")");
     let d = s.doc().unwrap();
-    let l = d.model.iter().find_map(|e| if let cadcraft_doc::EntityKind::Line(l) = &e.kind { Some(l.clone()) } else { None }).unwrap();
+    let l = d.model.iter().find_map(|e| if let snipecad_doc::EntityKind::Line(l) = &e.kind { Some(l.clone()) } else { None }).unwrap();
     assert!(l.a.xy().dist(Vec2::new(100.0, 60.0)) < 1e-9 && l.b.xy().dist(Vec2::new(96.0, 53.0)) < 1e-9, "{l:?}");
     // Entity lists stay in world coordinates.
     let g = ok(&mut s, "(cdr (assoc 10 (entget (entlast))))");
@@ -166,10 +166,10 @@ fn getpoint_answers_in_the_ucs_and_command_reads_ucs_points() {
     s.cmdline("!p").unwrap();
     s.cmdline("!q").unwrap();
     s.cmdline("").unwrap();
-    let n = s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, cadcraft_doc::EntityKind::Line(_))).count();
+    let n = s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, snipecad_doc::EntityKind::Line(_))).count();
     assert_eq!(n, 2);
     let d = s.doc().unwrap();
-    let last = d.model.iter().filter_map(|e| if let cadcraft_doc::EntityKind::Line(l) = &e.kind { Some(l.clone()) } else { None }).last().unwrap();
+    let last = d.model.iter().filter_map(|e| if let snipecad_doc::EntityKind::Line(l) = &e.kind { Some(l.clone()) } else { None }).last().unwrap();
     assert!(last.a.xy().dist(Vec2::new(100.0, 60.0)) < 1e-9 && last.b.xy().dist(Vec2::new(96.0, 53.0)) < 1e-9, "{last:?}");
 }
 
@@ -177,8 +177,8 @@ fn getpoint_answers_in_the_ucs_and_command_reads_ucs_points() {
 /// the world, and `getcorner`'s rectangle runs along the UCS axes.
 #[test]
 fn getpoint_and_getcorner_previews_start_at_the_ucs_base() {
-    let ends = |k: &cadcraft_doc::EntityKind| match k {
-        cadcraft_doc::EntityKind::Line(l) => (l.a.xy(), l.b.xy()),
+    let ends = |k: &snipecad_doc::EntityKind| match k {
+        snipecad_doc::EntityKind::Line(l) => (l.a.xy(), l.b.xy()),
         other => panic!("{other:?}"),
     };
     let near = |a: Vec2, b: Vec2| a.dist(b) < 1e-9;
@@ -261,7 +261,7 @@ fn model_lines(s: &Session) -> Vec<(Vec2, Vec2)> {
         .unwrap()
         .model
         .iter()
-        .filter_map(|e| if let cadcraft_doc::EntityKind::Line(l) = &e.kind { Some((l.a.xy(), l.b.xy())) } else { None })
+        .filter_map(|e| if let snipecad_doc::EntityKind::Line(l) = &e.kind { Some((l.a.xy(), l.b.xy())) } else { None })
         .collect()
 }
 

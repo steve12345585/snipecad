@@ -12,8 +12,8 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use cadcraft_doc::{Attrib, Drawing, Entity, EntityKind, Handle, Insert, MLeader, MLeaderStyle, MText};
-use cadcraft_geom::Vec3;
+use snipecad_doc::{Attrib, Drawing, Entity, EntityKind, Handle, Insert, MLeader, MLeaderStyle, MText};
+use snipecad_geom::Vec3;
 use craft_dxf::Tag;
 
 /// Most leader roots (landings) read per multileader.
@@ -625,7 +625,7 @@ pub(crate) fn entity_tags(d: &Drawing, m: &MLeader, r: &Refs<'_>) -> Vec<Tag> {
         let defs = d.block(&b.block).map(|blk| blk.attdefs_by_tag()).unwrap_or_default();
         let mut n = 0i64;
         for a in &b.attribs {
-            let Some(def) = defs.get(&cadcraft_doc::TagKey(&a.tag)) else { continue };
+            let Some(def) = defs.get(&snipecad_doc::TagKey(&a.tag)) else { continue };
             s(&mut t, 330, &def.handle.hex());
             i(&mut t, 177, n);
             f(&mut t, 44, 0.0);

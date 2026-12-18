@@ -1,9 +1,9 @@
 //! Right-click menus outside the drawing area (#512): the command line, drawing tabs, layout
 //! tabs, and the Layers and Properties palettes.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::menus::Entry;
-use cadcraft_ui_egui::{CadApp, Services, shortcut_menus as sm};
+use snipecad_engine::Session;
+use snipecad_ui_egui::menus::Entry;
+use snipecad_ui_egui::{CadApp, Services, shortcut_menus as sm};
 use serde_json::json;
 
 /// (label, id, enabled) of the items, with submenu items prefixed by "Sub/".
@@ -108,31 +108,31 @@ fn layout_tab_menu() {
     let n = layout_names(&app).len();
     choose(&mut app, &model, "New Layout");
     assert_eq!(layout_names(&app).len(), n + 1);
-    assert!(matches!(app.session.state().unwrap().space, cadcraft_doc::Space::Paper(_)), "the new layout is current");
+    assert!(matches!(app.session.state().unwrap().space, snipecad_doc::Space::Paper(_)), "the new layout is current");
 
     // "New Layout from Area..." takes the next free name, then asks for the part of the model to show.
     let n = layout_names(&app).len();
     choose(&mut app, &model, "New Layout from Area...");
     assert!(app.session.prompt_text().contains("first corner of the model area"), "{}", app.session.prompt_text());
-    assert_eq!(app.session.state().unwrap().space, cadcraft_doc::Space::Model);
+    assert_eq!(app.session.state().unwrap().space, snipecad_doc::Space::Model);
     app.cmdline("");
     assert_eq!(layout_names(&app).len(), n + 1);
-    assert!(matches!(app.session.state().unwrap().space, cadcraft_doc::Space::Paper(_)), "the new layout is current");
+    assert!(matches!(app.session.state().unwrap().space, snipecad_doc::Space::Paper(_)), "the new layout is current");
 
     // Esc at the area prompt creates nothing and returns to the tab it started in.
     let g = sm::layout_tab_entries(&app, "Sheet A");
     choose(&mut app, &g, "New Layout from Area...");
-    assert_eq!(app.session.state().unwrap().space, cadcraft_doc::Space::Model);
+    assert_eq!(app.session.state().unwrap().space, snipecad_doc::Space::Model);
     app.session.cancel();
     assert_eq!(layout_names(&app).len(), n + 1, "cancelled: no layout added");
-    assert!(matches!(app.session.state().unwrap().space, cadcraft_doc::Space::Paper(_)), "back in the layout it started from");
+    assert!(matches!(app.session.state().unwrap().space, snipecad_doc::Space::Paper(_)), "back in the layout it started from");
 
     // "New Viewport" opens that layout and asks for the viewport's corners there; not on the model tab.
     assert!(find(&model, "New Viewport").is_none());
     let g = sm::layout_tab_entries(&app, "Sheet A");
     app.run("layout.set", json!({ "name": "Model" })).unwrap();
     choose(&mut app, &g, "New Viewport");
-    assert_eq!(app.session.state().unwrap().space, cadcraft_doc::Space::Paper("Sheet A".into()), "the layout is open");
+    assert_eq!(app.session.state().unwrap().space, snipecad_doc::Space::Paper("Sheet A".into()), "the layout is open");
     assert!(app.session.running.as_ref().is_some_and(|r| r.id == "mview"), "MVIEW asks for the corners");
     app.session.cancel();
 
@@ -176,7 +176,7 @@ fn every_id_is_a_command() {
         let command = id.strip_prefix("run:").and_then(|r| r.split_once(':')).map_or(id.as_str(), |(c, _)| c);
         let special = ["drawing:", "layout:", "cmdline:"].iter().any(|p| id.starts_with(p));
         assert!(
-            special || cadcraft_engine::find_command(command).is_some() || cadcraft_ui_egui::menus::is_ui_command(command),
+            special || snipecad_engine::find_command(command).is_some() || snipecad_ui_egui::menus::is_ui_command(command),
             "{label}: {id} isn't a command"
         );
     }

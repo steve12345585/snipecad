@@ -2,10 +2,10 @@
 //! names (STRETCH, MOVE, TRIM), with no command running, with PICKDRAG off, at a click-click
 //! window's second corner and over overlapping objects (selection cycling).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Drawing, EntityKind, Space};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Drawing, EntityKind, Space};
+use snipecad_engine::geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -44,7 +44,7 @@ fn select_harness() -> Harness<'static, CadApp> {
     let mut app = CadApp::new(session, Services::default());
     app.canvas.zoom_pending = false;
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(
@@ -73,7 +73,7 @@ fn press_moving(h: &mut Harness<'_, CadApp>, down: Vec2, up: Vec2, frames: usize
     h.run_steps(2);
 }
 
-fn handles(h: &Harness<'_, CadApp>) -> Vec<cadcraft_engine::doc::Handle> {
+fn handles(h: &Harness<'_, CadApp>) -> Vec<snipecad_engine::doc::Handle> {
     let st = h.state().session.state().unwrap();
     st.doc.space(&Space::Model).unwrap().iter().map(|e| e.handle).collect()
 }

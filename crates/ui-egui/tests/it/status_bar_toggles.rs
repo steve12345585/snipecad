@@ -1,10 +1,10 @@
 //! The drafting toggles on the status bar are transparent, as F7-F12 are: clicking Grid or Snap
 //! while drawing a line changes the setting and leaves LINE running (#1108).
 
-use cadcraft_engine::doc::{Drawing, EntityKind, Space};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::doc::{Drawing, EntityKind, Space};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
+use snipecad_ui_egui::{CadApp, Services};
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -13,7 +13,7 @@ fn harness() -> Harness<'static, CadApp> {
     let mut session = Session::empty();
     session.open_drawing(Drawing::new_imperial(), "Status bar toggles", None);
     let app = CadApp::new(session, Services::default());
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(ui.ctx());
             app.ui(ui);

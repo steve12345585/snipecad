@@ -1,7 +1,7 @@
 //! Real key traversal of the custom painted controls, without assigning widget focus.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::{Key, Modifiers, vec2};
 use egui_kittest::Harness;
@@ -11,7 +11,7 @@ fn harness() -> Harness<'static, CadApp> {
     let mut app = CadApp::new(Session::default(), Services::default());
     app.integrated_titlebar = true;
     app.ui.in_window_menu = false;
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             ui.ctx().set_os(egui::os::OperatingSystem::Mac);
             app.logic(&ui.ctx().clone());
@@ -211,7 +211,7 @@ fn the_focused_drawing_leaves_typing_to_the_command_line_and_keeps_tab_only_for_
 
 /// The drawing's widget.
 fn drawing() -> Option<egui::Id> {
-    Some(egui::Id::unique("cadcraft-drawing"))
+    Some(egui::Id::unique("snipecad-drawing"))
 }
 
 fn move_to(h: &mut Harness<'_, CadApp>, at: egui::Pos2) {
@@ -326,7 +326,7 @@ fn an_opened_drawing_leaves_the_focus_with_a_text_field_and_a_dialog() {
     h.state_mut().run("new", serde_json::json!({})).unwrap();
     steps(&mut h, 3);
     assert_ne!(focused(&h), drawing(), "Save changes is up");
-    h.state_mut().answer_close(cadcraft_ui_egui::closing::Choice::Cancel);
+    h.state_mut().answer_close(snipecad_ui_egui::closing::Choice::Cancel);
     steps(&mut h, 4);
     assert_eq!(focused(&h), drawing(), "Save changes has closed");
 }
@@ -378,7 +378,7 @@ fn a_click_in_the_drawing_takes_the_keyboard_from_a_field() {
         .unwrap()
         .model
         .iter()
-        .filter_map(|e| if let cadcraft_engine::doc::EntityKind::Text(t) = &e.kind { Some(t.height) } else { None })
+        .filter_map(|e| if let snipecad_engine::doc::EntityKind::Text(t) = &e.kind { Some(t.height) } else { None })
         .collect();
     assert_eq!(heights, [4.0], "the click commits the field");
     click(&mut h, empty - vec2(30.0, 30.0));
@@ -412,7 +412,7 @@ fn a_click_in_the_drawing_takes_the_keyboard_from_a_button() {
     assert_eq!(running(&h), Some("line"));
 }
 
-/// The focused drawing leaves the shortcuts and the system clipboard to CADCraft, as with nothing focused.
+/// The focused drawing leaves the shortcuts and the system clipboard to SnipeCAD, as with nothing focused.
 #[test]
 fn shortcuts_and_paste_work_with_the_drawing_focused() {
     let mut h = harness();

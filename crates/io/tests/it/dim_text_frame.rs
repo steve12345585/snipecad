@@ -2,8 +2,8 @@
 //! dimension holds the frame's four sides, the negative DIMGAP reads back from the file, and a
 //! PDF plot draws the frame.
 
-use cadcraft_doc::{Common, DimKind, Dimension, Drawing, EntityKind, Space};
-use cadcraft_geom::Vec3;
+use snipecad_doc::{Common, DimKind, Dimension, Drawing, EntityKind, Space};
+use snipecad_geom::Vec3;
 
 use crate::pdf_read;
 
@@ -35,7 +35,7 @@ fn roundtrip(gap: f64) -> (f64, usize) {
     let mut d = Drawing::new_imperial();
     d.dim_styles.iter_mut().for_each(|s| s.text_gap = gap);
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(linear())).unwrap();
-    let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(&d).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(snipecad_io::write_dxf(&d).as_bytes()).unwrap();
     let dm = back
         .model
         .iter()
@@ -55,7 +55,7 @@ fn pdf_segments(gap: f64) -> usize {
     let mut d = Drawing::new_imperial();
     d.dim_styles.iter_mut().for_each(|s| s.text_gap = gap);
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(linear())).unwrap();
-    let doc = pdf_read::read(&cadcraft_io::plot(&d, &Space::Model, &serde_json::json!({"compress": false})).unwrap());
+    let doc = pdf_read::read(&snipecad_io::plot(&d, &Space::Model, &serde_json::json!({"compress": false})).unwrap());
     pdf_read::count(&doc.pages[0].content, "l")
 }
 

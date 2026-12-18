@@ -5,9 +5,9 @@
 //! Its own test binary: the plot style folder is process-wide and must be the in-memory one
 //! before anything reads the real settings folder (as in the engine's `plot_style_folder.rs`).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::plotstyle_folder::{self, PlotStyleStore, set_plot_style_store};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::plotstyle_folder::{self, PlotStyleStore, set_plot_style_store};
+use snipecad_ui_egui::{CadApp, Services};
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -16,7 +16,7 @@ use serde_json::json;
 fn harness(app: CadApp) -> Harness<'static, CadApp> {
     // The page setup rows' combo boxes have no accessible name yet; that is not what these test.
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         .with_accessibility_check(false)
         .build_ui_state(
@@ -223,7 +223,7 @@ fn renaming_the_folder_table_plot_chose_refuses_a_name_the_drawing_holds() {
     h.get_by_label("Edit...").click();
     h.run_steps(5);
     rename(&mut h, "drawings.ctb");
-    assert!(cadcraft_doc::plot_style_folder_table("onlyfolder.ctb").is_some(), "the folder table keeps its name");
+    assert!(snipecad_doc::plot_style_folder_table("onlyfolder.ctb").is_some(), "the folder table keeps its name");
     assert!(h.query_by_label_contains("which it would use instead").is_some(), "the Rename window says why");
 }
 
@@ -246,7 +246,7 @@ fn renaming_a_folder_table_plot_doesnt_use_is_not_held_back_by_the_drawing() {
     h.get_by_label("samename.ctb  (folder)").click();
     h.run_steps(3);
     rename(&mut h, "taken.ctb");
-    assert!(cadcraft_doc::plot_style_folder_table("taken.ctb").is_some(), "the folder table is renamed");
+    assert!(snipecad_doc::plot_style_folder_table("taken.ctb").is_some(), "the folder table is renamed");
     close_manager(&mut h);
     assert!(h.query_by_value("samename.ctb").is_some(), "Plot keeps the drawing's table");
 }

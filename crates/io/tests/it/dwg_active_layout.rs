@@ -6,11 +6,11 @@
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 use std::io::Cursor;
 
-use cadcraft_doc::{Common, Drawing, EntityKind, Layout, Line, Space};
-use cadcraft_geom::Vec3;
+use snipecad_doc::{Common, Drawing, EntityKind, Layout, Line, Space};
+use snipecad_geom::Vec3;
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
-use cadcraft_io::Version;
-use cadcraft_io::{SaveOptions, read, write_with};
+use snipecad_io::Version;
+use snipecad_io::{SaveOptions, read, write_with};
 
 fn three_sheets() -> Drawing {
     let mut d = Drawing::new_metric();
@@ -38,7 +38,7 @@ fn dwg_active_layout(dwg: &[u8]) -> String {
 
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 fn dwg(d: &Drawing) -> Vec<u8> {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     write_with(d, "case.dwg", &SaveOptions { version: Some(Version::R2018), binary: false }).unwrap()
 }
 

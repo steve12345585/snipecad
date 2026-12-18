@@ -2,11 +2,11 @@
 //! baseline of the displayed tag starts, which for an attribute with an empty default value is
 //! further from the alignment point than half a height.
 
-use cadcraft_doc::EntityKind;
-use cadcraft_io::{SaveOptions, Version, read, write_with};
+use snipecad_doc::EntityKind;
+use snipecad_io::{SaveOptions, Version, read, write_with};
 
 /// The `insert` x of the only ATTDEF in `d`.
-fn attdef_x(d: &cadcraft_doc::Drawing) -> f64 {
+fn attdef_x(d: &snipecad_doc::Drawing) -> f64 {
     d.model.iter().find_map(|e| if let EntityKind::AttDef(a) = &e.kind { Some(a.text.insert.x) } else { None }).expect("an ATTDEF")
 }
 
@@ -15,7 +15,7 @@ fn centred_attdef_with_an_empty_value_keeps_its_insertion_point() {
     // The tag "LONGTAG" at height 2.5, centred on x = 100: its baseline starts half a width left.
     // The stored point is 1 off that start (within the tolerance), so a write that recomputed
     // it from the tag would not pass for keeping it.
-    let width = cadcraft_fonts::line_width("LONGTAG", 2.5, 1.0);
+    let width = snipecad_fonts::line_width("LONGTAG", 2.5, 1.0);
     let start = 100.0 - width / 2.0 - 1.0;
     assert!(100.0 - start > 3.0, "the point is well over a height from the alignment point");
     assert_kept(start);
@@ -32,14 +32,14 @@ fn centred_attdef_point_near_the_alignment_point_is_kept() {
 /// read from DXF and kept by a write as DXF and as DWG (both versions). The displayed text is the
 /// tag whatever the prompt: with a prompt, an empty one (group 3 empty) and none (no group 3).
 fn assert_kept(start: f64) {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     for prompt in ["3\nprompt\n", "3\n\n", ""] {
         let dxf = format!(
             "0\nSECTION\n2\nENTITIES\n0\nATTDEF\n8\n0\n10\n{start}\n20\n5.0\n40\n2.5\n1\n\n7\nSTANDARD\n72\n1\n11\n100.0\n21\n5.0\n{prompt}2\nLONGTAG\n70\n8\n0\nENDSEC\n0\nEOF\n"
         );
         let d = read(dxf.as_bytes(), "t.dxf").unwrap();
         assert!((attdef_x(&d) - start).abs() < 1e-6, "read from DXF");
-        let as_dxf = cadcraft_io::write(&d, "t.dxf").unwrap();
+        let as_dxf = snipecad_io::write(&d, "t.dxf").unwrap();
         assert!((attdef_x(&read(&as_dxf, "t.dxf").unwrap()) - start).abs() < 1e-6, "DXF, prompt {prompt:?}: insertion point changed");
         for version in [Version::R2000, Version::R2018] {
             let dwg = write_with(&d, "t.dwg", &SaveOptions { version: Some(version), binary: false }).unwrap();
@@ -54,7 +54,7 @@ fn assert_kept(start: f64) {
 /// itself (its empty value) is as it was read.
 #[test]
 fn centred_attdef_with_an_empty_value_follows_a_new_tag() {
-    let width = |tag: &str| cadcraft_fonts::line_width(tag, 2.5, 1.0);
+    let width = |tag: &str| snipecad_fonts::line_width(tag, 2.5, 1.0);
     let (old, new) = ("LONGTAG", "A_MUCH_LONGER_TAG_THAN_BEFORE");
     let start = 100.0 - width(old) / 2.0 - 1.0;
     let x = x_after_a_new_tag(start, old, new);
@@ -67,7 +67,7 @@ fn centred_attdef_with_an_empty_value_follows_a_new_tag() {
 /// read-time text, and the write sees that it changed.
 #[test]
 fn centred_attdef_with_an_empty_value_follows_a_tag_one_letter_longer() {
-    let width = |tag: &str| cadcraft_fonts::line_width(tag, 2.5, 1.0);
+    let width = |tag: &str| snipecad_fonts::line_width(tag, 2.5, 1.0);
     let (old, new) = ("LONGTAG", "LONGTAGS");
     let start = 100.0 - width(old) / 2.0;
     let x = x_after_a_new_tag(start, old, new);
@@ -87,7 +87,7 @@ fn centred_attdef_far_from_its_tags_start_is_kept_while_untouched() {
 #[test]
 fn centred_attdef_stored_at_its_alignment_point_follows_a_new_tag() {
     let x = x_after_a_new_tag(100.0, "LONGTAG", "LONGTAGS");
-    assert!(100.0 - x > cadcraft_fonts::line_width("LONGTAGS", 2.5, 1.0) / 4.0, "insertion point {x} for a tag centred on x = 100");
+    assert!(100.0 - x > snipecad_fonts::line_width("LONGTAGS", 2.5, 1.0) / 4.0, "insertion point {x} for a tag centred on x = 100");
 }
 
 /// Stored at its alignment point, a definition is no further from it at another height or angle,
@@ -96,7 +96,7 @@ fn centred_attdef_stored_at_its_alignment_point_follows_a_new_tag() {
 /// definition stays where it was stored.
 #[test]
 fn centred_attdef_stored_at_its_alignment_point_follows_a_new_height_or_rotation() {
-    let width = |height: f64| cadcraft_fonts::line_width("LONGTAG", height, 1.0);
+    let width = |height: f64| snipecad_fonts::line_width("LONGTAG", height, 1.0);
     let untouched = start_to_alignment_after(|_| {});
     assert!(untouched < 1e-6, "untouched, the stored point is kept: {untouched} from the alignment point");
     let taller = start_to_alignment_after(|t| t.height *= 2.0);
@@ -108,7 +108,7 @@ fn centred_attdef_stored_at_its_alignment_point_follows_a_new_height_or_rotation
 /// A centred ATTDEF with an empty default value and the tag "LONGTAG", stored at its alignment
 /// point, is read, has `edit` applied to its text and is written: how far its insertion point is
 /// from its alignment point when read back.
-fn start_to_alignment_after(edit: impl FnOnce(&mut cadcraft_doc::Text)) -> f64 {
+fn start_to_alignment_after(edit: impl FnOnce(&mut snipecad_doc::Text)) -> f64 {
     let dxf = "0\nSECTION\n2\nENTITIES\n0\nATTDEF\n8\n0\n10\n100.0\n20\n5.0\n40\n2.5\n1\n\n7\nSTANDARD\n72\n1\n11\n100.0\n21\n5.0\n3\nprompt\n2\nLONGTAG\n70\n8\n0\nENDSEC\n0\nEOF\n";
     let mut d = read(dxf.as_bytes(), "t.dxf").unwrap();
     let h = d.model.iter().find(|e| matches!(e.kind, EntityKind::AttDef(_))).expect("an ATTDEF").handle;
@@ -118,7 +118,7 @@ fn start_to_alignment_after(edit: impl FnOnce(&mut cadcraft_doc::Text)) -> f64 {
         }
     })
     .unwrap();
-    let back = read(&cadcraft_io::write(&d, "t.dxf").unwrap(), "t.dxf").unwrap();
+    let back = read(&snipecad_io::write(&d, "t.dxf").unwrap(), "t.dxf").unwrap();
     back.model
         .iter()
         .find_map(|e| if let EntityKind::AttDef(a) = &e.kind { a.text.align_pt.map(|p| p.xy().dist(a.text.insert.xy())) } else { None })
@@ -139,5 +139,5 @@ fn x_after_a_new_tag(start: f64, old: &str, new: &str) -> f64 {
         }
     })
     .unwrap();
-    attdef_x(&read(&cadcraft_io::write(&d, "t.dxf").unwrap(), "t.dxf").unwrap())
+    attdef_x(&read(&snipecad_io::write(&d, "t.dxf").unwrap(), "t.dxf").unwrap())
 }

@@ -5,9 +5,9 @@
 
 use std::f64::consts::PI;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle, Hatch, HatchLoop};
-use cadcraft_engine::geom::Polyline;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle, Hatch, HatchLoop};
+use snipecad_engine::geom::Polyline;
 use serde_json::{Value, json};
 
 fn handle(v: &Value) -> String {
@@ -141,7 +141,7 @@ fn an_ellipse_or_a_line_next_to_a_circle_is_not_taken_for_it() {
     };
     // Within the flattening tolerance of both curves, as the flattened outline was: where the
     // two cross at a shallow angle the corner is only known to that tolerance.
-    let tol = 2.0 * (s.doc().unwrap().extents(&cadcraft_engine::doc::Space::Model).width() + 20.1) / 20000.0;
+    let tol = 2.0 * (s.doc().unwrap().extents(&snipecad_engine::doc::Space::Model).width() + 20.1) / 20000.0;
     for q in pl(&h.loops[0]).tessellate(1e-4) {
         assert!(q.len() <= 10.0 + tol, "{q:?} outside the circle");
         let r = 10.05 * (q.x * q.x + q.y * q.y / (0.99 * 0.99)).sqrt() / 10.05;
@@ -169,9 +169,9 @@ fn one_hatch_inside_and_around_a_circle_fills_both() {
     assert!(close(filled(&h), 10000.0), "{} from {:?}", filled(&h), h.loops.iter().map(|l| (l.outer, l.vertices.len())).collect::<Vec<_>>());
     // As drawn and as AREA measures it: the circle's outer loop and island cancel, the square
     // is filled whole.
-    let drawn = cadcraft_engine::render::hatch_fill_loops(&h, 1e-3);
-    let centre = cadcraft_engine::geom::Vec2::new(50.0, 50.0);
-    assert_eq!(drawn.iter().filter(|l| cadcraft_engine::geom::point_in_polygon(l, centre)).count() % 2, 1, "the circle is filled");
+    let drawn = snipecad_engine::render::hatch_fill_loops(&h, 1e-3);
+    let centre = snipecad_engine::geom::Vec2::new(50.0, 50.0);
+    assert_eq!(drawn.iter().filter(|l| snipecad_engine::geom::point_in_polygon(l, centre)).count() % 2, 1, "the circle is filled");
     let a = s.execute("area", &json!({ "handle": hh })).unwrap()["area"].as_f64().unwrap();
     assert!(close(a, 10000.0), "{a}");
     // The same with a square inside the square (exact on main too, so merged there).
@@ -185,14 +185,14 @@ fn one_hatch_inside_and_around_a_circle_fills_both() {
 
 /// The area the even-odd fill covers: points on a fine grid inside an odd number of loops.
 fn filled(h: &Hatch) -> f64 {
-    let polys: Vec<Vec<cadcraft_engine::geom::Vec2>> = h.loops.iter().map(|l| pl(l).tessellate(1e-3)).collect();
+    let polys: Vec<Vec<snipecad_engine::geom::Vec2>> = h.loops.iter().map(|l| pl(l).tessellate(1e-3)).collect();
     let n = 400;
     let step = 100.0 / n as f64;
     let mut inside = 0usize;
     for i in 0..n {
         for j in 0..n {
-            let q = cadcraft_engine::geom::Vec2::new((i as f64 + 0.5) * step, (j as f64 + 0.5) * step);
-            if polys.iter().filter(|p| cadcraft_engine::geom::point_in_polygon(p, q)).count() % 2 == 1 {
+            let q = snipecad_engine::geom::Vec2::new((i as f64 + 0.5) * step, (j as f64 + 0.5) * step);
+            if polys.iter().filter(|p| snipecad_engine::geom::point_in_polygon(p, q)).count() % 2 == 1 {
                 inside += 1;
             }
         }
@@ -254,9 +254,9 @@ fn hatchedit_adding_an_existing_island_keeps_it() {
     s.execute("hatchedit", &json!({ "handles": [hh], "addBoundary": [c] })).unwrap();
     let h = hatch(&s, &hh);
     assert_eq!(h.loops.len(), before, "{:?}", h.loops.iter().map(|l| (l.outer, l.vertices.len())).collect::<Vec<_>>());
-    let drawn = cadcraft_engine::render::hatch_fill_loops(&h, 1e-3);
-    let centre = cadcraft_engine::geom::Vec2::new(50.0, 50.0);
-    assert_eq!(drawn.iter().filter(|l| cadcraft_engine::geom::point_in_polygon(l, centre)).count() % 2, 0, "the island stays empty");
+    let drawn = snipecad_engine::render::hatch_fill_loops(&h, 1e-3);
+    let centre = snipecad_engine::geom::Vec2::new(50.0, 50.0);
+    assert_eq!(drawn.iter().filter(|l| snipecad_engine::geom::point_in_polygon(l, centre)).count() % 2, 0, "the island stays empty");
     // The island is linked to the circle that was added.
     assert!(
         h.loops.iter().any(|l| !l.outer && l.sources.iter().any(|x| x.hex() == c)),
@@ -270,7 +270,7 @@ fn hatchedit_adding_an_existing_island_keeps_it() {
 /// subtracted.
 #[test]
 fn area_subtracts_an_island_touching_the_outer_loop() {
-    use cadcraft_engine::geom::{PolyVertex, Vec2};
+    use snipecad_engine::geom::{PolyVertex, Vec2};
     let lp = |pts: &[(f64, f64)], outer: bool| HatchLoop {
         vertices: pts.iter().map(|&(x, y)| PolyVertex::new(Vec2::new(x, y))).collect(),
         outer,

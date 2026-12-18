@@ -1,8 +1,8 @@
 //! `properties.set` for text, mtext and dimensions: the edits the Properties palette makes, keys
 //! nobody took coming back as `ignored`, and style edits reaching dimensions read from files.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, HAlign, Handle, MText, Text};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, HAlign, Handle, MText, Text};
 use serde_json::{Value, json};
 
 fn handle(r: &Value) -> String {
@@ -33,7 +33,7 @@ fn mtext(s: &Session, h: &str) -> MText {
     }
 }
 
-fn dim(s: &Session, h: &str) -> cadcraft_engine::doc::Dimension {
+fn dim(s: &Session, h: &str) -> snipecad_engine::doc::Dimension {
     match &s.doc().unwrap().entity(Handle::parse_hex(h).unwrap()).unwrap().kind {
         EntityKind::Dimension(d) => d.clone(),
         k => panic!("not a dimension: {k:?}"),
@@ -108,7 +108,7 @@ fn dimension_variables_become_overrides_of_each_dimension() {
     let dm = last(&s);
     set(&mut s, &dm, json!({ "textHeight": 0.3 }));
     assert_eq!(dim(&s, &dm).overrides.get("textHeight"), Some(&json!(0.3)));
-    let geometry = |s: &Session| cadcraft_engine::render::dimension_in(s.doc().unwrap(), &dim(s, &dm));
+    let geometry = |s: &Session| snipecad_engine::render::dimension_in(s.doc().unwrap(), &dim(s, &dm));
     assert!(near(geometry(&s).text_height, 0.3));
     // A DIM* name replaces the override under its field name.
     set(&mut s, &dm, json!({ "DIMTXT": 0.25, "DIMGAP": 0.05 }));
@@ -156,7 +156,7 @@ fn dimension_text_rows() {
     assert_eq!(d.overrides.get("post"), Some(&json!("~<> mm")));
     assert!(near(d.text_rotation.to_degrees(), 30.0));
     assert!(d.user_text_pos && near(d.text_mid.x, 2.0));
-    let g = cadcraft_engine::render::dimension_in(s.doc().unwrap(), &d);
+    let g = snipecad_engine::render::dimension_in(s.doc().unwrap(), &d);
     assert!(g.value.starts_with('~') && g.value.ends_with(" mm"), "{}", g.value);
     // A suffix alone keeps the prefix.
     set(&mut s, &dm, json!({ "suffix": "" }));
@@ -215,7 +215,7 @@ fn scale_is_no_dimension_override() {
 fn making_a_style_current_keeps_the_dimensions_read_from_a_file() {
     let mut s = Session::new();
     s.execute("dimlinear", &json!({ "p1": [0, 0], "p2": [10, 0], "at": [5, 3] })).unwrap();
-    let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
     s.open_drawing(back, "dims", None);
     let dm = last(&s);
     assert!(dim(&s, &dm).block.is_some());
@@ -266,7 +266,7 @@ fn edits_of_a_dimension_read_from_a_file_redraw_it() {
     let mut s = Session::new();
     s.execute("dimlinear", &json!({ "p1": [0, 0], "p2": [10, 0], "at": [5, 3] })).unwrap();
     // Read back from DXF, a dimension draws the block it was saved with.
-    let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
     s.open_drawing(back, "dims", None);
     let dm = last(&s);
     assert!(dim(&s, &dm).block.is_some());
@@ -285,9 +285,9 @@ fn style_edits_redraw_dimensions_read_from_a_file() {
     s.execute("dimlinear", &json!({ "p1": [0, 0], "p2": [10, 0], "at": [5, 3] })).unwrap();
     s.execute("dimstyle", &json!({ "name": "Other" })).unwrap();
     s.execute("dimlinear", &json!({ "p1": [0, 10], "p2": [10, 10], "at": [5, 13] })).unwrap();
-    let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
     s.open_drawing(back, "dims", None);
-    let dims: Vec<(String, cadcraft_engine::doc::Dimension)> = s
+    let dims: Vec<(String, snipecad_engine::doc::Dimension)> = s
         .doc()
         .unwrap()
         .model
@@ -300,10 +300,10 @@ fn style_edits_redraw_dimensions_read_from_a_file() {
     // Editing a dimension style redraws the dimensions that use it, and only those.
     s.execute("dimstyle", &json!({ "name": "Plan", "DIMTXT": 0.5, "current": false })).unwrap();
     assert!(dim(&s, &plan).block.is_none() && dim(&s, &other).block.is_some());
-    let g = cadcraft_engine::render::dimension_in(s.doc().unwrap(), &dim(&s, &plan));
+    let g = snipecad_engine::render::dimension_in(s.doc().unwrap(), &dim(&s, &plan));
     assert!(near(g.text_height, 0.5));
     // Editing a text style redraws the dimensions whose text uses it.
-    let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
     s.open_drawing(back, "dims", None);
     let plan = s.doc().unwrap().model.iter().find(|e| matches!(&e.kind, EntityKind::Dimension(d) if d.style == "Plan")).unwrap().handle.hex();
     assert!(dim(&s, &plan).block.is_some());
@@ -361,6 +361,6 @@ fn hostile_values_never_panic() {
         let _ = s.execute("properties.describe", &json!({ "handles": [t, m, dm] }));
     }
     // Every dimension still draws.
-    let g = cadcraft_engine::render::dimension_in(s.doc().unwrap(), &dim(&s, &dm));
+    let g = snipecad_engine::render::dimension_in(s.doc().unwrap(), &dim(&s, &dm));
     assert!(g.text_height.is_finite());
 }

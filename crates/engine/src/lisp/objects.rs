@@ -2,7 +2,7 @@
 //! and layouts (`namedobjdict`, `dictsearch`, `dictnext`, `tblobjname`, and `handent` and
 //! `entget` of such an object).
 //!
-//! CADCraft writes these objects from its own model and gives them handles only in a file, so
+//! SnipeCAD writes these objects from its own model and gives them handles only in a file, so
 //! they are read from the drawing's records as a DXF file of it holds them
 //! ([`crate::cmd::file::EntityCodec::objects`]). Each object gets an entity name that stays the
 //! same for the drawing's session: the handle the drawing's file gave it, when the drawing was
@@ -15,8 +15,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
-use cadcraft_doc::foreign::ForeignKey;
-use cadcraft_doc::{Drawing, Handle};
+use snipecad_doc::foreign::ForeignKey;
+use snipecad_doc::{Drawing, Handle};
 use craft_dxf::Tag;
 
 use super::LispError;

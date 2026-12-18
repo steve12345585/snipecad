@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use cadcraft_doc::{Block, ClipBoundary, Common, Drawing, Entity, EntityKind, Handle, Insert, Line, Space};
-use cadcraft_geom::{Vec2, Vec3};
-use cadcraft_io::{SaveOptions, read, write_with};
+use snipecad_doc::{Block, ClipBoundary, Common, Drawing, Entity, EntityKind, Handle, Insert, Line, Space};
+use snipecad_geom::{Vec2, Vec3};
+use snipecad_io::{SaveOptions, read, write_with};
 use craft_dxf::Version;
 
 fn drawing() -> Drawing {
@@ -68,7 +68,7 @@ fn same(a: &[Option<ClipBoundary>], b: &[Option<ClipBoundary>]) {
 }
 
 fn save(d: &Drawing, name: &str, version: Version) -> Vec<u8> {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     write_with(d, name, &SaveOptions { version: Some(version), ..Default::default() }).unwrap()
 }
 
@@ -147,7 +147,7 @@ fn filter_matrices_are_the_inverse_reference_transform() {
             EntityKind::Insert(Insert { block: "P".into(), insert: Vec3::new(150.0, 0.0, 0.0), clip: Some(clip), ..Insert::default() }),
         )
         .unwrap();
-    // Read back without CADCraft taking the filter: look at the DXF groups.
+    // Read back without SnipeCAD taking the filter: look at the DXF groups.
     let text = String::from_utf8(save(&d, "a.dxf", Version::R2018)).unwrap();
     let lines: Vec<&str> = text.lines().map(str::trim).collect();
     let at = lines.windows(2).position(|w| w[0] == "0" && w[1] == "SPATIAL_FILTER").unwrap();
@@ -387,7 +387,7 @@ fn mirrored_rectangular_clip_writes_canonical_corners_and_preserves_visible_regi
         )
         .unwrap();
 
-    let expected_bounds = cadcraft_render::build(&ordinary, &Space::Model, &cadcraft_render::Options::default()).bounds;
+    let expected_bounds = snipecad_render::build(&ordinary, &Space::Model, &snipecad_render::Options::default()).bounds;
     assert!((expected_bounds.min.x - 4.0).abs() < 1e-6 && (expected_bounds.max.x - 12.0).abs() < 1e-6);
     assert!((expected_bounds.min.y - 21.5).abs() < 1e-6 && (expected_bounds.max.y - 27.5).abs() < 1e-6);
 
@@ -423,14 +423,14 @@ fn mirrored_rectangular_clip_writes_canonical_corners_and_preserves_visible_regi
         let ord_dxf = save(&ordinary, "ord_mirror.dxf", v);
         assert_canonical_raw_two_point_clips(&String::from_utf8(ord_dxf.clone()).unwrap(), 1, 0);
         let ord_dxf_back = read(&ord_dxf, "ord_mirror.dxf").unwrap();
-        let dxf_bounds = cadcraft_render::build(&ord_dxf_back, &Space::Model, &cadcraft_render::Options::default()).bounds;
+        let dxf_bounds = snipecad_render::build(&ord_dxf_back, &Space::Model, &snipecad_render::Options::default()).bounds;
         assert!(dxf_bounds.min.near(expected_bounds.min, 1e-4) && dxf_bounds.max.near(expected_bounds.max, 1e-4));
 
         let ord_dwg = save(&ordinary, "ord_mirror.dwg", v);
         let ord_dwg_dxf = craft_dwg::dwg_to_dxf(&ord_dwg).unwrap();
         assert_canonical_raw_two_point_clips(&String::from_utf8(ord_dwg_dxf).unwrap(), 1, 0);
         let ord_dwg_back = read(&ord_dwg, "ord_mirror.dwg").unwrap();
-        let dwg_bounds = cadcraft_render::build(&ord_dwg_back, &Space::Model, &cadcraft_render::Options::default()).bounds;
+        let dwg_bounds = snipecad_render::build(&ord_dwg_back, &Space::Model, &snipecad_render::Options::default()).bounds;
         assert!(dwg_bounds.min.near(expected_bounds.min, 1e-4) && dwg_bounds.max.near(expected_bounds.max, 1e-4));
 
         // 2. Combined ordinary + inverted mirrored clips across scales and rotations.

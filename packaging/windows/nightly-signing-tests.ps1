@@ -27,17 +27,17 @@ function global:git {
 function global:Invoke-WebRequest { throw 'fixture must not perform signing downloads' }
 $global:SigningFixtureCargoCalls = 0
 # The caller's own values, restored in `finally`: this script may run inside a developer's session.
-$savedEnvironment = foreach ($name in ($names + @('CADCRAFT_VERSION', 'CADCRAFT_BUILD_SHA', 'CADCRAFT_BUILD_DATE'))) {
+$savedEnvironment = foreach ($name in ($names + @('SNIPECAD_VERSION', 'SNIPECAD_BUILD_SHA', 'SNIPECAD_BUILD_DATE'))) {
   [pscustomobject]@{ Name = $name; Value = [Environment]::GetEnvironmentVariable($name) }
 }
 if (-not [IO.Path]::IsPathRooted($FixtureRoot)) { throw 'use an owned absolute FixtureRoot' }
 $root = Join-Path $FixtureRoot ('signing-policy-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $root | Out-Null
 $version = '0.23.1-nightly.20261121.12345.1.gaaaaaaaaaaaa'
-$env:CADCRAFT_VERSION = $version
+$env:SNIPECAD_VERSION = $version
 # The preflight's other two identities: the fixture commit the version names, and its run date.
-$env:CADCRAFT_BUILD_SHA = 'a' * 40
-$env:CADCRAFT_BUILD_DATE = '2026-11-21'
+$env:SNIPECAD_BUILD_SHA = 'a' * 40
+$env:SNIPECAD_BUILD_DATE = '2026-11-21'
 function Invoke-Build([switch] $BuildOnly) {
   $arguments = @{Arch='x64';Version=$version;Target='x86_64-pc-windows-msvc';TargetDir=$root;Dist=(Join-Path $root 'dist')}
   if ($BuildOnly) { $arguments.BuildOnly = $true }

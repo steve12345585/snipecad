@@ -3,8 +3,8 @@
 //! command took them as a pickfirst selection without asking. A pickfirst selection the command
 //! started with stays selected after Esc, as before.
 
-use cadcraft_engine::doc::Handle;
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::Handle;
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
 /// A drawing with one line and nothing selected, and the line's handle.

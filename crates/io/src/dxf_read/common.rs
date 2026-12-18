@@ -130,7 +130,7 @@ pub(super) fn ocs(c: &Common, p: Vec3) -> Vec3 {
 }
 
 pub(super) fn ocs_n(n: Vec3, p: Vec3) -> Vec3 {
-    if (n.z - 1.0).abs() < 1e-12 && n.x.abs() < 1e-12 && n.y.abs() < 1e-12 { p } else { cadcraft_geom::Mat4::ocs(n).apply(p) }
+    if (n.z - 1.0).abs() < 1e-12 && n.x.abs() < 1e-12 && n.y.abs() < 1e-12 { p } else { snipecad_geom::Mat4::ocs(n).apply(p) }
 }
 
 /// Whether an extrusion direction leaves the Z axis — either way up — by more than noise: that is,
@@ -148,8 +148,8 @@ pub(super) fn off_axis(n: Vec3) -> bool {
 /// drawn flat, as seen from above: the matrix that takes a point in that plane to the WCS, and the
 /// turn a direction at `turn` in the plane (group 50's angle) takes in plan. A direction seen
 /// edge-on has no plan direction, so the file's turn is kept for it.
-pub(super) fn plan_frame(n: Vec3, turn: f64) -> (cadcraft_geom::Mat4, f64) {
-    let m = cadcraft_geom::Mat4::ocs(n);
+pub(super) fn plan_frame(n: Vec3, turn: f64) -> (snipecad_geom::Mat4, f64) {
+    let m = snipecad_geom::Mat4::ocs(n);
     let ax = Vec3::new(m.m[0][0], m.m[1][0], m.m[2][0]);
     let ay = Vec3::new(m.m[0][1], m.m[1][1], m.m[2][1]);
     let (sin, cos) = turn.sin_cos();
@@ -171,7 +171,7 @@ pub(super) fn tilted<I: IntoIterator<Item = Vec3>>(n: Vec3, pts: impl FnOnce() -
     if !n.is_finite() || n.len() < 1e-12 || (n.x == 0.0 && n.y == 0.0) {
         return false;
     }
-    let m = cadcraft_geom::Mat4::ocs(n);
+    let m = snipecad_geom::Mat4::ocs(n);
     let flip = if n.z < 0.0 { -1.0 } else { 1.0 };
     let (mut moved, mut reach) = (0.0f64, 1.0f64);
     for p in pts().into_iter().filter(|p| p.is_finite()) {
@@ -197,7 +197,7 @@ pub(super) fn run_points(vertices: &[PolyVertex], elevation: f64, closed: bool) 
         };
         if let Some(w) = next.filter(|_| v.bulge != 0.0) {
             // Each arc sampled from its own size, so a small one next to a long edge counts too.
-            let arc = cadcraft_geom::Polyline { vertices: vec![*v, PolyVertex::new(w.p)], closed: false };
+            let arc = snipecad_geom::Polyline { vertices: vec![*v, PolyVertex::new(w.p)], closed: false };
             let b = arc.bounds();
             let size = (b.max - b.min).len();
             pts.extend(arc.tessellate(if size.is_finite() && size > 0.0 { size * 0.05 } else { 1e-6 }));
@@ -216,7 +216,7 @@ const MAX_TILTED_VERTICES: usize = 1_000_000;
 /// it; vertices that start straight edges keep their widths. Also gives the mean WCS Z, the
 /// elevation the flattened run takes.
 pub(super) fn plan_of_tilted(n: Vec3, elevation: f64, vertices: &[PolyVertex], closed: bool) -> (Vec<PolyVertex>, f64) {
-    let m = cadcraft_geom::Mat4::ocs(n);
+    let m = snipecad_geom::Mat4::ocs(n);
     let mut local: Vec<PolyVertex> = Vec::with_capacity(vertices.len());
     for (i, v) in vertices.iter().enumerate() {
         let next = if i + 1 < vertices.len() {
@@ -228,7 +228,7 @@ pub(super) fn plan_of_tilted(n: Vec3, elevation: f64, vertices: &[PolyVertex], c
         };
         match next {
             Some(w) if v.bulge != 0.0 && local.len() < MAX_TILTED_VERTICES => {
-                let arc = cadcraft_geom::Polyline { vertices: vec![*v, PolyVertex::new(w.p)], closed: false };
+                let arc = snipecad_geom::Polyline { vertices: vec![*v, PolyVertex::new(w.p)], closed: false };
                 // From the edge's own size, so a long edge elsewhere can't flatten a small arc away.
                 let b = arc.bounds();
                 let size = (b.max - b.min).len();

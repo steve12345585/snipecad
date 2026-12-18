@@ -2,18 +2,18 @@
 
 use std::collections::{HashMap, HashSet};
 
-use cadcraft_color::{Color, Rgb};
-use cadcraft_doc::{
+use snipecad_color::{Color, Rgb};
+use snipecad_doc::{
     Arc, AssocSnap, Attrib, AttribModes, AttribProps, Block, Circle, Common, DashElement, DimAssoc, DimKind, DimStyle, Dimension, Drawing, Ellipse,
     Entity, EntityKind, Face3d, Gradient, Group, HAlign, HVal, Handle, Hatch, HatchLoop, Helix, HelixConstrain, Insert, Layer, Layout, Leader, Line,
     Linetype, Lineweight, LwPolyline, MAX_FRAME_CHARS, MLeaderStyle, MText, MultilineAttrib, NamedView, PageSetup, Point, Polyline3d, RawTag,
     RayLine, Solid, Table, TableCell, Text, TextStyle, Tolerance, Transparency, Ucs, Unknown, VAlign, Viewport, ViewportUcs, VportConfig, VportTile,
     Wipeout,
 };
-use cadcraft_geom::{PolyVertex, Spline, Vec2, Vec3};
+use snipecad_geom::{PolyVertex, Spline, Vec2, Vec3};
 use craft_dxf::{Tag, record_slices, section_slices};
 
-use cadcraft_doc::read_control::{ReadControl, ReadStage};
+use snipecad_doc::read_control::{ReadControl, ReadStage};
 
 use crate::{IoError, Result};
 
@@ -73,15 +73,15 @@ struct Rx {
     /// Plot style name placeholder handle (upper case) → plot style name (`ACAD_PLOTSTYLENAME`).
     pstyles: HashMap<String, String>,
     /// Upper-case block name → associative array parameters from its BLOCK_RECORD.
-    block_arrays: HashMap<String, cadcraft_doc::ArrayParams>,
+    block_arrays: HashMap<String, snipecad_doc::ArrayParams>,
     /// LAYER record handle (upper case) → layer name (VIEWPORT group 331/341 frozen layers).
     layers: HashMap<String, String>,
     /// Layer, linetype and text style names in the order of the file's tables, which proxy
     /// graphics refer to by index (the drawing's own tables are ordered differently).
-    proxy_tables: cadcraft_doc::ProxyTables,
+    proxy_tables: snipecad_doc::ProxyTables,
     /// UCS record handle (upper case) → UCS name (VIEWPORT groups 345 and 346).
     ucss: HashMap<String, String>,
-    /// Upper-case UCS name → UCS name, for a viewport that names its UCS in CADCraft's xdata.
+    /// Upper-case UCS name → UCS name, for a viewport that names its UCS in SnipeCAD's xdata.
     ucs_names: HashMap<String, String>,
     /// Owner handle, paper flag and enclosing block (upper case) of each generated sheet viewport
     /// (PAPERVIEW) the reader dropped.
@@ -167,7 +167,7 @@ fn keep_file_order<T>(items: &mut [T], name: impl Fn(&T) -> &str, order: &[Strin
 /// A reference, not a copy of the contents: nested dimensions, the block's draw order and the
 /// renderer's depth and size limits all apply as for any block reference.
 fn draw_kept_dimensions_from_their_blocks(d: &mut Drawing) {
-    let pictures = |store: &cadcraft_doc::EntityStore, d: &Drawing| -> Vec<(Handle, Entity)> {
+    let pictures = |store: &snipecad_doc::EntityStore, d: &Drawing| -> Vec<(Handle, Entity)> {
         store
             .iter()
             .filter_map(|e| match &e.kind {
@@ -192,7 +192,7 @@ fn draw_kept_dimensions_from_their_blocks(d: &mut Drawing) {
             })
             .collect()
     };
-    let apply = |store: &mut cadcraft_doc::EntityStore, found: Vec<(Handle, Entity)>| {
+    let apply = |store: &mut snipecad_doc::EntityStore, found: Vec<(Handle, Entity)>| {
         for (h, reference) in found {
             store.modify(h, |e| {
                 if let EntityKind::Unknown(u) = &mut e.kind {
@@ -301,7 +301,7 @@ fn read_budgeted(
     // Every handle another program's file already uses is taken before anything gets a new one:
     // its $HANDSEED can be lower than its handles, and entities made while reading (the faces of
     // a polygon mesh) would otherwise get handles that records further on still have. A file
-    // CADCraft wrote names its own next handle, above which its rebuilt records are numbered
+    // SnipeCAD wrote names its own next handle, above which its rebuilt records are numbered
     // (#495), so for it only the entity records are reserved. Handles in the reserved band are
     // reserved for allocation rather than followed (#913): a handle-less entity read before the
     // section that names one is placed would otherwise be given it and replace the record (#1276).
@@ -365,7 +365,7 @@ fn read_budgeted(
         }
     }
     // Proxy graphics name layers and linetypes by their place in the file's tables, and saving
-    // writes them unchanged: the tables keep the file's order, with what CADCraft adds after it.
+    // writes them unchanged: the tables keep the file's order, with what SnipeCAD adds after it.
     keep_file_order(&mut d.layers, |l| &l.name, &rx.proxy_tables.layers, &[]);
     // Saving turns the graphics' layer indices from this order into the written table's, so
     // removing or adding layers doesn't move them (#3094).
@@ -375,7 +375,7 @@ fn read_budgeted(
     // A proxy text takes the first style on its font, so the styles keep the file's order too.
     let styles: Vec<String> = rx.proxy_tables.styles.iter().map(|(n, _)| n.clone()).collect();
     keep_file_order(&mut d.text_styles, |s| &s.name, &styles, &[]);
-    // A file CADCraft wrote names its own next handle (#495): its table records and objects
+    // A file SnipeCAD wrote names its own next handle (#495): its table records and objects
     // are numbered above it and rebuilt on save, so following $HANDSEED would drift every save.
     let own_seed = objs.xrecord_text(crate::dxf_ext::HANDSEED_KEY).and_then(|t| Handle::parse_hex(t.trim()));
     rx.check()?;
@@ -393,7 +393,7 @@ fn read_budgeted(
     rx.check()?;
     crate::dxf_image::resolve(&secs, &mut d, &rx.image_defs);
     crate::dxf_mline::resolve(&secs, &mut d);
-    // Annotation scale contexts, after CADCraft's own record (they are newer when AutoCAD edited
+    // Annotation scale contexts, after SnipeCAD's own record (they are newer when AutoCAD edited
     // the file since).
     crate::dxf_anno::resolve(&secs, &mut d);
     // Keep handles unique against the header's seed.
@@ -425,7 +425,7 @@ fn read_budgeted(
         let n = rx.curves.cut;
         let which = if n == 1 { "hatch has" } else { "hatches have" };
         d.read_notes.push(format!(
-            "DXF: {n} {which} more boundary curve points than CADCraft reads from one file; past that, elliptic and spline edges were read coarsely."
+            "DXF: {n} {which} more boundary curve points than SnipeCAD reads from one file; past that, elliptic and spline edges were read coarsely."
         ));
     }
     d.skipped_records = skipped;
@@ -469,7 +469,7 @@ fn number_unknown_viewport_ids(d: &mut Drawing, sheet_dropped: &std::collections
 fn remember_text_fits(d: &mut Drawing) {
     let mut fits = std::collections::BTreeMap::new();
     let mut tags = std::collections::BTreeMap::new();
-    let mut styles = std::collections::BTreeMap::<String, std::sync::Arc<cadcraft_doc::TextStyle>>::new();
+    let mut styles = std::collections::BTreeMap::<String, std::sync::Arc<snipecad_doc::TextStyle>>::new();
     for e in d.model.iter().chain(d.layouts.iter().flat_map(|l| l.entities.iter())).chain(d.blocks.values().flat_map(|b| b.entities.iter())) {
         let texts: Vec<&Text> = match &e.kind {
             EntityKind::Text(t) => vec![t],
@@ -524,7 +524,7 @@ mod cancel_tests {
     }
 
     /// Read `bytes` as `name` with the read cancelled at record `at` (`None`: not cancelled).
-    fn read_cancelled_at(bytes: &[u8], name: &str, at: Option<usize>, control: &ReadControl) -> crate::Result<cadcraft_doc::Drawing> {
+    fn read_cancelled_at(bytes: &[u8], name: &str, at: Option<usize>, control: &ReadControl) -> crate::Result<snipecad_doc::Drawing> {
         CANCEL_AT_RECORD.with(|c| c.set(at));
         let r = crate::read_controlled(bytes, name, control);
         CANCEL_AT_RECORD.with(|c| c.set(None));

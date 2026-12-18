@@ -2,9 +2,9 @@
 //! REPlace) take the source objects' key point (an end point, midpoint, centre…) nearest the
 //! picked point as the base point; the JSON forms take `keyPoint`.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{ArrayKind, ArrayParams, EntityKind, Handle};
-use cadcraft_engine::geom::Vec2;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{ArrayKind, ArrayParams, EntityKind, Handle};
+use snipecad_engine::geom::Vec2;
 use serde_json::json;
 
 fn source_line(s: &mut Session) -> String {

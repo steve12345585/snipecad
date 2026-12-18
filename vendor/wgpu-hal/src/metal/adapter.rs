@@ -19,7 +19,7 @@ use crate::metal::QueueShared;
 
 use super::{OsFeatures, TimestampQuerySupport};
 
-/// CADCraft patch (storytold/cadcraft#1631; upstream gfx-rs/wgpu#10687): the Metal shading
+/// SnipeCAD patch (steve12345585/SnipeCAD#1631; upstream gfx-rs/wgpu#10687): the Metal shading
 /// language version to compile shaders with.
 ///
 /// Upstream takes the version from the OS version alone, but the system's Metal compiler may not

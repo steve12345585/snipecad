@@ -4,9 +4,9 @@
 
 use std::sync::Mutex;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::doc::Drawing;
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::Drawing;
 use serde_json::json;
 
 #[path = "support/temp_dir.rs"]
@@ -100,13 +100,13 @@ fn qnewtemplate_is_kept_in_the_saved_profile() {
     let dir = TempDir::new("templates");
     let dwt = office_template(&mut a, &dir, "profile.dwt");
     a.execute("options", &json!({ "QNEWTEMPLATE": dwt })).unwrap();
-    let saved = cadcraft_engine::cmd::options::profile(&a);
+    let saved = snipecad_engine::cmd::options::profile(&a);
     assert_eq!(saved["QNEWTEMPLATE"], json!(dwt), "the profile the app saves between runs names the template");
 
     // A later run restores it: NEW starts from the template with no template named.
     let mut b = Session::new();
     assert!(b.settings.qnewtemplate.is_empty(), "a fresh session has no template");
-    cadcraft_engine::cmd::options::restore(&mut b, &saved);
+    snipecad_engine::cmd::options::restore(&mut b, &saved);
     b.execute("new", &json!({})).unwrap();
     assert!(b.doc().unwrap().layers.iter().any(|l| l.name == "A-WALL"));
 
@@ -184,7 +184,7 @@ fn layout_saveas_writes_the_layout_and_the_named_objects_it_uses() {
     // Layers the viewport freezes or recolors stay, and so do those settings.
     assert!(t.layer("WALLS").is_some() && t.layer("NOTES").is_some());
     let sheet_vp = t.layout("Sheet").unwrap().entities.iter().find_map(|e| match &e.kind {
-        cadcraft_engine::doc::EntityKind::Viewport(v) if v.id != 1 => Some(v.clone()),
+        snipecad_engine::doc::EntityKind::Viewport(v) if v.id != 1 => Some(v.clone()),
         _ => None,
     });
     let sheet_vp = sheet_vp.unwrap();

@@ -1,10 +1,10 @@
 //! Table breaking (#534): parts with repeated labels, part grips, TABLEDIT in any part; data
 //! links filling a table from a CSV file and DATALINKUPDATE.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{BreakDirection, EntityKind, Handle, Table};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::render;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{BreakDirection, EntityKind, Handle, Table};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::render;
 use serde_json::json;
 
 fn table(s: &Session, h: &str) -> Table {
@@ -49,7 +49,7 @@ fn breaking_draws_parts_with_repeated_labels() {
     assert_eq!(r5.row, 6);
     assert!(r5.at.x > 7.0 && r5.at.y > -3.0, "r5 starts the second part at x 7: {:?}", r5.at);
     // Extents cover both parts.
-    let b = cadcraft_engine::doc::entity_bounds(s.doc().unwrap(), s.doc().unwrap().entity(Handle::parse_hex(&h).unwrap()).unwrap(), 0);
+    let b = snipecad_engine::doc::entity_bounds(s.doc().unwrap(), s.doc().unwrap().entity(Handle::parse_hex(&h).unwrap()).unwrap(), 0);
     assert!((b.max.x - 13.0).abs() < 1e-9 && (b.min.y + 6.0).abs() < 1e-9, "{b:?}");
     // TABLEDIT finds cells in the second part.
     s.execute("tabledit", &json!({ "at": [11.5, -2.5], "text": "five" })).unwrap();
@@ -73,12 +73,12 @@ fn part_grips_move_parts() {
     let grips = k.grips();
     assert_eq!(grips, vec![Vec2::new(0.0, 0.0), Vec2::new(7.0, 0.0)]);
     // Drag the second part's grip; the first part stays.
-    let moved = cadcraft_engine::grips::stretch_grip(&k, 1, Vec2::new(9.0, -2.0)).unwrap();
+    let moved = snipecad_engine::grips::stretch_grip(&k, 1, Vec2::new(9.0, -2.0)).unwrap();
     let EntityKind::Table(t) = &moved else { panic!() };
     let parts = t.parts();
     assert_eq!((parts[0].origin, parts[1].origin), (Vec2::new(0.0, 0.0), Vec2::new(9.0, -2.0)));
     // The insertion grip moves everything.
-    let all = cadcraft_engine::grips::stretch_grip(&moved, 0, Vec2::new(1.0, 1.0)).unwrap();
+    let all = snipecad_engine::grips::stretch_grip(&moved, 0, Vec2::new(1.0, 1.0)).unwrap();
     let EntityKind::Table(t) = &all else { panic!() };
     assert_eq!(t.parts()[1].origin, Vec2::new(10.0, -1.0));
     // Typed: select the table by a point, then the height.
@@ -91,7 +91,7 @@ fn part_grips_move_parts() {
 
 #[test]
 fn data_links_fill_and_update() {
-    let dir = std::env::temp_dir().join(format!("cadcraft-datalink-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-datalink-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("parts.csv");
     std::fs::write(&path, "Part,Qty,Note\r\nbolt,4,\"M6, zinc\"\nnut,8,\n").unwrap();
@@ -128,12 +128,12 @@ fn data_links_fill_and_update() {
 
 #[test]
 fn data_links_saved_in_a_drawing_are_read_beside_it_or_on_this_computer_only() {
-    cadcraft_engine::cmd::file::set_io(cadcraft_engine::cmd::file::IoHooks {
-        read: |b, name| cadcraft_io::read(b, name).map_err(|e| e.to_string()),
-        write: |d, name| cadcraft_io::write(d, name).map_err(|e| e.to_string()),
+    snipecad_engine::cmd::file::set_io(snipecad_engine::cmd::file::IoHooks {
+        read: |b, name| snipecad_io::read(b, name).map_err(|e| e.to_string()),
+        write: |d, name| snipecad_io::write(d, name).map_err(|e| e.to_string()),
         plot: None,
     });
-    let base = std::env::temp_dir().join(format!("cadcraft-datalink-saved-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("snipecad-datalink-saved-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (dir, elsewhere) = (base.join("plans"), base.join("elsewhere"));
     std::fs::create_dir_all(&dir).unwrap();
@@ -154,7 +154,7 @@ fn data_links_saved_in_a_drawing_are_read_beside_it_or_on_this_computer_only() {
             .unwrap()
             .modify_entity(h, |e| {
                 if let EntityKind::Table(t) = &mut e.kind {
-                    t.data_link = Some(cadcraft_engine::doc::DataLink { path: link.clone(), start_row: 0 });
+                    t.data_link = Some(snipecad_engine::doc::DataLink { path: link.clone(), start_row: 0 });
                 }
             })
             .unwrap();
@@ -172,11 +172,11 @@ fn data_links_saved_in_a_drawing_are_read_beside_it_or_on_this_computer_only() {
     let _ = std::fs::remove_dir_all(&base);
 }
 
-/// Read and write drawings through `cadcraft-io`, as the app does.
+/// Read and write drawings through `snipecad-io`, as the app does.
 fn use_file_io() {
-    cadcraft_engine::cmd::file::set_io(cadcraft_engine::cmd::file::IoHooks {
-        read: |b, name| cadcraft_io::read(b, name).map_err(|e| e.to_string()),
-        write: |d, name| cadcraft_io::write(d, name).map_err(|e| e.to_string()),
+    snipecad_engine::cmd::file::set_io(snipecad_engine::cmd::file::IoHooks {
+        read: |b, name| snipecad_io::read(b, name).map_err(|e| e.to_string()),
+        write: |d, name| snipecad_io::write(d, name).map_err(|e| e.to_string()),
         plot: None,
     });
 }
@@ -189,7 +189,7 @@ fn linked_table(s: &mut Session, i: usize, path: &str) {
         .unwrap()
         .modify_entity(h, |e| {
             if let EntityKind::Table(t) = &mut e.kind {
-                t.data_link = Some(cadcraft_engine::doc::DataLink { path: path.to_string(), start_row: 0 });
+                t.data_link = Some(snipecad_engine::doc::DataLink { path: path.to_string(), start_row: 0 });
             }
         })
         .unwrap();
@@ -216,7 +216,7 @@ fn table_texts(s: &Session) -> String {
 #[test]
 fn a_saved_data_link_reads_no_file_outside_the_drawings_folder() {
     use_file_io();
-    let base = std::env::temp_dir().join(format!("cadcraft-datalink-outside-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("snipecad-datalink-outside-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (dir, private, sibling) = (base.join("plans"), base.join("private"), base.join("plans-old"));
     for d in [dir.join("sub"), private.clone(), sibling.clone()] {
@@ -272,7 +272,7 @@ fn a_saved_data_link_reads_no_file_outside_the_drawings_folder() {
 #[test]
 fn a_file_the_user_links_outside_the_folder_updates_until_the_drawing_is_opened_again() {
     use_file_io();
-    let base = std::env::temp_dir().join(format!("cadcraft-datalink-chosen-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("snipecad-datalink-chosen-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (dir, data) = (base.join("plans"), base.join("data"));
     std::fs::create_dir_all(&dir).unwrap();

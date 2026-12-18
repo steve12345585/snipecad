@@ -1,24 +1,38 @@
 {
-  "schema": "craft-nightly-icon-provenance/v1",
-  "app": "cadcraft",
-  "channel": "nightly-v1",
-  "source": {
-    "master": "assets/app-icon/cadcraft-1024.png",
-    "note": "The stable 1024 master, padded as its designer made it; the nightly files are derived from it, never upscaled from a smaller icon."
-  },
-  "transform": {
-    "summary": "The app mark (near-black strokes, cream highlights and their antialiasing) is copied unchanged; only the background square is deepened.",
-    "background": {
-      "from": "#14a3c7",
-      "to": "#0c657b",
-      "rule": "A pixel whose channel distance from the stable background is at most 180 is scaled by 0.62; fully transparent pixels and every other colour are left as they were."
+  "generated_by": "scripts/snipecad_icons.py",
+  "masters": {
+    "icon": {
+      "source": "logo-assets-export/Craft/SNIPEcad-icon.png",
+      "sha256": "fd428509dc665d84d97dc49dea564f1d4fdd13d3a991782a99ab5a4c4f542bcb"
+    },
+    "wordmark": {
+      "source": "logo-assets-export/Craft/SNIPECAD-WORD.png",
+      "sha256": "5fa3ddbc57a155d2d9a59010879f86ff24db1220a5dff3b456143523acb39bec"
     }
   },
-  "outputs": {
-    "cadcraft-nightly.png": "256 px PNG of the icon the Linux tar carries as cadcraft-nightly.png",
-    "cadcraft-nightly-1024.png": "the padded 1024 master the icns is generated from",
-    "cadcraft-nightly.ico": "16, 24, 32, 48, 64, 128 and 256 px PNG entries, the Windows executable and window icon",
-    "cadcraft-nightly.icns": "icp4 icp5 icp6 ic07 ic08 ic09 ic10 PNG entries for the macOS bundle (CFBundleIconFile cadcraft-nightly)"
-  },
-  "not_done_here": "No badge, crescent or N was added, and the stable cadcraft.png/.ico/.icns files are untouched."
+  "slots": {
+    "README.md": "5e3b2704a4b473c2f9a4a8d770742ea5055bff4d0273957c2ccd86c1777b748d",
+    "snipecad-1024.png": "21a40528ee0c94cefaf7dd581d72ba10d43cc20982ccd7799d5c790db5969b33",
+    "snipecad-256.png": "3f0a3091665c5633b1a10ec59f12e4dc32c7b2bfa3c5a2ea561df67ff233440c",
+    "snipecad-64.png": "8f66b6985a8110353a5889bdfcbb7453bb6ce94fac25a4c829cdf3652ba38fec",
+    "snipecad-macos-512.png": "cdf62726571a4f41d56efbfd8adc9b4f5235c53e9bee6b7433242ef939378dd3",
+    "snipecad-nightly-1024.png": "21a40528ee0c94cefaf7dd581d72ba10d43cc20982ccd7799d5c790db5969b33",
+    "snipecad-nightly.icns": "7ddb65164c05a448a9e56ce6d44fe9ee70352b0ab43d191bce031603fecdd5f2",
+    "snipecad-nightly.ico": "836e65c4cef5702d413a39bcb6603cf8d82ab7f8a8f58452e7b9ac55c64595dc",
+    "snipecad-nightly.png": "3f0a3091665c5633b1a10ec59f12e4dc32c7b2bfa3c5a2ea561df67ff233440c",
+    "snipecad-nightly.svg": "a5cad528c926bfc5da8ff4826baa014b3fe61e36a4187e26feab31a6b86edfd4",
+    "snipecad-small.svg": "a5cad528c926bfc5da8ff4826baa014b3fe61e36a4187e26feab31a6b86edfd4",
+    "snipecad.icns": "7ddb65164c05a448a9e56ce6d44fe9ee70352b0ab43d191bce031603fecdd5f2",
+    "snipecad.ico": "836e65c4cef5702d413a39bcb6603cf8d82ab7f8a8f58452e7b9ac55c64595dc",
+    "snipecad.svg": "a5cad528c926bfc5da8ff4826baa014b3fe61e36a4187e26feab31a6b86edfd4",
+    "hicolor/128x128/apps/com.snipebrowser.snipecad.png": "e5f03b3999ed097572ab1a17eed97a9acd0cc99949daa6f51167ac7898b67bad",
+    "hicolor/16x16/apps/com.snipebrowser.snipecad.png": "0ea3a1b932519b88b6146fabf52321a653488d336c202322f75e308f9f2cfb0e",
+    "hicolor/24x24/apps/com.snipebrowser.snipecad.png": "b8a056ebb550654cb9cd28dffb92177a411b2517c7a055989baca738a1fe6291",
+    "hicolor/256x256/apps/com.snipebrowser.snipecad.png": "3f0a3091665c5633b1a10ec59f12e4dc32c7b2bfa3c5a2ea561df67ff233440c",
+    "hicolor/32x32/apps/com.snipebrowser.snipecad.png": "a8066ba04a67b40a030953be5e5edd9534aa8365b01b131fad56f44f05ffd788",
+    "hicolor/48x48/apps/com.snipebrowser.snipecad.png": "d8e0ccc9949a19b5aef5667ca6b66efc18d06ff4c7adb663fa8941184933add2",
+    "hicolor/512x512/apps/com.snipebrowser.snipecad.png": "cdf62726571a4f41d56efbfd8adc9b4f5235c53e9bee6b7433242ef939378dd3",
+    "hicolor/64x64/apps/com.snipebrowser.snipecad.png": "8f66b6985a8110353a5889bdfcbb7453bb6ce94fac25a4c829cdf3652ba38fec",
+    "hicolor/scalable/apps/com.snipebrowser.snipecad.svg": "a5cad528c926bfc5da8ff4826baa014b3fe61e36a4187e26feab31a6b86edfd4"
+  }
 }

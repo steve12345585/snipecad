@@ -160,7 +160,7 @@ pub fn pdf_dialog(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) {
 /// written in the version chosen under File ▸ Default Save Format (#3213), whatever version the
 /// drawing was read in; other formats have no version.
 pub(crate) fn version_params(ui: &crate::UiState, path: &str) -> Value {
-    let drawing_file = matches!(cadcraft_doc::Format::from_path(path), Some(cadcraft_doc::Format::Dxf | cadcraft_doc::Format::Dwg));
+    let drawing_file = matches!(snipecad_doc::Format::from_path(path), Some(snipecad_doc::Format::Dxf | snipecad_doc::Format::Dwg));
     match crate::SaveVersion::parse(&ui.save_version) {
         Some(v) if drawing_file => json!({ "path": path, "version": v.year() }),
         _ => json!({ "path": path }),
@@ -201,12 +201,12 @@ pub(crate) fn preview_plot(app: &mut CadApp, ctx: &egui::Context, params: Value,
 fn render(app: &mut CadApp, ctx: &egui::Context) -> Result<(TextureHandle, String), String> {
     if let Some(f) = ctx.data(|d| d.get_temp::<FromPlot>(egui::Id::unique(FROM_PLOT))) {
         let r = app.session.execute("plot", &f.params).map_err(|e| e.to_string())?;
-        let png = r["data"].as_str().and_then(cadcraft_engine::cmd::file::base64_decode).ok_or("the preview has no image")?;
+        let png = r["data"].as_str().and_then(snipecad_engine::cmd::file::base64_decode).ok_or("the preview has no image")?;
         let tex = preview_texture(ctx, &png)?;
         return Ok((tex, f.info));
     }
     let r = app.session.execute("preview", &json!({ "width": 1600 })).map_err(|e| e.to_string())?;
-    let png = r["data"].as_str().and_then(cadcraft_engine::cmd::file::base64_decode).ok_or("the preview has no image")?;
+    let png = r["data"].as_str().and_then(snipecad_engine::cmd::file::base64_decode).ok_or("the preview has no image")?;
     let tex = preview_texture(ctx, &png)?;
     let mut info = format!("{} · {}", r["layout"].as_str().unwrap_or(""), r["paper"].as_str().unwrap_or(""));
     if r["landscape"].as_bool() == Some(true) {
@@ -219,7 +219,7 @@ fn preview_texture(ctx: &egui::Context, png: &[u8]) -> Result<TextureHandle, Str
     if !png.starts_with(b"\x89PNG\r\n\x1a\n") {
         return Err("the preview is not a PNG".into());
     }
-    let img = cadcraft_io::raster::decode(png).map_err(|e| e.to_string())?;
+    let img = snipecad_io::raster::decode(png).map_err(|e| e.to_string())?;
     let size = [img.width() as usize, img.height() as usize];
     Ok(ctx.load_texture("plot-preview", egui::ColorImage::from_rgba_unmultiplied(size, img.rgba()), egui::TextureOptions::LINEAR))
 }
@@ -283,7 +283,7 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use cadcraft_engine::Session;
+    use snipecad_engine::Session;
     use serde_json::json;
 
     use crate::{CadApp, Pick, Services};
@@ -310,7 +310,7 @@ mod tests {
     fn plot_preview_reads_shared_png_and_rejects_other_bytes() {
         let ctx = egui::Context::default();
         let mut png = Vec::new();
-        cadcraft_render::raster::write_rgba_png(&mut png, 1, 1, &[10, 20, 30, 255]).unwrap();
+        snipecad_render::raster::write_rgba_png(&mut png, 1, 1, &[10, 20, 30, 255]).unwrap();
         let texture = super::preview_texture(&ctx, &png).unwrap();
         assert_eq!(texture.size(), [1, 1]);
         assert!(super::preview_texture(&ctx, b"not a PNG").is_err());
@@ -408,7 +408,7 @@ mod tests {
         assert!(e.contains("already open"), "{e}");
         assert_eq!(asked.borrow().len(), 2, "no second dialog while one is open");
         app.status = None;
-        let missing = std::env::temp_dir().join(format!("cadcraft-missing-{}.dxf", std::process::id()));
+        let missing = std::env::temp_dir().join(format!("snipecad-missing-{}.dxf", std::process::id()));
         answer.borrow_mut().take().unwrap()(Some(missing.to_string_lossy().to_string()));
         app.finish_pick(&ctx);
         assert!(app.pending_pick.is_none());

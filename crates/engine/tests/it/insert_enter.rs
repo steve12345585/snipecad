@@ -1,8 +1,8 @@
 //! Enter or Space at INSERT's insertion point prompt asks again, as in AutoCAD 2027; Escape ends
 //! the command (the Blocks palette's Repeat Placement stops this way).
 
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
 #[test]

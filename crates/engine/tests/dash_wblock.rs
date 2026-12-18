@@ -3,9 +3,9 @@
 //! its mOde option says; a block by name, `=` (the block named as the file) or `*` (the whole
 //! drawing); asks before replacing a file; and writes nothing when nothing is selected.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::doc::{Drawing, EntityKind, Handle};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::{Drawing, EntityKind, Handle};
 use serde_json::json;
 
 #[path = "support/temp_dir.rs"]
@@ -319,8 +319,8 @@ fn the_replace_prompt_says_nothing_about_a_file_outside_the_roots() {
     free.cmdline(&there.display().to_string()).unwrap();
     assert!(free.prompt_text().contains("already exists"), "{}", free.prompt_text());
     let write = dir.join("out");
-    let roots = cadcraft_engine::file_access::AutomationRoots::new(Some(&dir.join("in")), Some(&write)).unwrap();
-    cadcraft_engine::file_access::confine(roots.as_ref(), || {
+    let roots = snipecad_engine::file_access::AutomationRoots::new(Some(&dir.join("in")), Some(&write)).unwrap();
+    snipecad_engine::file_access::confine(roots.as_ref(), || {
         s.cmdline("-wblock").unwrap();
         s.cmdline(&there.display().to_string()).unwrap();
         assert!(!s.prompt_text().contains("already exists"), "{}", s.prompt_text());

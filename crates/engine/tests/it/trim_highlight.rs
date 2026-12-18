@@ -2,9 +2,9 @@
 //! there changes (the piece a trim removes, the stretch an extend adds), worked out by the same
 //! code as the click itself, and leaves the drawing alone.
 
-use cadcraft_engine::doc::{Entity, EntityKind, Handle};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::{Entity, EntityKind, Handle};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
 /// The object a command made: its `handle`, or the first of its `handles`.
@@ -20,7 +20,7 @@ fn line(s: &mut Session, a: [f64; 2], b: [f64; 2]) -> Handle {
 /// The outlines of `ents`, flattened finely.
 fn outline(s: &Session, ents: &[Entity]) -> Vec<Vec<Vec2>> {
     let d = s.doc().unwrap();
-    ents.iter().flat_map(|e| cadcraft_engine::select::hit_polylines(d, e, 1e-4)).collect()
+    ents.iter().flat_map(|e| snipecad_engine::select::hit_polylines(d, e, 1e-4)).collect()
 }
 
 fn length(pls: &[Vec<Vec2>]) -> f64 {
@@ -114,7 +114,7 @@ fn a_click_removes_exactly_what_was_highlighted() {
         s.zoom_extents().unwrap();
         let whole = length(&outline(&s, &[(**s.doc().unwrap().entity(o).unwrap()).clone()]));
         // A point on the object between the two edges.
-        let on = cadcraft_engine::select::hit_polylines(s.doc().unwrap(), s.doc().unwrap().entity(o).unwrap(), 1e-4)
+        let on = snipecad_engine::select::hit_polylines(s.doc().unwrap(), s.doc().unwrap().entity(o).unwrap(), 1e-4)
             .iter()
             .flat_map(|pl| pl.windows(2).map(|w| (w[0], w[1])).collect::<Vec<_>>())
             .find(|(a, b)| a.x * b.x <= 0.0 && a.x != b.x)
@@ -278,7 +278,7 @@ fn an_extend_fence_highlights_the_stretches_it_adds() {
 
 #[test]
 fn a_fence_across_more_objects_than_the_preview_cap_shows_no_part() {
-    use cadcraft_engine::cmd::TRIM_PREVIEW_MAX_PICKS as CAP;
+    use snipecad_engine::cmd::TRIM_PREVIEW_MAX_PICKS as CAP;
     // Rungs crossed by one fence, between two rails that cut them. Each rung is one pick.
     let mut s = Session::new();
     line(&mut s, [0.0, 0.0], [0.0, 100.0]);

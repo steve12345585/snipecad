@@ -1,9 +1,9 @@
 //! SPLINE's Knots, start/end Tangency, toLerance and Object options, at the command line and in
 //! the JSON form (#408).
 
-use cadcraft_doc::EntityKind;
-use cadcraft_engine::Session;
-use cadcraft_geom::{KnotParam, Spline, Vec2};
+use snipecad_doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_geom::{KnotParam, Spline, Vec2};
 use serde_json::json;
 
 fn last(s: &Session) -> EntityKind {
@@ -245,7 +245,7 @@ fn cv_object_converts_the_picked_polyline() {
         let h = s.doc().unwrap().model.iter().next().unwrap().handle;
         s.cmdline(&format!("{entry} o")).unwrap();
         assert!(s.current_prompt().unwrap().picks_objects(), "{entry}");
-        s.input(cadcraft_engine::Input::Pick(vec![h])).unwrap();
+        s.input(snipecad_engine::Input::Pick(vec![h])).unwrap();
         s.cmdline("").unwrap();
         assert!(s.running.is_none() && s.doc().unwrap().model.len() == 1);
         assert_eq!(last_spline(&s).fit.len(), 3);

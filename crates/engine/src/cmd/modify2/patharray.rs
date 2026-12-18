@@ -54,7 +54,7 @@ pub(crate) fn arraypath(
     }
     // Every copy is checked before the first is made: a refusal part way would leave the copies
     // already added in the drawing (a failed command is not rolled back).
-    if mats.iter().any(|m| !cadcraft_doc::ole_frame_accepts(m)) && crate::cmd::modify::holds_ole_frame(s, &objs, true)? {
+    if mats.iter().any(|m| !snipecad_doc::ole_frame_accepts(m)) && crate::cmd::modify::holds_ole_frame(s, &objs, true)? {
         return Err(crate::cmd::modify::ole_refusal());
     }
     crate::cmd::modify::say_skipped(s, &objs);

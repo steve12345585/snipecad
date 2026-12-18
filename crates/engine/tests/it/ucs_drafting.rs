@@ -3,11 +3,11 @@
 //! object snap tracking measured from its X axis, isometric axes turned with it, and DIMLINEAR's
 //! horizontal and vertical along its axes. In the World UCS everything is as before.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{DimKind, EntityKind};
-use cadcraft_engine::geom::{Vec2, Vec3};
-use cadcraft_engine::snap::tracking::{CursorQuery, TrackConfig};
-use cadcraft_engine::snap::{self, iso};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{DimKind, EntityKind};
+use snipecad_engine::geom::{Vec2, Vec3};
+use snipecad_engine::snap::tracking::{CursorQuery, TrackConfig};
+use snipecad_engine::snap::{self, iso};
 use serde_json::json;
 
 const DEG: f64 = std::f64::consts::PI / 180.0;
@@ -96,7 +96,7 @@ fn direct_distance_with_ortho_goes_along_the_ucs_axis() {
 #[test]
 fn grid_snap_lies_in_the_ucs() {
     let mut s = session();
-    cadcraft_engine::sysvars::set(&mut s, "SNAPUNIT", &json!([1, 1])).unwrap();
+    snipecad_engine::sysvars::set(&mut s, "SNAPUNIT", &json!([1, 1])).unwrap();
     s.settings.snapmode = true;
     let p = s.snap_cursor(Vec2::new(5.3, 6.8), &query(None)).point;
     assert!(near(p, 5.0, 7.0), "World: {p:?}");
@@ -113,8 +113,8 @@ fn grid_snap_lies_in_the_ucs() {
     let (o, a) = snap::grid_frame_in(d, &s.space());
     assert!(near(o, 5.0, 5.0) && ang_eq(a, 45.0 * DEG), "{o:?} {}", a / DEG);
     // SNAPBASE is a UCS point, SNAPANG an angle from its X axis.
-    cadcraft_engine::sysvars::set(&mut s, "SNAPBASE", &json!([1, 0])).unwrap_or(());
-    s.doc_mut().unwrap().header.set("SNAPBASE", cadcraft_engine::doc::HVal::Point(Vec3::new(1.0, 0.0, 0.0)));
+    snipecad_engine::sysvars::set(&mut s, "SNAPBASE", &json!([1, 0])).unwrap_or(());
+    s.doc_mut().unwrap().header.set("SNAPBASE", snipecad_engine::doc::HVal::Point(Vec3::new(1.0, 0.0, 0.0)));
     s.doc_mut().unwrap().header.set_f64("SNAPANG", 10.0);
     let (o, a) = snap::grid_frame_in(s.doc().unwrap(), &s.space());
     assert!(o.dist(u.to_wcs(Vec2::new(1.0, 0.0))) < 1e-9 && ang_eq(a, 55.0 * DEG), "{o:?} {}", a / DEG);
@@ -226,7 +226,7 @@ fn dimlinear_horizontal_and_vertical_follow_the_ucs() {
 /// UCS is turned and Horizontal runs along world Y.
 #[test]
 fn dimlinear_on_a_circle_measures_its_diameter_in_a_turned_ucs() {
-    use cadcraft_engine::Input;
+    use snipecad_engine::Input;
     let mut s = session();
     turned(&mut s, 90.0);
     // One circle each, far apart, so a pick never finds an earlier dimension.

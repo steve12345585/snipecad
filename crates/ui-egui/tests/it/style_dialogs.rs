@@ -1,15 +1,15 @@
 //! The style and settings dialogs (#126): typed or menu-invoked commands open them, JSON calls run
 //! the command without one.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services, dialogs, menus};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services, dialogs, menus};
 use serde_json::json;
 
 #[test]
 fn menu_items_open_their_dialogs() {
     let mut app = CadApp::new(Session::new(), Services::default());
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     for (cmd, dialog) in [
         ("pagesetup", "pagesetup"),
         ("linetype", "linetype"),
@@ -68,7 +68,7 @@ fn json_calls_never_open_the_dialogs() {
 fn dimstyle_dialog_renders_and_preserves_state() {
     let mut app = CadApp::new(Session::new(), Services::default());
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     app.cmdline("D");
     assert_eq!(app.ui.dialog.as_deref(), Some("dimstyle"));
 
@@ -113,7 +113,7 @@ fn dimstyle_refuses_invalid_values_with_diagnostic() {
 fn dimstyle_dialog_action_updates_style_properties() {
     let mut app = CadApp::new(Session::new(), Services::default());
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     menus::activate(&mut app, "dimstyle");
     assert_eq!(app.ui.dialog.as_deref(), Some("dimstyle"));
 

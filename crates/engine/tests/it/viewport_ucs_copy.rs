@@ -1,9 +1,9 @@
 //! COPY and MIRROR of a layout viewport keep its own UCS and its unmodelled settings (#1316): they
 //! belong to the viewport, like its view.
 
-use cadcraft_doc::{EntityKind, Handle, RawTag, Space, Viewport, ViewportUcs};
-use cadcraft_engine::Session;
-use cadcraft_geom::Vec3;
+use snipecad_doc::{EntityKind, Handle, RawTag, Space, Viewport, ViewportUcs};
+use snipecad_engine::Session;
+use snipecad_geom::Vec3;
 use serde_json::json;
 
 fn viewports(s: &Session) -> Vec<(Handle, Viewport)> {

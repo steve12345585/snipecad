@@ -4,13 +4,13 @@
 
 use std::path::{Path, PathBuf};
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::doc::{Common, Drawing, EntityKind, RawTag, Space, Unknown};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::{Common, Drawing, EntityKind, RawTag, Space, Unknown};
 use serde_json::json;
 
-use cadcraft_ui_egui::save_loss::{Choice, Pending};
-use cadcraft_ui_egui::{CadApp, Services, menus};
+use snipecad_ui_egui::save_loss::{Choice, Pending};
+use snipecad_ui_egui::{CadApp, Services, menus};
 
 const ORIGINAL: &[u8] = b"original";
 
@@ -21,7 +21,7 @@ fn unknown(kind: &str) -> EntityKind {
 /// A drawing with objects of `types`, which DWG can't keep, opened from a DWG file on disk.
 fn opened(tag: &str, types: &[&str]) -> (CadApp, PathBuf) {
     set_io(IoHooks { read: |_, _| Err("no reader in this test".into()), write: |_, _| Ok(b"0\nEOF\n".to_vec()), plot: None });
-    let dir = std::env::temp_dir().join(format!("cadcraft-loss-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-loss-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Plan.dwg");
@@ -109,7 +109,7 @@ fn save_as_from_the_dwg_warning_suggests_dxf_and_leaves_the_default() {
     app.answer_save_loss(Choice::SaveAs);
     app.run("ui.saveas", json!(null)).unwrap();
     assert_eq!(suggested.lock().unwrap().as_slice(), ["Plan.dxf", "Plan.dwg"]);
-    assert_eq!(app.ui.save_format, cadcraft_ui_egui::SaveFormat::Dwg);
+    assert_eq!(app.ui.save_format, snipecad_ui_egui::SaveFormat::Dwg);
     assert_eq!(std::fs::read(&path).unwrap(), ORIGINAL, "cancelling the dialog writes nothing");
     cleanup(&path);
 }

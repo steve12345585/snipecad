@@ -6,8 +6,8 @@
 
 use std::hash::{Hash, Hasher};
 
-use cadcraft_engine::doc::{DimStyle, Drawing, EntityKind};
-use cadcraft_engine::properties::{DIM_PROPS, DimProp, DimPropKind, dim_value, join_post, split_post};
+use snipecad_engine::doc::{DimStyle, Drawing, EntityKind};
+use snipecad_engine::properties::{DIM_PROPS, DimProp, DimPropKind, dim_value, join_post, split_post};
 use egui::{RichText, vec2};
 use serde_json::{Map, Value, json};
 
@@ -75,7 +75,7 @@ struct State {
     after_ok: Option<String>,
     /// Why OK's command refused the edits, or left a value out, shown on the editing page.
     error: Option<String>,
-    /// The drawing the pages were opened on ([`cadcraft_engine::DocState::uid`]).
+    /// The drawing the pages were opened on ([`snipecad_engine::DocState::uid`]).
     doc: u64,
 }
 
@@ -376,7 +376,7 @@ fn list_page(
 /// A name no new dimension style can have: the engine's rule (-DIMSTYLE's; `~` is its Restore's
 /// "compare with").
 fn bad_name(name: &str) -> bool {
-    !cadcraft_engine::cmd::usable_dim_style_name(name)
+    !snipecad_engine::cmd::usable_dim_style_name(name)
 }
 
 /// Whether style `name` can be deleted: not Standard, the current style or a style in use.
@@ -599,16 +599,16 @@ fn fields(ui: &mut egui::Ui, d: &Drawing, st: &mut State) {
                 if p.field == "textHeight"
                     && let Some((name, h)) = &fixed
                 {
-                    ui.add_enabled(false, egui::Label::new(cadcraft_engine::units::format_distance(*h, lu, lp))).on_disabled_hover_text(crate::tf!(
+                    ui.add_enabled(false, egui::Label::new(snipecad_engine::units::format_distance(*h, lu, lp))).on_disabled_hover_text(crate::tf!(
                         "Set by text style \"{style}\", which has a fixed height. Give the style a height of 0 to use the dimension text height.",
                         style = name
                     ));
                     None
                 } else {
                     let v = cur.as_f64().unwrap_or(0.0);
-                    let shown = if p.kind == DimPropKind::Distance { cadcraft_engine::units::format_distance(v, lu, lp) } else { format!("{v}") };
+                    let shown = if p.kind == DimPropKind::Distance { snipecad_engine::units::format_distance(v, lu, lp) } else { format!("{v}") };
                     expr_field(ui, egui::Id::unique(id), &shown, Some(label.id))
-                        .and_then(|t| cadcraft_engine::units::parse_distance(&t))
+                        .and_then(|t| snipecad_engine::units::parse_distance(&t))
                         .filter(|f| f.is_finite())
                         .map(|f| json!(f))
                 }
@@ -618,7 +618,7 @@ fn fields(ui: &mut egui::Ui, d: &Drawing, st: &mut State) {
                 ui.checkbox(&mut b, "").changed().then(|| json!(b))
             }
             DimPropKind::Color => {
-                let c = serde_json::from_value::<cadcraft_color::Color>(cur.clone()).unwrap_or(cadcraft_color::Color::ByBlock);
+                let c = serde_json::from_value::<snipecad_color::Color>(cur.clone()).unwrap_or(snipecad_color::Color::ByBlock);
                 let mut out = None;
                 egui::ComboBox::from_id_salt(id).selected_text(crate::i18n::t(&c.name())).width(160.0).show_ui(ui, |ui| {
                     for (n, aci) in [
@@ -633,10 +633,10 @@ fn fields(ui: &mut egui::Ui, d: &Drawing, st: &mut State) {
                         ("White", 7),
                     ] {
                         if ui
-                            .selectable_label(c.to_aci() == aci && c.name() == cadcraft_color::Color::from_aci(aci).name(), crate::i18n::t(n))
+                            .selectable_label(c.to_aci() == aci && c.name() == snipecad_color::Color::from_aci(aci).name(), crate::i18n::t(n))
                             .clicked()
                         {
-                            out = serde_json::to_value(cadcraft_color::Color::from_aci(aci)).ok();
+                            out = serde_json::to_value(snipecad_color::Color::from_aci(aci)).ok();
                         }
                     }
                 });
@@ -734,7 +734,7 @@ fn compare_page(ui: &mut egui::Ui, d: &Drawing, st: &mut State, current: &str, o
             }
             ui.end_row();
             for p in rows {
-                let var = cadcraft_engine::doc::DIMVARS.iter().find(|(_, f)| *f == p.field).map_or("", |(v, _)| *v);
+                let var = snipecad_engine::doc::DIMVARS.iter().find(|(_, f)| *f == p.field).map_or("", |(v, _)| *v);
                 ui.label(crate::i18n::t(p.label));
                 ui.label(var);
                 ui.label(shown(p, &a));
@@ -782,7 +782,7 @@ fn preview(ui: &mut egui::Ui, d: &Drawing, style: &DimStyle, size: egui::Vec2) {
 }
 
 fn sample(d: &Drawing, style: &DimStyle, w: u32, h: u32, bg: egui::Color32) -> Option<egui::ColorImage> {
-    let mut s = cadcraft_engine::Session::new();
+    let mut s = snipecad_engine::Session::new();
     {
         let doc = s.doc_mut().ok()?;
         doc.text_styles.clone_from(&d.text_styles);
@@ -795,7 +795,7 @@ fn sample(d: &Drawing, style: &DimStyle, w: u32, h: u32, bg: egui::Color32) -> O
     let text = d.text_style(&style.text_style).map(|t| t.height).filter(|h| *h > 0.0).unwrap_or(style.text_height * style.effective_scale(1.0));
     let u = if text.is_finite() && text > 1e-9 { text } else { 0.18 };
     let (l, ht) = (14.0 * u, 9.0 * u);
-    let run = |s: &mut cadcraft_engine::Session, cmd: &str, p: Value| s.execute(cmd, &p).ok();
+    let run = |s: &mut snipecad_engine::Session, cmd: &str, p: Value| s.execute(cmd, &p).ok();
     run(&mut s, "pline", json!({ "vertices": [[0, 0], [l, 0], [l, ht * 0.6], [l * 0.7, ht], [0, ht]], "closed": true }))?;
     let c = run(&mut s, "circle", json!({ "center": [l * 0.35, ht * 0.5], "radius": ht * 0.2 }))?;
     let circle = c.get("handle").or_else(|| c.get("handles").and_then(|h| h.get(0))).cloned().unwrap_or(Value::Null);
@@ -805,13 +805,13 @@ fn sample(d: &Drawing, style: &DimStyle, w: u32, h: u32, bg: egui::Color32) -> O
     run(&mut s, "dimangular", json!({ "vertex": [l * 0.7, ht], "p1": [0, ht], "p2": [l, ht * 0.6], "at": [l * 0.55, ht * 0.8] }));
     run(&mut s, "dimdiameter", json!({ "handle": circle, "at": [l * 0.55, ht * 0.22] }));
     let doc = s.doc().ok()?;
-    let list = cadcraft_engine::render::build(doc, &cadcraft_engine::doc::Space::Model, &cadcraft_engine::render::Options::default());
-    let view = cadcraft_engine::render::raster::View::fit(&list.bounds, w, h, 0.06);
-    let background = cadcraft_color::Rgb(bg.r(), bg.g(), bg.b());
-    let png = cadcraft_engine::render::raster::render_png(
+    let list = snipecad_engine::render::build(doc, &snipecad_engine::doc::Space::Model, &snipecad_engine::render::Options::default());
+    let view = snipecad_engine::render::raster::View::fit(&list.bounds, w, h, 0.06);
+    let background = snipecad_color::Rgb(bg.r(), bg.g(), bg.b());
+    let png = snipecad_engine::render::raster::render_png(
         &list,
         &view,
-        &cadcraft_engine::render::raster::RasterOptions { background, ..Default::default() },
+        &snipecad_engine::render::raster::RasterOptions { background, ..Default::default() },
     )?;
     let img = image::load_from_memory(&png).ok()?.to_rgba8();
     Some(egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw()))

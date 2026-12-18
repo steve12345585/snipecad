@@ -3,17 +3,17 @@
 //! letter made the bytes invalid UTF-8 and nothing reached the system clipboard (#3592). In its
 //! own test binary because it installs the real io hooks for the whole process.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::clipboard;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::cmd::clipboard;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::EntityKind;
 use serde_json::json;
 
 /// The real DXF reader and writer.
 fn install() {
     set_io(IoHooks {
-        read: |b, name| cadcraft_io::read(b, name).map_err(|e| e.to_string()),
-        write: |d, name| cadcraft_io::write(d, name).map_err(|e| e.to_string()),
+        read: |b, name| snipecad_io::read(b, name).map_err(|e| e.to_string()),
+        write: |d, name| snipecad_io::write(d, name).map_err(|e| e.to_string()),
         plot: None,
     });
 }
@@ -35,7 +35,7 @@ fn texts(s: &Session) -> Vec<String> {
 #[test]
 fn accented_text_from_an_r12_drawing_reaches_another_window() {
     install();
-    let d = cadcraft_io::read(&r12_with_accented_text(), "old.dxf").expect("R12 DXF reads");
+    let d = snipecad_io::read(&r12_with_accented_text(), "old.dxf").expect("R12 DXF reads");
     let mut s = Session::empty();
     s.open_drawing(d, "old", None);
     let handles: Vec<String> = s.doc().unwrap().model.iter().map(|e| e.handle.hex()).collect();
@@ -45,9 +45,9 @@ fn accented_text_from_an_r12_drawing_reaches_another_window() {
 
     let text = clipboard::system_text(&s).expect("the clipboard as DXF text");
 
-    // Another CADCraft (here: a fresh session) pastes it.
+    // Another SnipeCAD (here: a fresh session) pastes it.
     let mut t = Session::empty();
-    t.open_drawing(cadcraft_engine::doc::Drawing::new_metric(), "new", None);
+    t.open_drawing(snipecad_engine::doc::Drawing::new_metric(), "new", None);
     assert!(clipboard::load_system_text(&mut t, &text));
     assert_eq!(texts(&t), ["ÁRVORE"]);
 }

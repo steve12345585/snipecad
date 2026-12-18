@@ -177,7 +177,7 @@ impl Default for Settings {
             measureinit: false,
             qnewtemplate: String::new(),
             view_layer_snapshot: true,
-            layer_state_mask: cadcraft_doc::LayerState::ALL,
+            layer_state_mask: snipecad_doc::LayerState::ALL,
             dynmode: true,
             dyndigrip: 31,
             dyndivis: 1,

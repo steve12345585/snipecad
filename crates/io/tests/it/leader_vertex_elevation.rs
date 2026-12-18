@@ -1,9 +1,9 @@
 //! LEADER vertex elevations survive the shared DXF read path and DWG bridge (#2245).
 
-use cadcraft_color::Color;
-use cadcraft_doc::{Common, DimStyle, Drawing, EntityKind, Handle, Leader, Lineweight, Space};
-use cadcraft_geom::Vec3;
-use cadcraft_io::{SaveOptions, Version, read, write_with};
+use snipecad_color::Color;
+use snipecad_doc::{Common, DimStyle, Drawing, EntityKind, Handle, Leader, Lineweight, Space};
+use snipecad_geom::Vec3;
+use snipecad_io::{SaveOptions, Version, read, write_with};
 use craft_dxf::Tag;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
@@ -59,7 +59,7 @@ fn dxf_preserves_leader_vertex_elevations() -> TestResult {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn dwg_preserves_leader_vertex_elevations() -> TestResult {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     check_round_trips("leader.dwg", false)
 }
 
@@ -67,7 +67,7 @@ fn dwg_preserves_leader_vertex_elevations() -> TestResult {
 fn missing_z_defaults_only_the_corresponding_vertex() -> TestResult {
     let vertices = [Vec3::new(1.0, 2.0, 4.0), Vec3::new(5.0, 6.0, 7.0), Vec3::new(9.0, 10.0, -3.0)];
     // All eight presence patterns include wholly 2D input and omitted first/middle/last Zs.
-    // Author the groups directly, independently of CADCraft's entity writer.
+    // Author the groups directly, independently of SnipeCAD's entity writer.
     for z_mask in 0..8 {
         let mut tags = vec![
             Tag::s(0, "SECTION"),

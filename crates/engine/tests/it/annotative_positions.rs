@@ -2,9 +2,9 @@
 //! current annotation scale only (when it supports several), MOVE and ROTATE move every scale,
 //! and ANNORESET puts every scale back where the current one is.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{AnnoDraw, Entity, EntityKind, Handle};
-use cadcraft_engine::geom::Vec2;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{AnnoDraw, Entity, EntityKind, Handle};
+use snipecad_engine::geom::Vec2;
 use serde_json::{Value, json};
 
 fn setvar(s: &mut Session, name: &str, value: Value) {
@@ -174,7 +174,7 @@ fn shown_draws_through_the_offset() {
     setvar(&mut s, "CANNOSCALE", json!("1:50"));
     let d = s.doc().unwrap();
     assert!(matches!(d.anno_draw(d.entity(h).unwrap()), AnnoDraw::Scaled { by, .. } if near(by, Vec2::new(5.0, 5.0))));
-    let b = cadcraft_engine::doc::entity_bounds(d, d.entity(h).unwrap(), 0);
+    let b = snipecad_engine::doc::entity_bounds(d, d.entity(h).unwrap(), 0);
     assert!(b.min.x > 4.0 && b.min.y > 4.0, "{b:?}");
 }
 
@@ -188,12 +188,12 @@ fn hostile_offsets_never_panic() {
     let _ = s.execute("annoreset", &json!({ "handles": [h.hex()] }));
     let _ = s.execute("rotate", &json!({ "handles": [h.hex()], "base": [0, 0], "angle": 1e300 }));
     let d = s.doc().unwrap();
-    let _ = cadcraft_engine::render::build(d, &cadcraft_engine::doc::Space::Model, &Default::default());
+    let _ = snipecad_engine::render::build(d, &snipecad_engine::doc::Space::Model, &Default::default());
     let _ = bounds(d, h);
 }
 
-fn bounds(d: &cadcraft_engine::doc::Drawing, h: Handle) -> cadcraft_engine::geom::Bounds2 {
-    cadcraft_engine::doc::entity_bounds(d, d.entity(h).unwrap(), 0)
+fn bounds(d: &snipecad_engine::doc::Drawing, h: Handle) -> snipecad_engine::geom::Bounds2 {
+    snipecad_engine::doc::entity_bounds(d, d.entity(h).unwrap(), 0)
 }
 
 #[test]

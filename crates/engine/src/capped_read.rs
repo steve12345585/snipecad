@@ -12,7 +12,7 @@ use std::fs::OpenOptions;
 use std::io::{self, Read};
 use std::path::Path;
 
-use cadcraft_doc::read_control::{ReadControl, ReadStage};
+use snipecad_doc::read_control::{ReadControl, ReadStage};
 
 /// Read at most `max` bytes from the regular file at `path`.
 ///
@@ -72,7 +72,7 @@ mod tests {
     /// Regular-file reads accept the byte boundary and reject any larger payload.
     #[test]
     fn reads_within_limit_and_rejects_oversize() {
-        let dir = std::env::temp_dir().join(format!("cadcraft-cr-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-cr-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("f.bin");
         std::fs::write(&p, vec![7u8; 100]).unwrap();
@@ -87,7 +87,7 @@ mod tests {
     /// read; a cancelled read stops before it reads anything (#3830).
     #[test]
     fn chunked_read_reports_progress_and_stops_when_cancelled() {
-        let dir = std::env::temp_dir().join(format!("cadcraft-cr-chunks-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-cr-chunks-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("f.bin");
         let bytes: Vec<u8> = (0..2 * CHUNK + 5).map(|i| (i % 251) as u8).collect();
@@ -117,7 +117,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn rejects_fifo_without_a_writer() {
-        let dir = std::env::temp_dir().join(format!("cadcraft-cr-fifo-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-cr-fifo-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let fifo = dir.join("pipe");
         assert!(std::process::Command::new("mkfifo").arg(&fifo).status().unwrap().success());

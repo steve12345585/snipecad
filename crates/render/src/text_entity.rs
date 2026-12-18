@@ -1,37 +1,37 @@
 use super::{Bounds2, Builder, Color, Ctx, Drawing, Ink, Rgb, ink};
 
 /// The text style of an entity (Standard defaults when missing).
-pub(crate) fn text_style(d: &Drawing, name: &str) -> cadcraft_doc::TextStyle {
+pub(crate) fn text_style(d: &Drawing, name: &str) -> snipecad_doc::TextStyle {
     d.text_style(name).cloned().unwrap_or_default()
 }
 
 /// The font a text style draws with: its font file (TrueType, or an SHX font found by name),
 /// its big font and its vertical flag.
-pub fn style_font(ts: &cadcraft_doc::TextStyle) -> cadcraft_fonts::TextFont {
-    cadcraft_fonts::TextFont::resolve_style(&ts.font, &ts.big_font, ts.vertical)
+pub fn style_font(ts: &snipecad_doc::TextStyle) -> snipecad_fonts::TextFont {
+    snipecad_fonts::TextFont::resolve_style(&ts.font, &ts.big_font, ts.vertical)
 }
 
 /// Shape a TEXT / ATTRIB / ATTDEF with its style's font and generation flags, at the height it is
 /// drawn at ([`Drawing::text_height`]: a text stored without a height takes its style's or the
 /// drawing's text size).
-pub fn place_text_entity(d: &Drawing, t: &cadcraft_doc::Text, value: &str) -> (cadcraft_fonts::Shaped, Bounds2) {
+pub fn place_text_entity(d: &Drawing, t: &snipecad_doc::Text, value: &str) -> (snipecad_fonts::Shaped, Bounds2) {
     let (font, mut params) = text_params(d, t);
     params.height = d.text_height(t);
-    cadcraft_fonts::place(&font, value, &params)
+    snipecad_fonts::place(&font, value, &params)
 }
 
 /// The dimensions used to display a two-point TEXT, ATTRIB or ATTDEF, for file writers.
-pub fn fitted_text_entity(d: &Drawing, t: &cadcraft_doc::Text, value: &str) -> cadcraft_doc::Text {
+pub fn fitted_text_entity(d: &Drawing, t: &snipecad_doc::Text, value: &str) -> snipecad_doc::Text {
     let (font, params) = text_params(d, t);
-    let fitted = cadcraft_fonts::fit_params(&font, value, &params);
-    cadcraft_doc::Text { height: fitted.height, rotation: fitted.rotation, width_factor: fitted.width_factor, ..t.clone() }
+    let fitted = snipecad_fonts::fit_params(&font, value, &params);
+    snipecad_doc::Text { height: fitted.height, rotation: fitted.rotation, width_factor: fitted.width_factor, ..t.clone() }
 }
 
-fn text_params(d: &Drawing, t: &cadcraft_doc::Text) -> (cadcraft_fonts::TextFont, cadcraft_fonts::TextParams) {
+fn text_params(d: &Drawing, t: &snipecad_doc::Text) -> (snipecad_fonts::TextFont, snipecad_fonts::TextParams) {
     let ts = text_style(d, &t.style);
     let font = style_font(&ts);
     let (h, v) = align(t.halign, t.valign);
-    let p = cadcraft_fonts::TextParams {
+    let p = snipecad_fonts::TextParams {
         insert: t.insert.xy(),
         align_pt: t.align_pt.map(|p| p.xy()),
         height: t.height,
@@ -48,9 +48,9 @@ fn text_params(d: &Drawing, t: &cadcraft_doc::Text) -> (cadcraft_fonts::TextFont
 
 /// Lay out an MTEXT with its style's font, at the height it is laid out at
 /// ([`Drawing::mtext_height`]).
-pub fn layout_mtext_entity(d: &Drawing, t: &cadcraft_doc::MText) -> cadcraft_fonts::MTextLayout {
+pub fn layout_mtext_entity(d: &Drawing, t: &snipecad_doc::MText) -> snipecad_fonts::MTextLayout {
     let ts = text_style(d, &t.style);
-    let params = cadcraft_fonts::MTextParams {
+    let params = snipecad_fonts::MTextParams {
         insert: t.insert.xy(),
         height: d.mtext_height(t),
         width: t.width,
@@ -61,31 +61,31 @@ pub fn layout_mtext_entity(d: &Drawing, t: &cadcraft_doc::MText) -> cadcraft_fon
         font: style_font(&ts),
         width_factor: ts.width_factor,
         oblique: ts.oblique,
-        columns: t.columns.as_ref().map(|c| cadcraft_fonts::MTextColumnSpec {
-            dynamic: c.kind == cadcraft_doc::MTextColumnType::Dynamic,
+        columns: t.columns.as_ref().map(|c| snipecad_fonts::MTextColumnSpec {
+            dynamic: c.kind == snipecad_doc::MTextColumnType::Dynamic,
             count: usize::from(c.count.max(1)),
             gutter: c.gutter,
             height: c.height,
-            heights: if c.kind == cadcraft_doc::MTextColumnType::Dynamic && !c.auto_height { c.heights.clone() } else { Vec::new() },
+            heights: if c.kind == snipecad_doc::MTextColumnType::Dynamic && !c.auto_height { c.heights.clone() } else { Vec::new() },
             reversed: c.flow_reversed,
         }),
     };
-    cadcraft_fonts::layout_mtext_with(&t.contents, &params)
+    snipecad_fonts::layout_mtext_with(&t.contents, &params)
 }
 
-fn mtext_color(c: Option<cadcraft_fonts::MTextColor>, rgb: Ink) -> Ink {
+fn mtext_color(c: Option<snipecad_fonts::MTextColor>, rgb: Ink) -> Ink {
     match c {
-        Some(cadcraft_fonts::MTextColor::Aci(i)) => {
+        Some(snipecad_fonts::MTextColor::Aci(i)) => {
             u8::try_from(i).ok().filter(|i| *i > 0).map(|i| ink(Color::Index(i), Color::Index(7), Color::Index(7))).unwrap_or(rgb)
         }
-        Some(cadcraft_fonts::MTextColor::Rgb(v)) => {
+        Some(snipecad_fonts::MTextColor::Rgb(v)) => {
             Ink { rgb: Rgb(((v >> 16) & 0xFF) as u8, ((v >> 8) & 0xFF) as u8, (v & 0xFF) as u8), aci7: false, aci: 0 }
         }
         None => rgb,
     }
 }
 
-pub(crate) fn mtext(b: &mut Builder, ctx: &Ctx, layer: &str, t: &cadcraft_doc::MText, rgb: Ink, lw: f32) {
+pub(crate) fn mtext(b: &mut Builder, ctx: &Ctx, layer: &str, t: &snipecad_doc::MText, rgb: Ink, lw: f32) {
     let l = layout_mtext_entity(ctx.d, t);
     let layer_name = if layer == "0" { ctx.block_layer.as_deref().unwrap_or("0") } else { layer };
     let layer_color = ctx.layer_color(layer_name).unwrap_or(Color::Index(7));
@@ -113,13 +113,13 @@ pub(crate) fn mtext(b: &mut Builder, ctx: &Ctx, layer: &str, t: &cadcraft_doc::M
 
 /// The background's triangles: two per column, each column's box grown by its own text and the
 /// border offset, so the gutters between columns stay unmasked.
-fn mtext_bg_tris(d: &Drawing, t: &cadcraft_doc::MText, l: &cadcraft_fonts::MTextLayout, scale: f64) -> Vec<cadcraft_geom::Vec2> {
+fn mtext_bg_tris(d: &Drawing, t: &snipecad_doc::MText, l: &snipecad_fonts::MTextLayout, scale: f64) -> Vec<snipecad_geom::Vec2> {
     let rot = if t.rotation.is_finite() { t.rotation } else { 0.0 };
     let u_owned;
     let u = if rot == 0.0 {
         l
     } else {
-        u_owned = layout_mtext_entity(d, &cadcraft_doc::MText { rotation: 0.0, background: None, ..t.clone() });
+        u_owned = layout_mtext_entity(d, &snipecad_doc::MText { rotation: 0.0, background: None, ..t.clone() });
         &u_owned
     };
     let mut boxes = u.column_bounds.clone();
@@ -163,40 +163,40 @@ fn mtext_bg_tris(d: &Drawing, t: &cadcraft_doc::MText, l: &cadcraft_fonts::MText
     // stored without a height is laid out at its style's or the drawing's text size).
     let gap = (scale - 1.0).clamp(0.0, 4.0) * d.mtext_height(t);
     let at = t.insert.xy();
-    let (x, y) = (cadcraft_geom::Vec2::from_angle(rot), cadcraft_geom::Vec2::from_angle(rot).perp());
-    let turn = |p: cadcraft_geom::Vec2| at + x * (p.x - at.x) + y * (p.y - at.y);
+    let (x, y) = (snipecad_geom::Vec2::from_angle(rot), snipecad_geom::Vec2::from_angle(rot).perp());
+    let turn = |p: snipecad_geom::Vec2| at + x * (p.x - at.x) + y * (p.y - at.y);
     let mut tris = Vec::with_capacity(boxes.len() * 6);
     for bounds in boxes {
         if !(bounds.width().is_finite() && bounds.height().is_finite()) || bounds.width() <= 0.0 || bounds.height() <= 0.0 {
             continue;
         }
-        let (lo, hi) = (bounds.min - cadcraft_geom::Vec2::new(gap, gap), bounds.max + cadcraft_geom::Vec2::new(gap, gap));
-        let [p0, p1, p2, p3] = [lo, cadcraft_geom::Vec2::new(hi.x, lo.y), hi, cadcraft_geom::Vec2::new(lo.x, hi.y)].map(turn);
+        let (lo, hi) = (bounds.min - snipecad_geom::Vec2::new(gap, gap), bounds.max + snipecad_geom::Vec2::new(gap, gap));
+        let [p0, p1, p2, p3] = [lo, snipecad_geom::Vec2::new(hi.x, lo.y), hi, snipecad_geom::Vec2::new(lo.x, hi.y)].map(turn);
         tris.extend([p0, p1, p2, p0, p2, p3]);
     }
     tris
 }
 
 /// A TEXT's justification as the fonts' alignment (used where text is placed outside a build).
-pub fn text_align(h: cadcraft_doc::HAlign, v: cadcraft_doc::VAlign) -> (cadcraft_fonts::Align, cadcraft_fonts::VAlign) {
+pub fn text_align(h: snipecad_doc::HAlign, v: snipecad_doc::VAlign) -> (snipecad_fonts::Align, snipecad_fonts::VAlign) {
     align(h, v)
 }
 
-fn align(h: cadcraft_doc::HAlign, v: cadcraft_doc::VAlign) -> (cadcraft_fonts::Align, cadcraft_fonts::VAlign) {
-    use cadcraft_fonts::{Align as A, VAlign as V};
+fn align(h: snipecad_doc::HAlign, v: snipecad_doc::VAlign) -> (snipecad_fonts::Align, snipecad_fonts::VAlign) {
+    use snipecad_fonts::{Align as A, VAlign as V};
     let ha = match h {
-        cadcraft_doc::HAlign::Left => A::Left,
-        cadcraft_doc::HAlign::Center => A::Center,
-        cadcraft_doc::HAlign::Right => A::Right,
-        cadcraft_doc::HAlign::Aligned => A::Aligned,
-        cadcraft_doc::HAlign::Middle => A::Middle,
-        cadcraft_doc::HAlign::Fit => A::Fit,
+        snipecad_doc::HAlign::Left => A::Left,
+        snipecad_doc::HAlign::Center => A::Center,
+        snipecad_doc::HAlign::Right => A::Right,
+        snipecad_doc::HAlign::Aligned => A::Aligned,
+        snipecad_doc::HAlign::Middle => A::Middle,
+        snipecad_doc::HAlign::Fit => A::Fit,
     };
     let va = match v {
-        cadcraft_doc::VAlign::Baseline => V::Baseline,
-        cadcraft_doc::VAlign::Bottom => V::Bottom,
-        cadcraft_doc::VAlign::Middle => V::Middle,
-        cadcraft_doc::VAlign::Top => V::Top,
+        snipecad_doc::VAlign::Baseline => V::Baseline,
+        snipecad_doc::VAlign::Bottom => V::Bottom,
+        snipecad_doc::VAlign::Middle => V::Middle,
+        snipecad_doc::VAlign::Top => V::Top,
     };
     (ha, va)
 }

@@ -2,8 +2,8 @@
 //! `.lin` file has (#1923, F-05): the rest of its pattern is dropped, opening the file says so,
 //! and saving writes the elements kept.
 
-use cadcraft_doc::library::files::MAX_LINETYPE_ELEMENTS as MAX;
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_doc::library::files::MAX_LINETYPE_ELEMENTS as MAX;
+use snipecad_io::{read_dxf, write_dxf};
 
 /// Element `i`: a dash `(i + 1) / 100` long for even `i`, a gap that long for odd `i`.
 fn length(i: usize) -> f64 {

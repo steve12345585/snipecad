@@ -1,11 +1,11 @@
 //! DXF save → reopen keeps table and object-section data: complex linetype elements,
 //! multileader styles, layout page setups, named views, UCSs and groups.
 
-use cadcraft_doc::geom::{Vec2, Vec3};
-use cadcraft_doc::{
+use snipecad_doc::geom::{Vec2, Vec3};
+use snipecad_doc::{
     Common, DashElement, Drawing, EntityKind, Group, Line, Linetype, MLeaderStyle, NamedView, Space, TableStyle, TextStyle, Ucs, library,
 };
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_io::{read_dxf, write_dxf};
 
 fn round_trip(d: &Drawing) -> Drawing {
     read_dxf(write_dxf(d).as_bytes()).expect("reopen")
@@ -112,7 +112,7 @@ fn layout_page_setup_and_paper_view_round_trip() {
     for (a, b) in d.layouts.iter().zip(&r.layouts) {
         assert_eq!(a.name, b.name);
         // The groups 44, 45 and 73 the file stored are provenance, not a setting.
-        let read = cadcraft_doc::PageSetup {
+        let read = snipecad_doc::PageSetup {
             file_plot_settings: None,
             file_paper: None,
             file_plot_flags: None,

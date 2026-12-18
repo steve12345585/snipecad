@@ -5,8 +5,8 @@
 
 use std::io::Cursor;
 
-use cadcraft_doc::{DashElement, Drawing, Layer, Linetype};
-use cadcraft_io::{DWG_MAX_LINETYPE_ELEMENTS as MAX, SaveOptions, Version, dwg_notes};
+use snipecad_doc::{DashElement, Drawing, Layer, Linetype};
+use snipecad_io::{DWG_MAX_LINETYPE_ELEMENTS as MAX, SaveOptions, Version, dwg_notes};
 
 /// Element `i`: a dash `(i + 1) / 100` long for even `i`, a gap that long for odd `i`.
 fn length(i: usize) -> f64 {
@@ -33,13 +33,13 @@ fn lengths(d: &Drawing, name: &str) -> Option<Vec<f64>> {
 
 #[test]
 fn a_dwg_keeps_the_first_255_dash_elements_of_a_longer_linetype() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let d = drawing(&[("FULL", MAX), ("OVER", MAX + 1), ("LONG", 300)]);
     let first = (0..MAX).map(length).collect::<Vec<_>>();
     for version in [Version::R2000, Version::R2004, Version::R2007, Version::R2010, Version::R2013, Version::R2018] {
         let options = SaveOptions { version: Some(version), binary: false };
-        let dwg = cadcraft_io::write_with(&d, "ltypes.dwg", &options).expect("save as DWG");
-        let back = cadcraft_io::read(&dwg, "ltypes.dwg").expect("reopen");
+        let dwg = snipecad_io::write_with(&d, "ltypes.dwg", &options).expect("save as DWG");
+        let back = snipecad_io::read(&dwg, "ltypes.dwg").expect("reopen");
         for name in ["FULL", "OVER", "LONG"] {
             assert_eq!(lengths(&back, name).as_ref(), Some(&first), "{name} {version:?}");
         }

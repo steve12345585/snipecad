@@ -1,8 +1,8 @@
 //! -LAYER stAte: AutoCAD 2024's layer state prompts and messages (measured with accoreconsole on a
 //! drawing with layers A, red, and B), and the `layerstate.*` commands they run.
 
-use cadcraft_engine::doc::LayerState;
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::LayerState;
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
 const LABELS: [&str; 10] = ["On", "Frozen", "Lock", "Plot", "Newvpfreeze", "Color", "lineType", "lineWeight", "Transparency", "plotStyle"];
@@ -201,10 +201,10 @@ fn restore_finds_the_state_in_any_case() {
     run(&mut s, "-LAYER A S S1\n\n\n\n");
     run(&mut s, "-LAYER C 3 A M C\n\n");
     let d = s.doc().unwrap();
-    assert_eq!((d.layer("A").unwrap().color, d.header.str("CLAYER", "0")), (cadcraft_color::Color::Index(3), "C".to_string()));
+    assert_eq!((d.layer("A").unwrap().color, d.header.str("CLAYER", "0")), (snipecad_color::Color::Index(3), "C".to_string()));
     assert!(run(&mut s, "-LAYER A R s1\n\n\n").is_empty());
     let d = s.doc().unwrap();
-    assert_eq!((d.layer("A").unwrap().color, d.header.str("CLAYER", "0")), (cadcraft_color::Color::Index(1), "0".to_string()));
+    assert_eq!((d.layer("A").unwrap().color, d.header.str("CLAYER", "0")), (snipecad_color::Color::Index(1), "0".to_string()));
 }
 
 #[test]
@@ -220,7 +220,7 @@ fn json_layer_states_take_a_mask_and_find_names_in_any_case() {
     // case is refused, the state's own in another case too.
     s.execute("layer.set", &json!({ "name": "A", "color": "3" })).unwrap();
     s.execute("layerstate.restore", &json!({ "name": "m" })).unwrap();
-    assert_eq!(s.doc().unwrap().layer("A").unwrap().color, cadcraft_color::Color::Index(1));
+    assert_eq!(s.doc().unwrap().layer("A").unwrap().color, snipecad_color::Color::Index(1));
     assert!(s.execute("layerstate.rename", &json!({ "from": "m", "to": "ON" })).is_err());
     assert!(s.execute("layerstate.rename", &json!({ "from": "m", "to": "m" })).is_err());
     s.execute("layerstate.rename", &json!({ "from": "m", "to": "M2" })).unwrap();
@@ -236,7 +236,7 @@ fn json_layer_states_take_a_mask_and_find_names_in_any_case() {
     // same: AutoCAD 2024 keeps one state per name in any case.
     s.execute("layerstate.save", &json!({ "name": "m2", "mask": LayerState::ON })).unwrap();
     assert_eq!(states(&s), [state("m2", 513)]);
-    // Names that differ only in case (CADCraft's own record keeps the second of them, which AutoCAD
+    // Names that differ only in case (SnipeCAD's own record keeps the second of them, which AutoCAD
     // 2024 doesn't see): Save and Delete take the one spelled so, though the other comes first, and
     // leave the other.
     s.doc_mut().unwrap().layer_states.insert(0, LayerState::new("M2", Vec::new(), ""));

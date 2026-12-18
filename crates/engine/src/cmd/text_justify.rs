@@ -5,9 +5,9 @@
 //! alignment point, or an MTEXT's attachment point) is worked out from the text's own extents with
 //! the same font code the renderer places it with, so what the drawing shows does not move.
 
-use cadcraft_doc::{Drawing, EntityKind, HAlign, Handle, MText, Text, VAlign};
-use cadcraft_fonts::{TextFont, TextParams, baseline_start, place};
-use cadcraft_geom::{Mat3, Vec2};
+use snipecad_doc::{Drawing, EntityKind, HAlign, Handle, MText, Text, VAlign};
+use snipecad_fonts::{TextFont, TextParams, baseline_start, place};
+use snipecad_geom::{Mat3, Vec2};
 use serde_json::{Value, json};
 
 use super::curves::KW;
@@ -91,8 +91,8 @@ struct Frame {
 
 fn frame(d: &Drawing, t: &Text) -> Frame {
     let ts = d.text_style(&t.style).cloned().unwrap_or_default();
-    let font = cadcraft_render::style_font(&ts);
-    let (h, v) = cadcraft_render::text_align(t.halign, t.valign);
+    let font = snipecad_render::style_font(&ts);
+    let (h, v) = snipecad_render::text_align(t.halign, t.valign);
     let p = TextParams {
         insert: t.insert.xy(),
         align_pt: t.align_pt.map(|a| a.xy()),
@@ -119,7 +119,7 @@ fn frame(d: &Drawing, t: &Text) -> Frame {
     if let (true, Some(end)) = (two_points(t.halign), t.align_pt) {
         // As the renderer fits it between its points.
         let len = t.insert.xy().dist(end.xy());
-        let plain = TextParams { h: cadcraft_fonts::Align::Left, v: cadcraft_fonts::VAlign::Baseline, align_pt: None, ..p };
+        let plain = TextParams { h: snipecad_fonts::Align::Left, v: snipecad_fonts::VAlign::Baseline, align_pt: None, ..p };
         let w = place(&f.font, &t.value, &plain).0.width;
         if w > 1e-12 && len > 1e-12 {
             let k = len / w;
@@ -138,7 +138,7 @@ fn frame(d: &Drawing, t: &Text) -> Frame {
 /// Where the text would be placed by justification `to` (not aligned or fit) for it to draw
 /// where it is.
 fn text_anchor(t: &Text, f: &Frame, to: (HAlign, VAlign)) -> Vec2 {
-    let (h, v) = cadcraft_render::text_align(to.0, to.1);
+    let (h, v) = snipecad_render::text_align(to.0, to.1);
     let p = TextParams {
         insert: Vec2::ZERO,
         align_pt: Some(Vec2::ZERO),
@@ -189,8 +189,8 @@ fn justify_text(d: &Drawing, t: &mut Text, to: Just) -> bool {
 /// The width and height of an MTEXT's block of text, as it is laid out.
 fn mtext_block(d: &Drawing, m: &MText) -> (f64, f64) {
     let at = |attach: u8| {
-        let probe = MText { insert: cadcraft_geom::Vec3::new(0.0, 0.0, 0.0), rotation: 0.0, attach, ..m.clone() };
-        cadcraft_render::layout_mtext_entity(d, &probe).bounds
+        let probe = MText { insert: snipecad_geom::Vec3::new(0.0, 0.0, 0.0), rotation: 0.0, attach, ..m.clone() };
+        snipecad_render::layout_mtext_entity(d, &probe).bounds
     };
     let (tl, tr, bl) = (at(1), at(3), at(7));
     if tl.is_empty() || tr.is_empty() || bl.is_empty() {

@@ -15,8 +15,8 @@ use std::collections::HashMap;
 
 use std::sync::{Arc, Mutex};
 
-use cadcraft_doc::{Entity, Handle, RawTag, Space};
-use cadcraft_geom::Vec2;
+use snipecad_doc::{Entity, Handle, RawTag, Space};
+use snipecad_geom::Vec2;
 use craft_dxf::Tag;
 
 use super::builtins::args_err;
@@ -224,7 +224,7 @@ fn to_json_bounded(v: &Value, depth: usize, budget: &mut u64) -> Option<serde_js
     })
 }
 
-/// Angle variables CADCraft reports and takes in degrees, as the SETVAR command shows them, which
+/// Angle variables SnipeCAD reports and takes in degrees, as the SETVAR command shows them, which
 /// AutoLISP's `getvar` and `setvar` give and take in radians, as AutoCAD 2024's do: each of these
 /// set to 30 by the SETVAR command, or to `(/ pi 6)` by `setvar`, reads 0.5235987755982987.
 const RADIAN_VARS: [&str; 6] = ["ANGBASE", "CHAMFERD", "DIMJOGANG", "HPANG", "POLARANG", "SNAPANG"];
@@ -386,7 +386,7 @@ fn codec() -> Result<&'static crate::cmd::file::EntityCodec, LispError> {
     crate::cmd::file::entity_codec().ok_or_else(|| LispError::new("entity lists are not available in this build"))
 }
 
-fn space_of(d: &cadcraft_doc::Drawing, h: Handle) -> Option<Space> {
+fn space_of(d: &snipecad_doc::Drawing, h: Handle) -> Option<Space> {
     d.space_of(h)
 }
 
@@ -409,7 +409,7 @@ struct Record {
 
 impl Record {
     /// Whether the reference still has the same kind of record in this slot, with the same tag.
-    fn holds(&self, attribs: &[cadcraft_doc::Attrib]) -> bool {
+    fn holds(&self, attribs: &[snipecad_doc::Attrib]) -> bool {
         match (attribs.get(self.slot), self.tag.as_deref()) {
             (Some(a), Some(tag)) => a.tag.eq_ignore_ascii_case(tag),
             (None, None) => self.slot == attribs.len(),
@@ -475,7 +475,7 @@ impl RecordNames {
 
     /// The INSERT and place `name` stands for in `d` now. A name that no longer holds is dropped:
     /// it names nothing from then on, also if its record comes back.
-    fn lookup(&mut self, epoch: u64, d: &cadcraft_doc::Drawing, name: RecordName) -> Option<(Handle, usize)> {
+    fn lookup(&mut self, epoch: u64, d: &snipecad_doc::Drawing, name: RecordName) -> Option<(Handle, usize)> {
         self.expire(epoch);
         let r = self.by_name.get(&name.id)?;
         let at = insert_attribs(d, r.owner).filter(|attribs| r.holds(attribs)).map(|_| (r.owner, r.slot));
@@ -488,7 +488,7 @@ impl RecordNames {
     /// The name of record `slot` after INSERT `owner`'s own (its attributes, then its SEQEND),
     /// given now if it has none that holds: the same one while the record holds, so a repeated
     /// walk is stable. None past the SEQEND, at the limit of names, or when the numbers run out.
-    fn name(&mut self, epoch: u64, attribs: &[cadcraft_doc::Attrib], owner: Handle, slot: usize) -> Option<RecordName> {
+    fn name(&mut self, epoch: u64, attribs: &[snipecad_doc::Attrib], owner: Handle, slot: usize) -> Option<RecordName> {
         self.expire(epoch);
         if let Some(n) = self.by_owner.get(&owner).and_then(|slots| slots.get(&slot)).copied() {
             if self.by_name.get(&n.id).is_some_and(|r| r.holds(attribs)) {
@@ -513,15 +513,15 @@ impl RecordNames {
 
 /// The attributes of the block reference `h` in `d` (none for anything else, and for a reference
 /// with no attributes: an empty run of records is not written).
-fn insert_attribs(d: &cadcraft_doc::Drawing, h: Handle) -> Option<&[cadcraft_doc::Attrib]> {
+fn insert_attribs(d: &snipecad_doc::Drawing, h: Handle) -> Option<&[snipecad_doc::Attrib]> {
     match d.entity(h).map(|e| &e.kind) {
-        Some(cadcraft_doc::EntityKind::Insert(i)) if !i.attribs.is_empty() => Some(&i.attribs),
+        Some(snipecad_doc::EntityKind::Insert(i)) if !i.attribs.is_empty() => Some(&i.attribs),
         _ => None,
     }
 }
 
 /// The drawing and its name epoch, without holding a borrow of the session.
-fn doc_and_epoch(ctx: &Ctx<'_>) -> Option<(Arc<cadcraft_doc::Drawing>, u64)> {
+fn doc_and_epoch(ctx: &Ctx<'_>) -> Option<(Arc<snipecad_doc::Drawing>, u64)> {
     let st = ctx.s.state().ok()?;
     Some((st.doc.clone(), st.names_epoch))
 }
@@ -546,7 +546,7 @@ fn name_record(ctx: &mut Ctx<'_>, owner: Handle, slot: usize) -> Option<RecordNa
 /// groups of its record with the layout name after the AcDbEntity marker, as AutoCAD lists it.
 /// The layout is the one object `at` is in; without a layout of its own (an entity of a block
 /// definition) it has none.
-fn entity_list(d: &cadcraft_doc::Drawing, mut items: Vec<Value>, at: Handle, tags: &[Tag], in_block: bool) -> Value {
+fn entity_list(d: &snipecad_doc::Drawing, mut items: Vec<Value>, at: Handle, tags: &[Tag], in_block: bool) -> Value {
     let layout = match space_of(d, at) {
         Some(Space::Paper(name)) => name,
         _ => "Model".into(),
@@ -566,7 +566,7 @@ fn entity_list(d: &cadcraft_doc::Drawing, mut items: Vec<Value>, at: Handle, tag
 
 /// The list of record `slot` of the reference `owner` named `name`: the DXF writer's record,
 /// its name (`-1`), type (`0`) and reference (`-2`). None when the host has no record mapping.
-fn record_list(d: &cadcraft_doc::Drawing, name: RecordName, owner: Handle, slot: usize) -> Option<(Value, Vec<Tag>)> {
+fn record_list(d: &snipecad_doc::Drawing, name: RecordName, owner: Handle, slot: usize) -> Option<(Value, Vec<Tag>)> {
     let e = d.entity(owner)?;
     let (kind, mut tags) = (crate::cmd::file::entity_sub_record()?)(d, e, slot)?;
     convert_angles(&kind, &mut tags, f64::to_radians);
@@ -672,7 +672,7 @@ fn entmod_attrib(ctx: &mut Ctx<'_>, list: &Value, name: RecordName) -> Value {
         Some(Some(value)) => {
             let ok = ctx.s.doc_mut().is_ok_and(|d| {
                 d.modify_entity(owner, |e| {
-                    if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind
+                    if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind
                         && let Some(a) = i.attribs.get_mut(slot)
                     {
                         a.text.value = value.clone();
@@ -749,7 +749,7 @@ fn xdata_to_list(xdata: &[RawTag], patterns: &[String]) -> Value {
     // one application to `set_xdata_app`, so they are one list here (first spelling, all the
     // groups), or `(entmod (entget e '("*")))` would keep only the last run.
     let mut apps: Vec<(&str, Vec<RawTag>)> = Vec::new();
-    for (name, groups) in cadcraft_doc::xdata_apps(xdata) {
+    for (name, groups) in snipecad_doc::xdata_apps(xdata) {
         let up = name.to_ascii_uppercase();
         if !patterns.iter().any(|p| super::builtins::wild_match(&up, p)) {
             continue;
@@ -784,8 +784,8 @@ fn xdata_from_list(list: &Value) -> Result<Option<Vec<(String, Vec<RawTag>)>>, L
             Value::Str(s) => s.to_string(),
             other => return Err(LispError::bad_arg("stringp", &other)),
         };
-        cadcraft_doc::check_xdata_app_name(&name).map_err(|e| bad(&e.to_string()))?;
-        if cadcraft_doc::is_reserved_xdata_app(&name) {
+        snipecad_doc::check_xdata_app_name(&name).map_err(|e| bad(&e.to_string()))?;
+        if snipecad_doc::is_reserved_xdata_app(&name) {
             return Err(bad(&format!("xdata application {name} is reserved")));
         }
         // The application's groups must be a proper list too: `("ACME" . 7)` would otherwise
@@ -797,7 +797,7 @@ fn xdata_from_list(list: &Value) -> Result<Option<Vec<(String, Vec<RawTag>)>>, L
         }
         let mut groups: Vec<RawTag> = Vec::new();
         for g in tail.iter() {
-            if groups.len() >= cadcraft_doc::MAX_XDATA_GROUPS {
+            if groups.len() >= snipecad_doc::MAX_XDATA_GROUPS {
                 return Err(bad("too many xdata groups"));
             }
             let Value::Cons(c) = &g else { return Err(LispError::bad_arg("consp", &g)) };
@@ -826,7 +826,7 @@ fn xdata_from_list(list: &Value) -> Result<Option<Vec<(String, Vec<RawTag>)>>, L
                 other => return Err(LispError::bad_arg("DXF group value", other)),
             }
         }
-        cadcraft_doc::check_xdata_groups(&groups).map_err(|e| bad(&e.to_string()))?;
+        snipecad_doc::check_xdata_groups(&groups).map_err(|e| bad(&e.to_string()))?;
         out.push((name, groups));
     }
     Ok(Some(out))
@@ -838,7 +838,7 @@ fn xdata_from_list(list: &Value) -> Result<Option<Vec<(String, Vec<RawTag>)>>, L
 pub fn regapp(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     arity(&a, 1, 1)?;
     let name = string(&a[0])?;
-    if cadcraft_doc::check_xdata_app_name(&name).is_err() {
+    if snipecad_doc::check_xdata_app_name(&name).is_err() {
         return Ok(Flow::Value(Value::Nil));
     }
     let up = name.trim().to_ascii_uppercase();
@@ -902,13 +902,13 @@ pub fn textbox(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
         items.push(pair(51, Value::Real(ts.oblique)));
     }
     items.extend(list.iter().filter(|p| !matches!(p.car(), Value::Int(0))));
-    let Ok((_, _, cadcraft_doc::EntityKind::Text(t), _)) = entity_from_list(ctx, &Value::list(items)) else { return nil() };
-    let t = cadcraft_doc::Text {
+    let Ok((_, _, snipecad_doc::EntityKind::Text(t), _)) = entity_from_list(ctx, &Value::list(items)) else { return nil() };
+    let t = snipecad_doc::Text {
         insert: Default::default(),
         align_pt: None,
         rotation: 0.0,
-        halign: cadcraft_doc::HAlign::Left,
-        valign: cadcraft_doc::VAlign::Baseline,
+        halign: snipecad_doc::HAlign::Left,
+        valign: snipecad_doc::VAlign::Baseline,
         backwards: false,
         upside_down: false,
         ..t
@@ -916,10 +916,10 @@ pub fn textbox(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     let Ok(d) = ctx.s.doc() else { return nil() };
     // The line's box runs from the font's descent to the text height over the advance; the
     // drawn points give the smallest box. With nothing drawn, the advance from the baseline up.
-    let (sh, line) = cadcraft_render::place_text_entity(d, &t, &t.value);
-    let mut b = cadcraft_geom::Bounds2::from_points(sh.strokes.iter().flatten().chain(sh.glyphs.iter().flatten().flatten()).copied());
+    let (sh, line) = snipecad_render::place_text_entity(d, &t, &t.value);
+    let mut b = snipecad_geom::Bounds2::from_points(sh.strokes.iter().flatten().chain(sh.glyphs.iter().flatten().flatten()).copied());
     if b.is_empty() {
-        b = cadcraft_geom::Bounds2::from_points([cadcraft_geom::Vec2::new(0.0, 0.0), line.max]);
+        b = snipecad_geom::Bounds2::from_points([snipecad_geom::Vec2::new(0.0, 0.0), line.max]);
     }
     if b.is_empty() || ![b.min.x, b.min.y, b.max.x, b.max.y].iter().all(|v| v.is_finite()) {
         return nil();
@@ -928,19 +928,19 @@ pub fn textbox(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
 }
 
 /// The upper-case names of every application registered in the drawing or carrying xdata on an object.
-fn xdata_app_names(d: &cadcraft_doc::Drawing) -> std::collections::BTreeSet<String> {
+fn xdata_app_names(d: &snipecad_doc::Drawing) -> std::collections::BTreeSet<String> {
     std::iter::once(&d.model)
         .chain(d.layouts.iter().map(|l| &l.entities))
         .chain(d.blocks.values().map(|b| &b.entities))
         .flat_map(|s| s.iter())
-        .flat_map(|e| cadcraft_doc::xdata_apps(&e.common.xdata).into_iter().map(|(n, _)| n.to_ascii_uppercase()).collect::<Vec<_>>())
+        .flat_map(|e| snipecad_doc::xdata_apps(&e.common.xdata).into_iter().map(|(n, _)| n.to_ascii_uppercase()).collect::<Vec<_>>())
         .chain(d.foreign.appids.iter().map(|n| n.to_ascii_uppercase()))
         .collect()
 }
 
 /// The entity a list describes, as the reader makes it, with the applications of its `-3`
 /// group (their xdata is on the entity); a missing layer (8) is the current one.
-type ListedEntity = (String, cadcraft_doc::Common, cadcraft_doc::EntityKind, Option<Vec<(String, Vec<RawTag>)>>);
+type ListedEntity = (String, snipecad_doc::Common, snipecad_doc::EntityKind, Option<Vec<(String, Vec<RawTag>)>>);
 fn entity_from_list(ctx: &Ctx<'_>, list: &Value) -> Result<ListedEntity, LispError> {
     let (kind, mut tags) = list_to_groups(list)?;
     let xdata = xdata_from_list(list)?;
@@ -951,20 +951,20 @@ fn entity_from_list(ctx: &Ctx<'_>, list: &Value) -> Result<ListedEntity, LispErr
     }
     match (codec()?.entity)(&kind, &tags) {
         // A type the reader only carries through (an unknown or invalid name) isn't made.
-        Some((_, cadcraft_doc::EntityKind::Unknown(_))) | None => Err(LispError::new(format!("bad DXF group: {kind} can't be made from this list"))),
+        Some((_, snipecad_doc::EntityKind::Unknown(_))) | None => Err(LispError::new(format!("bad DXF group: {kind} can't be made from this list"))),
         Some((mut common, k)) => {
             if let Some(apps) = &xdata {
                 for (app, groups) in apps {
                     // `ACAD` on a dimension holds its overrides (DSTYLE), written from the model; on
                     // a leader its DSTYLE list does, and the rest of the run is kept.
-                    if cadcraft_doc::is_model_xdata(app, groups, &k) {
+                    if snipecad_doc::is_model_xdata(app, groups, &k) {
                         return Err(LispError::new(format!("bad DXF group: xdata application {app} of a {kind} is written from its own properties")));
                     }
-                    cadcraft_doc::set_xdata_app(&mut common.xdata, app, Some(groups));
+                    snipecad_doc::set_xdata_app(&mut common.xdata, app, Some(groups));
                 }
                 // Each application's groups are checked one by one above; together they must
                 // still fit what a file holds for one object.
-                if common.xdata.len() > cadcraft_doc::MAX_XDATA_GROUPS {
+                if common.xdata.len() > snipecad_doc::MAX_XDATA_GROUPS {
                     return Err(LispError::new("bad DXF group: too many xdata groups"));
                 }
             }
@@ -1022,9 +1022,9 @@ fn begin_block(ctx: &mut Ctx<'_>, list: &Value, tags: &[Tag]) -> Value {
     if flags & 4 != 0 || !(anonymous && name.starts_with('*') || crate::cmd::blocks::valid_block_name(&name)) {
         return Value::Nil;
     }
-    let mut b = cadcraft_doc::Block::new(&name);
+    let mut b = snipecad_doc::Block::new(&name);
     b.anonymous = anonymous;
-    b.base = cadcraft_geom::Vec3::new(
+    b.base = snipecad_geom::Vec3::new(
         group(10).map(Tag::f64).unwrap_or(0.0),
         group(20).map(Tag::f64).unwrap_or(0.0),
         group(30).map(Tag::f64).unwrap_or(0.0),
@@ -1103,15 +1103,15 @@ pub fn entmod(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     common.xdata = old.common.xdata.clone();
     if let Some(apps) = &xdata {
         for (app, groups) in apps {
-            cadcraft_doc::set_xdata_app(&mut common.xdata, app, Some(groups));
+            snipecad_doc::set_xdata_app(&mut common.xdata, app, Some(groups));
         }
-        if common.xdata.len() > cadcraft_doc::MAX_XDATA_GROUPS {
+        if common.xdata.len() > snipecad_doc::MAX_XDATA_GROUPS {
             return Ok(Flow::Value(Value::Nil));
         }
     }
     // A block reference's attributes are entities of their own in AutoCAD, which entmod of the
     // INSERT leaves alone; its list doesn't hold them, so they are kept from the reference.
-    if let (cadcraft_doc::EntityKind::Insert(new), cadcraft_doc::EntityKind::Insert(was)) = (&mut kind, &old.kind)
+    if let (snipecad_doc::EntityKind::Insert(new), snipecad_doc::EntityKind::Insert(was)) = (&mut kind, &old.kind)
         && new.attribs.is_empty()
     {
         new.attribs = was.attribs.clone();
@@ -1119,7 +1119,7 @@ pub fn entmod(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     // A leader's style overrides are read from its `ACAD` DSTYLE xdata with the file's handle
     // tables, which a list has not: they are kept from the leader, and a list that gives a
     // DSTYLE list as raw xdata was refused above (`entity_from_list`).
-    if let (cadcraft_doc::EntityKind::Leader(new), cadcraft_doc::EntityKind::Leader(was)) = (&mut kind, &old.kind) {
+    if let (snipecad_doc::EntityKind::Leader(new), snipecad_doc::EntityKind::Leader(was)) = (&mut kind, &old.kind) {
         new.overrides.clone_from(&was.overrides);
     }
     let Ok(d) = ctx.s.doc_mut() else { return Ok(Flow::Value(Value::Nil)) };
@@ -1184,7 +1184,7 @@ pub fn entdel(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
 /// `b` holds the same handles as `a`, in the same chunks and order. A chunk `b` still shares
 /// with `a` (which is held, so its chunks stay alive) is the same; only a chunk an edit copied is
 /// compared handle by handle.
-fn same_handles(a: &cadcraft_doc::EntityStore, b: &cadcraft_doc::EntityStore) -> bool {
+fn same_handles(a: &snipecad_doc::EntityStore, b: &snipecad_doc::EntityStore) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -1266,7 +1266,7 @@ pub fn entnext(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
         // next main entity after the INSERT. A name that no longer holds names nothing.
         Some(Value::Record(r)) => {
             let Some((owner, slot)) = record_of(ctx, *r) else { return Ok(Flow::Value(Value::Nil)) };
-            let attribs = ctx.s.doc().ok().and_then(|d| insert_attribs(d, owner)).map_or(0, <[cadcraft_doc::Attrib]>::len);
+            let attribs = ctx.s.doc().ok().and_then(|d| insert_attribs(d, owner)).map_or(0, <[snipecad_doc::Attrib]>::len);
             if slot < attribs {
                 return Ok(Flow::Value(name_record(ctx, owner, slot.saturating_add(1)).map(Value::Record).unwrap_or_default()));
             }
@@ -1375,7 +1375,7 @@ pub fn ssget(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
             let (p1, p2) = (point(0)?, point(1)?);
             let s = &*ctx.s;
             let Ok(d) = s.doc() else { return Ok(Flow::Value(Value::Nil)) };
-            let bx = cadcraft_geom::Bounds2::from_points([p1, p2]);
+            let bx = snipecad_geom::Bounds2::from_points([p1, p2]);
             crate::select::select_window_in(d, &space, s.viewport_frozen(), bx, mode.as_deref() == Some("C"))
         }
         Some("F") | Some("WP") | Some("CP") => {
@@ -1500,7 +1500,7 @@ fn parse_filter_item(items: &[Value], i: &mut usize, depth: usize) -> Result<Fil
     })
 }
 
-fn matches_filter(d: &cadcraft_doc::Drawing, e: &Entity, f: &Filter) -> bool {
+fn matches_filter(d: &snipecad_doc::Drawing, e: &Entity, f: &Filter) -> bool {
     let groups = || match crate::cmd::file::entity_codec() {
         Some(c) => {
             let (kind, mut tags) = (c.groups)(d, e);
@@ -1664,17 +1664,17 @@ pub fn ssgetfirst(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
 
 // ---------------- symbol tables ----------------
 
-fn color_index(c: cadcraft_color::Color) -> i32 {
+fn color_index(c: snipecad_color::Color) -> i32 {
     match c {
-        cadcraft_color::Color::Index(i) => i32::from(i),
-        cadcraft_color::Color::ByBlock => 0,
-        cadcraft_color::Color::ByLayer => 256,
-        cadcraft_color::Color::True(_) => 7,
+        snipecad_color::Color::Index(i) => i32::from(i),
+        snipecad_color::Color::ByBlock => 0,
+        snipecad_color::Color::ByLayer => 256,
+        snipecad_color::Color::True(_) => 7,
     }
 }
 
 /// The records of a symbol table, as `tblsearch` lists them.
-fn table_records(d: &cadcraft_doc::Drawing, table: &str) -> Vec<Value> {
+fn table_records(d: &snipecad_doc::Drawing, table: &str) -> Vec<Value> {
     let pair = |c: i32, v: Value| Value::cons(Value::Int(c), v);
     match table {
         "LAYER" => d
@@ -1749,7 +1749,7 @@ fn table_records(d: &cadcraft_doc::Drawing, table: &str) -> Vec<Value> {
 }
 
 /// [`table_records`] plus, for APPID, the applications `regapp` registered in this session.
-fn table_records_with(ctx: &Ctx<'_>, d: &cadcraft_doc::Drawing, table: &str) -> Vec<Value> {
+fn table_records_with(ctx: &Ctx<'_>, d: &snipecad_doc::Drawing, table: &str) -> Vec<Value> {
     let mut records = table_records(d, table);
     if table == "APPID" {
         let have: Vec<String> = records.iter().map(record_name).map(|n| n.to_ascii_uppercase()).collect();
@@ -1884,7 +1884,7 @@ fn trans_system(ctx: &mut Ctx<'_>, v: &Value) -> Result<crate::ucs::UcsFrame, Li
         // 2 the display system: in a plan view, the WCS turned back by the view's twist (X runs
         // right across the screen).
         Value::Int(2) => {
-            let twist = cadcraft_geom::norm_angle(ctx.s.state().map_or(0.0, |st| st.view().twist));
+            let twist = snipecad_geom::norm_angle(ctx.s.state().map_or(0.0, |st| st.view().twist));
             Ok(UcsFrame::WORLD.rotated_z(-twist))
         }
         Value::Int(1) => Ok(ctx.s.input_ucs()),
@@ -1893,7 +1893,7 @@ fn trans_system(ctx: &mut Ctx<'_>, v: &Value) -> Result<crate::ucs::UcsFrame, Li
         // DXF Reference), so their system is the WCS.
         Value::Ename(h) => {
             let frame = |e: &Entity| match e.kind {
-                cadcraft_doc::EntityKind::Line(_) | cadcraft_doc::EntityKind::Point(_) => Some(UcsFrame::WORLD),
+                snipecad_doc::EntityKind::Line(_) | snipecad_doc::EntityKind::Point(_) => Some(UcsFrame::WORLD),
                 _ => ocs(e.common.extrusion),
             };
             let found = match ctx.s.doc().map_err(|e| LispError::new(e.to_string()))?.entity(*h) {
@@ -1905,7 +1905,7 @@ fn trans_system(ctx: &mut Ctx<'_>, v: &Value) -> Result<crate::ucs::UcsFrame, Li
         // An extrusion direction: the OCS of objects with it.
         Value::Cons(_) => {
             let n = v.as_point().ok_or_else(|| LispError::bad_arg("coordinate system", v))?;
-            ocs(cadcraft_geom::Vec3::new(n[0], n[1], n[2])).ok_or_else(|| LispError::bad_arg("coordinate system", v))
+            ocs(snipecad_geom::Vec3::new(n[0], n[1], n[2])).ok_or_else(|| LispError::bad_arg("coordinate system", v))
         }
         other => Err(LispError::bad_arg("coordinate system", other)),
     }
@@ -1913,8 +1913,8 @@ fn trans_system(ctx: &mut Ctx<'_>, v: &Value) -> Result<crate::ucs::UcsFrame, Li
 
 /// The object coordinate system of extrusion direction `n` (the arbitrary axis algorithm of the
 /// DXF Reference): `None` for a direction with no length.
-fn ocs(n: cadcraft_geom::Vec3) -> Option<crate::ucs::UcsFrame> {
-    use cadcraft_geom::Vec3;
+fn ocs(n: snipecad_geom::Vec3) -> Option<crate::ucs::UcsFrame> {
+    use snipecad_geom::Vec3;
     let l = n.len();
     if !(l > 1e-12 && l.is_finite()) {
         return None;
@@ -1929,7 +1929,7 @@ fn ocs(n: cadcraft_geom::Vec3) -> Option<crate::ucs::UcsFrame> {
 /// display system (3): the viewport's scale, and where its view sits on the sheet. `None` for any
 /// other pair of systems, or with no active viewport (on the Model tab, or on the sheet itself,
 /// the two line up).
-fn viewport_to_paper(ctx: &Ctx<'_>, from: &Value, to: &Value, p: cadcraft_geom::Vec3, disp: bool) -> Option<cadcraft_geom::Vec3> {
+fn viewport_to_paper(ctx: &Ctx<'_>, from: &Value, to: &Value, p: snipecad_geom::Vec3, disp: bool) -> Option<snipecad_geom::Vec3> {
     let to_paper = match (from, to) {
         (Value::Int(2), Value::Int(3)) => true,
         (Value::Int(3), Value::Int(2)) => false,
@@ -1959,12 +1959,12 @@ pub fn trans(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     let from = trans_system(ctx, &a[1])?;
     let to = trans_system(ctx, &a[2])?;
     let disp = a.get(3).is_some_and(|v| !v.is_nil());
-    let p = cadcraft_geom::Vec3::new(p[0], p[1], p[2]);
+    let p = snipecad_geom::Vec3::new(p[0], p[1], p[2]);
     let q = if let Some(q) = viewport_to_paper(ctx, &a[1], &a[2], p, disp) {
         q
     } else if disp {
         let w = from.x * p.x + from.y * p.y + from.z() * p.z;
-        cadcraft_geom::Vec3::new(w.dot(to.x), w.dot(to.y), w.dot(to.z()))
+        snipecad_geom::Vec3::new(w.dot(to.x), w.dot(to.y), w.dot(to.z()))
     } else {
         to.to_ucs3(from.to_wcs3(p))
     };
@@ -2060,7 +2060,7 @@ mod case_lookup_tests {
     /// link that leaves them is not a match.
     #[test]
     fn the_case_fallback_stays_inside_the_automation_roots() {
-        let base = std::env::temp_dir().join(format!("cadcraft-case-roots-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("snipecad-case-roots-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let (inside, outside) = (base.join("in"), base.join("outside"));
         std::fs::create_dir_all(&inside).unwrap();

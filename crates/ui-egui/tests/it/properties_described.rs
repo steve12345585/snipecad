@@ -3,9 +3,9 @@
 //! together, styles are picked from the drawing's, and a fixed-height text style shows the
 //! height it fixes instead of a field that would change nothing.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Dimension, EntityKind, MText};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Dimension, EntityKind, MText};
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Key, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{Queryable, by};
@@ -27,10 +27,10 @@ fn harness(setup: impl FnOnce(&mut CadApp), render: bool) -> Harness<'static, Ca
     let mut h = builder.build_ui_state(
         move |ui, app: &mut CadApp| {
             if render {
-                cadcraft_ui_egui::theme::apply(ui.ctx(), egui::Theme::Dark, false);
+                snipecad_ui_egui::theme::apply(ui.ctx(), egui::Theme::Dark, false);
             }
             app.logic(&ui.ctx().clone());
-            cadcraft_ui_egui::palettes::right_palettes(app, ui);
+            snipecad_ui_egui::palettes::right_palettes(app, ui);
         },
         app,
     );
@@ -169,11 +169,11 @@ fn other_objects_keep_their_own_rows() {
     field(&h, "10.0000");
 }
 
-/// With `CADCRAFT_PROPERTIES_SHOTS=<directory>`, pictures of the palette for a dimension with a
+/// With `SNIPECAD_PROPERTIES_SHOTS=<directory>`, pictures of the palette for a dimension with a
 /// text height override, an MTEXT and two TEXTs of different heights, to look at the rows.
 #[test]
 fn pictures_of_the_rows() {
-    let Some(directory) = std::env::var_os("CADCRAFT_PROPERTIES_SHOTS").map(std::path::PathBuf::from) else { return };
+    let Some(directory) = std::env::var_os("SNIPECAD_PROPERTIES_SHOTS").map(std::path::PathBuf::from) else { return };
     std::fs::create_dir_all(&directory).unwrap();
     let shots: [(&str, fn(&mut CadApp)); 3] = [
         ("properties-dimension.png", |app| {

@@ -8,8 +8,8 @@
 
 use std::sync::Arc;
 
-use cadcraft_doc::{Drawing, EntityKind, Handle};
-use cadcraft_geom::{Mat3, Vec2};
+use snipecad_doc::{Drawing, EntityKind, Handle};
+use snipecad_geom::{Mat3, Vec2};
 use serde_json::{Value, json};
 
 use super::other;
@@ -156,7 +156,7 @@ pub(super) struct MocoroM {
     history: Vec<(Arc<Drawing>, Vec2)>,
     /// Scale: the extents of the objects the scale changes (those not on a locked layer), measured
     /// each time the option is chosen.
-    extents: Option<cadcraft_geom::Bounds2>,
+    extents: Option<snipecad_geom::Bounds2>,
     /// Scale reLative, for that one Scale only (it is off again the next time Scale is chosen): a
     /// point's factor is measured against `extents` ([`scale_point_unit`]) instead of being its
     /// distance from the base point.

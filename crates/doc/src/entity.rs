@@ -1,7 +1,7 @@
 //! Entities: the graphical objects of a drawing.
 
-use cadcraft_color::Color;
-use cadcraft_geom::{
+use snipecad_color::Color;
+use snipecad_geom::{
     Arc as GArc, Bounds2, Circle as GCircle, Ellipse as GEllipse, Line as GLine, Mat3, PolyVertex, Polyline, Segment, Spline as GSpline, Vec2, Vec3,
 };
 use serde::{Deserialize, Serialize};
@@ -325,9 +325,9 @@ impl EntityKind {
                 t3(&mut e.center);
                 let mj = m.apply_vec(e.major.xy());
                 e.major = mj.to3(0.0);
-                let full = (cadcraft_geom::ccw_sweep(e.start, e.end) - cadcraft_geom::TAU).abs() < 1e-9;
+                let full = (snipecad_geom::ccw_sweep(e.start, e.end) - snipecad_geom::TAU).abs() < 1e-9;
                 if !full {
-                    let ge = GEllipse { center: e.center.xy(), major: mj, ratio: e.ratio, start: 0.0, end: cadcraft_geom::TAU };
+                    let ge = GEllipse { center: e.center.xy(), major: mj, ratio: e.ratio, start: 0.0, end: snipecad_geom::TAU };
                     let (ps, pe) = (ge.param_of(sp), ge.param_of(ep));
                     if mirror {
                         e.start = pe;
@@ -377,20 +377,20 @@ impl EntityKind {
                 if let Some(c) = &mut t.columns {
                     c.scale(s);
                 }
-                t.rotation = cadcraft_geom::norm_angle(t.rotation + rot);
+                t.rotation = snipecad_geom::norm_angle(t.rotation + rot);
             }
             EntityKind::Insert(i) => {
                 t3(&mut i.insert);
                 i.scale.x *= s;
                 i.scale.y *= s;
                 i.scale.z *= s;
-                i.rotation = cadcraft_geom::norm_angle(i.rotation + rot);
+                i.rotation = snipecad_geom::norm_angle(i.rotation + rot);
                 // Mirrored as AutoCAD 2024 mirrors a block reference: the X scale factor
                 // negated, the rotation 180 degrees plus twice the mirror line's angle less the
                 // old one, and a MINSERT grid's columns running the other way.
                 if mirror {
                     i.scale.x = -i.scale.x;
-                    i.rotation = cadcraft_geom::norm_angle(std::f64::consts::PI + rot - (i.rotation - rot));
+                    i.rotation = snipecad_geom::norm_angle(std::f64::consts::PI + rot - (i.rotation - rot));
                     i.col_spacing = -i.col_spacing;
                 }
                 for a in &mut i.attribs {
@@ -407,7 +407,7 @@ impl EntityKind {
                 if let DimKind::Linear { rotation } = &mut d.kind {
                     // A mirror reflects the dimension line's direction about the mirror line:
                     // `rot` is twice the mirror line's angle, so `a` lands at `rot - a`.
-                    *rotation = cadcraft_geom::norm_angle(if mirror { rot - *rotation } else { *rotation + rot });
+                    *rotation = snipecad_geom::norm_angle(if mirror { rot - *rotation } else { *rotation + rot });
                 }
                 d.marks.transform(&t3, rot, s, mirror);
                 d.block = None;
@@ -457,10 +457,10 @@ impl EntityKind {
                 // A rotation turns a direction; a mirror reflects it about the mirror line
                 // (`rot` is twice that line's angle), so a reflection maps `a` to `rot - a`.
                 let turned = |a: f64| if mirror { rot - a } else { a + rot };
-                h.angle = cadcraft_geom::norm_angle(turned(h.angle));
+                h.angle = snipecad_geom::norm_angle(turned(h.angle));
                 // The gradient fill's direction is its own angle: it follows the hatch.
                 if let Some(g) = &mut h.gradient {
-                    g.angle = cadcraft_geom::norm_angle(turned(g.angle));
+                    g.angle = snipecad_geom::norm_angle(turned(g.angle));
                 }
                 // A file-defined line family turns with the hatch by itself, as its angle and
                 // offset are kept from the hatch's. A mirror reflects each family in the hatch's
@@ -514,7 +514,7 @@ impl EntityKind {
                 t3(&mut t.insert);
                 // Like text with MIRRTEXT = 0: a mirrored frame keeps reading left to right.
                 let a = if mirror { t.rotation() } else { t.rotation() + rot };
-                t.dir = Vec2::from_angle(cadcraft_geom::norm_angle(a)).to3(0.0);
+                t.dir = Vec2::from_angle(snipecad_geom::norm_angle(a)).to3(0.0);
             }
             EntityKind::Unknown(u) if u.is_ole_frame() => crate::ole_frame_transform(&mut u.tags, m),
             EntityKind::Unknown(_) => {}
@@ -702,13 +702,13 @@ fn transform_text(t: &mut Text, m: &Mat3, s: f64, rot: f64, mirror: bool) {
     }
     t.height *= s;
     // MIRRTEXT = 0 (the default): mirrored text keeps reading left to right.
-    t.rotation = cadcraft_geom::norm_angle(t.rotation + if mirror { 0.0 } else { rot });
+    t.rotation = snipecad_geom::norm_angle(t.rotation + if mirror { 0.0 } else { rot });
 }
 
 #[cfg(test)]
 mod grip_tests {
     use super::*;
-    use cadcraft_geom::PolyVertex;
+    use snipecad_geom::PolyVertex;
 
     #[test]
     fn handle_parse_hex_accepts_only_hex_digits() {

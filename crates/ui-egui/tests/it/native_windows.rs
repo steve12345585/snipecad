@@ -1,11 +1,11 @@
 //! Floating panels in their own OS windows: a modal dialog blocks their input, and keys typed in
 //! one run the main window's shortcuts and command line.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::autosave::Recoverable;
-use cadcraft_ui_egui::closing::Choice;
-use cadcraft_ui_egui::docking::native_input_blocked;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::autosave::Recoverable;
+use snipecad_ui_egui::closing::Choice;
+use snipecad_ui_egui::docking::native_input_blocked;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, Key, Modifiers};
 use serde_json::json;
 
@@ -43,7 +43,7 @@ fn running(app: &CadApp) -> Option<&str> {
 #[test]
 fn modal_dialogs_block_native_panel_windows() {
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     let mut app = CadApp::new(Session::new(), Services::default());
     pump(&mut app, &ctx);
     assert!(!native_input_blocked(&app, &ctx));
@@ -76,7 +76,7 @@ fn modal_dialogs_block_native_panel_windows() {
 #[test]
 fn keys_forwarded_from_a_native_window_reach_the_command_line_and_shortcuts() {
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     let mut app = CadApp::new(Session::new(), Services::default());
     pump(&mut app, &ctx);
 
@@ -107,7 +107,7 @@ fn keys_forwarded_from_a_native_window_reach_the_command_line_and_shortcuts() {
 #[test]
 fn a_main_window_modifier_change_outlasts_keys_forwarded_meanwhile() {
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     let mut app = CadApp::new(Session::new(), Services::default());
     pump(&mut app, &ctx);
     frame_with(&mut app, &ctx, vec![Event::ModifiersChanged(Modifiers::SHIFT)]);
@@ -127,7 +127,7 @@ fn copy_pressed_in_a_floating_panel_reaches_the_app() {
     let fired = |mods| Fired::new(EditCommands::Copy.id().into(), FireSource::Key, FirePhase::Press, 0.0).mods(mods);
 
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     let mut app = CadApp::new(Session::new(), Services::default());
     app.run("circle", json!({"center": [0, 0], "radius": 1})).unwrap();
     let all: Vec<_> = app.session.doc().unwrap().model.iter().map(|e| e.handle).collect();

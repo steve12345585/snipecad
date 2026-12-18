@@ -17,8 +17,8 @@
 //!   then the elements from the period's second on, n − 1 whole periods, and a last piece 2x
 //!   long.
 
-use cadcraft_doc::Linetype;
-use cadcraft_geom::Vec2;
+use snipecad_doc::Linetype;
+use snipecad_geom::Vec2;
 
 /// How a run lays its pattern out (see the module notes).
 #[derive(Clone, Copy, Debug, PartialEq)]

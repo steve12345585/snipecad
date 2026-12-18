@@ -27,7 +27,7 @@ fn tool(s: &mut Server, name: &str, args: Value) -> Value {
 fn lifecycle_and_tools() {
     let mut s = Server::new(Box::new(Headless::default()));
     let init = call(&mut s, 1, "initialize", json!({"protocolVersion": "2025-06-18"}));
-    assert_eq!(init["result"]["serverInfo"]["name"], "cadcraft");
+    assert_eq!(init["result"]["serverInfo"]["name"], "snipecad");
     assert!(s.handle_line(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).is_none());
     assert!(s.is_initialized());
     let tools = call(&mut s, 2, "tools/list", json!({}));
@@ -243,7 +243,7 @@ fn find_text_reads_texts_and_render_shows_one_area() {
     let r = call(&mut s, 9, "tools/call", json!({"name": "render", "arguments": {"window": [[0, 0], [10, 5]]}}));
     let c = &r["result"]["content"][0];
     assert_eq!(c["type"], "image", "{r}");
-    let png = cadcraft_engine::cmd::file::base64_decode(c["data"].as_str().unwrap()).unwrap();
+    let png = snipecad_engine::cmd::file::base64_decode(c["data"].as_str().unwrap()).unwrap();
     let (w, h) = (u32::from_be_bytes(png[16..20].try_into().unwrap()), u32::from_be_bytes(png[20..24].try_into().unwrap()));
     assert_eq!((w, h), (1600, 800));
 }
@@ -275,7 +275,7 @@ fn a_lazy_bridge_starts_without_the_app_and_says_how_to_open_it() {
     };
     let mut s = Server::new(Box::new(crate::Remote::lazy(&addr, false)));
     let init = call(&mut s, 1, "initialize", json!({"protocolVersion": "2025-06-18"}));
-    assert_eq!(init["result"]["serverInfo"]["name"], "cadcraft");
+    assert_eq!(init["result"]["serverInfo"]["name"], "snipecad");
     let tools = call(&mut s, 2, "tools/list", json!({}));
     assert!(tools["result"]["tools"].as_array().unwrap().iter().any(|t| t["name"] == "screenshot"));
     let r = call(&mut s, 3, "tools/call", json!({"name": "command_line", "arguments": {"text": "line 0,0 1,1"}}));
@@ -302,7 +302,7 @@ fn a_lazy_bridge_starts_without_the_app_and_says_how_to_open_it() {
 fn render_pixels(s: &mut Server, args: Value) -> tiny_skia::Pixmap {
     let img = tool(s, "render", args);
     assert_eq!(img["type"], "image", "{img}");
-    let png = cadcraft_engine::cmd::file::base64_decode(img["data"].as_str().unwrap()).unwrap();
+    let png = snipecad_engine::cmd::file::base64_decode(img["data"].as_str().unwrap()).unwrap();
     tiny_skia::Pixmap::decode_png(&png).unwrap()
 }
 
@@ -440,7 +440,7 @@ fn legacy_protocol_routing_and_version_negotiation() {
     {
         let response = call(&mut s, 1, "initialize", params);
         assert_eq!(response["result"]["protocolVersion"], expected);
-        assert_eq!(response["result"]["serverInfo"]["title"], "CADCraft");
+        assert_eq!(response["result"]["serverInfo"]["title"], "SnipeCAD");
         assert!(response["result"]["instructions"].as_str().unwrap().contains("Backend:"));
     }
     let response: Value =
@@ -488,7 +488,7 @@ fn a_read_root_alone_still_draws_but_writes_nothing() {
     let (inside, outside) = (base.0.join("in"), base.0.join("outside"));
     std::fs::create_dir(&inside).unwrap();
     std::fs::create_dir(&outside).unwrap();
-    let roots = cadcraft_engine::file_access::AutomationRoots::new(Some(&inside), None).unwrap();
+    let roots = snipecad_engine::file_access::AutomationRoots::new(Some(&inside), None).unwrap();
     let mut s = Server::new(Box::new(Headless::default().with_automation_roots(roots)));
     let _ = call(&mut s, 1, "initialize", json!({"protocolVersion": "2025-06-18"}));
     let _ = s.handle_line(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#);

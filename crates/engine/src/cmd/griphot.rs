@@ -8,8 +8,8 @@
 
 use std::sync::Arc;
 
-use cadcraft_doc::{Drawing, EntityKind, Handle};
-use cadcraft_geom::{Mat3, Vec2, Vec3};
+use snipecad_doc::{Drawing, EntityKind, Handle};
+use snipecad_geom::{Mat3, Vec2, Vec3};
 
 use super::gripcmds::stretch_grips;
 use super::helpers::line;
@@ -57,7 +57,7 @@ pub(crate) struct GripEdit {
     undo: Vec<Arc<Drawing>>,
     /// SCALE: the extents of what the scale changes ([`Self::measure`]), measured when the mode
     /// becomes SCALE and again when Copy is chosen there.
-    extents: Option<cadcraft_geom::Bounds2>,
+    extents: Option<snipecad_geom::Bounds2>,
     /// SCALE reLative, for this edit only: a point's factor is measured against `extents`
     /// ([`scale_point_unit`]) instead of being its distance from the base point.
     relative: bool,

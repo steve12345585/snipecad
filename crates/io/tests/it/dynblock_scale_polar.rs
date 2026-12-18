@@ -13,10 +13,10 @@
 //! Distance1/Angle1 from the origin to (4, 0); the polar stretch's frame holds the line's end and
 //! Position1 at (4, 1); the circle at (2, 2) only turns).
 
-use cadcraft_doc::dynblock::{ActionKind, custom_properties, dynamic_block, set_property};
-use cadcraft_doc::geom::Vec3;
-use cadcraft_doc::{Drawing, EntityKind, Handle};
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_doc::dynblock::{ActionKind, custom_properties, dynamic_block, set_property};
+use snipecad_doc::geom::Vec3;
+use snipecad_doc::{Drawing, EntityKind, Handle};
+use snipecad_io::{read_dxf, write_dxf};
 
 fn dxf(src: &str) -> String {
     src.lines()
@@ -37,7 +37,7 @@ fn reference(block: &str) -> (Drawing, Handle) {
 /// Fixture text `src` with a reference to `block` at (100, 100).
 fn reference_in(src: &str, block: &str) -> (Drawing, Handle) {
     let mut d = read_dxf(dxf(src).as_bytes()).unwrap();
-    let ins = cadcraft_doc::Insert {
+    let ins = snipecad_doc::Insert {
         block: block.into(),
         insert: Vec3::new(100.0, 100.0, 0.0),
         scale: Vec3::new(1.0, 1.0, 1.0),
@@ -49,7 +49,7 @@ fn reference_in(src: &str, block: &str) -> (Drawing, Handle) {
         row_spacing: 0.0,
         clip: None,
     };
-    let r = d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
+    let r = d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
     (d, r)
 }
 
@@ -233,7 +233,7 @@ fn a_polar_stretch_moves_an_arc_and_a_wipeout_whole() {
     let ((c, radius, start, end), outline) = parts(&d);
     set_property(&mut d, r, "Distance1", "6").unwrap();
     let ((c2, radius2, start2, end2), outline2) = parts(&d);
-    let v = cadcraft_doc::geom::Vec2::new(2.0, 0.0);
+    let v = snipecad_doc::geom::Vec2::new(2.0, 0.0);
     assert!(c2.xy().near(c.xy() + v, 1e-9) && c2.z == c.z && radius2 == radius && start2 == start && end2 == end, "{c2:?} {radius2} {start2} {end2}");
     assert_eq!(outline2.len(), outline.len());
     assert!(outline2.iter().zip(&outline).all(|(p, q)| p.near(*q + v, 1e-9)), "{outline2:?}");

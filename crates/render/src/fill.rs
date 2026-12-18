@@ -1,7 +1,7 @@
 //! Polygon filling: even-odd regions to triangles (slab decomposition), wide polylines.
 
-use cadcraft_doc::LwPolyline;
-use cadcraft_geom::{MAX_TESSELLATED_POINTS, Polyline, Segment, Vec2};
+use snipecad_doc::LwPolyline;
+use snipecad_geom::{MAX_TESSELLATED_POINTS, Polyline, Segment, Vec2};
 
 use crate::pen::MITER_LIMIT;
 
@@ -299,7 +299,7 @@ fn wide_polyline_within(p: &LwPolyline, tol: f64, budget: &mut usize) -> Vec<Vec
         // segments on either side of it meet at the same point and join each other.
         let end = |c: usize, inner: usize, w: f64| {
             let (centre, toward) = (*pts.get(c)?, *pts.get(inner)?);
-            (centre.dist(toward) > cadcraft_geom::EPS).then_some(())?;
+            (centre.dist(toward) > snipecad_geom::EPS).then_some(())?;
             Some(BandEnd { centre, toward, edge: *edges.get(c)?, inner_edge: *edges.get(inner)?, hw: w / 2.0 })
         };
         if let (Some(start), Some(finish)) = (end(0, 1, w0), end(m - 1, m - 2, w1)) {
@@ -346,7 +346,7 @@ fn corner(out: &mut Vec<Vec2>, a: &BandEnd, b: &BandEnd) {
     // The outer side of the turn: right of a left turn, left of a right turn.
     let pick = |e: (Vec2, Vec2)| if turn > 0.0 { e.1 } else { e.0 };
     let (a0, a1, b0, b1) = (pick(a.inner_edge), pick(a.edge), pick(b.edge), pick(b.inner_edge));
-    let miter = cadcraft_geom::line_line_infinite(a0, a1, b1, b0)
+    let miter = snipecad_geom::line_line_infinite(a0, a1, b1, b0)
         .filter(|&(tip, t, u)| t >= 1.0 - 1e-9 && u >= 1.0 - 1e-9 && tip.dist(c) <= MITER_LIMIT * scale);
     match miter {
         Some((tip, ..)) => out.extend_from_slice(&[c, a1, tip, c, tip, b0]),
@@ -507,7 +507,7 @@ pub(crate) mod tests {
     /// A wide polyline of 100 half circles at a tiny tolerance: each could sample 4,096 points.
     pub(crate) fn arcs() -> LwPolyline {
         let vertices = (0..100)
-            .map(|i| cadcraft_geom::PolyVertex { bulge: 1.0, ..cadcraft_geom::PolyVertex::new(Vec2::new(f64::from(i) * 100.0, 0.0)) })
+            .map(|i| snipecad_geom::PolyVertex { bulge: 1.0, ..snipecad_geom::PolyVertex::new(Vec2::new(f64::from(i) * 100.0, 0.0)) })
             .collect();
         LwPolyline { vertices, closed: false, const_width: 1.0, elevation: 0.0, plinegen: false }
     }
@@ -523,7 +523,7 @@ pub(crate) mod tests {
     }
 
     fn wide(points: &[(f64, f64)], closed: bool, width: f64) -> LwPolyline {
-        let vertices = points.iter().map(|&(x, y)| cadcraft_geom::PolyVertex::new(Vec2::new(x, y))).collect();
+        let vertices = points.iter().map(|&(x, y)| snipecad_geom::PolyVertex::new(Vec2::new(x, y))).collect();
         LwPolyline { vertices, closed, const_width: width, elevation: 0.0, plinegen: false }
     }
 

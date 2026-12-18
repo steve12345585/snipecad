@@ -1,10 +1,10 @@
 //! PDFIMPORT: the vector content of a PDF page as editable objects. The PDFs are written here by
-//! hand (a content stream and the standard Helvetica) or by CADCraft's own plotter.
+//! hand (a content stream and the standard Helvetica) or by SnipeCAD's own plotter.
 
-use cadcraft_color::{Color, Rgb};
-use cadcraft_doc::{Common, Drawing, Entity, EntityKind, HAlign, Line, Lineweight, Space, Text};
-use cadcraft_geom::Vec3;
-use cadcraft_io::pdf_read::{MM_PER_PT, PdfImportOptions, read};
+use snipecad_color::{Color, Rgb};
+use snipecad_doc::{Common, Drawing, Entity, EntityKind, HAlign, Line, Lineweight, Space, Text};
+use snipecad_geom::Vec3;
+use snipecad_io::pdf_read::{MM_PER_PT, PdfImportOptions, read};
 use serde_json::json;
 
 /// A one-page PDF, 600 × 800 points, drawing `content` with Helvetica as `/F1`.
@@ -329,7 +329,7 @@ fn a_page_with_a_great_many_objects_is_read_or_refused_not_hung() {
 fn the_general_reader_does_not_take_a_pdf() {
     // INSERT, XREF, COMPARE, RECOVER and templates read drawings through `read`; a PDF is taken
     // only by the engine's OPEN, IMPORT and PDFIMPORT, through `pdf_read`.
-    let e = cadcraft_io::read(&page("0 0 m 10 10 l S"), "plan.pdf").unwrap_err().to_string();
+    let e = snipecad_io::read(&page("0 0 m 10 10 l S"), "plan.pdf").unwrap_err().to_string();
     assert!(e.contains("unsupported file type"), "{e}");
 }
 
@@ -440,7 +440,7 @@ fn a_plot_of_a_drawing_imports_back_as_its_geometry() {
         }),
     )
     .unwrap();
-    let pdf = cadcraft_io::plot(&d, &Space::Model, &json!({ "compress": false, "paper": "A4", "fit": true })).unwrap();
+    let pdf = snipecad_io::plot(&d, &Space::Model, &json!({ "compress": false, "paper": "A4", "fit": true })).unwrap();
     let (back, _) = read(&pdf, &PdfImportOptions::default()).unwrap();
     let lines = back.model.iter().filter(|e| matches!(e.kind, EntityKind::Line(_) | EntityKind::LwPolyline(_))).count();
     assert!(lines >= 1, "{:?}", back.model.iter().map(|e| &e.kind).collect::<Vec<_>>());

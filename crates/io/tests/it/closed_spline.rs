@@ -3,8 +3,8 @@
 //! writes it (the first fit point again at the end, the tangent where it closes as both end
 //! tangents), so AutoCAD, which rebuilds a spline from its fit data, gets the same curve.
 
-use cadcraft_doc::{Common, Drawing, EntityKind, Space};
-use cadcraft_geom::{FitOptions, KnotParam, Spline, Vec2};
+use snipecad_doc::{Common, Drawing, EntityKind, Space};
+use snipecad_geom::{FitOptions, KnotParam, Spline, Vec2};
 
 /// The tags after the AcDbSpline marker, up to the next entity.
 fn spline_tags(text: &str) -> &str {
@@ -20,7 +20,7 @@ fn values(tags: &str, code: &str) -> Vec<f64> {
 }
 
 fn read_spline(bytes: &[u8]) -> Spline {
-    let back = cadcraft_io::read(bytes, "a.dxf").unwrap();
+    let back = snipecad_io::read(bytes, "a.dxf").unwrap();
     let Some(EntityKind::Spline(r)) = back.model.iter().map(|e| e.kind.clone()).next() else { panic!("no spline") };
     r
 }
@@ -31,7 +31,7 @@ fn closed_fit_spline_roundtrips_as_periodic() {
     let sp = Spline::from_fit_points_closed(&fit);
     let mut d = Drawing::new_metric();
     d.add(&Space::Model, Common::default(), EntityKind::Spline(sp.clone())).unwrap();
-    let bytes = cadcraft_io::write(&d, "a.dxf").unwrap();
+    let bytes = snipecad_io::write(&d, "a.dxf").unwrap();
     let text = String::from_utf8(bytes.clone()).unwrap();
     let tags = spline_tags(&text);
     assert!(tags.contains(" 70\r\n11\r\n"), "planar + closed + periodic");
@@ -54,7 +54,7 @@ fn closed_fit_spline_roundtrips_as_periodic() {
     let two = Spline::from_fit_points_closed(&[Vec2::ZERO, Vec2::new(4.0, 0.0)]);
     let mut d = Drawing::new_metric();
     d.add(&Space::Model, Common::default(), EntityKind::Spline(two.clone())).unwrap();
-    let back = read_spline(&cadcraft_io::write(&d, "c.dxf").unwrap());
+    let back = read_spline(&snipecad_io::write(&d, "c.dxf").unwrap());
     assert!(back.closed && back.fit == two.fit, "{:?}", back.fit);
 }
 
@@ -96,7 +96,7 @@ fn autocad_closed_fit_spline_roundtrips() {
     // Written back: closed + periodic, and the knots, control points and fit data AutoCAD wrote.
     let mut d = Drawing::new_metric();
     d.add(&Space::Model, Common::default(), EntityKind::Spline(r)).unwrap();
-    let text = String::from_utf8(cadcraft_io::write(&d, "b.dxf").unwrap()).unwrap();
+    let text = String::from_utf8(snipecad_io::write(&d, "b.dxf").unwrap()).unwrap();
     let out = spline_tags(&text);
     assert_eq!(values(out, "70"), [11.0]);
     for code in ["40", "10", "20", "74", "11", "21", "12", "22", "13", "23"] {
@@ -120,7 +120,7 @@ fn closed_splines_without_a_stored_tangent_reopen_as_they_were() {
         assert_eq!((sp.fit_opts.start_tangent, sp.fit_opts.end_tangent), (None, None));
         let mut d = Drawing::new_metric();
         d.add(&Space::Model, Common::default(), EntityKind::Spline(sp.clone())).unwrap();
-        let bytes = cadcraft_io::write(&d, "k.dxf").unwrap();
+        let bytes = snipecad_io::write(&d, "k.dxf").unwrap();
         let text = String::from_utf8(bytes.clone()).unwrap();
         assert_eq!(values(spline_tags(&text), "12").len(), 1, "12 is written for AutoCAD");
         let back = read_spline(&bytes);
@@ -140,7 +140,7 @@ fn a_reversed_closed_spline_is_written_as_autocad_reverses_it() {
     let r = Spline::from_fit_points_closed(&fit).reversed();
     let mut d = Drawing::new_metric();
     d.add(&Space::Model, Common::default(), EntityKind::Spline(r.clone())).unwrap();
-    let bytes = cadcraft_io::write(&d, "r.dxf").unwrap();
+    let bytes = snipecad_io::write(&d, "r.dxf").unwrap();
     let text = String::from_utf8(bytes.clone()).unwrap();
     let tags = spline_tags(&text);
     assert_eq!(values(tags, "11"), [0.0, 1.0, 6.0, 4.0, 0.0]);
@@ -208,7 +208,7 @@ fn a_closed_fit_list_ending_with_its_first_point_survives_a_save() {
         sp.fit = fit.clone();
         let mut dr = Drawing::new_metric();
         dr.add(&Space::Model, Common::default(), EntityKind::Spline(sp)).unwrap();
-        let bytes = cadcraft_io::write(&dr, "a.dxf").unwrap();
+        let bytes = snipecad_io::write(&dr, "a.dxf").unwrap();
         let text = String::from_utf8(bytes.clone()).unwrap();
         assert_eq!(values(spline_tags(&text), "11"), written, "{fit:?}");
         // Read back with the same points, so a refit keeps the kink where it closes.

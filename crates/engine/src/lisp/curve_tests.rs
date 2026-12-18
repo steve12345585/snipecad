@@ -3,15 +3,15 @@
 
 #![allow(clippy::unwrap_used)]
 
-use cadcraft_doc::{Arc, Circle, Ellipse, EntityKind, Line, LwPolyline, Point, Polyline3d};
-use cadcraft_geom::{PolyVertex, Spline, Vec2, Vec3};
+use snipecad_doc::{Arc, Circle, Ellipse, EntityKind, Line, LwPolyline, Point, Polyline3d};
+use snipecad_geom::{PolyVertex, Spline, Vec2, Vec3};
 
 use super::value::to_text;
 use crate::Session;
 use crate::cmd::file::{EntityCodec, set_entity_codec};
 
 fn session() -> Session {
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     Session::new()
 }
 
@@ -246,7 +246,7 @@ fn what_is_not_a_curve_is_an_error() {
 #[test]
 fn read_char_and_read_line_share_their_place_in_the_file() {
     let mut s = session();
-    let dir = std::env::temp_dir().join(format!("cadcraft-lisp-readchar-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-lisp-readchar-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("r.txt");
@@ -270,7 +270,7 @@ fn read_char_and_read_line_share_their_place_in_the_file() {
 #[test]
 fn read_char_reproduces_the_final_terminator_state() {
     let mut s = session();
-    let dir = std::env::temp_dir().join(format!("cadcraft-lisp-eof-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-lisp-eof-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("r.txt");
@@ -311,7 +311,7 @@ fn read_char_reproduces_the_final_terminator_state() {
 #[test]
 fn files_and_folders() {
     let mut s = session();
-    let dir = std::env::temp_dir().join(format!("cadcraft-lisp-files-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-lisp-files-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let d = dir.to_string_lossy().replace('\\', "/");
     assert_eq!(ok(&mut s, &format!("(vl-mkdir \"{d}\")")), "T");
@@ -345,9 +345,9 @@ fn files_and_folders() {
 #[test]
 fn environment_variables() {
     let mut s = session();
-    assert_eq!(ok(&mut s, "(setenv \"CadCraftLispTestVar\" \"42\")"), "\"42\"");
-    assert_eq!(ok(&mut s, "(getenv \"CADCRAFTLISPTESTVAR\")"), "\"42\"", "names ignore case");
-    assert_eq!(ok(&mut s, "(getenv \"CADCRAFT_LISP_NEVER_SET_ANYWHERE\")"), "nil");
+    assert_eq!(ok(&mut s, "(setenv \"SnipeCADLispTestVar\" \"42\")"), "\"42\"");
+    assert_eq!(ok(&mut s, "(getenv \"SNIPECADLISPTESTVAR\")"), "\"42\"", "names ignore case");
+    assert_eq!(ok(&mut s, "(getenv \"SNIPECAD_LISP_NEVER_SET_ANYWHERE\")"), "nil");
     assert!(eval(&mut s, "(setenv \"\" \"x\")").is_err());
 }
 
@@ -378,7 +378,7 @@ fn getfiled_asks_at_the_command_line() {
     s.cmdline("(setq f (getfiled \"Open\" \"no-such-default-anywhere\" \"lsp\" 0))").unwrap();
     s.input(crate::Input::Enter).unwrap();
     assert!(s.lisp_running(), "a default that isn't there asks again");
-    let dir = std::env::temp_dir().join(format!("cadcraft-getfiled-enter-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-getfiled-enter-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let real = dir.join("here.lsp");
     std::fs::write(&real, "(princ)").unwrap();
@@ -394,7 +394,7 @@ fn getfiled_asks_at_the_command_line() {
 #[test]
 fn getfiled_asks_before_replacing_a_file() {
     let mut s = session();
-    let dir = std::env::temp_dir().join(format!("cadcraft-getfiled-replace-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-getfiled-replace-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let real = dir.join("plan.dxf");
     std::fs::write(&real, "0\nEOF\n").unwrap();
@@ -571,7 +571,7 @@ fn getfiled_extensions_spaces_and_cancel() {
     s.cmdline("README").unwrap();
     assert_eq!(to_text(&s.lisp_var("F"), true), "\"README\"");
     // An existing file is found.
-    let dir = std::env::temp_dir().join(format!("cadcraft-getfiled-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-getfiled-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("tool.lsp"), "(princ)").unwrap();
     let base = dir.join("tool").to_string_lossy().replace('\\', "/");
@@ -606,7 +606,7 @@ fn osnap_modes_and_heights() {
 #[test]
 fn files_with_spaces_and_unicode_names() {
     let mut s = session();
-    let dir = std::env::temp_dir().join(format!("cadcraft lisp ünï {}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad lisp ünï {}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let d = dir.to_string_lossy().replace('\\', "/");
     assert_eq!(ok(&mut s, &format!("(vl-mkdir \"{d}\")")), "T");

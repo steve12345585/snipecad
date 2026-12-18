@@ -1,4 +1,4 @@
-//! The per-user CADCraft settings directory (logs, autosave, plotter configurations). The host
+//! The per-user SnipeCAD settings directory (logs, autosave, plotter configurations). The host
 //! chooses it ([`set`], possibly to none); without a choice it is the platform's ([`platform`]).
 
 use std::ffi::OsString;
@@ -8,20 +8,36 @@ use std::sync::Mutex;
 /// `None`: no choice yet; `Some(None)`: the host chose to have no settings directory.
 static CHOSEN: Mutex<Option<Option<PathBuf>>> = Mutex::new(None);
 
-/// The platform's settings directory, with `var` looking up the OS variables: `$XDG_CONFIG_HOME/cadcraft`
-/// or `~/.config/cadcraft` on Linux and the BSDs, `~/Library/Application Support/CADCraft` on
-/// macOS, `%APPDATA%\CADCraft` on Windows. An empty variable counts as unset, so a blank value
+/// The platform's settings directory, with `var` looking up the OS variables: `$XDG_CONFIG_HOME/snipecad`
+/// or `~/.config/snipecad` on Linux and the BSDs, `~/Library/Application Support/SnipeCAD` on
+/// macOS, `%APPDATA%\SnipeCAD` on Windows. An empty variable counts as unset, so a blank value
 /// never means the working directory.
 pub fn platform(var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     let set = |k: &str| var(k).filter(|v| !v.is_empty()).map(PathBuf::from);
-    if cfg!(target_os = "macos") {
-        set("HOME").map(|h| h.join("Library/Application Support/CADCraft"))
+    let current = if cfg!(target_os = "macos") {
+        set("HOME").map(|h| h.join("Library/Application Support/SnipeCAD"))
     } else if cfg!(windows) {
-        set("APPDATA").map(|a| a.join("CADCraft"))
+        set("APPDATA").map(|a| a.join("SnipeCAD"))
     } else {
         // The XDG spec ignores a relative XDG_CONFIG_HOME.
-        set("XDG_CONFIG_HOME").filter(|p| p.is_absolute()).or_else(|| set("HOME").map(|h| h.join(".config"))).map(|c| c.join("cadcraft"))
+        set("XDG_CONFIG_HOME").filter(|p| p.is_absolute()).or_else(|| set("HOME").map(|h| h.join(".config"))).map(|c| c.join("snipecad"))
+    };
+    // Adopt a CADCraft-era settings directory when the SnipeCAD one does not exist yet, so saved
+    // plotter configurations and autosaves survive the rename.
+    if let Some(dir) = current.as_ref().filter(|d| !d.exists()).cloned() {
+        let legacy = if cfg!(target_os = "macos") {
+            set("HOME").map(|h| h.join("Library/Application Support/CADCraft"))
+        } else if cfg!(windows) {
+            set("APPDATA").map(|a| a.join("CADCraft"))
+        } else {
+            set("XDG_CONFIG_HOME").filter(|p| p.is_absolute()).or_else(|| set("HOME").map(|h| h.join(".config"))).map(|c| c.join("cadcraft"))
+        };
+        if let Some(legacy) = legacy.filter(|d| d.is_dir()) {
+            return Some(legacy);
+        }
+        return Some(dir);
     }
+    current
 }
 
 /// Use `dir` as the settings directory; `None` means there is none (plotter configurations are
@@ -59,16 +75,16 @@ mod tests {
     #[cfg(all(unix, not(target_os = "macos")))]
     #[test]
     fn linux_and_bsd_follow_xdg_config_home() {
-        assert_eq!(platform(env(&[("XDG_CONFIG_HOME", "/x"), ("HOME", "/home/u")])), Some(PathBuf::from("/x/cadcraft")));
-        assert_eq!(platform(env(&[("HOME", "/home/u")])), Some(PathBuf::from("/home/u/.config/cadcraft")));
+        assert_eq!(platform(env(&[("XDG_CONFIG_HOME", "/x"), ("HOME", "/home/u")])), Some(PathBuf::from("/x/snipecad")));
+        assert_eq!(platform(env(&[("HOME", "/home/u")])), Some(PathBuf::from("/home/u/.config/snipecad")));
         // The XDG spec says a relative XDG_CONFIG_HOME is ignored.
-        assert_eq!(platform(env(&[("XDG_CONFIG_HOME", "rel"), ("HOME", "/home/u")])), Some(PathBuf::from("/home/u/.config/cadcraft")));
+        assert_eq!(platform(env(&[("XDG_CONFIG_HOME", "rel"), ("HOME", "/home/u")])), Some(PathBuf::from("/home/u/.config/snipecad")));
     }
 
     #[cfg(target_os = "macos")]
     #[test]
     fn macos_uses_application_support() {
-        assert_eq!(platform(env(&[("HOME", "/Users/u")])), Some(PathBuf::from("/Users/u/Library/Application Support/CADCraft")));
+        assert_eq!(platform(env(&[("HOME", "/Users/u")])), Some(PathBuf::from("/Users/u/Library/Application Support/SnipeCAD")));
     }
 
     #[cfg(windows)]
@@ -76,7 +92,7 @@ mod tests {
     fn windows_uses_appdata() {
         assert_eq!(
             platform(env(&[("APPDATA", "C:\\Users\\u\\AppData\\Roaming")])),
-            Some(PathBuf::from("C:\\Users\\u\\AppData\\Roaming").join("CADCraft"))
+            Some(PathBuf::from("C:\\Users\\u\\AppData\\Roaming").join("SnipeCAD"))
         );
     }
 }

@@ -21,7 +21,7 @@
 //! Scripts, the control channel and MCP never pass through here, so they keep the plain
 //! command-line rules.
 
-use cadcraft_geom::Vec2;
+use snipecad_geom::Vec2;
 
 /// How the boxes read the point.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -54,7 +54,7 @@ pub struct Frame {
     /// DYNPICOORDS = 1: second and next points are absolute instead of relative.
     pub absolute: bool,
     /// The UCS the boxes read and show values in (the engine reads the sent text in it too).
-    pub ucs: cadcraft_engine::ucs::UcsFrame,
+    pub ucs: snipecad_engine::ucs::UcsFrame,
 }
 
 impl Frame {
@@ -100,7 +100,7 @@ pub struct Entry<'a> {
 impl Entry<'_> {
     /// The locked first value, once a separator follows it.
     pub fn first_locked(&self) -> Option<f64> {
-        if self.split { cadcraft_engine::units::parse_distance(self.first) } else { None }
+        if self.split { snipecad_engine::units::parse_distance(self.first) } else { None }
     }
     /// The value typed in the second box (radians for an angle).
     pub fn second_value(&self) -> Option<f64> {
@@ -109,8 +109,8 @@ impl Entry<'_> {
             return None;
         }
         match self.format {
-            Format::Cartesian => cadcraft_engine::units::parse_distance(t),
-            Format::Polar => cadcraft_engine::units::parse_angle(t),
+            Format::Cartesian => snipecad_engine::units::parse_distance(t),
+            Format::Polar => snipecad_engine::units::parse_angle(t),
         }
     }
 }
@@ -129,7 +129,7 @@ pub fn parse<'a>(text: &'a str, frame: &Frame) -> Option<Entry<'a>> {
     } else {
         Entry { format: frame.default_format(), first: t, split: false, second: "" }
     };
-    let number_or_empty = |s: &str| s.is_empty() || cadcraft_engine::units::parse_distance(s).is_some();
+    let number_or_empty = |s: &str| s.is_empty() || snipecad_engine::units::parse_distance(s).is_some();
     if !number_or_empty(entry.first) || entry.second.contains([',', '<']) {
         return None;
     }
@@ -327,7 +327,7 @@ mod tests {
     fn sent(text: &str, frame: &Frame, cursor: Vec2, last: Vec2) -> Option<Vec2> {
         let e = parse(text, frame)?;
         let t = complete(&e, frame, cursor, last)?;
-        cadcraft_engine::prompt::parse_point(&t, last)
+        snipecad_engine::prompt::parse_point(&t, last)
     }
 
     fn close(a: Option<Vec2>, b: Vec2) -> bool {
@@ -363,15 +363,15 @@ mod tests {
     fn sent_in(text: &str, frame: &Frame, cursor: Vec2, last: Vec2) -> Option<Vec2> {
         let e = parse(text, frame)?;
         let t = complete(&e, frame, cursor, last)?;
-        let angles = cadcraft_engine::units::AngleSettings { ucs: frame.ucs.rotation(), ..Default::default() };
-        cadcraft_engine::prompt::parse_point_in(&t, last, &angles, &frame.ucs)
+        let angles = snipecad_engine::units::AngleSettings { ucs: frame.ucs.rotation(), ..Default::default() };
+        snipecad_engine::prompt::parse_point_in(&t, last, &angles, &frame.ucs)
     }
 
     #[test]
     fn the_boxes_read_and_show_values_in_the_ucs() {
         // The UCS at (100, 50) turned 90°: UCS X is world +Y.
         let ucs =
-            cadcraft_engine::ucs::UcsFrame::WORLD.with_origin(cadcraft_geom::Vec3::new(100.0, 50.0, 0.0)).rotated_z(std::f64::consts::FRAC_PI_2);
+            snipecad_engine::ucs::UcsFrame::WORLD.with_origin(snipecad_geom::Vec3::new(100.0, 50.0, 0.0)).rotated_z(std::f64::consts::FRAC_PI_2);
         let first = Frame { ucs, ..Frame::default() };
         assert!(close(sent_in("10,0", &first, Vec2::ZERO, Vec2::ZERO), Vec2::new(100.0, 60.0)), "absolute: from the UCS origin");
         let base = Vec2::new(100.0, 60.0);
@@ -542,11 +542,11 @@ mod tests {
         let other_last = Vec2::new(500.0, 500.0);
         let t = complete(&e, &f, Vec2::ZERO, other_last).unwrap();
         assert!(t.starts_with('#'), "{t}");
-        assert!(close(cadcraft_engine::prompt::parse_point(&t, other_last), Vec2::new(40.0, 100.0)));
+        assert!(close(snipecad_engine::prompt::parse_point(&t, other_last), Vec2::new(40.0, 100.0)));
         // Polar too.
         let e = parse("40<90", &f).unwrap();
         let t = complete(&e, &f, Vec2::ZERO, other_last).unwrap();
-        assert!(close(cadcraft_engine::prompt::parse_point(&t, other_last), Vec2::new(0.0, 100.0)));
+        assert!(close(snipecad_engine::prompt::parse_point(&t, other_last), Vec2::new(0.0, 100.0)));
     }
 
     fn run_frame(app: &mut crate::CadApp, ctx: &egui::Context, events: Vec<egui::Event>) {
@@ -572,7 +572,7 @@ mod tests {
 
     #[test]
     fn down_arrow_lists_the_options_and_enter_or_a_click_picks_one() {
-        let mut app = crate::CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         run_frame(&mut app, &ctx, Vec::new());

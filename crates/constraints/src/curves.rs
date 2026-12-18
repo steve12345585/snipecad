@@ -5,7 +5,7 @@
 //! derivative control points (Piegl & Tiller, *The NURBS Book*, ch. 3–4), rational curves through
 //! the quotient rule on homogeneous coordinates.
 
-use cadcraft_geom::{Spline as GSpline, Vec2};
+use snipecad_geom::{Spline as GSpline, Vec2};
 
 /// `v <= lim`, or NaN.
 pub(crate) fn not_above(v: f64, lim: f64) -> bool {
@@ -240,7 +240,7 @@ mod tests {
         }
         // An unclamped spline has no ends: one whose control points wrap round.
         let fit = [Vec2::new(0.0, 0.0), Vec2::new(4.0, 0.0), Vec2::new(2.0, 3.0)];
-        let closed = GSpline::fit_with(&fit, true, cadcraft_geom::FitOptions { knots: cadcraft_geom::KnotParam::Uniform, ..Default::default() });
+        let closed = GSpline::fit_with(&fit, true, snipecad_geom::FitOptions { knots: snipecad_geom::KnotParam::Uniform, ..Default::default() });
         assert!(closed.wraps() && spline_end(&closed, false).is_none());
     }
 }

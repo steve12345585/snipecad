@@ -7,9 +7,9 @@
 //! DIMAZIN, DIMARCSYM) with its background (DIMTFILL). DIMPOST wraps angles as well, as
 //! AutoCAD does (#1653).
 
-use cadcraft_doc::{DimKind, DimStyle, Dimension};
-use cadcraft_fonts::{MTextParams, TextFont};
-use cadcraft_geom::Vec2;
+use snipecad_doc::{DimKind, DimStyle, Dimension};
+use snipecad_fonts::{MTextParams, TextFont};
+use snipecad_geom::Vec2;
 
 use crate::units::{NumFormat, format_decimal, format_linear};
 
@@ -51,7 +51,7 @@ pub struct DimGeometry {
     /// Text glyph outlines (TrueType), grouped per glyph.
     pub text_glyphs: Vec<Vec<Vec<Vec2>>>,
     /// The font glyphs of `text_glyphs` (outline indices into it).
-    pub text_runs: Vec<cadcraft_fonts::TextGlyph>,
+    pub text_runs: Vec<snipecad_fonts::TextGlyph>,
     pub text_pos: Vec2,
     /// The measured value (DXF group 42): a length, or the angle in radians.
     pub measurement: f64,
@@ -261,7 +261,7 @@ fn ext_line(origin: Vec2, foot: Vec2, st: &DimStyle, k: f64) -> Option<Vec<Vec2>
 
 /// An angle reduced to the readable range (text never upside down).
 fn readable(a: f64) -> f64 {
-    let mut a = cadcraft_geom::norm_angle(a);
+    let mut a = snipecad_geom::norm_angle(a);
     if a > std::f64::consts::FRAC_PI_2 + 1e-9 && a <= 3.0 * std::f64::consts::FRAC_PI_2 + 1e-9 {
         a -= std::f64::consts::PI;
     }
@@ -334,7 +334,7 @@ impl<'a> DimConfig<'a> {
         if text.is_empty() {
             return (0.0, 0.0);
         }
-        let layout = cadcraft_fonts::layout_mtext_with(text, &self.text_params(Vec2::ZERO, 0.0));
+        let layout = snipecad_fonts::layout_mtext_with(text, &self.text_params(Vec2::ZERO, 0.0));
         (layout.bounds.width(), layout.bounds.height())
     }
 
@@ -474,14 +474,14 @@ pub fn dimension_geometry_with(d: &Dimension, st: &DimStyle, dimscale: f64, font
             };
             // Horizontal text on a vertical or sloped line is on the line, which goes round it.
             g.cut_under_text([(text_mid, (wa, ha)), (below_mid, (wb, hb))], text_angle, gap);
-            let l = cadcraft_fonts::layout_mtext_with(&below, &params(below_mid, text_angle));
+            let l = snipecad_fonts::layout_mtext_with(&below, &params(below_mid, text_angle));
             for p in l.pieces {
                 let base = g.text_glyphs.len();
-                g.text_runs.extend(p.shaped.text.into_iter().map(|t| cadcraft_fonts::TextGlyph { outline: t.outline + base, ..t }));
+                g.text_runs.extend(p.shaped.text.into_iter().map(|t| snipecad_fonts::TextGlyph { outline: t.outline + base, ..t }));
                 g.text.extend(p.shaped.strokes);
                 g.text_glyphs.extend(p.shaped.glyphs);
             }
-            g.below = Some((decode_value(&cadcraft_fonts::plain_mtext(&below)), below_mid));
+            g.below = Some((decode_value(&snipecad_fonts::plain_mtext(&below)), below_mid));
         }
         g.mtext = above;
     }
@@ -508,12 +508,12 @@ pub fn dimension_geometry_with(d: &Dimension, st: &DimStyle, dimscale: f64, font
             g.text_mark(vec![*a, *b]);
         }
     }
-    g.value = decode_value(&cadcraft_fonts::plain_mtext(&g.mtext));
+    g.value = decode_value(&snipecad_fonts::plain_mtext(&g.mtext));
     if !g.mtext.is_empty() {
-        let l = cadcraft_fonts::layout_mtext_with(&g.mtext, &params(text_mid, text_angle));
+        let l = snipecad_fonts::layout_mtext_with(&g.mtext, &params(text_mid, text_angle));
         for p in l.pieces {
             let base = g.text_glyphs.len();
-            g.text_runs.extend(p.shaped.text.into_iter().map(|t| cadcraft_fonts::TextGlyph { outline: t.outline + base, ..t }));
+            g.text_runs.extend(p.shaped.text.into_iter().map(|t| snipecad_fonts::TextGlyph { outline: t.outline + base, ..t }));
             g.text.extend(p.shaped.strokes);
             g.text_glyphs.extend(p.shaped.glyphs);
         }
@@ -547,7 +547,7 @@ fn split_below(text: &str) -> (&str, Option<&str>) {
 
 /// `%%` codes in the plain value become their characters (`%%c` → ⌀, `%%p` → ±, `%%d` → °).
 fn decode_value(s: &str) -> String {
-    cadcraft_fonts::decode_controls(s).into_iter().map(|(c, _, _)| c).collect()
+    snipecad_fonts::decode_controls(s).into_iter().map(|(c, _, _)| c).collect()
 }
 
 #[cfg(test)]

@@ -7,9 +7,9 @@
 
 use std::sync::Mutex;
 
-use cadcraft_doc::Drawing;
-use cadcraft_doc::read_control::{ReadControl, ReadStage};
-use cadcraft_engine::cmd::file::{IoHooks, OPEN_CANCELLED, read_file, read_file_with, set_controlled_read, set_io};
+use snipecad_doc::Drawing;
+use snipecad_doc::read_control::{ReadControl, ReadStage};
+use snipecad_engine::cmd::file::{IoHooks, OPEN_CANCELLED, read_file, read_file_with, set_controlled_read, set_io};
 
 /// The names the plain reader ([`IoHooks::read`]) was given. Tests run in parallel, so each
 /// looks only for its own file names.
@@ -48,7 +48,7 @@ struct Dir(std::path::PathBuf);
 
 impl Dir {
     fn new(tag: &str) -> Self {
-        let d = std::env::temp_dir().join(format!("cadcraft-read-cancel-{tag}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("snipecad-read-cancel-{tag}-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         Dir(d)
     }

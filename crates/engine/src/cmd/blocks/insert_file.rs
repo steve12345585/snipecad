@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use cadcraft_doc::{Block, Drawing, Entity, EntityKind, Handle};
+use snipecad_doc::{Block, Drawing, Entity, EntityKind, Handle};
 use serde_json::{Value, json};
 
 use super::super::file::io;
@@ -437,7 +437,7 @@ mod tests {
     #[test]
     fn a_block_of_many_references_keeps_all_it_needs() {
         let reference = |handle: u64, block: &str| {
-            let insert: cadcraft_doc::Insert = serde_json::from_value(json!({ "block": block, "insert": [0, 0, 0] })).unwrap();
+            let insert: snipecad_doc::Insert = serde_json::from_value(json!({ "block": block, "insert": [0, 0, 0] })).unwrap();
             Entity::new(Handle(handle), EntityKind::Insert(insert))
         };
         let mut big = Block::new("Big");
@@ -459,12 +459,12 @@ mod tests {
         let mut d = Drawing::new_metric();
         d.blocks.insert("Leaf".into(), Arc::new(Block::new("Leaf")));
         for i in 0..100_001 {
-            let insert: cadcraft_doc::Insert = serde_json::from_value(json!({ "block": "Leaf", "insert": [0, 0, 0] })).unwrap();
+            let insert: snipecad_doc::Insert = serde_json::from_value(json!({ "block": "Leaf", "insert": [0, 0, 0] })).unwrap();
             d.model.push(Entity::new(Handle(0x200 + i), EntityKind::Insert(insert)));
         }
         let before = TableNames::of(&d);
         d.blocks.insert("Tip".into(), Arc::new(Block::new("Tip")));
-        d.dim_styles.push(cadcraft_doc::DimStyle { name: "Late".into(), arrow_block: "Tip".into(), ..Default::default() });
+        d.dim_styles.push(snipecad_doc::DimStyle { name: "Late".into(), arrow_block: "Tip".into(), ..Default::default() });
         d.header.set_str("DIMSTYLE", "Late");
         d.blocks.insert("Merged".into(), Arc::new(Block::new("Merged")));
         drop_unused_new(&mut d, &before, "Merged");
@@ -494,8 +494,8 @@ mod tests {
         }
         let before = TableNames::of(&d);
         assert!(!scan_reads_everything(&d));
-        d.layers.push(cadcraft_doc::Layer { name: "Late".into(), ..Default::default() });
-        d.dim_styles.push(cadcraft_doc::DimStyle { name: "Late".into(), ..Default::default() });
+        d.layers.push(snipecad_doc::Layer { name: "Late".into(), ..Default::default() });
+        d.dim_styles.push(snipecad_doc::DimStyle { name: "Late".into(), ..Default::default() });
         // Sorted after every filler, so past the limit.
         let mut merged = Block::new("Z");
         merged.entities.push(dim);
@@ -508,7 +508,7 @@ mod tests {
     #[test]
     fn inserted_file_brings_its_mline_styles() {
         let mut src = Drawing::default();
-        src.mline_styles.push(cadcraft_doc::MLineStyle { name: "WALL".into(), ..Default::default() });
+        src.mline_styles.push(snipecad_doc::MLineStyle { name: "WALL".into(), ..Default::default() });
         let mut d = Drawing::default();
         merge_tables(&mut d, &src);
         assert!(d.mline_styles.iter().any(|m| m.name == "WALL"));
@@ -520,7 +520,7 @@ mod tests {
 
     /// A block reference, for the fixtures below.
     fn reference(handle: u64, block: &str) -> Entity {
-        let insert: cadcraft_doc::Insert = serde_json::from_value(json!({ "block": block, "insert": [0, 0, 0] })).unwrap();
+        let insert: snipecad_doc::Insert = serde_json::from_value(json!({ "block": block, "insert": [0, 0, 0] })).unwrap();
         Entity::new(Handle(handle), EntityKind::Insert(insert))
     }
 
@@ -556,7 +556,7 @@ mod tests {
     #[test]
     fn a_multileader_follows_its_renamed_block() {
         let EntityKind::Insert(content) = reference(0x500, "*U1").kind else { return };
-        let mut m: cadcraft_doc::MLeader =
+        let mut m: snipecad_doc::MLeader =
             serde_json::from_value(json!({ "leaders": [], "landing": [0, 0, 0], "dogleg": 0.0, "text": null })).unwrap();
         m.block = Some(content);
         assert_eq!(colliding_block_after_import(Entity::new(Handle(0x501), EntityKind::MLeader(m))), "from the file");
@@ -595,7 +595,7 @@ mod tests {
             dm.style = "Came".into();
             dm.overrides.insert("DIMBLK1".into(), json!("*U1"));
         }
-        let style = |name: &str| cadcraft_doc::DimStyle { name: name.into(), arrow_block: "*U1".into(), ..Default::default() };
+        let style = |name: &str| snipecad_doc::DimStyle { name: name.into(), arrow_block: "*U1".into(), ..Default::default() };
         let mut src = Drawing::new_metric();
         src.blocks.insert("*U1".into(), anonymous("from the file"));
         src.dim_styles.extend([style("Came"), style("Own")]);
@@ -629,7 +629,7 @@ mod tests {
             dm.overrides.insert("DIMTXSTY".into(), json!("InOverride"));
         }
         let attrib = |style: &str, layer: &str| {
-            let mut a: cadcraft_doc::Attrib = serde_json::from_value(json!({
+            let mut a: snipecad_doc::Attrib = serde_json::from_value(json!({
                 "tag": "A",
                 "text": { "insert": [0, 0, 0], "height": 1.0, "value": "1" },
                 "multiline": { "mtext": { "insert": [0, 0, 0], "height": 1.0, "contents": "1", "style": style }, "readAs": "1" },
@@ -644,11 +644,11 @@ mod tests {
         }
         let EntityKind::Insert(mut content) = reference(0x501, "Inner").kind else { return };
         content.attribs.push(attrib("InContent", "OnContent"));
-        let mut multileader: cadcraft_doc::MLeader =
+        let mut multileader: snipecad_doc::MLeader =
             serde_json::from_value(json!({ "leaders": [], "landing": [0, 0, 0], "dogleg": 0.0, "text": null })).unwrap();
         multileader.block = Some(content);
-        let leader: cadcraft_doc::Leader = serde_json::from_value(json!({ "vertices": [], "style": "ForLeader" })).unwrap();
-        let line = cadcraft_doc::Line { a: cadcraft_geom::Vec3::ZERO, b: cadcraft_geom::Vec3::new(1.0, 0.0, 0.0) };
+        let leader: snipecad_doc::Leader = serde_json::from_value(json!({ "vertices": [], "style": "ForLeader" })).unwrap();
+        let line = snipecad_doc::Line { a: snipecad_geom::Vec3::ZERO, b: snipecad_geom::Vec3::new(1.0, 0.0, 0.0) };
         let mut line = Entity::new(Handle(0x502), EntityKind::Line(line));
         line.common.linetype = "WithText".into();
 
@@ -660,11 +660,11 @@ mod tests {
             src.text_styles.push(t);
         }
         for name in ["OnAttribute", "OnContent", "Unused"] {
-            src.layers.push(cadcraft_doc::Layer { name: name.into(), ..Default::default() });
+            src.layers.push(snipecad_doc::Layer { name: name.into(), ..Default::default() });
         }
-        let dash = cadcraft_doc::DashElement { style: Some("InLinetype".into()), ..cadcraft_doc::DashElement::dash(1.0) };
-        src.linetypes.push(cadcraft_doc::Linetype { name: "WithText".into(), description: String::new(), pattern: vec![dash] });
-        src.dim_styles.push(cadcraft_doc::DimStyle { name: "ForLeader".into(), ..Default::default() });
+        let dash = snipecad_doc::DashElement { style: Some("InLinetype".into()), ..snipecad_doc::DashElement::dash(1.0) };
+        src.linetypes.push(snipecad_doc::Linetype { name: "WithText".into(), description: String::new(), pattern: vec![dash] });
+        src.dim_styles.push(snipecad_doc::DimStyle { name: "ForLeader".into(), ..Default::default() });
         src.model.push(dim);
         src.model.push(placed);
         src.model.push(Entity::new(Handle(0x503), EntityKind::MLeader(multileader)));
@@ -692,7 +692,7 @@ mod tests {
         let mut t = d.text_styles[0].clone();
         t.name = "InCell".into();
         d.text_styles.push(t);
-        let mut cell = cadcraft_doc::TableStyle::default().cell_style("Data");
+        let mut cell = snipecad_doc::TableStyle::default().cell_style("Data");
         cell.text_style = "InCell".into();
         d.table_styles[0].cell_styles.push(cell);
         assert!(!candidates(&d, Kind::TextStyles).iter().any(|n| n == "InCell"));
@@ -714,8 +714,8 @@ mod tests {
             lt.name = name.into();
             src.linetypes.push(lt);
         }
-        src.dim_styles.push(cadcraft_doc::DimStyle { name: "Used".into(), dim_linetype: "Kept".into(), ..Default::default() });
-        src.dim_styles.push(cadcraft_doc::DimStyle { name: "Spare".into(), ext_linetype1: "Left".into(), ..Default::default() });
+        src.dim_styles.push(snipecad_doc::DimStyle { name: "Used".into(), dim_linetype: "Kept".into(), ..Default::default() });
+        src.dim_styles.push(snipecad_doc::DimStyle { name: "Spare".into(), ext_linetype1: "Left".into(), ..Default::default() });
         src.model.push(dim);
         let mut t = Session::new();
         define_from(&mut t, &src, "Part", true).unwrap();

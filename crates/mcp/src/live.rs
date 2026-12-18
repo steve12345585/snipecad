@@ -1,25 +1,25 @@
-//! Plain `cadcraft-cli mcp` with the suite's `AI-MCP` flag: tools go to the open CADCraft window
+//! Plain `snipecad-cli mcp` with the suite's `AI-MCP` flag: tools go to the open SnipeCAD window
 //! while the ArtCraft Launcher's switch lets agents use it, found through the connection file the
 //! app publishes in its settings folder, and otherwise to a session without a window, as `mcp`
 //! always did (`--headless` forces that). The file is read again on every tool call, so the app may
 //! start, quit or move to another port while the MCP client stays connected; the client's
 //! configuration holds no port and no token.
 //!
-//! While agents may use the app but it is closed, Options › AI Agents › When CADCraft is closed (or
+//! While agents may use the app but it is closed, Options › AI Agents › When SnipeCAD is closed (or
 //! `--when-closed`) decides: start the app and wait for it, work without a window, or an error that
 //! says what to do. A session that went headless stays headless for the rest of the MCP session, so
 //! the drawing doesn't move under the agent.
 //!
 //! The lookup is the framework's, shared by every Craft app ([`craft_control::agents::Live`]); this
-//! module supplies CADCraft's parts: where its settings are, its window client
+//! module supplies SnipeCAD's parts: where its settings are, its window client
 //! ([`Remote::signed_in`]) and its headless session ([`Headless`]).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use cadcraft_engine::agent_settings;
-use cadcraft_engine::file_access::AutomationRoots;
+use snipecad_engine::agent_settings;
+use snipecad_engine::file_access::AutomationRoots;
 use craft_control::agents::{self, AgentFolders, Consent, HeadlessFolders, Route, Window};
 use serde_json::{Value, json};
 
@@ -27,22 +27,22 @@ pub use craft_control::agents::{LAUNCH_TIMEOUT, LaunchFn, WhenAppClosed, mcp_fla
 
 use crate::backend::{Backend, Headless, Remote};
 
-/// The id the ArtCraft Launcher's app list names CADCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "cadcraft";
+/// The id the ArtCraft Launcher's app list names SnipeCAD by (its catalog id).
+pub const LAUNCHER_APP_ID: &str = "snipecad";
 /// The app's name in the lookup's messages and in its default agent folder,
-/// `Documents/ArtCraft/Agents/CADCraft`.
-pub const APP_NAME: &str = "CADCraft";
+/// `Documents/ArtCraft/Agents/SnipeCAD`.
+pub const APP_NAME: &str = "SnipeCAD";
 /// The desktop app's file name beside the CLI (without `.exe`).
-const APP_EXE: &str = "cadcraft";
+const APP_EXE: &str = "snipecad";
 
 /// Whether agents may use the open window now: with the suite's `AI-MCP` flag, the ArtCraft
-/// Launcher's switch. CADCraft had no agent consent of its own before the switch (`--control` is a
+/// Launcher's switch. SnipeCAD had no agent consent of its own before the switch (`--control` is a
 /// launch option, not a consent), so without the flag agents get no window this way.
 pub fn agents_allowed_now() -> bool {
     agents::agents_allowed(agents::mcp_flag(), agents::launcher_allows(LAUNCHER_APP_ID), false)
 }
 
-/// The default agent folder, `Documents/ArtCraft/Agents/CADCraft`.
+/// The default agent folder, `Documents/ArtCraft/Agents/SnipeCAD`.
 pub fn default_folder() -> Option<PathBuf> {
     agents::default_folder(APP_NAME)
 }
@@ -125,7 +125,7 @@ struct HeadlessSession {
 
 type Shared = agents::Live<Arc<Mutex<Remote>>, Arc<Mutex<HeadlessSession>>>;
 
-/// The backend of plain `cadcraft-cli mcp` with the `AI-MCP` flag: each call goes where
+/// The backend of plain `snipecad-cli mcp` with the `AI-MCP` flag: each call goes where
 /// [`craft_control::agents::Live::resolve`] says.
 pub struct Live {
     shared: Shared,
@@ -208,7 +208,7 @@ impl Backend for Live {
         match self.shared.current() {
             Some(Route::Window(window)) => window.lock().unwrap_or_else(PoisonError::into_inner).describe(),
             Some(Route::Headless(session)) => session.lock().unwrap_or_else(PoisonError::into_inner).backend.describe(),
-            None => "the open CADCraft window while ArtCraft Launcher › Settings › AI agents lets agents use it, otherwise a headless session".into(),
+            None => "the open SnipeCAD window while ArtCraft Launcher › Settings › AI agents lets agents use it, otherwise a headless session".into(),
         }
     }
     fn agent_folders(&mut self) -> Result<Value, String> {
@@ -244,7 +244,7 @@ mod tests {
     const OTHER: &str = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
 
     fn temp(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("cadcraft-live-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-live-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -300,7 +300,7 @@ mod tests {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&token_file, std::fs::Permissions::from_mode(0o600)).unwrap();
         }
-        write_connection(dir, &Connection::new(port, token_file, "CADCraft test")).unwrap();
+        write_connection(dir, &Connection::new(port, token_file, "SnipeCAD test")).unwrap();
     }
 
     fn live(dir: &Path, allowed: fn() -> bool, when_closed: Option<WhenAppClosed>) -> Live {
@@ -400,7 +400,7 @@ mod tests {
         // (this build has no file formats to open a drawing with).
         let Some(Route::Headless(session)) = live.shared.current() else { panic!("a session without a window") };
         let roots = session.lock().unwrap().roots.clone().expect("held to roots");
-        let reads = |folder: &Path| roots.check(folder.join("plan.dxf"), cadcraft_engine::file_access::Access::Read);
+        let reads = |folder: &Path| roots.check(folder.join("plan.dxf"), snipecad_engine::file_access::Access::Read);
         for from in [&in1, &in2, &out1, &out2] {
             assert_eq!(reads(from), Ok(()), "{from:?}");
         }

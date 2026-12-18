@@ -1,4 +1,4 @@
-//! Objects CADCraft keeps without modelling them reach the DWG as the file they came from holds
+//! Objects SnipeCAD keeps without modelling them reach the DWG as the file they came from holds
 //! them. The DWG bridge is an R2000 DXF, and acadrust reads some objects differently by version:
 //! read as R2000, a 2013 or later file's mental ray render settings came out a class version too
 //! high (the ODA File Converter then refuses the whole DWG: "Object improperly read:
@@ -9,14 +9,14 @@
 //! The drawing is synthetic: render settings and a field in the named object dictionary, with
 //! values chosen to be told apart. The reference is acadrust's own conversion of the same DXF to
 //! the same DWG version (an older DWG can't hold everything: a 2004 field has no value flags or
-//! format), read back; CADCraft's DWG must hold the same objects. When the DWG is the DXF's own
+//! format), read back; SnipeCAD's DWG must hold the same objects. When the DWG is the DXF's own
 //! version, that reference is also checked against the DXF as read.
 
 use std::fmt::Write as _;
 use std::io::Cursor;
 
 use acadrust::objects::{ClassObjectData, Field, ObjectType};
-use cadcraft_io::{SaveOptions, Version, read, write_with};
+use snipecad_io::{SaveOptions, Version, read, write_with};
 
 /// A minimal DXF of `version` ("AC1032"): a model space MTEXT, and in the named object dictionary
 /// mental ray and RapidRT render settings and a field with a non-ASCII cached value.
@@ -191,7 +191,7 @@ fn kept(doc: &acadrust::CadDocument) -> Kept {
     k
 }
 
-/// acadrust's version for a CADCraft one.
+/// acadrust's version for a SnipeCAD one.
 fn acad(v: Version) -> acadrust::DxfVersion {
     acadrust::DxfVersion::from_version_string(v.code())
 }
@@ -199,7 +199,7 @@ fn acad(v: Version) -> acadrust::DxfVersion {
 /// The DXF of `version` saved as a `target` DWG holds the render settings and the field that
 /// acadrust's own DXF → DWG conversion keeps.
 fn kept_objects_survive(version: &str, target: Version) {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dxf = synthetic(version);
     let mut source = acadrust::DxfReader::from_reader(Cursor::new(dxf.clone().into_bytes())).unwrap().read().unwrap();
     let as_read = kept(&source);
@@ -242,7 +242,7 @@ fn kept_objects_survive(version: &str, target: Version) {
 /// value.
 #[test]
 fn kept_groups_keep_their_version_across_saves() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dxf = synthetic("AC1032");
     for (first, second) in [(Version::R2004, Version::R2004), (Version::R2010, Version::R2018), (Version::R2018, Version::R2018)] {
         let mut source = acadrust::DxfReader::from_reader(Cursor::new(dxf.clone().into_bytes())).unwrap().read().unwrap();
@@ -294,7 +294,7 @@ fn a_2018_files_kept_objects_reach_a_2004_dwg() {
 /// A drawing from an R2000 DXF (no newer groups to read differently) saves as before.
 #[test]
 fn an_r2000_files_drawing_still_saves_as_dwg() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dxf = "  0\r\nSECTION\r\n  2\r\nHEADER\r\n  9\r\n$ACADVER\r\n  1\r\nAC1015\r\n  0\r\nENDSEC\r\n  0\r\nSECTION\r\n  2\r\nENTITIES\r\n  0\r\nLINE\r\n  8\r\n0\r\n 10\r\n0\r\n 20\r\n0\r\n 30\r\n0\r\n 11\r\n10\r\n 21\r\n5\r\n 31\r\n0\r\n  0\r\nENDSEC\r\n  0\r\nEOF\r\n";
     let d = read(dxf.as_bytes(), "line.dxf").unwrap();
     let dwg = write_with(&d, "line.dwg", &SaveOptions::default()).unwrap();

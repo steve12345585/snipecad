@@ -2,9 +2,9 @@
 //! -ATTEDIT: the attributes picked by block name, tag and value specifications, edited one at a
 //! time or by replacing a string in all of them. Attribute tags match in any case, as in AutoCAD.
 
-use cadcraft_doc::color::Color;
-use cadcraft_doc::{Attrib, AttribProps, Common, Drawing, EntityKind, HAlign, Handle, Text, VAlign};
-use cadcraft_geom::Vec3;
+use snipecad_doc::color::Color;
+use snipecad_doc::{Attrib, AttribProps, Common, Drawing, EntityKind, HAlign, Handle, Text, VAlign};
+use snipecad_geom::Vec3;
 use serde_json::{Map, Value, json};
 
 use crate::cmd::curves::KW;
@@ -140,7 +140,7 @@ pub struct AttributeRow {
 
 /// The attributes of block reference `h`, in order (empty for other objects). The prompt comes
 /// from the attribute, else from its definition in the reference's block.
-pub fn attributes(d: &cadcraft_doc::Drawing, h: Handle) -> Vec<AttributeRow> {
+pub fn attributes(d: &snipecad_doc::Drawing, h: Handle) -> Vec<AttributeRow> {
     let Some(EntityKind::Insert(ins)) = d.entity(h).map(|e| &e.kind) else { return Vec::new() };
     let block = d.block(&ins.block);
     let def_prompt = |tag: &str| {
@@ -304,7 +304,7 @@ fn set_value(text: &mut Text, value: String) {
 /// Move `text` so the point it is placed by lands on `to`: the alignment point of justified text,
 /// else the insertion point. Both points move by the same offset, so aligned and fit text keep the
 /// baseline between them.
-fn move_text(text: &mut Text, to: cadcraft_geom::Vec2) {
+fn move_text(text: &mut Text, to: snipecad_geom::Vec2) {
     let anchor = match text.align_pt {
         Some(ap) if !matches!((text.halign, text.valign), (HAlign::Left, VAlign::Baseline) | (HAlign::Aligned | HAlign::Fit, _)) => ap,
         _ => text.insert,
@@ -317,7 +317,7 @@ fn move_text(text: &mut Text, to: cadcraft_geom::Vec2) {
 /// Move attribute `a` so the point it is placed by lands on `to`. A multiline attribute is drawn
 /// as its multiline text: that text's insertion point lands on `to`, and the single-line text
 /// moves with it.
-fn move_attrib(a: &mut cadcraft_doc::Attrib, to: cadcraft_geom::Vec2) {
+fn move_attrib(a: &mut snipecad_doc::Attrib, to: snipecad_geom::Vec2) {
     match &mut a.multiline {
         Some(m) => {
             let d = Vec3::new(to.x - m.mtext.insert.x, to.y - m.mtext.insert.y, 0.0);
@@ -337,7 +337,7 @@ fn turn_text(text: &mut Text, ang: f64) {
     if matches!(text.halign, HAlign::Aligned | HAlign::Fit)
         && let Some(ap) = text.align_pt
     {
-        let to = text.insert.xy() + cadcraft_geom::Vec2::from_angle(ang) * ap.xy().dist(text.insert.xy());
+        let to = text.insert.xy() + snipecad_geom::Vec2::from_angle(ang) * ap.xy().dist(text.insert.xy());
         text.align_pt = Some(to.to3(ap.z));
     }
 }
@@ -356,7 +356,7 @@ fn set_props(s: &mut Session, (h, k): (Handle, usize), f: impl FnOnce(&mut Attri
 }
 
 /// Modify the attribute `k` of block reference `h`.
-fn modify_attrib(s: &mut Session, (h, k): (Handle, usize), f: impl FnOnce(&mut cadcraft_doc::Attrib)) -> Result<()> {
+fn modify_attrib(s: &mut Session, (h, k): (Handle, usize), f: impl FnOnce(&mut snipecad_doc::Attrib)) -> Result<()> {
     editable(s, h)?;
     s.doc_mut()?.modify_entity(h, |e| {
         if let EntityKind::Insert(ins) = &mut e.kind
@@ -385,7 +385,7 @@ fn current_props(s: &Session, (h, k): (Handle, usize)) -> Option<(String, Color)
 
 /// The current text properties of attribute `k` of block reference `h`: a multiline attribute's
 /// height, rotation and style are its multiline text's, which is what is drawn.
-fn current_text(s: &Session, (h, k): (Handle, usize)) -> Option<cadcraft_doc::Text> {
+fn current_text(s: &Session, (h, k): (Handle, usize)) -> Option<snipecad_doc::Text> {
     let d = s.doc().ok()?;
     let e = d.entity(h)?;
     let EntityKind::Insert(ins) = &e.kind else { return None };
@@ -402,7 +402,7 @@ fn current_text(s: &Session, (h, k): (Handle, usize)) -> Option<cadcraft_doc::Te
 /// The point attribute `k` of block reference `h` is placed by, which a picked height or angle is
 /// measured from: a multiline attribute's multiline text insertion point, else the text's
 /// alignment point when justified, else its insertion point.
-fn placement_point(s: &Session, (h, k): (Handle, usize)) -> Option<cadcraft_geom::Vec2> {
+fn placement_point(s: &Session, (h, k): (Handle, usize)) -> Option<snipecad_geom::Vec2> {
     let d = s.doc().ok()?;
     let EntityKind::Insert(ins) = &d.entity(h)?.kind else { return None };
     let a = ins.attribs.get(k)?;

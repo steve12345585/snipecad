@@ -1,15 +1,15 @@
-//! What AutoCAD reads from CADCraft's DWG and DXF as it is, without recomputing it: justified
+//! What AutoCAD reads from SnipeCAD's DWG and DXF as it is, without recomputing it: justified
 //! text's insertion point (#1050), DIMPOST (#1053), the current dimension style and its header
 //! variables (#1051), the colours of a dimension's `*D` block (#1052) and the stored measurement
 //! of a rotated linear dimension (#1054) and of angular dimensions.
 
-use cadcraft_color::Color;
-use cadcraft_doc::{Common, DimKind, DimStyle, Dimension, Drawing, EntityKind, HAlign, Space, Text, VAlign};
-use cadcraft_geom::Vec3;
-use cadcraft_io::{SaveOptions, Version, read, write_dxf, write_with};
+use snipecad_color::Color;
+use snipecad_doc::{Common, DimKind, DimStyle, Dimension, Drawing, EntityKind, HAlign, Space, Text, VAlign};
+use snipecad_geom::Vec3;
+use snipecad_io::{SaveOptions, Version, read, write_dxf, write_with};
 
 fn dwg_roundtrip(d: &Drawing) -> Drawing {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dwg = write_with(d, "case.dwg", &SaveOptions { version: Some(Version::R2018), binary: false }).unwrap();
     read(&dwg, "case.dwg").unwrap()
 }
@@ -42,7 +42,7 @@ fn justified_text_is_written_with_its_baseline_start_as_insertion_point() {
     let mut d = Drawing::new_metric();
     d.add(&Space::Model, Common::default(), text("MIDDLE CENTER", Vec3::new(100.0, 50.0, 0.0), HAlign::Center, VAlign::Middle)).unwrap();
     d.add(&Space::Model, Common::default(), text("BOTTOM RIGHT", Vec3::new(100.0, 30.0, 0.0), HAlign::Right, VAlign::Bottom)).unwrap();
-    let width = |s: &str| cadcraft_fonts::line_width(s, 5.0, 1.0);
+    let width = |s: &str| snipecad_fonts::line_width(s, 5.0, 1.0);
     let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
 
     // DXF: group 10 is where the baseline starts, group 11 the alignment point.
@@ -151,7 +151,7 @@ fn a_dimension_block_takes_the_style_colours() {
 
 #[test]
 fn a_rotated_linear_dimension_stores_its_projected_length() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let d = s25(
         DimKind::Linear { rotation: std::f64::consts::FRAC_PI_2 },
         Vec3::new(-5.0, 0.0, 0.0),
@@ -167,7 +167,7 @@ fn a_rotated_linear_dimension_stores_its_projected_length() {
 }
 
 /// Group 10 and the value of every TEXT in a DXF, in file order.
-fn text_starts(dxf: &str) -> Vec<(String, cadcraft_geom::Vec2)> {
+fn text_starts(dxf: &str) -> Vec<(String, snipecad_geom::Vec2)> {
     let t = tags(dxf);
     let mut out = Vec::new();
     for (i, (c, v)) in t.iter().enumerate() {
@@ -175,15 +175,15 @@ fn text_starts(dxf: &str) -> Vec<(String, cadcraft_geom::Vec2)> {
             let end = t[i + 1..].iter().position(|(c, _)| *c == 0).map_or(t.len(), |k| i + 1 + k);
             let g = |code: i32| t[i + 1..end].iter().find(|(c, _)| *c == code).map(|(_, v)| v.clone());
             let num = |code: i32| g(code).and_then(|v| v.parse::<f64>().ok()).unwrap_or(f64::NAN);
-            out.push((g(1).unwrap_or_default(), cadcraft_geom::Vec2::new(num(10), num(20))));
+            out.push((g(1).unwrap_or_default(), snipecad_geom::Vec2::new(num(10), num(20))));
         }
     }
     out
 }
 
-/// Justified TEXT made in CADCraft (insertion point = alignment point) is written with its
+/// Justified TEXT made in SnipeCAD (insertion point = alignment point) is written with its
 /// baseline start in group 10, for every justification and rotated too: placed baseline-left at
-/// the written group 10, each text covers what CADCraft draws for the justified one. Left Middle
+/// the written group 10, each text covers what SnipeCAD draws for the justified one. Left Middle
 /// and Left Bottom were kept at the alignment point, half or a third of a height off, because
 /// that point passed for AutoCAD's own (test by @lee-cyrille-maskell, from their fix for #1050).
 #[test]
@@ -232,12 +232,12 @@ fn justified_text_made_here_writes_its_baseline_start_for_every_justification() 
     let dxf = write_dxf(&d);
     let starts = text_starts(&dxf);
     assert_eq!(starts.len(), made.len());
-    let near = |a: cadcraft_geom::Vec2, b: cadcraft_geom::Vec2| (a.x - b.x).abs() < 1e-6 && (a.y - b.y).abs() < 1e-6;
+    let near = |a: snipecad_geom::Vec2, b: snipecad_geom::Vec2| (a.x - b.x).abs() < 1e-6 && (a.y - b.y).abs() < 1e-6;
     for (t, (value, p)) in made.iter().zip(&starts) {
         assert_eq!(&t.value, value);
-        let (_, want) = cadcraft_render::place_text_entity(&d, t, &t.value);
+        let (_, want) = snipecad_render::place_text_entity(&d, t, &t.value);
         let start = Text { insert: Vec3::new(p.x, p.y, 0.0), align_pt: None, halign: Left, valign: Baseline, ..t.clone() };
-        let (_, got) = cadcraft_render::place_text_entity(&d, &start, &start.value);
+        let (_, got) = snipecad_render::place_text_entity(&d, &start, &start.value);
         assert!(near(got.min, want.min) && near(got.max, want.max), "{value}: drawn {want:?}, from group 10 {got:?}");
     }
     // Read back and saved again, group 10 stays put.
@@ -326,7 +326,7 @@ fn negative_dimlfac_follows_the_dimension_space() {
     assert!((stored_measurement(&paper) - 200.0).abs() < 1e-9, "paper space uses the absolute DIMLFAC");
 }
 
-/// Group 42 in CADCraft's direct DXF output.
+/// Group 42 in SnipeCAD's direct DXF output.
 fn stored_measurement_dxf(d: &Drawing) -> f64 {
     let t = tags(&write_dxf(d));
     let dim = t.iter().position(|(c, v)| *c == 0 && v == "DIMENSION").unwrap();
@@ -335,7 +335,7 @@ fn stored_measurement_dxf(d: &Drawing) -> f64 {
 
 /// Group 42 of a dimension in the DXF AutoCAD reads from `d`'s DWG.
 fn stored_measurement(d: &Drawing) -> f64 {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dwg = write_with(d, "case.dwg", &SaveOptions { version: Some(Version::R2018), binary: false }).unwrap();
     let dxf = String::from_utf8(craft_dwg::dwg_to_dxf(&dwg).unwrap()).unwrap();
     let t = tags(&dxf);
@@ -372,16 +372,16 @@ fn an_angular_dimension_stores_its_angle_in_radians() {
 }
 
 /// A justified text read from AutoCAD keeps AutoCAD's insertion point (exact for its own fonts)
-/// when it is near CADCraft's; only a stale one (the alignment point, or a text that has since
+/// when it is near SnipeCAD's; only a stale one (the alignment point, or a text that has since
 /// changed length) is replaced.
 #[test]
 fn an_insertion_point_from_autocad_is_kept() {
     let mut d = Drawing::new_metric();
     let at = Vec3::new(100.0, 50.0, 0.0);
-    let ours = 100.0 - cadcraft_fonts::line_width("MIDDLE CENTER", 5.0, 1.0) / 2.0;
+    let ours = 100.0 - snipecad_fonts::line_width("MIDDLE CENTER", 5.0, 1.0) / 2.0;
     let mut k = text("MIDDLE CENTER", at, HAlign::Center, VAlign::Middle);
     if let EntityKind::Text(t) = &mut k {
-        // AutoCAD's font is a little narrower than CADCraft's.
+        // AutoCAD's font is a little narrower than SnipeCAD's.
         t.insert = Vec3::new(ours + 2.5, 47.5, 0.0);
     }
     d.add(&Space::Model, Common::default(), k).unwrap();
@@ -393,7 +393,7 @@ fn an_insertion_point_from_autocad_is_kept() {
 
 /// A justified text read from a file and then changed is written with the baseline start of what
 /// it now shows, however small the change; one left untouched keeps the group 10 it was read
-/// with, even where that differs a little from CADCraft's own (#3729). A string one letter longer
+/// with, even where that differs a little from SnipeCAD's own (#3729). A string one letter longer
 /// moves the start by less than the tolerance that keeps another program's group 10.
 #[test]
 fn an_edited_justified_text_writes_its_new_baseline_start() {
@@ -404,7 +404,7 @@ fn an_edited_justified_text_writes_its_new_baseline_start() {
     for (i, &(h, v)) in just.iter().enumerate() {
         d.add(&Space::Model, Common::default(), text("ABCDEFGHIJ", Vec3::new(100.0, 20.0 * i as f64, 0.0), h, v)).unwrap();
     }
-    // Another program's font: its baseline starts a little off CADCraft's.
+    // Another program's font: its baseline starts a little off SnipeCAD's.
     let ours = text_starts(&write_dxf(&d));
     let handles: Vec<_> = d.model.iter().map(|e| e.handle).collect();
     for (h, (_, p)) in handles.iter().zip(&ours) {
@@ -431,12 +431,12 @@ fn an_edited_justified_text_writes_its_new_baseline_start() {
         let texts: Vec<Text> = edited.model.iter().filter_map(|e| if let EntityKind::Text(t) = &e.kind { Some(t.clone()) } else { None }).collect();
         let written = write_dxf(&edited);
         let starts = text_starts(&written);
-        let near = |a: cadcraft_geom::Vec2, b: cadcraft_geom::Vec2| (a.x - b.x).abs() < 1e-6 && (a.y - b.y).abs() < 1e-6;
+        let near = |a: snipecad_geom::Vec2, b: snipecad_geom::Vec2| (a.x - b.x).abs() < 1e-6 && (a.y - b.y).abs() < 1e-6;
         assert_eq!(starts.len(), texts.len());
         for ((t, (_, p)), (_, stale)) in texts.iter().zip(&starts).zip(&read_starts) {
-            let (_, want) = cadcraft_render::place_text_entity(&edited, t, &t.value);
+            let (_, want) = snipecad_render::place_text_entity(&edited, t, &t.value);
             let start = Text { insert: Vec3::new(p.x, p.y, 0.0), align_pt: None, halign: HAlign::Left, valign: Baseline, ..t.clone() };
-            let (_, got) = cadcraft_render::place_text_entity(&edited, &start, &start.value);
+            let (_, got) = snipecad_render::place_text_entity(&edited, &start, &start.value);
             assert!(near(got.min, want.min) && near(got.max, want.max), "{:?}: drawn {want:?}, from group 10 {got:?}", t.halign);
             assert!(!near(*p, *stale), "{:?}: group 10 still {stale:?}", t.halign);
         }
@@ -451,7 +451,7 @@ fn an_edited_justified_text_writes_its_new_baseline_start() {
         }
         // Moved and turned as a whole, it keeps that group 10, moved and turned with it.
         let turn = |q: Vec3| {
-            let r = q.xy().rotate(0.5) + cadcraft_geom::Vec2::new(30.0, -40.0);
+            let r = q.xy().rotate(0.5) + snipecad_geom::Vec2::new(30.0, -40.0);
             Vec3::new(r.x, r.y, q.z)
         };
         let mut moved = back.clone();
@@ -493,7 +493,7 @@ fn shift_text_starts(dxf: &str, dx: f64) -> String {
 }
 
 /// A text nobody touched keeps the group 10 its file gave it, however far that is from where
-/// CADCraft's font would start the baseline: another program's font can be much narrower or
+/// SnipeCAD's font would start the baseline: another program's font can be much narrower or
 /// wider, and an empty attribute has no width here at all. Only a text that has changed, or one
 /// nothing is known about, is judged by that distance.
 #[test]
@@ -504,7 +504,7 @@ fn an_untouched_justified_text_keeps_a_far_insertion_point() {
         d.add(&Space::Model, Common::default(), text("ABCDEFGHIJ", Vec3::new(100.0, 20.0 * i as f64, 0.0), h, v)).unwrap();
     }
     // The file as another program might have written it: every baseline starts three text
-    // heights further along than CADCraft's font puts it.
+    // heights further along than SnipeCAD's font puts it.
     let own = write_dxf(&d);
     let ours = text_starts(&own);
     let far = read(shift_text_starts(&own, 15.0).as_bytes(), "far.dxf").unwrap();
@@ -527,7 +527,7 @@ fn an_untouched_text_stored_at_its_alignment_point_is_given_its_baseline_start()
     let d = read(dxf.as_bytes(), "t.dxf").unwrap();
     let starts = text_starts(&write_dxf(&d));
     assert_eq!(starts.len(), 1);
-    let half = cadcraft_fonts::line_width("ABCDEFGH", 2.5, 1.0) / 2.0;
+    let half = snipecad_fonts::line_width("ABCDEFGH", 2.5, 1.0) / 2.0;
     assert!(starts[0].1.x < 100.0 - half / 2.0, "centred on x = 100, the baseline starts well left of it: {:?}", starts[0].1);
 }
 
@@ -549,7 +549,7 @@ fn a_new_height_is_seen_on_a_text_stored_almost_at_its_alignment_point() {
         })
         .unwrap();
         let starts = text_starts(&write_dxf(&d));
-        let half = cadcraft_fonts::line_width("ABCDEFGH", new_height, 1.0) / 2.0;
+        let half = snipecad_fonts::line_width("ABCDEFGH", new_height, 1.0) / 2.0;
         assert!(starts[0].1.x < 100.0 - half / 2.0, "stored at {stored_x}, height now {new_height}: written {:?}", starts[0].1);
     }
 }

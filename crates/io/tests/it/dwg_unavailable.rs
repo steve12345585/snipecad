@@ -1,8 +1,8 @@
 //! The targets without the native DWG bridge still handle DXF and report an actionable error
 //! for DWG instead of pretending that opening or saving succeeded.
 
-use cadcraft_doc::Drawing;
-use cadcraft_io::{read, write};
+use snipecad_doc::Drawing;
+use snipecad_io::{read, write};
 
 #[test]
 fn no_dwg_bridge_preserves_dxf_and_reports_dwg_unavailable() {

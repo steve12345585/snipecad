@@ -2,9 +2,9 @@
 //! box holding the live factor and the selection's size at that factor. Typed factors, picked
 //! points, Copy and Reference scale as before.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
-use cadcraft_engine::geom::Vec2;
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
+use snipecad_engine::geom::Vec2;
 
 /// A session with an open 2000 x 1000 frame of two lines, (0,0)-(2000,0) and (2000,0)-(2000,1000).
 fn frame() -> Session {
@@ -183,7 +183,7 @@ fn a_small_accepted_factor_is_shown_drawn_and_applied_alike() {
     assert!(same(drag, f), "drag drawn at {drag} for {f}");
     // The frame's lines run along its width and its height, and come first in the preview, before
     // the rubber band.
-    let line_lengths = |es: &[cadcraft_engine::doc::Entity]| -> Vec<f64> {
+    let line_lengths = |es: &[snipecad_engine::doc::Entity]| -> Vec<f64> {
         es.iter().filter_map(|e| if let EntityKind::Line(l) = &e.kind { Some(l.a.xy().dist(l.b.xy())) } else { None }).collect()
     };
     let drawn = line_lengths(&s.preview(c));

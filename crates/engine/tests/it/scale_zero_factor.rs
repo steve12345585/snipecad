@@ -1,7 +1,7 @@
 //! SCALE: a factor point on the base point is rejected and the prompt stays (#3475).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
 
 fn length(s: &Session) -> f64 {
     s.doc().unwrap().model.iter().find_map(|e| if let EntityKind::Line(l) = &e.kind { Some(l.a.xy().dist(l.b.xy())) } else { None }).unwrap()

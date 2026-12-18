@@ -2,7 +2,7 @@
 //! entities. This is separate from the preservation matrix's large handles with free capacity.
 //! Neither a particular allocator strategy nor a successful save is required at exhaustion.
 
-use cadcraft_io::{SaveOptions, Version, read, write_with};
+use snipecad_io::{SaveOptions, Version, read, write_with};
 
 use super::{cases::properties, compare};
 
@@ -35,6 +35,6 @@ fn dxf_exhausted_handles_are_preserved_or_refused() {
 #[test]
 #[cfg(not(target_arch = "wasm32"))]
 fn dwg_exhausted_handles_are_preserved_or_refused() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     preserves_or_refuses("memory.dwg", false);
 }

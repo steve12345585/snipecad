@@ -1,11 +1,11 @@
-//! What a DXF file holds that CADCraft does not model, kept as raw groups so that saving writes
+//! What a DXF file holds that SnipeCAD does not model, kept as raw groups so that saving writes
 //! it back (#528): entities and objects of other types, other applications' xdata, extension
 //! dictionaries, persistent reactors, colour book colours and other unmodelled entity properties.
 //!
 //! Reading ([`read`]) keeps the data with the file's handles in [`Drawing::foreign`], plus the
-//! role of every handle it refers to that CADCraft writes itself (a table record, a block, the
+//! role of every handle it refers to that SnipeCAD writes itself (a table record, a block, the
 //! named object dictionary…). Writing ([`finish`]) runs over the finished tag list: it places the
-//! entities of types CADCraft doesn't model among the written ones (the entity writer leaves them
+//! entities of types SnipeCAD doesn't model among the written ones (the entity writer leaves them
 //! out), puts the data back on the records that still exist and points each reference at what now
 //! has the role it named. Kept objects get new handles above the written ones (so they never
 //! collide with the handles the writer hands out). A reference to something that is gone is
@@ -16,14 +16,14 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
-use cadcraft_doc::foreign::{
+use snipecad_doc::foreign::{
     Foreign, ForeignExtra, ForeignKey, ForeignObject, VertexId, class_group, class_index, class_number, proxy_has_string_stream,
 };
-use cadcraft_doc::{Drawing, Entity, EntityKind, Handle, RawTag, Unknown};
+use snipecad_doc::{Drawing, Entity, EntityKind, Handle, RawTag, Unknown};
 use craft_dxf::{SectionRef, Tag, Version};
 
-/// Named object dictionary entries CADCraft writes itself from its model (plus every key that
-/// starts with `CADCRAFT`): they are read into the model, not kept raw. A change that starts
+/// Named object dictionary entries SnipeCAD writes itself from its model (plus every key that
+/// starts with `SNIPECAD`): they are read into the model, not kept raw. A change that starts
 /// modelling another entry adds it here. (An entry the writer writes is also never written
 /// twice: the kept one is left out.)
 const MODELLED_KEYS: &[&str] = &[
@@ -39,12 +39,12 @@ const MODELLED_KEYS: &[&str] = &[
 ];
 
 /// Extension dictionary entries not kept raw: dimension associativity and the LAYER table's layer
-/// states (CADCraft reads and rewrites them), draw order and annotation scale contexts (written
+/// states (SnipeCAD reads and rewrites them), draw order and annotation scale contexts (written
 /// from their own models by the changes that model them; stale copies would contradict the
 /// drawing).
 const MODELLED_XDICT_KEYS: &[&str] = &["ACAD_DIMASSOC", "ACAD_LAYERSTATES", "ACAD_SORTENTS", "ACDBCONTEXTDATAMANAGER"];
 
-/// The annotation scale contexts of a block reference are kept, though: CADCraft doesn't model a
+/// The annotation scale contexts of a block reference are kept, though: SnipeCAD doesn't model a
 /// reference's scale at each annotation scale, and without them AutoCAD scales an annotative
 /// reference once more by the current annotation scale. They are refreshed from the reference
 /// when written ([`block_contexts`]).
@@ -61,18 +61,18 @@ fn of_insert(tags: &[Tag], inserts: &HashSet<String>, ids: &HashMap<String, Fore
     head(tags).owner.is_some_and(|o| inserts.contains(&o) || ids.get(&o).is_some_and(|k| k.0 == "ATTRIB"))
 }
 
-/// Whether extension dictionary entry `key` is left to CADCraft's model, in the extension
+/// Whether extension dictionary entry `key` is left to SnipeCAD's model, in the extension
 /// dictionary of a block reference (`of_insert`) or of something else.
 fn modelled_xdict_key(key: &str, of_insert: bool) -> bool {
     let k = up(key);
     MODELLED_XDICT_KEYS.contains(&k.as_str()) && !(of_insert && k == CONTEXTS_KEY)
 }
 
-/// Applications whose xdata CADCraft reads and writes itself
-/// ([`cadcraft_doc::RESERVED_XDATA_APPS`]). `ACAD` holds dimension overrides (DSTYLE) on
+/// Applications whose xdata SnipeCAD reads and writes itself
+/// ([`snipecad_doc::RESERVED_XDATA_APPS`]). `ACAD` holds dimension overrides (DSTYLE) on
 /// dimensions and dimension styles; elsewhere it is kept. On a leader only its DSTYLE list is
-/// CADCraft's own (the leader's overrides, see [`leader_acad_rest`]); the rest of the run is kept.
-const OWN_APPS: &[&str] = cadcraft_doc::RESERVED_XDATA_APPS;
+/// SnipeCAD's own (the leader's overrides, see [`leader_acad_rest`]); the rest of the run is kept.
+const OWN_APPS: &[&str] = snipecad_doc::RESERVED_XDATA_APPS;
 
 /// A LEADER's `ACAD` run (`chunk`, from its `1001` group on) without its DSTYLE lists, which
 /// are read into the leader's overrides and written from them. Empty when nothing else is in
@@ -88,7 +88,7 @@ const MAX_OBJECTS: usize = 1_000_000;
 /// Most vertices of one polyline whose identifiers are kept.
 const MAX_VERTEX_IDS: usize = 1_000_000;
 /// Most xdata groups kept per record (AutoCAD allows 16 KB of xdata per object).
-const MAX_XDATA_GROUPS: usize = cadcraft_doc::MAX_XDATA_GROUPS;
+const MAX_XDATA_GROUPS: usize = snipecad_doc::MAX_XDATA_GROUPS;
 /// Longest ownership chain followed.
 const MAX_DEPTH: usize = 64;
 
@@ -221,7 +221,7 @@ fn is_dictionary(kind: &str) -> bool {
 
 fn modelled_key(key: &str) -> bool {
     let k = up(key);
-    k.starts_with("CADCRAFT") || MODELLED_KEYS.contains(&k.as_str())
+    k.starts_with("SNIPECAD") || MODELLED_KEYS.contains(&k.as_str())
 }
 
 /// The roles of a file's handles (see [`ForeignKey`]): table records and tables by type and
@@ -413,7 +413,7 @@ fn put_xdata(d: &mut Drawing, mut xdata: HashMap<Handle, Vec<RawTag>>) {
     if xdata.is_empty() {
         return;
     }
-    let mut give = |store: &mut cadcraft_doc::EntityStore| {
+    let mut give = |store: &mut snipecad_doc::EntityStore| {
         let hs: Vec<Handle> = store.iter().map(|e| e.handle).filter(|h| xdata.contains_key(h)).collect();
         for h in hs {
             if let Some(xd) = xdata.remove(&h) {
@@ -434,7 +434,7 @@ fn put_xdata(d: &mut Drawing, mut xdata: HashMap<Handle, Vec<RawTag>>) {
 pub(crate) fn read(secs: &[SectionRef<'_>], d: &mut Drawing) {
     let get = |name: &str| secs.iter().find(|s| s.name == name).map(|s| split(s.tags)).unwrap_or_default();
     let (classes, tables, blocks, entities, objects) = (get("CLASSES"), get("TABLES"), get("BLOCKS"), get("ENTITIES"), get("OBJECTS"));
-    // The drawing's entities by handle: whether each is of a type CADCraft doesn't model.
+    // The drawing's entities by handle: whether each is of a type SnipeCAD doesn't model.
     let ents = entity_types(d);
     let ids = identities(&tables, &blocks, &entities, &objects);
     // Extension dictionaries of entities and records: owner → dictionary.
@@ -508,7 +508,7 @@ pub(crate) fn read(secs: &[SectionRef<'_>], d: &mut Drawing) {
         }
     }
     keep_placements(&mut f, d);
-    // The classes of kept objects and of entities of types CADCraft doesn't model.
+    // The classes of kept objects and of entities of types SnipeCAD doesn't model.
     let mut types: HashSet<String> = f.objects.iter().map(|o| up(&o.kind)).collect();
     types.extend(all_entities(d).filter_map(|e| match &e.kind {
         EntityKind::Unknown(u) => Some(up(&u.dxf_type)),
@@ -576,7 +576,7 @@ pub(crate) fn read(secs: &[SectionRef<'_>], d: &mut Drawing) {
     // the DWG writer must read as the file's version, and nearly every file has some (ACAD).
     let appids = tables.iter().filter(|(k, _, _)| *k == "APPID").filter_map(|(_, _, t)| val(t, 2)).map(|n| n.trim().to_string());
     f.appids = appids.take(MAX_OBJECTS).collect();
-    // The file's handles of the objects CADCraft writes itself (AutoLISP's `handent`).
+    // The file's handles of the objects SnipeCAD writes itself (AutoLISP's `handent`).
     f.handles = ids
         .iter()
         .filter_map(|(h, k)| Some((handle(h)?, k)))
@@ -645,7 +645,7 @@ fn keep_placements(f: &mut Foreign, d: &Drawing) {
             let attribs = ins
                 .attribs
                 .iter()
-                .map(|a| cadcraft_doc::foreign::KeptAttrib {
+                .map(|a| snipecad_doc::foreign::KeptAttrib {
                     tag: a.tag.clone(),
                     insert: a.text.insert,
                     align: a.text.align_pt.unwrap_or(a.text.insert),
@@ -653,7 +653,7 @@ fn keep_placements(f: &mut Foreign, d: &Drawing) {
                 })
                 .collect();
             f.placements
-                .insert(e.handle, cadcraft_doc::foreign::KeptPlacement { insert: ins.insert, rotation: ins.rotation, scale: ins.scale, attribs });
+                .insert(e.handle, snipecad_doc::foreign::KeptPlacement { insert: ins.insert, rotation: ins.rotation, scale: ins.scale, attribs });
         }
     }
 }
@@ -830,9 +830,9 @@ pub(crate) fn data_store(tags: &mut Vec<Tag>, d: &Drawing, modern: bool) {
     let first = ds.iter().position(|t| t.code == 0).unwrap_or(ds.len());
     out.extend(ds.iter().take(first).map(tag));
     let mut records = 0usize;
-    for rec in cadcraft_doc::foreign::data_store_records(ds) {
+    for rec in snipecad_doc::foreign::data_store_records(ds) {
         let is_record = rec.first().is_some_and(|t| t.value.trim().eq_ignore_ascii_case("ACDSRECORD"));
-        let owner = cadcraft_doc::foreign::data_store_owner(rec).map(|t| norm(&t.value));
+        let owner = snipecad_doc::foreign::data_store_owner(rec).map(|t| norm(&t.value));
         if !is_record || owner.as_ref().is_some_and(|h| written.contains(h)) {
             records += usize::from(is_record);
             out.extend(rec.iter().map(tag));
@@ -1010,7 +1010,7 @@ fn block_contexts(f: &Foreign, d: &Drawing, owners: &HashMap<String, String>) ->
                 let s = |code: i32, now: f64| num(def, code).unwrap_or(now);
                 let rot = num(def, 50).unwrap_or(0.0).to_radians();
                 (
-                    cadcraft_doc::geom::Vec2::new(x0, y0),
+                    snipecad_doc::geom::Vec2::new(x0, y0),
                     num(def, 30).unwrap_or(0.0),
                     rot,
                     [s(41, ins.scale.x), s(42, ins.scale.y), s(43, ins.scale.z)],
@@ -1034,8 +1034,8 @@ fn block_contexts(f: &Foreign, d: &Drawing, owners: &HashMap<String, String>) ->
             // reference's frame then, scaled (a mirror flips it), turned to its frame now.
             let at = match (num(c, 10), num(c, 20)) {
                 (Some(x), Some(y)) => {
-                    let off = (cadcraft_doc::geom::Vec2::new(x, y) - at0).rotate(-rot0);
-                    ins.insert.xy() + cadcraft_doc::geom::Vec2::new(off.x * ratios[0].1, off.y * ratios[1].1).rotate(ins.rotation)
+                    let off = (snipecad_doc::geom::Vec2::new(x, y) - at0).rotate(-rot0);
+                    ins.insert.xy() + snipecad_doc::geom::Vec2::new(off.x * ratios[0].1, off.y * ratios[1].1).rotate(ins.rotation)
                 }
                 _ => ins.insert.xy(),
             };
@@ -1073,7 +1073,7 @@ fn attribute_contexts(
     owners: &HashMap<String, String>,
     block: &HashMap<String, ForeignObject>,
 ) -> HashMap<String, ForeignObject> {
-    use cadcraft_doc::geom::{Mat3, Vec2};
+    use snipecad_doc::geom::{Mat3, Vec2};
     let num = |o: &ForeignObject, code: i32| {
         o.tags.iter().find(|t| t.code == code).and_then(|t| t.value.trim().parse::<f64>().ok()).filter(|v| v.is_finite())
     };
@@ -1108,11 +1108,11 @@ fn attribute_contexts(
         }
     }
     // The block-to-drawing transform of a reference placed at `p` (its block's base `base`).
-    let matrix = |ins: &cadcraft_doc::Insert, base: Vec2, p: Place| {
+    let matrix = |ins: &snipecad_doc::Insert, base: Vec2, p: Place| {
         let mut i = ins.clone();
         i.insert = p.0.to3(ins.insert.z);
         i.rotation = p.1.to_radians();
-        i.scale = cadcraft_doc::geom::Vec3::new(p.2.0, p.2.1, ins.scale.z);
+        i.scale = snipecad_doc::geom::Vec3::new(p.2.0, p.2.1, ins.scale.z);
         i.transform(base)
     };
     // Each attribute's contexts, together.
@@ -1213,7 +1213,7 @@ fn attribute_xdicts(f: &Foreign) -> HashMap<String, (Handle, String, usize)> {
 #[derive(Default)]
 struct Reconciled {
     /// Contexts not written: their scale is gone from the drawing's scale list, or their
-    /// reference is annotative in CADCraft's model and no longer supports it.
+    /// reference is annotative in SnipeCAD's model and no longer supports it.
     dropped: HashSet<String>,
     /// New contexts for the scales such a reference supports without a context, with stand-in
     /// handles above every handle in use (`above`); their dictionaries list them.
@@ -1224,8 +1224,8 @@ struct Reconciled {
 
 /// Bring the kept contexts of block references and their attributes (`contexts`: those already
 /// refreshed, by handle) in line with the scales: a context whose SCALE is not written (deleted
-/// from the drawing's list) goes. A reference CADCraft's model keeps annotative (it supports
-/// scales, [`cadcraft_doc::Common::anno_scales`]) has a context for exactly the scales it
+/// from the drawing's list) goes. A reference SnipeCAD's model keeps annotative (it supports
+/// scales, [`snipecad_doc::Common::anno_scales`]) has a context for exactly the scales it
 /// supports: one per new scale is made from its default context, scaled by the ratio of the two
 /// scales about the reference's insertion point (as AutoCAD adds a scale). One context of each
 /// reference stays the default (290 = 1). Changed dictionaries and contexts go into `contexts`.
@@ -1239,7 +1239,7 @@ fn reconcile(
     contexts: &mut HashMap<String, ForeignObject>,
     above: u64,
 ) -> Reconciled {
-    use cadcraft_doc::geom::Vec2;
+    use snipecad_doc::geom::Vec2;
     let mut out = Reconciled::default();
     let num = |o: &ForeignObject, code: i32| {
         o.tags.iter().find(|t| t.code == code).and_then(|t| t.value.trim().parse::<f64>().ok()).filter(|v| v.is_finite())
@@ -1297,8 +1297,8 @@ fn reconcile(
     }
     let current = up(&d.current_anno_scale().name);
     for (dict, (r, attribute, list)) in &groups {
-        let e = d.entity(*r).filter(|e| matches!(e.kind, EntityKind::Insert(_)) && cadcraft_doc::is_annotative(e));
-        // The scales the reference supports, when CADCraft's model says (each written once).
+        let e = d.entity(*r).filter(|e| matches!(e.kind, EntityKind::Insert(_)) && snipecad_doc::is_annotative(e));
+        // The scales the reference supports, when SnipeCAD's model says (each written once).
         let mut wanted: Vec<String> = Vec::new();
         for s in e.map(|e| e.common.anno_scales.as_slice()).unwrap_or_default() {
             let n = up(&s.name);
@@ -1326,7 +1326,7 @@ fn reconcile(
                     .iter()
                     .chain(&e.common.anno_scales)
                     .find(|s| up(&s.name) == name)
-                    .map(cadcraft_doc::AnnoScale::factor)
+                    .map(snipecad_doc::AnnoScale::factor)
                     .filter(|f| f.is_finite() && *f > 0.0)
             };
             for s in wanted.iter().filter(|s| !have.iter().any(|(x, _)| x == *s)) {
@@ -1457,7 +1457,7 @@ fn strip_entries(tags: &mut Vec<RawTag>, of_insert: bool) {
     *tags = out;
 }
 
-/// An entity of a type CADCraft doesn't model, as read, with its handle, owner, space and layer
+/// An entity of a type SnipeCAD doesn't model, as read, with its handle, owner, space and layer
 /// from the drawing. Its reactors, extension dictionary and xdata are added by [`finish`] (they
 /// are kept with the drawing's other foreign data); its references are remapped there too.
 pub(crate) fn unknown_entity(u: &Unknown, e: &Entity, owner: &str, paper: bool) -> Vec<Tag> {
@@ -1549,7 +1549,7 @@ fn refreshed_contexts(
 
 /// The kept annotation scale contexts as [`finish`] writes them: brought up to date
 /// ([`refreshed_contexts`]), or for the DWG bridge, which doesn't carry them into a DWG yet
-/// (storytold/craft-libs#2005), all of them dropped, as before they were kept.
+/// (steve12345585/snipe-libs#2005), all of them dropped, as before they were kept.
 fn contexts_for(
     f: &Foreign,
     d: &Drawing,
@@ -1934,8 +1934,8 @@ fn extra_for<'a>(
 }
 
 /// What an entity carries itself (so its copies carry it too), by handle: its xdata
-/// ([`cadcraft_doc::Common::xdata`]) and a viewport's unmodelled groups
-/// ([`cadcraft_doc::Viewport::extra`]).
+/// ([`snipecad_doc::Common::xdata`]) and a viewport's unmodelled groups
+/// ([`snipecad_doc::Viewport::extra`]).
 type XdataOf<'a> = HashMap<Handle, Own<'a>>;
 
 #[derive(Clone, Copy)]
@@ -2046,7 +2046,7 @@ pub(crate) fn finish(
     let renumber = |old| proxy_class_number(f, &numbers, old);
     // A proxy is dropped when its class isn't written, or when its strings have no place here.
     let no_room = |t: &[(i32, &str)]| !strings && proxy_has_string_stream(t.iter().copied());
-    // Entities of types CADCraft doesn't model, placed among the written ones.
+    // Entities of types SnipeCAD doesn't model, placed among the written ones.
     let mut planned = plan_unknown(d, &recs, tags, &roles, modern, target_modern);
     for list in planned.values_mut() {
         list.retain_mut(|(_, t)| {
@@ -2301,7 +2301,7 @@ fn source_class_record(f: &Foreign, record: &Rec, recs: &[Rec], tags: &[Tag], cl
     false
 }
 
-/// Where the entities of types CADCraft doesn't model go: each before the next written entity of
+/// Where the entities of types SnipeCAD doesn't model go: each before the next written entity of
 /// its space or block (else at the end of it), as `(section, record)` lists by the index of the
 /// record they precede. Owners come from the written block records.
 fn plan_unknown(
@@ -2327,18 +2327,18 @@ fn plan_unknown(
         recs.iter().skip(i).find(|r| r.kind == "ENDBLK").map(|r| r.start)
     };
     let br = |name: &str| roles.get(&("BLOCK_RECORD".to_string(), up(name))).cloned();
-    let first_at = |s: &cadcraft_doc::EntityStore| s.iter().find_map(|e| at.get(&e.handle.hex()).copied());
+    let first_at = |s: &snipecad_doc::EntityStore| s.iter().find_map(|e| at.get(&e.handle.hex()).copied());
     // The LAYER and LTYPE tables as written: proxy graphics name layers and linetypes by their
     // index in them (#3094), linetypes without ByBlock and ByLayer.
     let table = |kind: &str| -> Vec<String> { recs.iter().filter(|r| r.sec == "TABLES" && r.kind == kind).filter_map(|r| val(body(r), 2)).collect() };
     let written_layers = table("LAYER");
     let mut written_linetypes = table("LTYPE");
     written_linetypes.retain(|n| !n.eq_ignore_ascii_case("ByBlock") && !n.eq_ignore_ascii_case("ByLayer"));
-    let read_order = cadcraft_doc::TableOrder { layers: &d.proxy_layers, linetypes: &d.proxy_linetypes };
-    let written_order = cadcraft_doc::TableOrder { layers: &written_layers, linetypes: &written_linetypes };
+    let read_order = snipecad_doc::TableOrder { layers: &d.proxy_layers, linetypes: &d.proxy_linetypes };
+    let written_order = snipecad_doc::TableOrder { layers: &written_layers, linetypes: &written_linetypes };
     let layouts = d.paper_space_layouts();
     // (entities, owner, paper space, end of the space, section)
-    let mut stores: Vec<(&cadcraft_doc::EntityStore, Option<String>, bool, Option<usize>, &str)> = Vec::new();
+    let mut stores: Vec<(&snipecad_doc::EntityStore, Option<String>, bool, Option<usize>, &str)> = Vec::new();
     let model_end = layouts.first().and_then(|l| first_at(&l.entities)).or(ents_end);
     stores.push((&d.model, br("*Model_Space"), false, model_end, "ENTITIES"));
     for (i, l) in layouts.iter().enumerate() {
@@ -2358,8 +2358,8 @@ fn plan_unknown(
         for e in store.iter() {
             match &e.kind {
                 EntityKind::Unknown(u) => {
-                    if (modern && cadcraft_doc::foreign::sat_text_acis(u, e.handle, &stored))
-                        || (!target_modern && cadcraft_doc::foreign::acis_left_out(u, e.handle, &stored, false))
+                    if (modern && snipecad_doc::foreign::sat_text_acis(u, e.handle, &stored))
+                        || (!target_modern && snipecad_doc::foreign::acis_left_out(u, e.handle, &stored, false))
                     {
                         continue;
                     }
@@ -2653,7 +2653,7 @@ fn seed(tags: &[Tag]) -> u64 {
 /// New handles for records added to written tags: above the seed and every handle written, and
 /// never one a record already holds. A file may hold the top handle (#913): then counting on from
 /// it would give every added record that same handle, so past the top of the range the numbering
-/// goes on in the reserved band above [`cadcraft_doc::HANDLE_LIMIT`], skipping the handles there.
+/// goes on in the reserved band above [`snipecad_doc::HANDLE_LIMIT`], skipping the handles there.
 struct Fresh {
     next: u64,
     used: HashSet<u64>,
@@ -2663,7 +2663,7 @@ impl Fresh {
     fn new(tags: &[Tag]) -> Self {
         let used: HashSet<u64> =
             tags.iter().filter(|t| t.code == 5 || t.code == 105).filter_map(|t| Handle::parse_hex(&t.str())).map(|h| h.0).collect();
-        let above = used.iter().max().map_or(0, |h| h.checked_add(1).unwrap_or(cadcraft_doc::HANDLE_LIMIT));
+        let above = used.iter().max().map_or(0, |h| h.checked_add(1).unwrap_or(snipecad_doc::HANDLE_LIMIT));
         Fresh { next: seed(tags).max(above), used }
     }
     /// The next free handle. Each handle skipped is one a record holds, so the walk is bounded
@@ -2671,7 +2671,7 @@ impl Fresh {
     fn take(&mut self) -> u64 {
         for _ in 0..self.used.len().saturating_add(2) {
             let h = self.next;
-            self.next = h.checked_add(1).unwrap_or(cadcraft_doc::HANDLE_LIMIT);
+            self.next = h.checked_add(1).unwrap_or(snipecad_doc::HANDLE_LIMIT);
             if h != 0 && self.used.insert(h) {
                 return h;
             }

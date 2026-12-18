@@ -100,7 +100,7 @@ fn agents(app: &mut CadApp, ui: &mut egui::Ui) {
         hint(
             ui,
             crate::tl!(
-                "AI apps reach the open SnipeCAD window once ArtCraft Launcher › Settings › AI agents is available on this computer. Until then they work with SnipeCAD without a window."
+                "AI apps reach the open SnipeCAD window once Snipe Hub › Settings › AI agents is available on this computer. Until then they work with SnipeCAD without a window."
             ),
         );
         return;

@@ -431,7 +431,7 @@ fn log_version() -> String {
     format!("{} ({})", reported_version(), option_env!("SNIPECAD_BUILD_SHA").unwrap_or("dev"))
 }
 
-/// Agents in the open window: while the ArtCraft Launcher's switch (Settings › AI agents) names
+/// Agents in the open window: while the Snipe Hub's switch (Settings › AI agents) names
 /// SnipeCAD, the agent link serves the control channel for `snipecad-cli mcp` and publishes
 /// `agent-connection.json` in the settings folder (`snipecad_ui_egui::agents`). `--control` manages
 /// its own server for the whole run instead. A Nightly build is not the app the launcher's switch

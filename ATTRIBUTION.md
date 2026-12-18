@@ -10,7 +10,7 @@ CADCraft contributors or third-party material under an open licence (OSI open so
 / CC0, or Creative Commons that allows redistribution). Screenshots of Autodesk software are never
 committed. Font files are not added here: shared fonts live in
 [storytold/craft-fonts](https://github.com/storytold/craft-fonts), an optional build input. The one
-exception is the ArtCraft brand in `docs/brand/`: ArtCraft trademarks, not open source, used under
+exception is the Snipe brand in `docs/brand/`: Snipe trademarks, not open source, used under
 `docs/brand/LICENSE-brand.txt`.
 
 Generated-in-code assets are original and have no file to list:

@@ -1,4 +1,4 @@
-//! Agents in the open window. While the ArtCraft Launcher's switch (Settings › AI agents) lets agents
+//! Agents in the open window. While the Snipe Hub's switch (Settings › AI agents) lets agents
 //! use SnipeCAD, the app serves its control channel on loopback for them, with a token kept in its
 //! settings folder, and publishes where in `agent-connection.json` beside it; `snipecad-cli mcp`
 //! reads that file on every tool call. When the switch turns off, the server stops and the file
@@ -33,7 +33,7 @@ pub struct Agents {
     /// Where the agent settings are saved; `None`: nowhere (no settings folder).
     settings_dir: Option<PathBuf>,
     settings: AgentSettings,
-    /// The default agent folder for an empty folder setting, `Documents/ArtCraft/Agents/SnipeCAD`.
+    /// The default agent folder for an empty folder setting, `Documents/Snipe/Agents/SnipeCAD`.
     default_folder: Option<PathBuf>,
     /// What agent requests may read and write, from the settings' folders.
     roots: Arc<AutomationRoots>,

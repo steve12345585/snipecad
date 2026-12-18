@@ -364,7 +364,7 @@
 	Isolate Layer	隔离图层
 	Isometric Drafting	等轴测制图
 	Join	合并
-	Join the ArtCraft Discord…	加入 ArtCraft Discord…
+	Join the Snipe Discord…	加入 Snipe Discord…
 	Join us on Discord	在 Discord 上加入我们
 	Keyboard Shortcuts...	键盘快捷键...
 	Language	语言
@@ -496,7 +496,7 @@
 	Offset	偏移
 	On	开启
 	On/Off	开/关
-	One of the Crafting Apps by the ArtCraft team and community.	由 ArtCraft 团队和社区打造的 Crafting 系列应用之一。
+	One of the Crafting Apps by the Snipe team and community.	由 Snipe 团队和社区打造的 Crafting 系列应用之一。
 	Oops	恢复已擦除对象
 	Open (⌘O)	打开 (⌘O)
 	Open Provider File	打开提供方文件
@@ -1535,5 +1535,5 @@ menu	View	视图
 	Use system title bar	使用系统标题栏
 	Show a basic title bar for the window buttons above SnipeCAD's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	在 SnipeCAD 自己的标题栏上方显示带窗口按钮的基本标题栏。GNOME 不为应用绘制标题栏，因此此标题栏不跟随其主题。
 
-# ArtCraft feature naming
+# Snipe feature naming
 	Additional Tools	其他工具

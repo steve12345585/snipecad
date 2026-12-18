@@ -465,7 +465,7 @@
 	Jogged	Con recodo
 	Jogged Linear	Lineal con recodo
 	Join	Unir
-	Join the ArtCraft Discord…	Únete al Discord de ArtCraft…
+	Join the Snipe Discord…	Únete al Discord de Snipe…
 	Join us on Discord	Únete a nosotros en Discord
 	Keep the system cursor visible over the drawing area	Mantener visible el cursor del sistema sobre el área de dibujo
 	Language	Idioma
@@ -621,7 +621,7 @@
 	Offset	Desfase
 	On	Activado
 	On/Off	Activar/desactivar
-	One of the Crafting Apps by the ArtCraft team and community.	Una de las Crafting Apps del equipo y la comunidad de ArtCraft.
+	One of the Crafting Apps by the Snipe team and community.	Una de las Crafting Apps del equipo y la comunidad de Snipe.
 	Only in this drawing: {n}	Solo en este dibujo: {n}
 	Only in {name}: {n}	Solo en {name}: {n}
 	Oops	Restaurar objetos borrados
@@ -1306,5 +1306,5 @@
 	Use system title bar	Usar la barra de título del sistema
 	Show a basic title bar for the window buttons above SnipeCAD's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	Muestra una barra de título básica con los botones de la ventana encima de la de SnipeCAD. GNOME no dibuja barras de título para las aplicaciones, así que esta no sigue su tema.
 
-# ArtCraft feature naming
+# Snipe feature naming
 	Additional Tools	Herramientas adicionales

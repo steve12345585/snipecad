@@ -1,5 +1,5 @@
 //! Plain `snipecad-cli mcp` with the suite's `AI-MCP` flag: tools go to the open SnipeCAD window
-//! while the ArtCraft Launcher's switch lets agents use it, found through the connection file the
+//! while the Snipe Hub's switch lets agents use it, found through the connection file the
 //! app publishes in its settings folder, and otherwise to a session without a window, as `mcp`
 //! always did (`--headless` forces that). The file is read again on every tool call, so the app may
 //! start, quit or move to another port while the MCP client stays connected; the client's
@@ -27,22 +27,22 @@ pub use craft_control::agents::{LAUNCH_TIMEOUT, LaunchFn, WhenAppClosed, mcp_fla
 
 use crate::backend::{Backend, Headless, Remote};
 
-/// The id the ArtCraft Launcher's app list names SnipeCAD by (its catalog id).
+/// The id the Snipe Hub's app list names SnipeCAD by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "snipecad";
 /// The app's name in the lookup's messages and in its default agent folder,
-/// `Documents/ArtCraft/Agents/SnipeCAD`.
+/// `Documents/Snipe/Agents/SnipeCAD`.
 pub const APP_NAME: &str = "SnipeCAD";
 /// The desktop app's file name beside the CLI (without `.exe`).
 const APP_EXE: &str = "snipecad";
 
-/// Whether agents may use the open window now: with the suite's `AI-MCP` flag, the ArtCraft
+/// Whether agents may use the open window now: with the suite's `AI-MCP` flag, the Snipe
 /// Launcher's switch. SnipeCAD had no agent consent of its own before the switch (`--control` is a
 /// launch option, not a consent), so without the flag agents get no window this way.
 pub fn agents_allowed_now() -> bool {
     agents::agents_allowed(agents::mcp_flag(), agents::launcher_allows(LAUNCHER_APP_ID), false)
 }
 
-/// The default agent folder, `Documents/ArtCraft/Agents/SnipeCAD`.
+/// The default agent folder, `Documents/Snipe/Agents/SnipeCAD`.
 pub fn default_folder() -> Option<PathBuf> {
     agents::default_folder(APP_NAME)
 }
@@ -208,7 +208,7 @@ impl Backend for Live {
         match self.shared.current() {
             Some(Route::Window(window)) => window.lock().unwrap_or_else(PoisonError::into_inner).describe(),
             Some(Route::Headless(session)) => session.lock().unwrap_or_else(PoisonError::into_inner).backend.describe(),
-            None => "the open SnipeCAD window while ArtCraft Launcher › Settings › AI agents lets agents use it, otherwise a headless session".into(),
+            None => "the open SnipeCAD window while Snipe Hub › Settings › AI agents lets agents use it, otherwise a headless session".into(),
         }
     }
     fn agent_folders(&mut self) -> Result<Value, String> {

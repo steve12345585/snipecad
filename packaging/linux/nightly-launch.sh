@@ -9,7 +9,7 @@ readonly target
 profile_root="${XDG_DATA_HOME:-$HOME/.local/share}/com.snipebrowser.snipecad.nightly"
 readonly profile_root
 case "${1-}" in
-  # The ArtCraft Launcher passes its own profile and per-install root; the app validates the pair.
+  # The Snipe Hub passes its own profile and per-install root; the app validates the pair.
   --launch-profile) exec "$target" "$@" ;;
   --version | -V) exec "$target" --launch-profile nightly-v1 --profile-root "$profile_root" --version ;;
 esac

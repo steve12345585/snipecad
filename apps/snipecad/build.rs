@@ -53,7 +53,7 @@ fn main() {
         .set("ProductName", if nightly { "SnipeCAD Nightly" } else { "SnipeCAD" })
         .set("FileDescription", if nightly { "SnipeCAD Nightly computer-aided design" } else { "SnipeCAD computer-aided design" })
         .set("CompanyName", "Learning Machines LLC")
-        .set("LegalCopyright", "Copyright (c) 2026 ArtCraft Team and the SnipeCAD contributors. MIT OR Apache-2.0.")
+        .set("LegalCopyright", "Copyright (c) 2026 Snipe Team and the SnipeCAD contributors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "snipecad.exe")
         .set("InternalName", "snipecad");
     if nightly {

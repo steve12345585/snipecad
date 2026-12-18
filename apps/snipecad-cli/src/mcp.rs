@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use super::args::{McpArgs, McpTarget};
 use super::error::{CliError, Result};
 
-/// Serve MCP on stdin and stdout: plain `mcp` against the open window while the ArtCraft Launcher
+/// Serve MCP on stdin and stdout: plain `mcp` against the open window while the Snipe Hub
 /// lets agents use SnipeCAD, otherwise (and with `--headless`) a headless session held to any roots
 /// given; `--connect` against an app's `--control` port.
 pub(crate) fn mcp(a: &McpArgs) -> Result {
@@ -16,7 +16,7 @@ pub(crate) fn mcp(a: &McpArgs) -> Result {
             };
             // Once the bridge serves: a failed start says only why it failed.
             eprintln!(
-                "snipecad-cli: `mcp --connect` is deprecated and goes in a later release; plain `snipecad-cli mcp` finds the open SnipeCAD window while ArtCraft Launcher › Settings › AI agents lets agents use it"
+                "snipecad-cli: `mcp --connect` is deprecated and goes in a later release; plain `snipecad-cli mcp` finds the open SnipeCAD window while Snipe Hub › Settings › AI agents lets agents use it"
             );
             Box::new(remote)
         }

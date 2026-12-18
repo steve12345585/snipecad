@@ -439,7 +439,7 @@
 	Jogged	Prelomljeno
 	Jogged Linear	Prelomljeno linearno
 	Join	Spoji
-	Join the ArtCraft Discord…	Pridružite se ArtCraft Discordu…
+	Join the Snipe Discord…	Pridružite se Snipe Discordu…
 	Join us on Discord	Pridružite nam se na Discordu
 	Isometric Plane	Izometrijska ravan
 	Isometric snap	Izometrijsko hvatanje
@@ -582,7 +582,7 @@
 	Offset	Pomak
 	On	Uključeno
 	On/Off	Uključi/isključi
-	One of the Crafting Apps by the ArtCraft team and community.	Jedna od Crafting aplikacija ArtCraft tima i zajednice.
+	One of the Crafting Apps by the Snipe team and community.	Jedna od Crafting aplikacija Snipe tima i zajednice.
 	Only in this drawing: {n}	Samo u ovom crtežu: {n}
 	Only in {name}: {n}	Samo u {name}: {n}
 	Oops	Vrati obrisane objekte
@@ -1489,5 +1489,5 @@ menu	Modify	Izmijeni
 	Use system title bar	Koristi sistemsku naslovnu traku
 	Show a basic title bar for the window buttons above SnipeCAD's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	Prikaži osnovnu naslovnu traku za dugmad prozora iznad SnipeCADove vlastite. GNOME ne crta naslovne trake za aplikacije, pa ova ne prati njegovu temu.
 
-# ArtCraft feature naming
+# Snipe feature naming
 	Additional Tools	Dodatni alati

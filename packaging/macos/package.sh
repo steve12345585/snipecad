@@ -2,7 +2,7 @@
 # Build, sign and (optionally) notarize the macOS release artifacts:
 #
 #   $DIST/snipecad-<version>-macos-<arch>.dmg          SnipeCAD.app on a drag-to-Applications DMG, with
-#                                                      snipecad-cli in Contents/MacOS for the ArtCraft Launcher
+#                                                      snipecad-cli in Contents/MacOS for the Snipe Hub
 #   $DIST/snipecad-cli-<version>-macos-<arch>.zip      the headless CLI
 #
 # Usage: packaging/macos/package.sh [--arch universal|aarch64|x86_64] [--skip-build]
@@ -132,7 +132,7 @@ echo "==> assembling $APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Executable and icon carry the display name (CFBundleExecutable / CFBundleIconFile).
 cp "$WORK/bin/snipecad" "$APP/Contents/MacOS/SnipeCAD"
-# The CLI beside the app: the ArtCraft Launcher lists an installed app for AI agents only when
+# The CLI beside the app: the Snipe Hub lists an installed app for AI agents only when
 # `snipecad-cli` sits next to its executable, and `snipecad-cli mcp` starts the app from there.
 cp "$WORK/bin/snipecad-cli" "$APP/Contents/MacOS/snipecad-cli"
 cp "$ROOT/assets/app-icon/snipecad.icns" "$APP/Contents/Resources/SnipeCAD.icns"

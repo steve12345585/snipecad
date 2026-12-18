@@ -55,7 +55,8 @@ impl NativeMenu {
         let mut counter = 0usize;
         let app_menu = Submenu::new("SnipeCAD", true);
         let about = MenuItem::with_id("cc-about", i18n::tr(language, "About SnipeCAD"), true, None);
-        let discord = MenuItem::with_id("cc-discord", i18n::tr(language, "Join the ArtCraft Discord…"), true, None);
+        let discord = MenuItem::with_id("cc-discord", i18n::tr(language, "Join the Snipe Discord…"), true, None);
+        let forum = MenuItem::with_id("cc-forum", i18n::tr(language, "Support Forums…"), true, None);
         let predefined = vec![
             ("Services", PredefinedMenuItem::services(Some(i18n::tr(language, "Services")))),
             ("Hide SnipeCAD", PredefinedMenuItem::hide(Some(i18n::tr(language, "Hide SnipeCAD")))),
@@ -64,7 +65,7 @@ impl NativeMenu {
         ];
         // The Mac place for preferences: SnipeCAD ▸ Settings… (⌘,) opens the Options dialog.
         let settings = MenuItem::with_id("cc-settings", i18n::tr(language, "Settings..."), true, accel("Cmd+Comma"));
-        let _ = app_menu.append_items(&[&about, &discord, &PredefinedMenuItem::separator(), &settings, &PredefinedMenuItem::separator()]);
+        let _ = app_menu.append_items(&[&about, &discord, &forum, &PredefinedMenuItem::separator(), &settings, &PredefinedMenuItem::separator()]);
         for (label, item) in &predefined {
             let _ = app_menu.append(item);
             if ["Services", "Show All"].contains(label) {
@@ -74,7 +75,8 @@ impl NativeMenu {
         let quit = MenuItem::with_id(craft_quit::QUIT_MENU_ID, i18n::tr(language, "Quit SnipeCAD"), true, accel("Cmd+Q"));
         let _ = app_menu.append(&quit);
         items.insert("cc-about".into(), ("ui.dialog.about".into(), "About SnipeCAD".into(), about));
-        items.insert("cc-discord".into(), ("ui.discord".into(), "Join the ArtCraft Discord…".into(), discord));
+        items.insert("cc-discord".into(), ("ui.discord".into(), "Join the Snipe Discord…".into(), discord));
+        items.insert("cc-forum".into(), ("ui.forum".into(), "Support Forums…".into(), forum));
         items.insert("cc-settings".into(), ("options".into(), "Settings...".into(), settings));
         let _ = menu.append(&app_menu);
         for (title, entries) in menus::tree(app) {
@@ -124,6 +126,8 @@ impl NativeMenu {
             } else if let Some((cmd, _, _)) = self.items.get(ev.id.as_ref()) {
                 if cmd == "ui.discord" {
                     ctx.open_url(egui::OpenUrl::new_tab("https://discord.gg/vs3eh5YhX"));
+                } else if cmd == "ui.forum" {
+                    ctx.open_url(egui::OpenUrl::new_tab("https://snipesearch.proboards.com/board/12/snipecad"));
                 } else {
                     menus::activate_native(app, ctx, &cmd.clone());
                 }

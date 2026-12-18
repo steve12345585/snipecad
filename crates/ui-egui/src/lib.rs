@@ -339,7 +339,7 @@ pub struct CadApp {
     /// Both frames of Use system title bar, where it applies ([`title_bar::TitleBar`]).
     title_bar: Option<title_bar::TitleBar>,
     control_rx: Option<Receiver<ControlRequest>>,
-    /// Agents in the open window through the ArtCraft Launcher's switch ([`agents`]).
+    /// Agents in the open window through the Snipe Hub's switch ([`agents`]).
     #[cfg(not(target_arch = "wasm32"))]
     pub agents: agents::Agents,
     /// Fresh surface and identity snapshot (see [`capture`]).

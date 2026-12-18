@@ -458,7 +458,7 @@
 	Jogged	Зі зламом
 	Jogged Linear	Лінійний зі зламом
 	Join	Об'єднати
-	Join the ArtCraft Discord…	Приєднатися до Discord ArtCraft…
+	Join the Snipe Discord…	Приєднатися до Discord Snipe…
 	Join us on Discord	Приєднуйтеся до нас у Discord
 	Isometric Plane	Ізометрична площина
 	Isometric snap	Ізометрична крокова прив'язка
@@ -603,7 +603,7 @@
 	Offset	Зміщення
 	On	Увімкнено
 	On/Off	Увімкнути/вимкнути
-	One of the Crafting Apps by the ArtCraft team and community.	Одна з програм Crafting Apps від команди та спільноти ArtCraft.
+	One of the Crafting Apps by the Snipe team and community.	Одна з програм Crafting Apps від команди та спільноти Snipe.
 	Only in this drawing: {n}	Лише в цьому кресленні: {n}
 	Only in {name}: {n}	Лише в {name}: {n}
 	Oops	Відновити стерті об'єкти
@@ -1473,7 +1473,7 @@
 	Check for updates when SnipeCAD starts	Перевіряти оновлення під час запуску SnipeCAD
 	Turned off, SnipeCAD never offers an update on its own; Help ▸ Check for Updates… still looks.	Якщо вимкнено, SnipeCAD ніколи сам не пропонує оновлення; Довідка ▸ Перевірити оновлення… усе одно перевіряє.
 
-# ArtCraft feature naming
+# Snipe feature naming
 	Additional Tools	Додаткові інструменти
 # Properties palette: text, mtext and dimension rows (properties.describe)
 	Overrides the dimension style. Right-click to use the style's value.	Перевизначає розмірний стиль. Клацніть правою кнопкою, щоб використати значення стилю.

@@ -116,7 +116,7 @@ contents or undo history. `entities` is a command, not a top-level protocol meth
 
 ## The agent server
 
-While the ArtCraft Launcher's switch lets agents use SnipeCAD, the app runs a second server for them
+While the Snipe Hub's switch lets agents use SnipeCAD, the app runs a second server for them
 on `127.0.0.1` (Options › AI Agents › Control Port; 0 is any free port) and publishes it in
 `agent-connection.json` in the settings folder: `{"version", "pid", "port", "tokenFile", "app"}`.
 The token is in `agent-control.token` beside it, kept across launches. This server is the shared one

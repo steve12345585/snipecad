@@ -18,7 +18,7 @@
     <Property Id="ARPHELPLINK" Value="https://discord.gg/vs3eh5YhX" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="CraftSuiteFolder" Name="ArtCraft">
+      <Directory Id="CraftSuiteFolder" Name="Snipe">
         <Directory Id="INSTALLFOLDER" Name="SnipeCAD" />
       </Directory>
     </StandardDirectory>

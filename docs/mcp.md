@@ -4,8 +4,8 @@ SnipeCAD speaks the [Model Context Protocol](https://modelcontextprotocol.io) ov
 
 ## Start it
 
-The ArtCraft Launcher adds SnipeCAD to your AI apps: turn on **ArtCraft Launcher › Settings › AI
-agents**. It writes the MCP client entries itself (one `ArtCraft` entry in Claude Desktop, Claude
+The Snipe Hub adds SnipeCAD to your AI apps: turn on **Snipe Hub › Settings › AI
+agents**. It writes the MCP client entries itself (one `Snipe` entry in Claude Desktop, Claude
 Code, Cursor and LM Studio); SnipeCAD writes no client configuration of its own.
 
 ```sh
@@ -42,7 +42,7 @@ connected:
 Agent requests in the window are held to the folders of **Options › AI Agents**: files are opened
 only from the read folder (or the write folder) and saved only in the write folder, with the same
 checks as the headless roots below. An empty folder setting is the default agent folder,
-`Documents/ArtCraft/Agents/SnipeCAD` (made when first used). A folder that can't be used grants no
+`Documents/Snipe/Agents/SnipeCAD` (made when first used). A folder that can't be used grants no
 access through it (with neither usable, every file is refused, never none); a usable write folder
 still allows reads inside it. What an agent's queued input (`ui.click`, `ui.key`, `ui.text`) or a
 LISP routine it started does in later frames is held to the same folders. A headless session made because SnipeCAD is closed uses the

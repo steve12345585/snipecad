@@ -535,7 +535,7 @@
 	Jogged	Megtört sugárméret
 	Jogged Linear	Megtört lineáris méret
 	Join	Összekapcsolás
-	Join the ArtCraft Discord…	Csatlakozás az ArtCraft Discord-közösségéhez…
+	Join the Snipe Discord…	Csatlakozás az Snipe Discord-közösségéhez…
 	Join us on Discord	Csatlakozz hozzánk a Discordon
 	Justify	Sorkizárt
 	Keep an editable copy of this table in the drawing	A táblázat szerkeszthető másolatának megőrzése a rajzban
@@ -708,7 +708,7 @@
 	Offset	Eltolás
 	On	Be
 	On/Off	Be/ki
-	One of the Crafting Apps by the ArtCraft team and community.	Az ArtCraft csapata és közössége által készített Craft-alkalmazások egyike.
+	One of the Crafting Apps by the Snipe team and community.	Az Snipe csapata és közössége által készített Craft-alkalmazások egyike.
 	Only in this drawing: {n}	Csak ebben a rajzban: {n}
 	Only in {name}: {n}	Csak ebben: {name} – {n}
 	Oops	Törölt objektumok visszaállítása
@@ -1391,5 +1391,5 @@ menu	View	Nézet
 	Use system title bar	A rendszer címsorának használata
 	Show a basic title bar for the window buttons above SnipeCAD's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	Egyszerű címsort jelenít meg az ablak gombjaival a SnipeCAD saját címsora fölött. A GNOME nem rajzol címsort az alkalmazásoknak, ezért ez nem követi a témáját.
 
-# ArtCraft feature naming
+# Snipe feature naming
 	Additional Tools	További eszközök

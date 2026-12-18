@@ -461,7 +461,7 @@
 	Jogged	გატეხილი
 	Jogged Linear	გატეხილი წრფივი
 	Join	შეერთება
-	Join the ArtCraft Discord…	შემოუერთდით ArtCraft-ის Discord-ს…
+	Join the Snipe Discord…	შემოუერთდით Snipe-ის Discord-ს…
 	Join us on Discord	შემოგვიერთდით Discord-ზე
 	Isometric Plane	იზომეტრიული სიბრტყე
 	Isometric snap	იზომეტრიული მიბმა
@@ -605,7 +605,7 @@
 	Offset	წანაცვლება
 	On	ჩართული
 	On/Off	ჩართვა/გამორთვა
-	One of the Crafting Apps by the ArtCraft team and community.	ArtCraft-ის გუნდისა და საზოგადოების ერთ-ერთი Crafting App.
+	One of the Crafting Apps by the Snipe team and community.	Snipe-ის გუნდისა და საზოგადოების ერთ-ერთი Crafting App.
 	Only in this drawing: {n}	მხოლოდ ამ ნახაზში: {n}
 	Only in {name}: {n}	მხოლოდ ფაილში {name}: {n}
 	Open (⌘O)	გახსნა (⌘O)
@@ -1522,7 +1522,7 @@ menu	View	ხედი
 	Use system title bar	სისტემის სათაურის ზოლის გამოყენება
 	Show a basic title bar for the window buttons above SnipeCAD's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	ფანჯრის ღილაკებისთვის მარტივი სათაურის ზოლის ჩვენება SnipeCAD-ის საკუთარი ზოლის ზემოთ. GNOME აპებისთვის სათაურის ზოლებს არ ხატავს, ამიტომ ეს ზოლი მის თემას არ მიჰყვება.
 
-# ArtCraft feature naming
+# Snipe feature naming
 	Additional Tools	დამატებითი ხელსაწყოები
 
 # Keyboard Shortcuts, Right-Click Customization, alias import

@@ -439,7 +439,7 @@
 	Jogged	꺾어진 반지름
 	Jogged Linear	꺾어진 선형
 	Join	결합
-	Join the ArtCraft Discord…	ArtCraft Discord 참여하기…
+	Join the Snipe Discord…	Snipe Discord 참여하기…
 	Join us on Discord	Discord에서 함께하기
 	Isometric Plane	등각 평면
 	Isometric snap	등각 스냅
@@ -582,7 +582,7 @@
 	Offset	간격띄우기
 	On	켜기
 	On/Off	켜기/끄기
-	One of the Crafting Apps by the ArtCraft team and community.	ArtCraft 팀과 커뮤니티가 만드는 Crafting Apps 제품군의 하나입니다.
+	One of the Crafting Apps by the Snipe team and community.	Snipe 팀과 커뮤니티가 만드는 Crafting Apps 제품군의 하나입니다.
 	Only in this drawing: {n}	이 도면에만 있음: {n}개
 	Only in {name}: {n}	{name}에만 있음: {n}개
 	Oops	지운 객체 복원
@@ -1290,5 +1290,5 @@ menu	Modify	수정
 	Use system title bar	시스템 제목 표시줄 사용
 	Show a basic title bar for the window buttons above SnipeCAD's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	SnipeCAD의 제목 표시줄 위에 창 단추가 있는 기본 제목 표시줄을 표시합니다. GNOME은 앱의 제목 표시줄을 그리지 않으므로 이 표시줄은 테마를 따르지 않습니다.
 
-# ArtCraft feature naming
+# Snipe feature naming
 	Additional Tools	추가 도구

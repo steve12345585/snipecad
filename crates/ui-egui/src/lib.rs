@@ -14,6 +14,15 @@
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.snipebrowser.snipecad.png")),
     accent: Some([0x3e, 0xa6, 0xe8]),
+    id: "snipecad",
+    name: "SnipeCAD",
+    tagline: "Computer-aided design and drafting",
+    repo: "steve12345585/snipecad",
+    former_ids: &["cadcraft"],
+    former_names: &["CadCraft"],
+    developer: "Snipe Group Limited",
+    bundle_id_override: Some("com.snipebrowser.snipecad"),
+
     ..craft_update::suite::CADCRAFT
 };
 

@@ -318,7 +318,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
  "wl-clipboard-rs",
  "x11rb",
 ]
@@ -1286,7 +1286,7 @@ name = "craft-dwg"
 version = "0.1.0"
 source = "git+https://github.com/steve12345585/snipe-libs?rev=58ec84fbcff4e92afb72cd27483ea1526528db48#58ec84fbcff4e92afb72cd27483ea1526528db48"
 dependencies = [
- "acadrust 0.6.9 (git+https://github.com/steve12345585/snipe-acadrust?rev=468b9d8e317755209020d5d3f2f1c8a76210c47f)",
+ "acadrust",
  "craft-dxf",
  "log",
 ]
@@ -2526,7 +2526,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4440,7 +4440,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -5921,7 +5921,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5978,7 +5978,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6372,7 +6372,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "chrono",
  "clap",
@@ -6410,7 +6410,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-cli"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "clap",
  "clap_complete",
@@ -6426,14 +6426,14 @@ dependencies = [
 
 [[package]]
 name = "snipecad-color"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "snipecad-constraints"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "serde",
  "snipecad-doc",
@@ -6443,7 +6443,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-doc"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "craft-dxf",
  "serde",
@@ -6455,7 +6455,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-engine"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "chrono",
  "craft-control",
@@ -6480,7 +6480,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-fonts"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "craft-dxf",
  "craft-font-catalog",
@@ -6495,16 +6495,16 @@ dependencies = [
 
 [[package]]
 name = "snipecad-geom"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "snipecad-io"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
- "acadrust 0.6.9 (git+https://github.com/steve12345585/snipe-acadrust?rev=468b9d8e317755209020d5d3f2f1c8a76210c47f)",
+ "acadrust",
  "craft-dwg",
  "craft-dxf",
  "craft-image-codecs",
@@ -6528,7 +6528,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-mcp"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "clap",
  "craft-automation",
@@ -6547,7 +6547,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-render"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "craft-image-codecs",
  "lyon_tessellation",
@@ -6562,7 +6562,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-ui-egui"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "chrono",
  "craft-automation",
@@ -6597,7 +6597,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-web"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "craft-web-api",
  "craft-web-host",
@@ -6805,7 +6805,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -7701,7 +7701,7 @@ dependencies = [
 
 [[package]]
 name = "wgpu-hal"
-version = "0.22.3"
+version = "30.0.1"
 dependencies = [
  "android_system_properties",
  "arrayvec",
@@ -7827,7 +7827,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -8436,7 +8436,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "chrono",
  "serde_json",
@@ -8790,4 +8790,3 @@ dependencies = [
  "syn 3.0.10",
  "winnow",
 ]
-

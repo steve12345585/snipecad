@@ -21,8 +21,8 @@ snipecad-io = { workspace = true }
 snipecad-fonts = { workspace = true }
 # The host messages (steve12345585/snipe-libs): one contract and one bridge for the web builds.
 # The page command API (steve12345585/snipe-libs#413): window.snipecad over the control channel.
-craft-web-api = { git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48", version = "0.1.0" }
-craft-web-host = { git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48", version = "0.1.0" }
+craft-web-api = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", version = "0.1.0" }
+craft-web-host = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", version = "0.1.0" }
 egui = { workspace = true }
 log = { workspace = true }
 serde_json = { workspace = true }

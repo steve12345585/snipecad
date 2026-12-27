@@ -4,11 +4,12 @@
 //! MULTILEADER entities (older files get LEADER + MTEXT).
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use snipecad_color::Color;
 use snipecad_doc::{
     AssocSnap, Attrib, Block, Common, DimAssoc, DimKind, DimStyle, Dimension, Drawing, Entity, EntityKind, EntityStore, Gradient, Group, HAlign,
-    HVal, Handle, Hatch, Layout, Leader, Line, Lineweight, LwPolyline, MLeader, MLeaderStyle, MText, PageSetup, Point, Solid, Space, Table,
+    HVal, Handle, Hatch, Layout, Leader, Line, Lineweight, LwPolyline, MLeader, MLeaderStyle, MText, PageSetup, Point, RawTag, Solid, Space, Table,
     TableStyle, Text, Transparency, Ucs, VAlign, VportConfig, VportTile,
 };
 use snipecad_geom::{Bounds2, Vec2, Vec3};
@@ -38,7 +39,7 @@ pub(crate) use blocks::table_block_entities;
 use ctx::Ctx;
 use entity::entity;
 pub(crate) use header::code_page;
-use sections::tags_for;
+pub(crate) use sections::{GENERIC_APPLICATION, class_application, page_setups_foreign};
 
 struct W {
     t: Vec<Tag>,
@@ -71,7 +72,7 @@ fn structural_start(d: &Drawing) -> u64 {
 }
 
 /// Every handle an object holds, plus the drawing's next one.
-fn entity_handles(d: &Drawing) -> impl Iterator<Item = u64> + '_ {
+pub(crate) fn entity_handles(d: &Drawing) -> impl Iterator<Item = u64> + '_ {
     let model = d.model.iter().map(|e| e.handle.0);
     let layouts = d.layouts.iter().flat_map(|l| l.entities.iter()).map(|e| e.handle.0);
     let blocks = d.blocks.values().flat_map(|b| b.entities.iter()).map(|e| e.handle.0);
@@ -128,6 +129,8 @@ impl W {
     fn dimval(&mut self, code: i32, v: DimVal, xdata: bool) {
         match v {
             DimVal::Real(x) => self.f(if xdata { 1040 } else { code }, x),
+            DimVal::Angle(deg) if xdata => self.f(1040, deg.to_radians()),
+            DimVal::Angle(deg) => self.f(code, deg),
             DimVal::Int(i) => self.i(if xdata { 1070 } else { code }, i),
             DimVal::Str(t) => {
                 if xdata || !t.is_empty() {
@@ -173,10 +176,17 @@ fn tags_kept(d: &Drawing, version: Version) -> (Vec<Tag>, std::collections::Hash
 /// with a capital U, and it discards a DXF that writes any other spelling. The DWG bridge's reader
 /// (acadrust) matches the marker exactly and knows only the lower-case form, so a drawing read from
 /// a DWG carries that here; ordinary DXF output is where it must be spelled AutoCAD's way.
+/// Text inside an application's `102 {NAME` … `102 }` group is its own and is left as it is.
 fn capitalize_lookup_marker(tags: &mut [Tag]) {
-    for t in tags.iter_mut().filter(|t| t.code == 100) {
-        if t.str().trim().eq_ignore_ascii_case("AcDbBlockLookupParameter") {
-            *t = Tag::s(100, "AcDbBlockLookUpParameter");
+    let mut in_group = false;
+    for t in tags.iter_mut() {
+        match t.code {
+            0 => in_group = false,
+            102 => in_group = t.str().trim().starts_with('{'),
+            100 if !in_group && t.str().trim().eq_ignore_ascii_case("AcDbBlockLookupParameter") => {
+                *t = Tag::s(100, "AcDbBlockLookUpParameter");
+            }
+            _ => {}
         }
     }
 }
@@ -229,19 +239,10 @@ pub const DWG_MAX_LINETYPE_ELEMENTS: usize = 255;
 /// version's (MULTILEADER from 2007), and its linetypes have at most
 /// [`DWG_MAX_LINETYPE_ELEMENTS`] elements.
 pub(crate) fn dwg_bridge(d: &Drawing, dwg: Version) -> (String, craft_dwg::Unwritten) {
-    let (mut tags, kept, _) = sections::tags_kept_for(d, Version::R2000, dwg, false, true);
-    let mut unwritten = craft_dwg::Unwritten::new();
-    if dwg == Version::R2007 {
-        let omitted = legacy_visualstyles_kept(d, &kept);
-        if omitted != 0 {
-            let mut source = d.clone();
-            std::sync::Arc::make_mut(&mut source.foreign).objects.retain(|object| !legacy_visual_style(object));
-            tags = tags_for(&source, Version::R2000, dwg, false);
-            unwritten.insert("VISUALSTYLE".into(), omitted);
-        }
-    }
+    let (mut tags, _, _) = sections::tags_kept_for(d, Version::R2000, dwg, false, true, true);
     bridge_markers(&mut tags);
-    (craft_dxf::write_ascii(&tags), unwritten)
+    crate::dxf_raw::seed_past_arbitrary_handles(&mut tags);
+    (craft_dxf::write_ascii(&tags), craft_dwg::Unwritten::new())
 }
 
 /// Version-specific DWG compatibility omissions, counted from the actual saved view.
@@ -249,7 +250,7 @@ pub(crate) fn dwg_bridge(d: &Drawing, dwg: Version) -> (String, craft_dwg::Unwri
 pub fn dwg_compat_lost(d: &Drawing, version: Version) -> craft_dwg::Unwritten {
     let mut lost = craft_dwg::Unwritten::new();
     if version == Version::R2007 && d.foreign.objects.iter().any(legacy_visual_style) {
-        let (_, kept, _) = sections::tags_kept_for(d, Version::R2000, version, false, true);
+        let (_, kept, _) = sections::tags_kept_for(d, Version::R2000, version, false, true, true);
         let omitted = legacy_visualstyles_kept(d, &kept);
         if omitted != 0 {
             lost.insert("VISUALSTYLE".into(), omitted);
@@ -258,22 +259,20 @@ pub fn dwg_compat_lost(d: &Drawing, version: Version) -> craft_dwg::Unwritten {
     lost
 }
 
-/// What a DWG keeps of `d` only in part, as notes for the user: one counting the linetypes with
-/// more dash elements than a DWG counts, which it saves with their first
-/// [`DWG_MAX_LINETYPE_ELEMENTS`]. Empty when the DWG keeps every linetype whole.
-pub fn dwg_notes(d: &Drawing) -> Vec<String> {
-    let max = DWG_MAX_LINETYPE_ELEMENTS;
-    if d.linetypes.iter().all(|l| l.pattern.len() <= max) {
-        return Vec::new();
+/// What a DXF of `version` leaves out because of visual styles in the older layout (#4785), counted
+/// by DXF type: those styles and what they own. Found by comparing what the writer keeps with and
+/// without them, so a style whose owner is gone, which is in no version's file, is not counted.
+pub fn dxf_compat_lost(d: &Drawing, version: Version) -> craft_dwg::Unwritten {
+    let mut lost = craft_dwg::Unwritten::new();
+    if version >= Version::R2013 && d.foreign.objects.iter().any(|o| from_older_file(&d.foreign, o)) {
+        let (_, with) = file_tags(d, version, true);
+        let (_, without) = file_tags(d, version, false);
+        for object in d.foreign.objects.iter().filter(|object| with.contains(&object.handle) && !without.contains(&object.handle)) {
+            let count = lost.entry(object.kind.trim().to_ascii_uppercase()).or_default();
+            *count = count.saturating_add(1);
+        }
     }
-    // The writer decides which linetypes the file holds (an xref's own only when a layer uses
-    // them), so it does the counting; the LTYPE table is the same in every DWG version.
-    let (_, _, cut) = sections::tags_kept_for(d, Version::R2000, Version::R2004, false, true);
-    match cut {
-        0 => Vec::new(),
-        1 => vec![format!("DWG: 1 linetype has more than {max} dash elements; only its first {max} were saved.")],
-        n => vec![format!("DWG: {n} linetypes have more than {max} dash elements; only the first {max} of each were saved.")],
-    }
+    lost
 }
 
 fn legacy_visualstyles_kept(d: &Drawing, kept: &HashSet<snipecad_doc::Handle>) -> usize {
@@ -293,9 +292,29 @@ fn legacy_visual_style(object: &snipecad_doc::foreign::ForeignObject) -> bool {
         if matches!(tag.code, 176 | 177) {
             return false;
         }
-        fixed |= matches!(tag.code, 40 | 71);
+        // The bridge's fixed-layout field list, so this count agrees with
+        // what the encoder omits at R2007.
+        fixed |= matches!(tag.code, 40..=44 | 62..=67 | 70..=79 | 90..=93 | 170 | 171 | 173..=175 | 290 | 291 | 421);
     }
     fixed
+}
+
+/// What a DWG keeps of `d` only in part, as notes for the user: one counting the linetypes with
+/// more dash elements than a DWG counts, which it saves with their first
+/// [`DWG_MAX_LINETYPE_ELEMENTS`]. Empty when the DWG keeps every linetype whole.
+pub fn dwg_notes(d: &Drawing) -> Vec<String> {
+    let max = DWG_MAX_LINETYPE_ELEMENTS;
+    if d.linetypes.iter().all(|l| l.pattern.len() <= max) {
+        return Vec::new();
+    }
+    // The writer decides which linetypes the file holds (an xref's own only when a layer uses
+    // them), so it does the counting; the LTYPE table is the same in every DWG version.
+    let (_, _, cut) = sections::tags_kept_for(d, Version::R2000, Version::R2004, false, true, true);
+    match cut {
+        0 => Vec::new(),
+        1 => vec![format!("DWG: 1 linetype has more than {max} dash elements; only its first {max} were saved.")],
+        n => vec![format!("DWG: {n} linetypes have more than {max} dash elements; only the first {max} of each were saved.")],
+    }
 }
 
 /// Proxy type names and lookup-parameter subclass names must match the bridge reader's spelling.
@@ -309,9 +328,16 @@ fn bridge_markers(tags: &mut [Tag]) {
             }
         }
     }
-    for t in tags.iter_mut().filter(|t| t.code == 100) {
-        if t.str().trim().eq_ignore_ascii_case("AcDbBlockLookupParameter") {
-            *t = Tag::s(100, "AcDbBlockLookupParameter");
+    // Not inside an application's `102 {NAME` group, whose text is its own.
+    let mut in_group = false;
+    for t in tags.iter_mut() {
+        match t.code {
+            0 => in_group = false,
+            102 => in_group = t.str().trim().starts_with('{'),
+            100 if !in_group && t.str().trim().eq_ignore_ascii_case("AcDbBlockLookupParameter") => {
+                *t = Tag::s(100, "AcDbBlockLookupParameter");
+            }
+            _ => {}
         }
     }
 }
@@ -362,5 +388,26 @@ mod tests {
         assert_eq!(action[0].str().trim(), "AcDbBlockLookupAction");
         capitalize_lookup_marker(&mut tags);
         assert_eq!(tags[1].str().trim(), "AcDbBlockLookUpParameter");
+    }
+
+    #[test]
+    fn an_applications_102_group_keeps_its_text_when_the_lookup_marker_is_spelled() {
+        let group = || {
+            vec![
+                Tag::s(0, "ACME_WIDGET"),
+                Tag::s(102, "{ACME"),
+                Tag::s(100, "acdbblocklookupparameter"),
+                Tag::s(102, "}"),
+                Tag::s(100, "acdbblocklookupparameter"),
+            ]
+        };
+        let mut tags = group();
+        capitalize_lookup_marker(&mut tags);
+        assert_eq!(tags[2].str(), "acdbblocklookupparameter");
+        assert_eq!(tags[4].str(), "AcDbBlockLookUpParameter");
+        let mut tags = group();
+        bridge_markers(&mut tags);
+        assert_eq!(tags[2].str(), "acdbblocklookupparameter");
+        assert_eq!(tags[4].str(), "AcDbBlockLookupParameter");
     }
 }

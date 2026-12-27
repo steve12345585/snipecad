@@ -28,6 +28,8 @@ pub(super) struct EllipseM {
     center_mode: bool,
     arc_mode: bool,
     pts: Vec<Vec2>,
+    /// The Z of the first point ([`Session::point_z`]): the ellipse lies at it, as in AutoCAD.
+    z: Option<f64>,
     /// The `Rotation` option: the next value is the rotation around the major axis.
     rotation: bool,
     ellipse: Option<Ellipse>,
@@ -118,6 +120,9 @@ impl Interactive for EllipseM {
         }
     }
     fn input(&mut self, s: &mut Session, i: Input) -> Result<Step> {
+        if matches!(i, Input::Point(_)) {
+            self.z.get_or_insert(s.point_z());
+        }
         if let Some(e) = self.ellipse {
             let ge = Ellipse { start: 0.0, end: snipecad_geom::TAU, ..e };
             if self.included {

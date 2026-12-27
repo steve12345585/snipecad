@@ -55,8 +55,7 @@ fn copy_in_one_drawing_and_paste_in_another() {
             egui::OutputCommand::CopyText(t) => Some(t.clone()),
             _ => None,
         })
-    };
-    let text = text.expect("the copy is on the system clipboard as text");
+        .expect("the copy is on the system clipboard as text");
     assert_eq!(
         h.state().session.clipboard.len(),
         2,

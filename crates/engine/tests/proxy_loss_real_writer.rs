@@ -89,9 +89,12 @@ fn not_saved(r: &Value) -> Value {
     r.get("notSaved").cloned().unwrap_or(Value::Null)
 }
 
+/// A legacy-layout VISUALSTYLE is left out of an R2007 DWG (the encoder omits the
+/// fixed-layout records and counts them) and of a DXF of 2013 or later (#4785), and
+/// reported there; other files keep it and no save warns about it.
 #[test]
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
-fn legacy_visualstyles_warn_only_for_2007_dwg() {
+fn legacy_visualstyles_are_reported_where_the_file_leaves_them_out() {
     install();
     snipecad_io::dwg_worker::allow_in_process();
     let source = "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1021\n9\n$HANDSEED\n5\n100\n0\nENDSEC\n\
@@ -108,12 +111,12 @@ fn legacy_visualstyles_warn_only_for_2007_dwg() {
     for (format, version) in [("dwg", 2007), ("dwg", 2013), ("dxf", 2007)] {
         let start = session.log.len();
         let result = session.execute("document.bytes", &json!({"format": format, "version": version})).unwrap();
-        if format == "dwg" && version == 2007 {
-            assert_eq!(not_saved(&result), json!({"VISUALSTYLE": 1}));
-            assert!(session.log[start..].iter().any(|message| message.contains("VISUALSTYLE")));
+        if lost {
+            assert_eq!(not_saved(&result), json!({ "VISUALSTYLE": 1 }), "{format} {version}");
+            assert!(session.log[start..].iter().any(|message| message.contains("VISUALSTYLE")), "{format} {version}");
         } else {
-            assert_eq!(not_saved(&result), Value::Null);
-            assert!(!session.log[start..].iter().any(|message| message.contains("VISUALSTYLE")));
+            assert_eq!(not_saved(&result), Value::Null, "{format} {version}");
+            assert!(!session.log[start..].iter().any(|message| message.contains("VISUALSTYLE")), "{format} {version}");
         }
     }
 }

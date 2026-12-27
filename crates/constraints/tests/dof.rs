@@ -464,3 +464,23 @@ fn tangent_circle_that_swaps_a_round_ellipse_axes_is_kept() {
     assert!(ell(&d, e).ratio <= 1.0);
     assert!(all_satisfied(&d));
 }
+
+/// Far from the origin a length may be a little off, a direction not.
+#[test]
+fn a_direction_does_not_hold_by_its_coordinates_being_large() {
+    for at in [0.0, 1e8] {
+        let mut d = Drawing::default();
+        let a = line(&mut d, (at, at), (at + 10.0, at));
+        let slanted = line(&mut d, (at, at + 5.0), (at + 10.0, at + 5.1));
+        let level = line(&mut d, (at, at + 5.0), (at + 10.0, at + 5.0));
+        let upright = line(&mut d, (at, at), (at, at + 10.0));
+        let curve = spline(&mut d, &[(at + 10.0, at), (at + 12.0, at + 1.0), (at + 14.0, at + 3.0), (at + 16.0, at)]);
+        let straight = spline(&mut d, &[(at + 10.0, at), (at + 12.0, at), (at + 14.0, at + 3.0), (at + 16.0, at)]);
+        let check = |k: K, h: Handle| holds(&d, &con(k, &[w(a), w(h)]));
+        assert!(check(K::Parallel, level) && !check(K::Parallel, slanted), "{at}");
+        assert!(check(K::Perpendicular, upright) && !check(K::Perpendicular, slanted), "{at}");
+        assert!(check(K::Tangent, straight) && !check(K::Tangent, curve), "{at}");
+        let angle = |h: Handle, deg: &str| holds(&d, &dim(K::Angular, &[w(a), w(h)], deg));
+        assert!(angle(upright, "90") && !angle(upright, "89"), "{at}");
+    }
+}

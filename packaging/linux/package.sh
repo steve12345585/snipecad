@@ -249,8 +249,16 @@ CLI_WRAPPER
   DROP_LIB_TREE=
   # shellcheck disable=SC2016
   [[ -d "$NFPM_STAGE/usr/lib" ]] || DROP_LIB_TREE='\|^  - src: \${STAGE}/usr/lib/|,+2d;'
+  # Without the man pages and completions (a cross build with no EMULATOR, or --skip-build without
+  # the example), their entries are dropped: nfpm.yaml names them one by one.
+  DROP_CLI_DOCS=
+  [[ -f "$NFPM_STAGE/usr/share/zsh/site-functions/_$NFPM_CLI" ]] || DROP_CLI_DOCS='/^  # cli-docs:begin/,/^  # cli-docs:end/d;'
+  # The nightly has no MIME package (it doesn't take over CADCraft's file types).
+  DROP_MIME=
   # shellcheck disable=SC2016
-  sed "${DROP_LIB_TREE}s|\${STAGE}|$NFPM_STAGE|g;s|\${NFPM_BIN}|$NFPM_BIN|g;s|\${NFPM_CLI}|$NFPM_CLI|g" "$HERE/nfpm.yaml" >"$WORK/nfpm.yaml"
+  [[ -f "$NFPM_STAGE/usr/share/mime/packages/$NFPM_APP_ID.xml" ]] || DROP_MIME='\|^  - src: \${STAGE}/usr/share/mime/packages/|,+1d;'
+  # shellcheck disable=SC2016
+  sed "${DROP_LIB_TREE}${DROP_CLI_DOCS}${DROP_MIME}s|\${STAGE}|$NFPM_STAGE|g;s|\${NFPM_BIN}|$NFPM_BIN|g;s|\${NFPM_CLI}|$NFPM_CLI|g;s|\${NFPM_APP_ID}|$NFPM_APP_ID|g;s|\${NFPM_NAME}|$NFPM_NAME|g" "$HERE/nfpm.yaml" >"$WORK/nfpm.yaml"
   for fmt in deb rpm; do
     if has "$fmt"; then (cd "$ROOT" && nfpm package -f "$WORK/nfpm.yaml" -p "$fmt" -t "$DIST/$BASENAME.$fmt"); fi
   done
@@ -269,6 +277,20 @@ if has appimage; then
 set -eu
 APPDIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 case "${1-}" in
+  # `CADCraft-Nightly.AppImage cli <args>` runs the bundled cadcraft-cli, with its settings in the
+  # channel folder like the deb/rpm cadcraft-nightly-cli: an explicitly empty CADCRAFT_CONFIG_DIR
+  # still means "no settings folder", and --config-dir still wins.
+  cli)
+    shift
+    if [ ! -x "$APPDIR/usr/bin/cadcraft-cli" ]; then
+      echo "cadcraft: this AppImage was built without cadcraft-cli" >&2
+      exit 127
+    fi
+    if [ "${CADCRAFT_CONFIG_DIR+x}" != x ]; then
+      CADCRAFT_CONFIG_DIR="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}/cadcraft-nightly"
+      export CADCRAFT_CONFIG_DIR
+    fi
+    exec "$APPDIR/usr/bin/cadcraft-cli" "$@" ;;
   # The Launcher already named the profile (its version query does too); never pass it twice. A
   # plain version query answers without touching any profile.
   --launch-profile | --version | -V) exec "$APPDIR/usr/bin/snipecad" "$@" ;;

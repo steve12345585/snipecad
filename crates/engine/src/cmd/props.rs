@@ -2,6 +2,7 @@
 //! RENAME.
 
 mod change;
+pub(crate) use change::common_elevation;
 mod chprop;
 mod dash_units;
 mod matchprop;
@@ -10,6 +11,7 @@ mod set;
 pub(crate) mod xdata;
 
 pub use matchprop::MatchProps;
+pub(in crate::cmd) use set::LeftOut;
 use set::run_set;
 
 use snipecad_color::Color;
@@ -18,19 +20,23 @@ use serde_json::{Value, json};
 
 use super::{CommandSpec, always, bad, bool_or, f64_req, find_command, ok, point_req, str_param, targets};
 
-use crate::{Accept, Input, Interactive, Prompt, Result, Session, Step};
+use crate::{Accept, EngineError, Input, Interactive, Prompt, Result, Session, Step};
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
-        CommandSpec::new("properties", "Properties", run_get).menu(&["Modify", "Properties"]).alias(&["pr", "props", "ch"]).params("{handles?} → properties of the selection").noundo(),
+        CommandSpec::new("properties", "Properties", run_get).menu(&["Modify", "Properties"]).alias(&["pr", "props", "ch"]).params("{handles?} → properties of the selection").noundo().report_only(),
         CommandSpec::new("properties.set", "Set Properties", run_set).params(
             "{handles?, layer?, color?, linetype?, lineweight?, ltscale?, thickness?, transparency?: \"ByLayer\" | \"ByBlock\" | 0..90, visible?, annotative?, \
              <geometry fields: radius, center, start, end, text, height, rotation…>, text: style?, justify?, oblique?, backwards?, upsideDown?, positionX/Y/Z?, alignmentX/Y?, \
              mtext: style?, justify?, lineSpacing?, lineSpacingDistance?, lineSpacingStyle?: atLeast | exactly, positionX/Y/Z?, \
              dimension: dimStyle?, textOverride?, textRotation?, textPositionX/Y?, prefix?, suffix?, altPrefix?, altSuffix?, dimScale?, precision?, \
+             layout viewport: locked?, scale?: paper units per model unit | \"1:50\" (a viewport's only when every object of the call is a viewport, \
+             refused while one of them is locked, unless `locked` is false), \
              <dimension style variables (field or DIM* name, e.g. textHeight / DIMTXT) set as overrides of each dimension>, clearOverrides?, clear?: [variable], \
+             multileaders: text?, style?, height?, dogleg? (attached text and block move with the landing's end), arrowSize?, \
+             polylines: closed?, width? (not on 3D ones), 3D polylines: vertex?: index from 0, with vertexX/Y/Z?, \
              xdata?: {\"APP\": [[code, value], …] | null} (replaces or removes that application's extended data; codes 1000–1071, points as [1010, [x, y, z]])} \
-             → {changed, locked, message?, ignored: keys no selected object took} (the keys are those of `properties.describe` rows): objects on locked layers \
+             → {changed: objects that took at least one key, locked, message?, ignored: keys no selected object took} (the keys are those of `properties.describe` rows): objects on locked layers \
              (and, during REFEDIT, outside the working set) are left out, and `message` says how many",
         ),
         CommandSpec::new("chprop", "Change Properties", run_set)
@@ -44,7 +50,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .params(
                 "{handles?, type?: one of the `types` names, to describe only those objects} → {types: [{type, count}], filter?, count, \
                  groups: [{name, rows: [{key, label, kind, value, varies, display, editable, note?, overridden?, options?: [{value, label}], quick?}]}]} \
-                 (each row's `key` is the `properties.set` key that changes it; text, mtext and dimensions have their own groups)",
+                 (each row's `key` is the `properties.set` key that changes it; text, mtext, dimensions and layout viewports have their own groups)",
             )
             .noundo(),
         CommandSpec::new("matchprop", "Match Properties", matchprop::run_matchprop)
@@ -68,7 +74,15 @@ pub fn specs() -> Vec<CommandSpec> {
             .params("{thickness} (THICKNESS: the 3D thickness given to new lines, arcs, circles, points and polylines; may be negative) → {thickness}")
             .transparent()
             .interactive(|_| Ok(Box::new(ThicknessM))),
-        CommandSpec::new("limits", "Drawing Limits", run_limits).menu(&["Format", "Drawing Limits"]).params("{min: [x,y], max: [x,y]}"),
+        CommandSpec::new("limits", "Drawing Limits", run_limits)
+            .menu(&["Format", "Drawing Limits"])
+            .params("{min: [x,y], max: [x,y]} (the command line asks for the lower left, then the upper right corner; Enter keeps each)")
+            .interactive(|s| {
+                if s.space().is_paper() {
+                    return Err(EngineError::Other(LIMITS_PAPER_SPACE.into()));
+                }
+                Ok(Box::new(LimitsM::default()))
+            }),
         CommandSpec::new("style", "Text Style...", run_style)
             .menu(&["Format", "Text Style..."])
             .alias(&["st"])
@@ -103,7 +117,7 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("rename", "Rename...", run_rename)
             .menu(&["Format", "Rename..."])
             .alias(&["ren", "-rename"])
-            .params("{table: layer|linetype|style|dimstyle|block|mleaderstyle|tablestyle|view|ucs|vport, from, to}")
+            .params("{table: layer|linetype|style|dimstyle|block|mleaderstyle|tablestyle|view|ucs|vport|material|plotstyle, from, to} (not renamed: materials Global, ByLayer and ByBlock, plot style Normal, and plot styles of a drawing of colour-dependent ones, PSTYLEMODE 1)")
             .interactive(|_| Ok(Box::new(rename::RenameM::default()))),
     ]
 }
@@ -139,7 +153,7 @@ pub(super) fn entity_props(d: &snipecad_doc::Drawing, e: &snipecad_doc::Entity) 
         }
         match &e.kind {
             EntityKind::Line(l) => {
-                o.insert("length".into(), json!(l.a.xy().dist(l.b.xy())));
+                o.insert("length".into(), json!((l.b - l.a).len()));
                 o.insert("angle".into(), json!(l.a.xy().angle_to(l.b.xy()).to_degrees()));
             }
             EntityKind::Circle(c) => {
@@ -422,9 +436,18 @@ fn run_units(s: &mut Session, p: &Value) -> Result<Value> {
     )
 }
 
+const LIMITS_PAPER_SPACE: &str = "A layout's limits are its sheet; switch to Model space to set drawing limits.";
+
 fn run_limits(s: &mut Session, p: &Value) -> Result<Value> {
     let a = point_req("limits", p, "min")?;
     let b = point_req("limits", p, "max")?;
+    // Keeping both corners (Enter twice) changes nothing, so it records no undo step and keeps
+    // a pending Redo. A missing or non-finite stored corner never compares equal and is rewritten;
+    // only X and Y are compared because LIMMIN/LIMMAX are 2D points.
+    let h = &s.doc()?.header;
+    if h.point("LIMMIN").map(cadcraft_geom::Vec3::xy) == Some(a) && h.point("LIMMAX").map(cadcraft_geom::Vec3::xy) == Some(b) {
+        return ok();
+    }
     let d = s.doc_mut()?;
     d.header.set("LIMMIN", snipecad_doc::HVal::Point(a.to3(0.0)));
     d.header.set("LIMMAX", snipecad_doc::HVal::Point(b.to3(0.0)));
@@ -453,7 +476,7 @@ fn styles_json(d: &snipecad_doc::Drawing) -> Value {
     json!({ "current": cur, "styles": d.text_styles.iter().map(|t| style_json(t, &cur)).collect::<Vec<_>>() })
 }
 
-fn run_style(s: &mut Session, p: &Value) -> Result<Value> {
+pub(super) fn run_style(s: &mut Session, p: &Value) -> Result<Value> {
     let name = str_param(p, "name").ok_or_else(|| bad("style", "`name` is required"))?.trim().to_string();
     if name.is_empty() || name.len() > 255 {
         return Err(bad("style", "bad style name"));
@@ -499,9 +522,8 @@ fn run_style(s: &mut Session, p: &Value) -> Result<Value> {
     // Dimensions whose text uses the style drop the geometry they were read with when it
     // changed: their text changes with it. Only making it current keeps that geometry.
     if before.as_ref() != d.text_styles.get(idx) {
-        let text_style_of: std::collections::HashMap<String, String> =
-            d.dim_styles.iter().map(|st| (st.name.to_ascii_lowercase(), st.text_style.clone())).collect();
-        regen_dims(d, |dm| dim_text_style(dm, &text_style_of).eq_ignore_ascii_case(&name))?;
+        regen_dims_using_text_style(d, &name)?;
+        super::table::refit_text_style(d, &name);
     }
     if bool_or(p, "current", true) {
         d.header.set_str("TEXTSTYLE", &name);
@@ -547,6 +569,26 @@ pub(super) fn text_styles_in_use(d: &snipecad_doc::Drawing) -> Vec<String> {
                 _ => {}
             }
         }
+    }
+    out
+}
+
+/// The text styles object `e` names itself, its attributes' and its overrides' included.
+pub(in crate::cmd) fn object_text_styles(e: &cadcraft_doc::Entity) -> Vec<String> {
+    let mut out: Vec<String> = super::blocks::object_attribs(e).iter().flat_map(attrib_text_styles).collect();
+    match &e.kind {
+        EntityKind::Text(t) => out.push(t.style.clone()),
+        EntityKind::MText(t) => out.push(t.style.clone()),
+        EntityKind::AttDef(a) => out.extend(attrib_text_styles(a)),
+        EntityKind::MLeader(m) => out.extend(m.text.iter().map(|t| t.style.clone())),
+        // A dimension's own text style (a DIMTXSTY override), which a rename follows too.
+        EntityKind::Dimension(dm) => out.extend(
+            dm.overrides
+                .iter()
+                .filter(|(k, _)| cadcraft_doc::DimStyle::field_name(k) == Some("textStyle"))
+                .filter_map(|(_, v)| super::blocks::purge::override_name(v)),
+        ),
+        _ => {}
     }
     out
 }
@@ -743,6 +785,13 @@ pub(super) fn regen_dims(d: &mut snipecad_doc::Drawing, uses: impl Fn(&snipecad_
     Ok(())
 }
 
+/// [`regen_dims`] for the dimensions whose text is drawn with text style `name` (any case).
+pub(crate) fn regen_dims_using_text_style(d: &mut cadcraft_doc::Drawing, name: &str) -> Result<()> {
+    let text_style_of: std::collections::HashMap<String, String> =
+        d.dim_styles.iter().map(|st| (st.name.to_ascii_lowercase(), st.text_style.clone())).collect();
+    regen_dims(d, |dm| dim_text_style(dm, &text_style_of).eq_ignore_ascii_case(name))
+}
+
 /// The text style a dimension's text is drawn with: its DIMTXSTY override, else its style's
 /// (`text_style_of`: lower-case dimension style name → text style).
 fn dim_text_style(dm: &snipecad_doc::Dimension, text_style_of: &std::collections::HashMap<String, String>) -> String {
@@ -871,9 +920,18 @@ fn dim_overrides(p: &Value) -> Result<serde_json::Map<String, Value>> {
     Ok(o)
 }
 
-/// Per-dimension style overrides (DIMOVERRIDE): merge fields, or `clear` them.
+/// Per-dimension style overrides (DIMOVERRIDE): merge fields, or `clear` them. A dimension on a
+/// locked layer, or outside the working set of a reference edited in place, is left as it is and
+/// counted in `locked`.
 pub(super) fn dim_override(s: &mut Session, p: &Value) -> Result<Value> {
-    let hs = targets(s, p)?;
+    let all = targets(s, p)?;
+    // A handle that names no object is an error here, as it was when every target was written to
+    // (`split_dimensions` passes over what is no dimension, and would pass over this too).
+    let d = s.doc()?;
+    if let Some(h) = all.iter().copied().find(|h| d.entity(*h).is_none()) {
+        return Err(cadcraft_doc::DocError::NoEntity(h).into());
+    }
+    let (hs, left_out) = LeftOut::split_dimensions(s, all)?;
     let clear = bool_or(p, "clear", false);
     let fields: serde_json::Map<String, Value> = p
         .as_object()
@@ -890,23 +948,32 @@ pub(super) fn dim_override(s: &mut Session, p: &Value) -> Result<Value> {
     if !clear && good.is_empty() {
         return Err(bad("dimoverride", format!("no valid dimension variables given (ignored: {})", rejected.join(", "))));
     }
-    let d = s.doc_mut()?;
     let mut n = 0;
-    for h in &hs {
-        d.modify_entity(*h, |e| {
-            if let EntityKind::Dimension(dm) = &mut e.kind {
-                if clear {
-                    dm.overrides.clear();
+    // With no dimension to change the drawing is not touched: taking it for writing alone makes
+    // an undo step, and that drops what could be redone.
+    if !hs.is_empty() {
+        let d = s.doc_mut()?;
+        for h in &hs {
+            d.modify_entity(*h, |e| {
+                if let EntityKind::Dimension(dm) = &mut e.kind {
+                    if clear {
+                        dm.overrides.clear();
+                    }
+                    for (k, v) in &good {
+                        dm.overrides.insert(k.clone(), v.clone());
+                    }
+                    if good.contains_key("textInside") {
+                        crate::cmd::annotate::forget_text_inside(dm);
+                    }
+                    dm.block = None;
+                    n += 1;
                 }
-                for (k, v) in &good {
-                    dm.overrides.insert(k.clone(), v.clone());
-                }
-                dm.block = None;
-                n += 1;
-            }
-        })?;
+            })?;
+        }
     }
-    Ok(json!({ "changed": n, "ignored": rejected }))
+    let mut r = json!({ "changed": n, "ignored": rejected });
+    left_out.add_to(&mut r, n);
+    Ok(r)
 }
 
 fn run_tablestyle(s: &mut Session, p: &Value) -> Result<Value> {
@@ -919,6 +986,7 @@ fn run_tablestyle(s: &mut Session, p: &Value) -> Result<Value> {
                 d.table_styles.len() - 1
             }
         };
+        let before = d.table_styles.get(idx).cloned();
         if let Some(st) = d.table_styles.get_mut(idx) {
             if let Some(h) = p.get("textHeight").and_then(Value::as_f64).filter(|h| h.is_finite() && *h > 0.0) {
                 st.text_height = h;
@@ -933,7 +1001,10 @@ fn run_tablestyle(s: &mut Session, p: &Value) -> Result<Value> {
                 st.header = b;
             }
         }
-        super::table::tablestyle_cell_style(d, name, p)?;
+        let cell_style = super::table::tablestyle_cell_style(d, name, p)?;
+        if let Some(before) = before {
+            super::table::restyle_tables(d, &before, cell_style);
+        }
         if bool_or(p, "current", true) {
             d.header.set_str("CTABLESTYLE", name);
         }
@@ -987,11 +1058,18 @@ fn run_ptype(s: &mut Session, p: &Value) -> Result<Value> {
             v.as_i64().filter(|m| (0..=100).contains(m) && m & !96 <= 4).ok_or_else(|| bad("ddptype", "`pdmode` must be 0..4, plus 32 and/or 64"))?,
         ),
     };
+    // Taking write access alone records an Undo step, even if the values are unchanged.
+    let header = &s.doc()?.header;
+    let mode = mode.filter(|&m| m != header.i64("PDMODE", 0));
+    let size = p.get("pdsize").and_then(Value::as_f64).filter(|&z| z != header.f64("PDSIZE", 0.0));
+    if mode.is_none() && size.is_none() {
+        return ok();
+    }
     let d = s.doc_mut()?;
     if let Some(m) = mode {
         d.header.set_i64("PDMODE", m);
     }
-    if let Some(z) = p.get("pdsize").and_then(Value::as_f64) {
+    if let Some(z) = size {
         d.header.set_f64("PDSIZE", z);
     }
     ok()
@@ -1008,6 +1086,8 @@ fn run_rename(s: &mut Session, p: &Value) -> Result<Value> {
             (set.run)(s, &json!({ "name": from, "newName": to }))?;
         }
         "block" => rename::block(s, &from, &to)?,
+        "material" | "materials" => rename::material(s, &from, &to)?,
+        "plotstyle" | "plotstyles" => rename::plotstyle(s, &from, &to)?,
         "mleaderstyle" | "multileaderstyle" => rename::simple(s, "mleaderstyle", &from, &to)?,
         "tablestyle" | "view" | "ucs" | "vport" => rename::simple(s, &table, &from, &to)?,
         "style" | "textstyle" => {
@@ -1039,6 +1119,8 @@ fn run_rename(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             };
             d.layers.iter_mut().for_each(|l| fix(&mut l.linetype));
+            d.layer_states.iter_mut().flat_map(|s| s.layers.iter_mut()).for_each(|l| fix(&mut l.linetype));
+            super::layer::rename_linetype_in_copies(d, &from, &to);
             if d.header.str("CELTYPE", "ByLayer").eq_ignore_ascii_case(&from) {
                 d.header.set_str("CELTYPE", &to);
             }
@@ -1087,6 +1169,25 @@ mod tests {
         assert_eq!(col(&s), Color::ByLayer);
         s.execute("properties.set", &json!({ "handles": [h], "color": 0 })).unwrap();
         assert_eq!(col(&s), Color::ByBlock);
+    }
+
+    /// A saved layer state follows a renamed linetype: restoring it gave the layer the old name,
+    /// which the drawing no longer had.
+    #[test]
+    fn a_layer_state_follows_a_renamed_linetype() {
+        let mut s = Session::new();
+        s.execute("linetype", &json!({ "load": "DASHED" })).unwrap();
+        s.execute("layer.new", &json!({ "name": "GUIDE", "linetype": "DASHED" })).unwrap();
+        s.execute("layerstate.save", &json!({ "name": "S" })).unwrap();
+        s.execute("layer.set", &json!({ "name": "GUIDE", "linetype": "Continuous" })).unwrap();
+        s.execute("rename", &json!({ "table": "linetype", "from": "dashed", "to": "TIRETS" })).unwrap();
+        s.execute("layerstate.restore", &json!({ "name": "S" })).unwrap();
+        assert_eq!(s.doc().unwrap().layer("GUIDE").unwrap().linetype, "TIRETS");
+        for _ in 0..2 {
+            s.execute("undo", &json!({})).unwrap();
+        }
+        s.execute("layerstate.restore", &json!({ "name": "S" })).unwrap();
+        assert_eq!(s.doc().unwrap().layer("GUIDE").unwrap().linetype, "DASHED", "undo takes the state back too");
     }
 
     #[test]

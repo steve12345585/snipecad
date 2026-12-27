@@ -69,6 +69,7 @@ pub fn layout_mtext_entity(d: &Drawing, t: &snipecad_doc::MText) -> snipecad_fon
             heights: if c.kind == snipecad_doc::MTextColumnType::Dynamic && !c.auto_height { c.heights.clone() } else { Vec::new() },
             reversed: c.flow_reversed,
         }),
+        break_long_words: false,
     };
     snipecad_fonts::layout_mtext_with(&t.contents, &params)
 }
@@ -102,12 +103,13 @@ pub(crate) fn mtext(b: &mut Builder, ctx: &Ctx, layer: &str, t: &snipecad_doc::M
             _ => Ink { rgb: Rgb(255, 255, 255), aci7: false, aci: 0 },
         };
         b.tris(ctx, fill_ink, &tris);
-        if use_mask && let Some(p) = b.list.prims.get_mut(n) {
-            p.kind = super::Kind::Mask;
+        if use_mask {
+            b.mask(n);
         }
     }
+    let by_layer = ink(Color::ByLayer, layer_color, ctx.block_color);
     for p in &l.pieces {
-        b.shaped(ctx, mtext_color(p.color, rgb), lw, &p.shaped);
+        b.shaped(ctx, mtext_color(p.color, rgb, by_layer), lw, &p.shaped);
     }
 }
 

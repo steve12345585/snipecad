@@ -1,4 +1,4 @@
-//! The Properties palette's text, mtext and dimension rows come from `properties.describe`: a
+//! The Properties palette's text, mtext, dimension and viewport rows come from `properties.describe`: a
 //! dimension's text height is an override of that dimension, several objects of one type edit
 //! together, styles are picked from the drawing's, and a fixed-height text style shows the
 //! height it fixes instead of a field that would change nothing.
@@ -11,7 +11,8 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{Queryable, by};
 use serde_json::json;
 
-/// The palettes with `setup` run on a new drawing, then everything in it selected.
+/// The palettes with `setup` run on a new drawing, then everything in model space selected
+/// unless `setup` left a selection of its own.
 fn palettes(setup: impl FnOnce(&mut CadApp)) -> Harness<'static, CadApp> {
     harness(setup, false)
 }
@@ -20,8 +21,10 @@ fn palettes(setup: impl FnOnce(&mut CadApp)) -> Harness<'static, CadApp> {
 fn harness(setup: impl FnOnce(&mut CadApp), render: bool) -> Harness<'static, CadApp> {
     let mut app = CadApp::new(Session::default(), Services::default());
     setup(&mut app);
-    let all: Vec<String> = app.session.doc().unwrap().model.iter().map(|e| e.handle.hex()).collect();
-    app.run("select", json!({ "handles": all })).unwrap();
+    if app.session.selection().is_empty() {
+        let all: Vec<String> = app.session.doc().unwrap().model.iter().map(|e| e.handle.hex()).collect();
+        app.run("select", json!({ "handles": all })).unwrap();
+    }
     let builder = Harness::builder().with_size(vec2(400.0, 3000.0));
     let builder = if render { builder.wgpu() } else { builder };
     let mut h = builder.build_ui_state(
@@ -122,17 +125,42 @@ fn an_mtext_style_is_picked_from_the_drawing_styles() {
         app.run("style", json!({ "name": "Notes", "current": false })).unwrap();
         app.run("mtext", json!({ "at": [0, 0], "text": "One", "height": 2.5 })).unwrap();
     });
-    h.get_by_label("Standard").click();
+    h.get_by_role_and_label(Role::Button, "Annotative: No");
+    h.get_by_role_and_label(Role::Button, "Style: Standard").click();
     h.run_steps(3);
     h.get_by_label("Notes").click();
     h.run_steps(3);
     assert_eq!(mtext(h.state()).style, "Notes");
     // Justify is a choice too.
-    h.get_by_label("Top left").click();
+    h.get_by_role_and_label(Role::Button, "Justification: Top left").click();
     h.run_steps(3);
     h.get_by_label("Middle center").click();
     h.run_steps(3);
     assert_eq!(mtext(h.state()).attach, 5);
+}
+
+/// #2873: a multileader's text style is a row too, beside its contents and height.
+#[test]
+fn a_multileader_text_style_is_picked_from_the_drawing_styles() {
+    let mut h = palettes(|app| {
+        app.run("style", json!({ "name": "Notes", "current": false })).unwrap();
+        app.run("mleader", json!({ "points": [[0, 0], [20, 20]], "text": "One" })).unwrap();
+    });
+    h.get_by_role_and_label(Role::Button, "Text style: Standard").click();
+    h.run_steps(3);
+    h.get_by_label("Notes").click();
+    h.run_steps(3);
+    let d = h.state().session.doc().unwrap();
+    let style = d.model.iter().find_map(|e| if let EntityKind::MLeader(m) = &e.kind { m.text.as_ref().map(|t| t.style.as_str()) } else { None });
+    assert_eq!(style, Some("Notes"));
+}
+
+#[test]
+fn mtext_columns_are_exposed_as_read_only_text() {
+    let h = palettes(|app| {
+        app.run("mtext", json!({ "at": [0, 0], "text": "One", "width": 40, "columns": { "height": 20, "count": 3 } })).unwrap();
+    });
+    h.get(by().role(Role::Label).value("Columns: Static (3)"));
 }
 
 #[test]
@@ -175,7 +203,12 @@ fn other_objects_keep_their_own_rows() {
 fn pictures_of_the_rows() {
     let Some(directory) = std::env::var_os("SNIPECAD_PROPERTIES_SHOTS").map(std::path::PathBuf::from) else { return };
     std::fs::create_dir_all(&directory).unwrap();
-    let shots: [(&str, fn(&mut CadApp)); 3] = [
+    let shots: [(&str, fn(&mut CadApp)); 5] = [
+        ("properties-viewport.png", viewport),
+        ("properties-viewport-locked.png", |app| {
+            viewport(app);
+            app.run("properties.set", json!({ "locked": true })).unwrap();
+        }),
         ("properties-dimension.png", |app| {
             app.run("dimlinear", json!({ "p1": [0, 0], "p2": [10, 0], "at": [5, 3] })).unwrap();
             let h = app.session.doc().unwrap().model.last().unwrap().handle.hex();
@@ -194,4 +227,42 @@ fn pictures_of_the_rows() {
         h.run_steps(2);
         h.render().unwrap().save(directory.join(name)).unwrap();
     }
+}
+
+#[test]
+fn text_typed_in_one_drawing_never_reaches_another() {
+    let texts = |app: &CadApp| -> Vec<(String, String)> {
+        app.session
+            .doc()
+            .unwrap()
+            .model
+            .iter()
+            .filter_map(|e| if let EntityKind::Text(t) = &e.kind { Some((e.handle.hex(), t.value.clone())) } else { None })
+            .collect()
+    };
+    let mut h = palettes(|app| {
+        app.run("text", json!({ "at": [0, 0], "text": "First", "height": 1 })).unwrap();
+    });
+    let first = h.state().session.active;
+    let handle = texts(h.state())[0].0.clone();
+    // Typed into the Contents field, not confirmed yet.
+    field(&h, "First").focus();
+    h.run_steps(2);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, Key::A);
+    h.run_steps(1);
+    field(&h, "First").type_text("Typed");
+    h.run_steps(2);
+    // Meanwhile a script or an agent opens another drawing and selects a text there with the
+    // same handle (handles repeat across drawings).
+    h.state_mut().run("new", json!({})).unwrap();
+    h.state_mut().run("text", json!({ "at": [0, 0], "text": "Second", "height": 1 })).unwrap();
+    h.state_mut().run("select", json!({ "handles": [handle] })).unwrap();
+    h.run_steps(3);
+    // Enter, as the field had focus: the second drawing keeps its text.
+    h.key_press(Key::Enter);
+    h.run_steps(3);
+    assert_eq!(texts(h.state()), [(handle.clone(), "Second".to_string())]);
+    h.state_mut().run("document.switch", json!({ "index": first })).unwrap();
+    h.run_steps(3);
+    assert_eq!(texts(h.state()), [(handle, "First".to_string())]);
 }

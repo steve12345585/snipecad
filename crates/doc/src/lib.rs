@@ -15,12 +15,14 @@ mod gdt;
 mod header;
 pub mod library;
 mod names;
+mod ole;
 mod plotstyle;
 mod plotter;
 mod raster;
 mod refedit;
 mod store;
 mod tables;
+pub mod vp_layers;
 mod xclip;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -31,16 +33,20 @@ pub use snipecad_geom as geom;
 pub use constraint::*;
 pub use entity::*;
 pub use extents::{
-    BlockBoundsCache, MAX_BLOCK_DEPTH, ViewportBounds, entity_bounds, entity_bounds_cached, extent_bounds, extent_bounds_cached, ole_frame,
-    ole_frame_accepts, ole_frame_transform, point_on_defpoints,
+    BlockBoundsCache, MAX_BLOCK_DEPTH, STROKE_ADV_MAX, STROKE_ADV_MIN, ViewportBounds, entity_bounds, entity_bounds_cached, extent_bounds,
+    extent_bounds_cached, has_ole_picture, ole_data, ole_frame, ole_frame_accepts, ole_frame_transform, ole_key, point_on_defpoints,
 };
 pub use format::Format;
 pub use gdt::*;
 pub use header::{HVal, Header};
 pub use names::{Named, NamedList, NamedMap};
+pub use ole::{
+    bitmap_file as ole_bitmap_file, compound_file as ole_compound_file, dib_fits, dib_of_rgba, emf_bytes as ole_emf_bytes,
+    frame_data as ole_frame_data, is_metafile as ole_is_metafile,
+};
 pub use plotstyle::*;
 pub use plotter::*;
-pub use raster::{Raster, Rasters};
+pub use raster::{OleKey, Raster, Rasters, RastersRef};
 pub use refedit::{RefEdit, WorkItem, XrefSource};
 pub use store::EntityStore;
 pub use tables::*;
@@ -140,6 +146,13 @@ pub struct Drawing {
     /// Plot style tables kept with the drawing (STYLESMANAGER); they shadow built-in tables of
     /// the same name.
     pub plot_style_tables: Vec<PlotStyleTable>,
+    /// Named page setups (the PLOTSETTINGS objects of the `ACAD_PLOTSETTINGS` dictionary), in
+    /// file order: plot settings saved under a name that a layout or a plot can take.
+    pub page_setups: Vec<NamedPageSetup>,
+    /// The file's `ACAD_PLOTSETTINGS` dictionary and the PLOTSETTINGS objects in it that
+    /// [`Drawing::page_setups`] were read from; `None` when none were read. Saving rewrites or
+    /// leaves out only these: any other object of the dictionary stays as read.
+    pub file_page_setups: Option<FilePageSetups>,
     /// Parametric constraints (GEOMCONSTRAINT / DIMCONSTRAINT).
     pub constraints: Vec<Constraint>,
     /// User parameters and parametric settings.
@@ -148,6 +161,14 @@ pub struct Drawing {
     pub scales: Vec<AnnoScale>,
     /// Next free handle.
     pub handseed: u64,
+    /// The furthest seed this drawing and its copies (the undo steps) have reached: an undo
+    /// brings an older `handseed` back, and new handles still start above every handle given
+    /// out meanwhile, so an old name of an undone object never reaches a new one (#4010).
+    pub handle_floor: HandleFloor,
+    /// The handles below `handseed` this drawing passed over to start where `handle_floor`
+    /// stands: a copy of it that was later undone gave them out, this drawing did not
+    /// ([`Drawing::gave_out`]).
+    pub passed_over: Vec<std::ops::Range<u64>>,
     /// Handles a file's records hold in the reserved band, recorded while reading before the
     /// record is placed: [`Drawing::new_handle`] skips them meanwhile. [`Drawing::bump_handseed`]
     /// does not follow them (#913). Emptied once the file is read; never written to a file.
@@ -236,10 +257,14 @@ impl Drawing {
             layer_states: Vec::new(),
             groups: Vec::new(),
             plot_style_tables: Vec::new(),
+            page_setups: Vec::new(),
+            file_page_setups: None,
             constraints: Vec::new(),
             parametric: Parametric::default(),
             scales: imperial_scales(),
             handseed: 0x100,
+            handle_floor: HandleFloor::default(),
+            passed_over: Vec::new(),
             reserved_handles: BTreeSet::new(),
             hidden_objects: BTreeSet::new(),
             ucs_previous: Vec::new(),
@@ -256,9 +281,38 @@ impl Drawing {
     /// Allocate a fresh handle: [`Drawing::next_handle`], with the seed moved past it. Past the
     /// top of the range the drawing goes on growing in the reserved band (#913).
     pub fn new_handle(&mut self) -> Handle {
+        let (pass, start) = self.handle_floor.start(self.handseed);
+        if pass > self.handle_floor.pass {
+            // A later copy went on past the top of the range: this one goes on in that pass, from
+            // where it stands, and gave out none of the band below it.
+            self.handle_floor.pass = pass;
+            if start > HANDLE_LIMIT {
+                self.passed_over.push(HANDLE_LIMIT..start);
+            }
+        } else if start > self.handseed {
+            self.passed_over.push(self.handseed..start);
+        }
+        self.handseed = start;
         let h = self.next_handle();
         self.handseed = h.0.checked_add(1).unwrap_or(HANDLE_LIMIT);
+        if h.0 < start || h.0 == u64::MAX {
+            // The search went past the top of the range: the seed is in the next pass.
+            self.handle_floor.pass += 1;
+        }
+        self.handle_floor.raise(self.handle_floor.pass, self.handseed);
         h
+    }
+    /// Whether this drawing gave `h` out: it is below the seed and not one the drawing passed over
+    /// because an undone copy of it had given it out.
+    pub fn gave_out(&self, h: Handle) -> bool {
+        h.0 < self.handseed && !self.passed_over.iter().any(|r| r.contains(&h.0))
+    }
+    /// Give this drawing a floor of its own, at the value it has now: for a copy that becomes a
+    /// separate drawing (another document, a file written from it), so new handles in one do not
+    /// move the other's.
+    pub fn detach_floor(&mut self) {
+        let reached = self.handle_floor.reached();
+        self.handle_floor = HandleFloor { reached: std::sync::Arc::new(std::sync::Mutex::new(reached)), pass: self.handle_floor.pass };
     }
     /// The handle [`Drawing::new_handle`] gives out next (AutoCAD's `HANDSEED`), without taking it:
     /// the first one at or above the seed that nothing holds. It skips
@@ -285,7 +339,7 @@ impl Drawing {
                 || self.foreign.handles.contains_key(&Handle(h))
                 || (h >= HANDLE_LIMIT && (self.reserved_handles.contains(&h) || self.handle_in_use(Handle(h))))
         };
-        let mut h = self.handseed;
+        let mut h = self.handle_floor.start(self.handseed).1;
         // Counted only once a handle is skipped, so the usual first-try answer costs nothing.
         let mut steps_left: Option<usize> = None;
         while held(h) {
@@ -330,6 +384,7 @@ impl Drawing {
     pub fn bump_handseed(&mut self, h: Handle) {
         if h.0 >= self.handseed && h.0 < HANDLE_LIMIT {
             self.handseed = h.0 + 1;
+            self.handle_floor.raise(self.handle_floor.pass, self.handseed);
         }
     }
 

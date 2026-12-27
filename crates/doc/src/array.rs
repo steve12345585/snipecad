@@ -54,6 +54,15 @@ pub struct SourceEdit {
     pub objects: Vec<crate::Handle>,
     /// Objects with this handle or above were drawn while editing; they join the source too.
     pub first_new: u64,
+    /// Objects from before the edit whose handle is above that because they got another since.
+    pub older: BTreeSet<crate::Handle>,
+}
+
+impl SourceEdit {
+    /// Whether the object with the handle `h` was drawn while editing.
+    pub fn is_new(&self, h: crate::Handle) -> bool {
+        h.0 >= self.first_new && !self.older.contains(&h)
+    }
 }
 
 /// Rectangular or polar placement.

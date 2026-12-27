@@ -1,7 +1,7 @@
 # Interface languages
 
 Choose **Edit → Interface Language** and select **Auto (system language)**, **English**,
-**Українська**, **Português (Brasil)**, **Deutsch**, **Español**, **Čeština** (Czech), **Русский**, **Français**, **简体中文**, **Italiano**, **한국어** (Korean), **Svenska** (Swedish), **العربية** (Arabic), **עברית** (Hebrew), **Magyar** (Hungarian), **Türkçe** (Turkish), **Ελληνικά** (Greek), **Bosanski** (Bosnian), **ქართული** (Georgian), **Tiếng Việt** (Vietnamese), **தமிழ்** (Tamil), **Nederlands** (Dutch), **Português (Portugal)** (European Portuguese), or **Suomi** (Finnish).
+**Українська**, **Português (Brasil)**, **Deutsch**, **Español**, **Čeština** (Czech), **Slovenčina** (Slovak), **Русский**, **Français**, **简体中文**, **繁體中文**, **Italiano**, **한국어** (Korean), **Svenska** (Swedish), **العربية** (Arabic), **עברית** (Hebrew), **Magyar** (Hungarian), **Türkçe** (Turkish), **Ελληνικά** (Greek), **Bosanski** (Bosnian), **ქართული** (Georgian), **Tiếng Việt** (Vietnamese), **தமிழ்** (Tamil), **Nederlands** (Dutch), **Português (Portugal)** (European Portuguese), **Suomi** (Finnish), or **বাংলা** (Bangla).
 The interface updates without restarting, including the native macOS menus.
 The choice is saved with the other interface preferences (`snipecad.prefs`, beside the theme):
 eframe storage on the desktop, browser local storage on the web. Installations without a saved
@@ -22,7 +22,7 @@ Automation can select the language through the existing control channel:
 ```
 
 The `ui.set` method also accepts `{"interfaceLanguage":"cs"}`. Supported values are `auto`,
-`en`, `uk`, `pt-BR`, `de`, `es`, `cs`, `ru`, `fr`, `zh`, `it`, `ko`, `sv`, `ar`, `he`, `hu`, `tr`, `bs`, `el`, `ka`, `vi`, `ta`, `nl`, `pt-PT`, and `fi`; invalid values are rejected without changing the current
+`en`, `uk`, `pt-BR`, `de`, `es`, `cs`, `sk`, `ru`, `fr`, `zh`, `zh-TW`, `it`, `ko`, `sv`, `ar`, `he`, `hu`, `tr`, `bs`, `el`, `ka`, `vi`, `ta`, `nl`, `pt-PT`, `fi`, and `bn`; invalid values are rejected without changing the current
 selection. Resetting palettes keeps the language choice.
 
 ## Translation coverage
@@ -85,7 +85,7 @@ AI-assisted translations by @HolyZephyros written from SnipeCAD's English string
 or proprietary localization used as a source) and have not yet been reviewed by a native speaker.
 The bundled egui fonts cover `Ç Ğ İ Ö Ş Ü ç ğ ı ö ş ü`.
 
-Finnish has 1,803 catalog rows: the union of the existing catalogs, including the Ukrainian
+Finnish has 1,889 catalog rows: the union of the existing catalogs, including the Ukrainian
 reference, four contextual menu headings and two count templates. Its plural rule is `one|other`
 like English; after any number but 1 Finnish uses the partitive singular (`1 osallistuja`,
 `2 osallistujaa`). The menu headings **Muokkaa** (Edit) and **Muuta** (Modify) are kept apart, and
@@ -93,6 +93,19 @@ like English; after any number but 1 Finnish uses the partitive singular (`1 osa
 locale (`fi-FI`) selects Finnish; `sv-FI` keeps Swedish. The bundled fonts cover `ÄÖÅäöå` and
 `ŠšŽž`. The translation is AI-assisted (Claude Code), written from the English strings in
 ordinary Finnish CAD vocabulary; it has not yet been proofread line by line.
+
+Traditional Chinese has 2,397 catalog rows: it covers the Ukrainian reference and most of the
+other catalogs, with five contextual menu headings and two count templates, plus eight
+interface strings that no other catalog had yet. It does not yet cover the full union of the
+other catalogs (`Attribute Editor` is one string without a row); text without a row shows in
+English. Its plural rule is
+`one|other` like English; both forms read the same, since Chinese has no grammatical plural
+(`1 次提交`, `5 次提交`). The menu headings read **標註** (Dimension), **繪圖** (Draw),
+**編輯** (Edit), **修改** (Modify) and **檢視** (View). A Traditional Chinese system locale
+(`zh-TW`, `zh-Hant`, `zh-HK`, `zh-MO`) selects Traditional Chinese, while `zh-Hans`, `zh-CN`
+and bare `zh` select Simplified Chinese. The translation is written from the English strings in
+Taiwan CAD vocabulary (圖層, 標註, 視埠, 出圖); it has not yet been proofread line by line by
+a second native speaker.
 
 Drawing titles, layer/layout/block/style names, parameter names and expressions, text in a
 drawing, and command-line input are user data and retain their original spelling. Clickable
@@ -107,12 +120,14 @@ The bundled egui fonts cover Ukrainian (`Ґґ Єє Іі Її`), German (`ÄÖÜ 
 The translations add no font assets and work on the web without system fonts.
 
 Korean needs a font that covers **every Hangul character in its catalog** and the language
-picker label. The CJK font loaded in every language (Noto Sans CJK, Microsoft YaHei, PingFang)
-usually covers Hangul already, and then nothing more is loaded. Otherwise, only when Korean is
-chosen, desktop builds look for a `Hang`/`Kore` face from the optional `CRAFT_FONTS_DIR` input,
-then installed fonts: Malgun Gothic/Gulim on Windows, Apple SD Gothic Neo/AppleGothic on macOS,
-and Nanum Gothic or Noto CJK on Linux/FreeBSD. Collection faces are checked individually, and
-file reads/face scans are bounded. No system fonts or new font assets are redistributed.
+picker label. Installing the interface fonts loads no CJK or Hangul face up front; the on-demand
+loader adds a face for a script the first time a character of it is drawn, in any interface
+language. The CJK font (Noto Sans CJK, Microsoft YaHei, PingFang) usually covers Hangul already,
+and then nothing more is needed. Otherwise the Korean gate looks for a `Hang`/`Kore` face from the
+optional `CRAFT_FONTS_DIR` input, then installed fonts: Malgun Gothic/Gulim on Windows, Apple SD
+Gothic Neo/AppleGothic on macOS, and Nanum Gothic or Noto CJK on Linux/FreeBSD. Collection faces
+are checked individually, and file reads/face scans are bounded. No system fonts or new font
+assets are redistributed.
 
 Web builds cannot read installed fonts and embed no Korean face (to stay within hosting size
 limits), so the web interface stays English when Korean is chosen. Without a font covering the
@@ -185,9 +200,34 @@ first face has every Tamil letter the catalog uses (Nirmala UI or Latha on Windo
 or Tamil MN on macOS, Noto Sans Tamil, Lohit Tamil or Samyak Tamil on Linux), or the craft-fonts
 Noto Sans Tamil (`Taml`) face when a build embeds it; the web build keeps that face among its
 embedded ones. egui shapes the text with HarfRust, so vowel signs take their places around the
-consonant. Only the Tamil interface loads a Tamil font, so the picker shows **தமிழ்** there and
-**Tamil** in every other language. Without a Tamil font the saved `ta` choice is kept, the
+consonant. Only the Tamil interface installs that Tamil font up front, so the picker shows **தமிழ்**
+there and **Tamil** in every other language (other interfaces load a Tamil face on demand only when
+Tamil text is drawn). Without a Tamil font the saved `ta` choice is kept, the
 interface stays in English, and the language command reports that a Tamil font is needed.
+
+## Bangla (`bn`) interface
+
+Bangla has **2,227 rows**: 2,221 ordinary labels, four contextual `menu` headings and two count
+templates with one form (**1টি কমিট**, **5টি কমিট**). It started from the Bangla CADCraft and shared
+catalogs in [storytold/craft-i18n](https://github.com/storytold/craft-i18n) (`locales/bn/`); the
+wording was then revised throughout and 867 missing rows were written, AI-assisted, with
+@sarwar-uddin, a native speaker, choosing the vocabulary and checking it
+in the running app on 2026-12-18. It has not been proofread line by line.
+No other product's localization was consulted.
+
+The wording is easy, everyday Bangla. Words for tools and commands that people say in English are
+written in Bangla letters: লেয়ার (layer), ডাইমেনশন (dimension), ট্রিম (trim), সেভ (save), এডিট
+(edit). Everyday words stay Bangla: বৃত্ত (circle), চাপ (arc), কোণ (angle), মুছুন (delete). Prompts
+read "… দিন" for Specify, "… লিখুন" for Enter and "… নির্বাচন করুন" for Select. Keywords the engine
+accepts, numbers to type, 2D and 3D, and product and format names keep their spelling.
+
+As for Tamil, the Bangla interface loads an installed font whose first face has every Bangla letter
+the catalog uses (Nirmala UI or Vrinda on Windows, Kohinoor Bangla, Bangla Sangam MN or Bangla MN on
+macOS, Noto Sans Bengali or Lohit Bengali on Linux), or the craft-fonts `Beng` face when a build
+embeds it, and the picker shows **বাংলা** there and **Bangla** in every other language. Without such a
+font the saved `bn` choice is kept, the interface stays in English, and the language command reports
+that a Bangla font is needed. The web build embeds no Bangla face, so there the command points to the
+desktop app instead.
 
 ## Hebrew (`he`) interface
 

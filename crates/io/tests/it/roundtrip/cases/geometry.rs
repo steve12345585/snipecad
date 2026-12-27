@@ -103,6 +103,22 @@ pub(crate) fn spline_fit(closed: bool) -> Vec<Case> {
     )]
 }
 
+/// Fit-point splines with square-root and uniform knot spacing, open and closed, exact and within a
+/// fit tolerance.
+pub(crate) fn spline_fit_spacing() -> Vec<Case> {
+    let pts = [Vec2::ZERO, Vec2::new(2.0, 3.0), Vec2::new(5.0, -1.0), Vec2::new(8.0, 2.0)];
+    let mut cases = Vec::new();
+    for knots in [KnotParam::SqrtChord, KnotParam::Uniform] {
+        for tolerance in [0.0, 0.25] {
+            for closed in [false, true] {
+                let s = Spline::fit_with(&pts, closed, FitOptions { knots, tolerance, ..FitOptions::default() });
+                cases.push(case(&format!("spline/fit/{knots:?}/tolerance={tolerance}/closed={closed}"), EntityKind::Spline(s)));
+            }
+        }
+    }
+    cases
+}
+
 pub(crate) fn points_and_rays() -> Vec<Case> {
     let base = Vec3::new(1.25, -2.5, 3.75);
     vec![
@@ -263,6 +279,7 @@ pub(crate) fn tables() -> Vec<Case> {
             row_styles: Vec::new(),
             breaks: None,
             data_link: None,
+            kept: None,
         }),
     )]
 }

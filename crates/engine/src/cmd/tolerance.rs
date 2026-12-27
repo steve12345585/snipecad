@@ -271,18 +271,26 @@ impl Interactive for ToleranceM {
 }
 
 /// EXPLODE of a feature control frame: lines, circles, arcs, solids (arrowheads) and texts in the
-/// dimension style's text style.
+/// dimension style's text style. Each piece takes the colour it was drawn in, as in
+/// `cadcraft_render`: the boxes DIMCLRD, symbols and text DIMCLRT (ByBlock: the frame's own).
 pub(crate) fn explode(d: &Drawing, e: &Entity, t: &Tolerance) -> Vec<Entity> {
     let g = snipecad_render::tolerance_in(d, t);
     let st = d.dim_style(&t.style).cloned().unwrap_or_default();
     let wf = d.text_style(&st.text_style).map(|s| s.width_factor).filter(|w| w.is_finite() && *w > 0.0).unwrap_or(1.0);
-    let mk = |kind| Entity { handle: Handle(0), common: e.common.clone(), kind };
+    let mk = |color: Color, kind| {
+        let mut common = e.common.clone();
+        if color != Color::ByBlock {
+            common.color = color;
+        }
+        Entity { handle: Handle(0), common, kind }
+    };
     let mut v = Vec::new();
-    for p in g.frame.iter().chain(&g.symbols) {
+    let frame = g.frame.iter().map(|p| (st.dim_line_color, p));
+    for (color, p) in frame.chain(g.symbols.iter().map(|p| (st.text_color, p))) {
         match p {
             GdtPrim::Line(pts) => match pts.as_slice() {
-                [a, b] => v.push(mk(line(*a, *b))),
-                pts if pts.len() > 2 => v.push(mk(lwpoly(pts.iter().map(|q| PolyVertex::new(*q)).collect(), false))),
+                [a, b] => v.push(mk(color, line(*a, *b))),
+                pts if pts.len() > 2 => v.push(mk(color, lwpoly(pts.iter().map(|q| PolyVertex::new(*q)).collect(), false))),
                 _ => {}
             },
             GdtPrim::Circle { center, radius } => v.push(mk(super::helpers::circle(*center, *radius))),

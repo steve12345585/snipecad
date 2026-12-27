@@ -18,7 +18,7 @@
 //! - `snipecad:dirty` whenever unsaved changes appear or go away, `snipecad:failed` when the app
 //!   couldn't start and when a file the host sent with `snipecad:open`, or one picked or dropped
 //!   in the app, couldn't be opened. A LISP file is loaded rather than opened, and a load error
-//!   shows on the command line only.
+//!   is not posted: it shows on the command line, and in the status bar when the file is refused.
 //!
 //! In both host modes the app starts on the Start tab rather than an empty Drawing1, and the
 //! host guards leaving the page.
@@ -82,8 +82,8 @@ impl Bridge {
         self.host.post_dirty(app.session.docs.iter().any(|d| d.is_dirty()));
     }
 
-    fn post_save(&self, name: &str, bytes: &[u8]) -> Result<(), String> {
-        self.host.post_save(name, bytes, None, false)
+    fn post_save(&self, name: &str, bytes: &[u8], delivery: Delivery) -> Result<(), String> {
+        self.host.post_save(name, bytes, None, delivery == Delivery::SaveAs)
     }
 }
 
@@ -99,7 +99,10 @@ pub fn deliver(name: &str, _mime: &str, bytes: &[u8]) -> Result<(), String> {
 /// it to 255 characters); a blank one comes as `document` and becomes `Drawing.dxf`. An oversized
 /// drawing is refused before it is copied.
 fn receive_open(name: &str, data: &FileData, inbox: &crate::upload::Inbox) {
-    let name = if name == "document" { DEFAULT_NAME } else { name }.to_string();
+    // Sent without a name: `Drawing.dxf` is only what the tab says, and the first SAVE is a new
+    // file, so it can't replace another drawing the host keeps under that name.
+    let named = name != "document";
+    let name = if named { name } else { DEFAULT_NAME }.to_string();
     let FileData::Bytes(array) = data else {
         inbox.refuse(format!("Open: {name} came as a File; SnipeCAD reads bytes"));
         return;
@@ -109,5 +112,5 @@ fn receive_open(name: &str, data: &FileData, inbox: &crate::upload::Inbox) {
         inbox.refuse(e);
         return;
     }
-    inbox.receive(name, array.to_vec());
+    inbox.receive(name, array.to_vec(), named);
 }

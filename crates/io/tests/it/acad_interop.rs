@@ -337,8 +337,12 @@ fn stored_measurement_dxf(d: &Drawing) -> f64 {
 fn stored_measurement(d: &Drawing) -> f64 {
     snipecad_io::dwg_worker::allow_in_process();
     let dwg = write_with(d, "case.dwg", &SaveOptions { version: Some(Version::R2018), binary: false }).unwrap();
-    let dxf = String::from_utf8(craft_dwg::dwg_to_dxf(&dwg).unwrap()).unwrap();
-    let t = tags(&dxf);
+    String::from_utf8(craft_dwg::dwg_to_dxf(&dwg).unwrap()).unwrap()
+}
+
+/// Group 42 of a dimension in the DXF AutoCAD reads from `d`'s DWG.
+fn stored_measurement(d: &Drawing) -> f64 {
+    let t = tags(&dxf_of_dwg(d));
     let dim = t.iter().position(|(c, v)| *c == 0 && v == "DIMENSION").unwrap();
     t[dim..].iter().find(|(c, _)| *c == 42).unwrap().1.parse().unwrap()
 }
@@ -715,6 +719,21 @@ fn a_moved_aligned_attribute_scales_its_own_record_not_a_neighbours_at_that_dist
         let (read_height, written) = (as_read[0].1, back[0].1);
         assert!((written - 2.0 * read_height).abs() < 1e-9, "twice as far apart, twice the height read ({read_height}): {written}");
         assert!((back[1].1 - as_read[1].1).abs() < 1e-9, "the second is untouched: {} then {}", as_read[1].1, back[1].1);
+    }
+}
+
+/// The height last used with a text style (group 42) does not change how its texts are drawn: when
+/// only that differs, an Aligned text is still as it was read and keeps the height of its file.
+#[test]
+fn an_aligned_attribute_keeps_its_height_whatever_height_its_style_last_had() {
+    let mut d = read(two_aligned_attributes(105.0, 3.0, false).as_bytes(), "t.dxf").unwrap();
+    let as_read = aligned_heights(&d);
+    assert_eq!(as_read.len(), 2);
+    d.text_styles.iter_mut().for_each(|s| s.last_height = 3.7);
+    let back = aligned_heights(&read(write_dxf(&d).as_bytes(), "t.dxf").unwrap());
+    assert_eq!(back.len(), 2);
+    for ((tag, height), (_, h)) in as_read.iter().zip(&back) {
+        assert!((height - h).abs() < 1e-9, "{tag}: read with height {height}, written with {h}");
     }
 }
 

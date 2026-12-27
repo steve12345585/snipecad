@@ -19,6 +19,9 @@ so the site works at a domain root (`https://example.com/`), under a prefix
 (`https://example.com/tools/snipecad/`) and from a CDN bucket. The asset names carry a content
 hash, so they can be cached forever. Only `index.html` needs revalidation.
 
+On-demand interface fonts are fetched relative to the page under `fonts/ui/`. When embedding
+CADCraft directly in a host page (`data-host="page"`), keep `fonts/ui/` beside that host page.
+
 ## Required server settings
 
 - **MIME type:** serve `.wasm` as `application/wasm`. Browsers refuse to stream-compile it under
@@ -130,6 +133,13 @@ canvas.addEventListener("snipecad:ready", () => {
     detail: { name: "plan.dxf", bytes: drawingBytes }, // ArrayBuffer or Uint8Array
   }));
 });
+// New files not stored yet, by name, with the latest request for each. The app isn't told when you
+// decline one: it counts the drawing as saved, and its next SAVE comes under the same name with
+// `saveAs: false`. When the user gives that file up, delete its name here and call
+// `updateLeaveGuard()`.
+const unstored = new Map();
+let dirty = false;
+const updateLeaveGuard = () => warnBeforeLeaving(dirty || unstored.size > 0);
 // Every file the app would otherwise download (SAVE, SAVEAS, exports) arrives here.
 canvas.addEventListener("snipecad:save", (event) => {
   const { name, bytes } = event.detail; // bytes is an ArrayBuffer

@@ -38,6 +38,7 @@ mod renderer;
 mod sheet;
 mod single_instance;
 mod spacemouse;
+mod start_failure;
 mod system_animations;
 mod workspace;
 
@@ -215,6 +216,12 @@ pub fn install_io() {
 fn services() -> Services {
     Services {
         pick_open: Some(Box::new(|| file_dialog(&Pick::Open).pick_file().map(|p| p.to_string_lossy().to_string()))),
+        pick_plot_style_open: Some(Box::new(|| file_dialog(&Pick::PlotStyleOpen).pick_file().map(|p| p.to_string_lossy().to_string()))),
+        pick_plot_style_save: Some(Box::new(|name: &str| {
+            file_dialog(&Pick::PlotStyleSave(name.into())).save_file().map(|p| p.to_string_lossy().to_string())
+        })),
+        // PDFIMPORT: PDF files first.
+        pick_pdf: Some(Box::new(|| file_dialog(&Pick::Pdf).pick_file().map(|p| p.to_string_lossy().to_string()))),
         pick_save: Some(Box::new(|name: &str| file_dialog(&Pick::Save(name.into())).save_file().map(|p| p.to_string_lossy().to_string()))),
         // macOS shows the dialogs as sheets (`sheet::start_pick`), set once the window exists.
         start_pick: None,
@@ -262,7 +269,11 @@ fn filters(pick: &Pick) -> Vec<(&'static str, Vec<&'static str>)> {
             (i18n::t("PDF files (PDF)"), vec!["pdf"]),
             (i18n::t("All files"), vec!["*"]),
         ],
+        Pick::Pdf => vec![(i18n::t("PDF files (PDF)"), vec!["pdf"]), (i18n::t("All files"), vec!["*"])],
         Pick::Save(name) => filters_for_save(name).iter().map(|(label, ext)| (i18n::t(label), vec![*ext])).collect(),
+        Pick::PlotStyleOpen | Pick::PlotStyleSave(_) => {
+            vec![(i18n::t("CADCraft plot styles (JSON)"), vec!["json"]), (i18n::t("All files"), vec!["*"])]
+        }
         Pick::Lisp(_) => vec![(i18n::t("AutoLISP (LSP)"), vec!["lsp"]), (i18n::t("All files"), vec!["*"])],
         Pick::Pgp(_) => vec![(i18n::t("Alias files (PGP)"), vec!["pgp"])],
     }
@@ -281,7 +292,7 @@ fn start_pick(ui: egui::Context) -> snipecad_ui_egui::StartPick {
         let filters = filters(&pick);
         let spawned = std::thread::Builder::new().name("file-dialog".into()).spawn(move || {
             let dialog = file_dialog_with(&pick, &filters);
-            let picked = if matches!(pick, Pick::Save(_)) { dialog.save_file() } else { dialog.pick_file() };
+            let picked = if matches!(pick, Pick::Save(_) | Pick::PlotStyleSave(_)) { dialog.save_file() } else { dialog.pick_file() };
             done(picked.map(|p| p.to_string_lossy().to_string()));
             ui.request_repaint();
         });
@@ -301,7 +312,7 @@ fn file_dialog(pick: &Pick) -> rfd::FileDialog {
 fn file_dialog_with(pick: &Pick, filters: &[(&'static str, Vec<&'static str>)]) -> rfd::FileDialog {
     let dialog = filters.iter().fold(rfd::FileDialog::new(), |d, (label, exts)| d.add_filter(*label, exts));
     match pick {
-        Pick::Save(name) => dialog.set_file_name(name),
+        Pick::Save(name) | Pick::PlotStyleSave(name) => dialog.set_file_name(name),
         Pick::Lisp(dir) | Pick::Pgp(dir) if !dir.is_empty() => dialog.set_directory(dir),
         _ => dialog,
     }
@@ -631,12 +642,14 @@ fn main() -> eframe::Result {
     }
     // A launch that only names files hands them to the SnipeCAD already running and exits.
     let handed = single_instance::absolute(&files);
-    let may_hand_off = handed.is_some() && !launch.new_window && !files.is_empty() && control_port.is_none() && !sample;
+    let may_hand_off = handed.is_some() && !launch.new_window && !files.is_empty() && control_port.is_none() && !sample && defaults.is_none();
     let instance = match single_instance::claim(handed.as_deref().unwrap_or_default(), may_hand_off, launch_profile::current().root()) {
         single_instance::Claim::HandedOff => return Ok(()),
         single_instance::Claim::Primary(server) => Some(server),
         single_instance::Claim::Alone => None,
     };
+    // The window takes `instance`; this one closes it if the window fails.
+    let failed_instance = instance.clone();
     install_io();
     snipecad_engine::settings_dir::set(vars.config_dir.clone());
     // Nightly session health: the owner's lease and unclean-exit record live in the profile, and the
@@ -822,18 +835,26 @@ fn main() -> eframe::Result {
             if sample {
                 let _ = app.run("ui.sample", serde_json::json!({}));
             }
-            for f in &files {
+            // LISP files wait for the first drawing (and the drawings being read): with none open a
+            // routine is refused, and the refusal would replace the startup notices in the status line.
+            let (launch_lisp, other): (Vec<_>, Vec<_>) = files.iter().map(|f| f.as_path()).partition(|f| cadcraft_ui_egui::is_lisp_file(f));
+            for f in other {
                 app.open_path(f);
             }
             // Start reading any launch-time documents before the first frame. Later events use
             // this same inbox, including the normal unsaved-changes handling for quit requests.
             #[cfg(target_os = "macos")]
-            let apple_events = {
+            let (apple_events, from_finder) = {
                 let inbox = apple_events.connect(&cc.egui_ctx);
-                apple_events::poll(&inbox, &mut app, &cc.egui_ctx);
-                inbox
+                let lisp = apple_events::poll_at_launch(&inbox, &mut app, &cc.egui_ctx);
+                (inbox, lisp)
             };
-            first_drawing(&mut app);
+            #[cfg(target_os = "macos")]
+            let launch_lisp: Vec<&std::path::Path> = launch_lisp.into_iter().chain(from_finder.iter().map(std::path::Path::new)).collect();
+            first_drawing(&mut app, defaults_error.take());
+            // With a drawing still being read they wait for it: a routine belongs to the drawing
+            // that is active when it loads, and the stand-in is not the drawing the launch asked for.
+            app.open_lisp_files_after_reads(launch_lisp.into_iter().map(std::path::Path::to_path_buf));
             if let Some(server) = &instance {
                 let ctx = cc.egui_ctx.clone();
                 server.set_wake(move || ctx.request_repaint());
@@ -863,6 +884,14 @@ fn main() -> eframe::Result {
     // a quit never reaches here, and the exit hook above has done it. No window ran, so no notice was
     // shown: pass false and an unclean record survives for the next launch to report.
     nightly_session::finish_once(&nightly_watch, false);
+    // Say why instead of exiting silently (`start_failure`).
+    if let Err(e) = &result {
+        // The dialog blocks: files opened meanwhile must get a window of their own.
+        if let Some(server) = &failed_instance {
+            server.close();
+        }
+        start_failure::report(e);
+    }
     result
 }
 
@@ -878,7 +907,11 @@ fn first_drawing(app: &mut snipecad_ui_egui::CadApp) {
         && !app.opening.busy()
         && let Err(e) = app.session.execute("new", &serde_json::json!({}))
     {
-        app.set_status(e.to_string());
+        // The status line holds one message: the defaults file's own problem is kept in it.
+        app.set_status(match defaults_error {
+            Some(first) => format!("{first}; {e}"),
+            None => e.to_string(),
+        });
     }
     if app.session.docs.is_empty() {
         let metric = app.session.settings.measureinit;
@@ -890,6 +923,18 @@ fn first_drawing(app: &mut snipecad_ui_egui::CadApp) {
 mod tests {
     use super::{filters_for_save, follow_desktop, nightly_version_line, saved_window, version_string, window_options, without_tiny_window};
     use crate::renderer::STENCIL_BITS;
+
+    /// PDFIMPORT's dialog lists PDF files first and keeps All files; OPEN's keeps its drawing
+    /// types first, with PDF third.
+    #[test]
+    fn the_pdf_dialog_lists_pdf_files_first_and_open_keeps_its_types() {
+        use cadcraft_ui_egui::Pick;
+        let kinds = |pick: &Pick| super::filters(pick).into_iter().map(|(_, exts)| exts).collect::<Vec<_>>();
+        let pdf = kinds(&Pick::Pdf);
+        assert_eq!(pdf.first(), Some(&vec!["pdf"]));
+        assert_eq!(pdf.last(), Some(&vec!["*"]));
+        assert_eq!(kinds(&Pick::Open), [vec!["dwg", "dxf", "dwt"], vec!["svg", "svgz"], vec!["pdf"], vec!["*"]]);
+    }
 
     /// A Wayland desktop without the X11 libraries (libxkbcommon-x11 removed, or a package
     /// installed without its recommendations) crashed at startup: X11 was forced through XWayland
@@ -1089,7 +1134,7 @@ mod first_drawing_tests {
         let mut app = app_with_a_missing_template();
         app.open_path(std::path::Path::new("no-such-folder/launch.dwg"));
         assert!(app.opening.busy(), "the launch file is being read");
-        first_drawing(&mut app);
+        first_drawing(&mut app, None);
         assert_eq!(app.session.docs.len(), 1, "a blank drawing stands in until the file arrives");
         assert!(app.status.is_none(), "the template was not tried: {:?}", app.status);
     }
@@ -1097,7 +1142,7 @@ mod first_drawing_tests {
     #[test]
     fn a_start_with_no_file_still_begins_from_the_template_and_says_when_it_cannot() {
         let mut app = app_with_a_missing_template();
-        first_drawing(&mut app);
+        first_drawing(&mut app, None);
         assert_eq!(app.session.docs.len(), 1, "a blank drawing when the template cannot be read");
         assert!(app.status.is_some(), "the unreadable template is reported");
     }

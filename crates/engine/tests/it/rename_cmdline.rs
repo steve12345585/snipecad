@@ -78,9 +78,10 @@ fn rename_prompts_type_old_and_new_name() {
     assert_eq!(d.model.iter().filter(|e| matches!(e.kind, EntityKind::Line(_))).count(), 1);
     // A type SnipeCAD lacks reads both names and reports.
     let n = s.log.len();
-    s.script("-RENAME M a b\nLINE 0,0 2,0\n\n").unwrap();
+    s.script("-RENAME M a\nLINE 0,0 2,0\n\n").unwrap();
     assert!(s.running.is_none(), "{}", s.prompt_text());
-    assert!(s.log[n..].iter().any(|l| l.contains("Renaming a material is not available yet.")), "{:?}", &s.log[n..]);
+    assert!(s.log[n..].iter().any(|l| l.contains("Cannot find material \"a\".")), "{:?}", &s.log[n..]);
+    assert!(!s.log.iter().any(|l| l.contains("not available yet")), "{:?}", s.log);
     assert_eq!(s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, EntityKind::Line(_))).count(), 2);
 
     // VPort configuration rename

@@ -70,6 +70,48 @@ fn every_way_of_drawing_a_cloud_is_recognised() {
     assert!(p.vertices.iter().all(|v| v.bulge < 0.0), "a reversed cloud keeps its arcs turned inward");
 }
 
+/// A selection set saved in another tab can hold objects of that space (#4971): a cloud is made only
+/// of one in the current space, and DELOBJ erases only that one.
+#[test]
+fn a_cloud_is_made_only_of_an_object_in_the_current_space() {
+    for delobj in [0, 1] {
+        let mut s = Session::new();
+        s.execute("setvar", &json!({"name": "DELOBJ", "value": delobj})).unwrap();
+        let elsewhere = h(&s.execute("rectang", &json!({"p1": [0, 0], "p2": [100, 50]})).unwrap());
+        s.execute("layout.set", &json!({"name": "Layout1"})).unwrap();
+        let line = s.execute("line", &json!({"points": [[0, 0], [50, 0]]})).unwrap()["handles"][0].as_str().and_then(Handle::parse_hex).unwrap();
+        let here = h(&s.execute("circle", &json!({"center": [50, 50], "radius": 20})).unwrap());
+        let second = h(&s.execute("circle", &json!({"center": [150, 50], "radius": 10})).unwrap());
+        let before = s.doc().unwrap().entity_count();
+
+        // Only an object of another space: refused, and nothing is changed.
+        s.execute("revcloud", &json!({"handle": elsewhere.hex(), "arcLength": 5})).unwrap_err();
+        s.cmdline("revcloud a 5 5 o").unwrap();
+        let _ = s.input(Input::Pick(vec![elsewhere]));
+        assert!(s.prompt_text().contains("Select object"), "DELOBJ {delobj}: asks again: {}", s.prompt_text());
+        assert_eq!(s.doc().unwrap().entity_count(), before, "DELOBJ {delobj}");
+        assert!(s.doc().unwrap().entity(elsewhere).is_some(), "DELOBJ {delobj}");
+
+        // Left for another tab before the last question: the same, and it asks for an object again.
+        s.input(Input::Pick(vec![here])).unwrap();
+        s.execute("layout.set", &json!({"name": "Model"})).unwrap();
+        let _ = s.input(Input::Keyword("No".into()));
+        assert!(s.prompt_text().contains("Select object"), "DELOBJ {delobj}: asks again: {}", s.prompt_text());
+        assert_eq!(s.doc().unwrap().entity_count(), before, "DELOBJ {delobj}");
+        s.execute("layout.set", &json!({"name": "Layout1"})).unwrap();
+
+        // Mixed: the first one of this space that a cloud can be made of.
+        s.input(Input::Pick(vec![elsewhere, line, here, second])).unwrap();
+        s.input(Input::Keyword("No".into())).unwrap();
+        assert!(!s.prompting(), "{}", s.prompt_text());
+        let d = s.doc().unwrap();
+        let cloud = d.space(&s.space()).unwrap().iter().last().unwrap().handle;
+        assert_cloud(d, cloud, 5.0);
+        assert!([elsewhere, line, second].iter().all(|h| d.entity(*h).is_some()), "DELOBJ {delobj}");
+        assert_eq!(d.entity(here).is_some(), delobj == 0, "DELOBJ {delobj}");
+    }
+}
+
 #[test]
 fn a_saved_cloud_reads_back_as_a_cloud() {
     let mut s = Session::new();

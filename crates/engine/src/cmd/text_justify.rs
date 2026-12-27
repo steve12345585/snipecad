@@ -35,6 +35,8 @@ pub fn specs() -> Vec<CommandSpec> {
                  → {changed, locked, ignored}. Each text is scaled about its own base point",
             )
             .interactive(|_| Ok(Box::new(ScaleM::default()))),
+        orient::spec(),
+        fit::spec(),
     ]
 }
 
@@ -76,8 +78,9 @@ fn two_points(h: HAlign) -> bool {
 
 // ---------------- TEXT ----------------
 
-/// A TEXT in its own frame: where its baseline starts, its rotation, and the height and width
-/// factor it is drawn with (aligned and fit text are drawn between their points).
+/// A TEXT in its own frame: where its baseline starts, its rotation, the height and width factor
+/// it is drawn with (aligned and fit text are drawn between their points), and how far apart the
+/// two points of aligned or fit text that draws the same are.
 struct Frame {
     start: Vec2,
     rot: f64,
@@ -87,6 +90,11 @@ struct Frame {
     font: TextFont,
     backwards: bool,
     upside_down: bool,
+}
+
+/// Whether the letters stand below each other (a vertical style).
+fn runs_down(font: &TextFont) -> bool {
+    matches!(font, TextFont::Shx(f) if f.vertical)
 }
 
 fn frame(d: &Drawing, t: &Text) -> Frame {
@@ -106,12 +114,15 @@ fn frame(d: &Drawing, t: &Text) -> Frame {
         upside_down: t.upside_down,
     };
     let start = baseline_start(&font, &t.value, &p);
-    let mut f = Frame {
+    // As the renderer fits it between its points, when it has two.
+    let fitted = cadcraft_fonts::fit_params(&font, &t.value, &p);
+    let (height, wf) = (fitted.height, fitted.width_factor);
+    Frame {
         start,
-        rot: t.rotation,
-        height: t.height,
-        wf: t.width_factor,
-        width: place(&font, &t.value, &p).0.width,
+        rot: fitted.rotation,
+        height,
+        wf,
+        width: cadcraft_fonts::fit_width(&font, &t.value, height, wf, t.oblique),
         font,
         backwards: t.backwards,
         upside_down: t.upside_down,
@@ -132,7 +143,6 @@ fn frame(d: &Drawing, t: &Text) -> Frame {
         f.rot = t.insert.xy().angle_to(end.xy());
         f.width = len;
     }
-    f
 }
 
 /// Where the text would be placed by justification `to` (not aligned or fit) for it to draw

@@ -93,6 +93,32 @@ fn mlstyle_defines_elements_caps_and_fill() {
 }
 
 #[test]
+fn a_refused_mlstyle_rename_is_no_step() {
+    let mut s = Session::new();
+    s.execute("mlstyle", &json!({"name": "Wall", "current": false})).unwrap();
+    s.execute("mlstyle", &json!({"name": "Thin", "current": false})).unwrap();
+    s.execute("u", &json!({})).unwrap();
+    for to in ["a|b", "STANDARD"] {
+        assert!(s.execute("mlstyle", &json!({"name": "Wall", "rename": to})).is_err(), "{to}");
+    }
+    s.execute("redo", &json!({})).unwrap();
+    assert!(s.doc().unwrap().mline_style("Thin").is_some(), "Redo is kept");
+}
+
+/// What a file can bring: no STANDARD, and a style with a name that can't be typed.
+#[test]
+fn mlstyle_takes_the_styles_of_a_file_as_they_are() {
+    let mut s = Session::new();
+    s.doc_mut().unwrap().mline_styles = vec![MLineStyle { name: "a|b".into(), ..MLineStyle::default() }];
+    s.execute("mlstyle", &json!({"name": "a|b", "description": "wall"})).unwrap();
+    assert_eq!(s.doc().unwrap().current_mline_style().description, "wall");
+    assert!(s.execute("mlstyle", &json!({"name": "a|b", "rename": "Standard"})).is_err(), "STANDARD is always there");
+    s.execute("mlstyle", &json!({"name": "a|b", "rename": "Wall"})).unwrap();
+    assert_eq!(s.doc().unwrap().current_mline_style().name, "Wall");
+    assert!(s.execute("mlstyle", &json!({"name": "c|d"})).is_err(), "a new name is checked");
+}
+
+#[test]
 fn mline_command_line_style_option() {
     let mut s = Session::new();
     s.execute("mlstyle", &json!({"name": "Triple", "elements": [{"offset": 1}, {"offset": 0}, {"offset": -1}], "current": false})).unwrap();

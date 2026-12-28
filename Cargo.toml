@@ -98,7 +98,7 @@ egui-wgpu = "0.37"
 # Monotonic time on native and web (performance.now on wasm).
 web-time = "1.1"
 # craft-update: app-specific pretend versions apply to startup and manual checks.
-craft-update = { git = "https://github.com/steve12345585/snipe-libs", version = "=0.1.0", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", features = ["ui"] }
+craft-update = { git = "https://github.com/steve12345585/snipe-libs", version = "=0.1.0", rev = "fc41d85e34", features = ["ui"] }
 rfd = "0.18"
 arboard = { version = "3.6", default-features = false }
 

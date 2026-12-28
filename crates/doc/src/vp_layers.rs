@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use cadcraft_color::{Color, Rgb};
+use snipecad_color::{Color, Rgb};
 
 use crate::{Drawing, Handle, Layer, Lineweight, RawTag};
 

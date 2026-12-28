@@ -2,11 +2,11 @@
 //! a command behind one could change what the answer saves or discards (#4517). Calibrate changes
 //! no drawing, so it stays available.
 
-use cadcraft_engine::autosave::Recoverable;
-use cadcraft_engine::doc::{Common, EntityKind, RawTag, Space, Unknown};
-use cadcraft_ui_egui::spacemouse::Status;
-use cadcraft_ui_egui::spacemouse::bindings::{Binding, CALIBRATE, run_binding};
-use cadcraft_ui_egui::{CadApp, Services, save_changed, save_loss};
+use snipecad_engine::autosave::Recoverable;
+use snipecad_engine::doc::{Common, EntityKind, RawTag, Space, Unknown};
+use snipecad_ui_egui::spacemouse::Status;
+use snipecad_ui_egui::spacemouse::bindings::{Binding, CALIBRATE, run_binding};
+use snipecad_ui_egui::{CadApp, Services, save_changed, save_loss};
 use serde_json::json;
 
 use crate::save_changed_on_disk::{Folder, THEIRS, opened};

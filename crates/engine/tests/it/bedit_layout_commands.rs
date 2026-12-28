@@ -2,9 +2,9 @@
 //! BCLOSE puts the host's layouts back), while harmless queries, model-space viewport splits,
 //! Model's plot style table, and `BEDIT <Current Drawing>` keep working.
 
-use cadcraft_engine::blockedit::CURRENT_DRAWING;
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::blockedit::CURRENT_DRAWING;
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::{Input, Session};
 use serde_json::{Value, json};
 
 const REFUSAL: &str = "Not available in the Block Editor (editing \"Door\"); close it first (BCLOSE).";
@@ -36,14 +36,14 @@ fn viewport_count(s: &Session, layout: &str) -> usize {
     s.doc().unwrap().layout(layout).unwrap().entities.iter().filter(|e| matches!(&e.kind, EntityKind::Viewport(v) if v.id != 1)).count()
 }
 
-fn viewport(s: &Session, h: Handle) -> cadcraft_engine::doc::Viewport {
+fn viewport(s: &Session, h: Handle) -> snipecad_engine::doc::Viewport {
     match &s.doc().unwrap().entity(h).unwrap().kind {
         EntityKind::Viewport(v) => v.clone(),
         other => panic!("expected viewport, got {other:?}"),
     }
 }
 
-fn assert_refused(res: cadcraft_engine::Result<Value>, label: &str) {
+fn assert_refused(res: snipecad_engine::Result<Value>, label: &str) {
     let err = res.expect_err(&format!("{label}: expected refusal during BEDIT")).to_string();
     assert!(err.contains(REFUSAL), "{label}: expected `{REFUSAL}`, got `{err}`");
 }

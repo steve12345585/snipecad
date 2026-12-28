@@ -4,18 +4,18 @@
 
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::clipboard;
-use cadcraft_engine::doc::{
+use snipecad_engine::Session;
+use snipecad_engine::cmd::clipboard;
+use snipecad_engine::doc::{
     Attrib, Block, Drawing, Entity, EntityKind, Handle, Insert, LwPolyline, MText, MultilineAttrib, RawTag, Space, Text, set_annotative,
 };
-use cadcraft_engine::geom::{PolyVertex, Vec2, Vec3};
+use snipecad_engine::geom::{PolyVertex, Vec2, Vec3};
 use serde_json::{Value, json};
 
 use crate::temp_dir::TempDir;
 
 const UNKNOWN: &str = "####";
-const APP: &str = "CADCRAFT_ROOMTAG";
+const APP: &str = "SNIPECAD_ROOMTAG";
 
 // ---------------- drawings ----------------
 
@@ -109,7 +109,7 @@ fn room(d: &mut Drawing, x: f64, y: f64) -> Handle {
 
 fn open(d: Drawing) -> Session {
     crate::refedit_xref::hooks();
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut s = Session::empty();
     s.open_drawing(d, "plan", None);
     s
@@ -1082,9 +1082,9 @@ fn file_insert_redefines_only_the_exact_case_target() {
 
 #[test]
 fn entmake_redefines_only_the_exact_case_target() {
-    use cadcraft_engine::cmd::file::{EntityCodec, set_entity_codec};
+    use snipecad_engine::cmd::file::{EntityCodec, set_entity_codec};
 
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     let (mut s, label) = case_only_redefinition();
     let protected = s.doc().unwrap().block("TAG").unwrap().clone();
     s.cmdline(
@@ -1404,7 +1404,7 @@ fn a_label_whose_link_died_before_stays_dead_in_another_drawing() {
         own.value.insert(0, '-');
     })
     .unwrap();
-    let marked = temp.file("marked.dxf", cadcraft_io::write(&d, "marked.dxf").unwrap());
+    let marked = temp.file("marked.dxf", snipecad_io::write(&d, "marked.dxf").unwrap());
     for path in [other_room, marked] {
         let src = reopen(&path);
         for (cmd, p) in [("insert", json!({ "name": "*f", "file": path, "at": [0, 0] })), ("import", json!({ "path": path }))] {
@@ -1589,7 +1589,7 @@ fn dynamic_door() -> Drawing {
         .map(|l| l.split_once(' ').unwrap_or((l, "")))
         .map(|(code, value)| format!("{code}\n{value}\n"))
         .collect();
-    cadcraft_io::read_dxf(text.as_bytes()).unwrap()
+    snipecad_io::read_dxf(text.as_bytes()).unwrap()
 }
 
 #[test]
@@ -1653,7 +1653,7 @@ fn reopen(path: &str) -> Session {
 }
 
 fn written(path: &str) -> Drawing {
-    cadcraft_io::read(&std::fs::read(path).unwrap(), path).unwrap()
+    snipecad_io::read(&std::fs::read(path).unwrap(), path).unwrap()
 }
 
 #[test]
@@ -1711,7 +1711,7 @@ fn a_file_edited_elsewhere_is_corrected_on_opening() {
     host.blocks.insert("site".into(), Arc::new(site));
     // An xref in the drawing does not hide that it was corrected.
     for (name, d) in [("plan.dxf", d), ("host.dxf", host)] {
-        let mut s = reopen(&temp.file(name, cadcraft_io::write(&d, name).unwrap()));
+        let mut s = reopen(&temp.file(name, snipecad_io::write(&d, name).unwrap()));
         assert!(said(&s, "room label"), "{name}: {:?}", s.log);
         assert!(s.state().unwrap().is_dirty(), "{name}: the file still holds the old area");
         assert_eq!(areas(&mut s), ["24.00 m²"], "{name}");
@@ -1738,7 +1738,7 @@ fn a_copy_made_by_another_program_never_shows_another_rooms_area() {
         d.model.push(wall);
         d.model.push(copy);
         let temp = TempDir::new("roomtag-translated");
-        let path = temp.file("copied.dxf", cadcraft_io::write(&d, "copied.dxf").unwrap());
+        let path = temp.file("copied.dxf", snipecad_io::write(&d, "copied.dxf").unwrap());
         let mut s = open(d);
         assert_eq!(areas(&mut s), ["20.00 m²", UNKNOWN], "translated: {translated}");
         run(&mut s, "battman", json!({"name":"TAG","action":"edit","tag":"AREA","newTag":"SIZE","sync":false,"default":"18.35 m²"}));
@@ -1788,7 +1788,7 @@ fn audit_and_recover_keep_the_link() {
         }
     })
     .unwrap();
-    let path = temp.file("old.dxf", cadcraft_io::write(&old, "old.dxf").unwrap());
+    let path = temp.file("old.dxf", snipecad_io::write(&old, "old.dxf").unwrap());
     run(&mut s, "recover", json!({ "path": path }));
     assert!(s.state().unwrap().is_dirty());
     assert_eq!(areas(&mut s), ["20.00 m²"]);
@@ -2045,7 +2045,7 @@ fn starter_height_number_and_drawing_units() {
         let mut s = open(d);
         s.cmdline("ROOMTAG").unwrap();
         assert_eq!(s.current_prompt().unwrap().default.as_deref(), Some("Starter"));
-        s.input(cadcraft_engine::Input::Enter).unwrap();
+        s.input(snipecad_engine::Input::Enter).unwrap();
         assert_eq!(s.current_prompt().unwrap().default.as_deref(), Some("3"));
         s.script(&format!("\n{}\n20,30\nBedroom\nM2\n", o.hex())).unwrap();
         let block = s.doc().unwrap().block("Starter").unwrap();
@@ -2181,7 +2181,7 @@ fn roomtag_preserves_units_and_controls_in_a_decimal_placeholder() {
         let mut s = open(d);
         let t = tag(&mut s, o);
         let value = area(&mut s, t);
-        let controls = cadcraft_fonts::decode_controls(&value);
+        let controls = snipecad_fonts::decode_controls(&value);
         assert_eq!(controls.iter().map(|(c, ..)| *c).collect::<String>(), shown);
         assert!(controls.iter().rev().take(3).all(|(_, under, over)| !under && !over), "{value}");
         assert!(controls.iter().rev().skip(3).take(3).all(|(_, under, over)| *under == underline && *over != underline), "{value}");
@@ -3785,7 +3785,7 @@ fn roomtag_refuses_external_and_dependent_blocks() {
         }
     })
     .unwrap();
-    let legacy = temp.file("legacy.dxf", cadcraft_io::write(&old, "legacy.dxf").unwrap());
+    let legacy = temp.file("legacy.dxf", snipecad_io::write(&old, "legacy.dxf").unwrap());
     let mut reopened = reopen(&legacy);
     assert_eq!(area(&mut reopened, t), UNKNOWN);
 }
@@ -3828,9 +3828,9 @@ fn dynamic_parent_rename_keeps_the_selected_area_unit() {
 
 #[test]
 fn nested_lisp_command_checks_the_edited_outline() {
-    use cadcraft_engine::cmd::file::{EntityCodec, set_entity_codec, set_entity_sub_record};
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
-    set_entity_sub_record(cadcraft_io::entity_sub_record);
+    use snipecad_engine::cmd::file::{EntityCodec, set_entity_codec, set_entity_sub_record};
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
+    set_entity_sub_record(snipecad_io::entity_sub_record);
     for command in [r#""_.CIRCLE" '(20 20) 1"#, r#""_.REGENALL""#] {
         let mut d = studio(0, &[("AREA", "0.00")], Vec::new());
         let o = rect(&mut d, 0.0, 0.0, 5.0, 4.0);
@@ -3858,7 +3858,7 @@ fn unitless_interactive_label_checks_the_entered_unit() {
     let mut s = open(d);
     s.script(&format!("ROOMTAG\nTAG\n{}\n10,20\n", o.hex())).unwrap();
     assert_eq!(s.current_prompt().unwrap().default.as_deref(), Some("SF"), "{:?}", s.log);
-    let _ = s.input(cadcraft_engine::Input::Enter);
+    let _ = s.input(snipecad_engine::Input::Enter);
     assert!(labels(&s).is_empty());
     assert!(said(&s, "the drawing has none"), "{:?}", s.log);
     s.script("10,20\ndrawing units\n").unwrap();
@@ -4206,7 +4206,7 @@ fn retrying_unitless_placement_requires_a_new_point_after_scale() {
     let o = rect(&mut d, 0.0, 0.0, 5.0, 4.0);
     let mut s = open(d);
     s.script(&format!("ROOMTAG\nTAG\n{}\n10,20\n", o.hex())).unwrap();
-    let _ = s.input(cadcraft_engine::Input::Enter);
+    let _ = s.input(snipecad_engine::Input::Enter);
     assert!(said(&s, "the drawing has none"), "{:?}", s.log);
     assert!(labels(&s).is_empty());
     s.script("Scale\n2\n").unwrap();
@@ -4457,7 +4457,7 @@ fn editable_unsupported_default_can_reach_the_late_unit_choice() {
     let mut s = open(d);
     s.script(&format!("ROOMTAG\nTAG\n{}\n10,20\n", o.hex())).unwrap();
     assert_eq!(s.current_prompt().unwrap().default.as_deref(), Some("mm²"), "{:?}", s.log);
-    let _ = s.input(cadcraft_engine::Input::Enter);
+    let _ = s.input(snipecad_engine::Input::Enter);
     assert!(labels(&s).is_empty());
     assert!(said(&s, "unsupported area unit"), "{:?}", s.log);
     s.script("10,20\nSF\n").unwrap();
@@ -4582,7 +4582,7 @@ fn nested_xref_edit_refreshes_only_its_own_labels() {
     })
     .unwrap();
     d.remove_entity(rooms[2]);
-    let path = temp.file("plan.dxf", cadcraft_io::write(&d, "plan.dxf").unwrap());
+    let path = temp.file("plan.dxf", snipecad_io::write(&d, "plan.dxf").unwrap());
     let host = file_of(&mut open(plain()), &temp, "host.dxf");
     let mut s = reopen(&host);
     let x = handle(&run(&mut s, "xattach", json!({"path":"plan.dxf","at":[0,0]})));
@@ -5292,7 +5292,7 @@ fn a_number_in_a_reused_zone_field_is_kept() {
     // The returned file imported, or inserted exploded, into another drawing: the copy keeps it too.
     let temp = TempDir::new("roomtag-reused-zone");
     let path = temp.path_str("returned.dxf");
-    std::fs::write(&path, cadcraft_io::write_dxf(&returned_drawing("0.00 m²", "101", Some("Zone")).0)).unwrap();
+    std::fs::write(&path, snipecad_io::write_dxf(&returned_drawing("0.00 m²", "101", Some("Zone")).0)).unwrap();
     for (cmd, args) in [("import", json!({"path":path})), ("insert", json!({"name":"OTHER","file":path,"explode":true,"at":[0,0]}))] {
         let mut d = Drawing::new_metric();
         d.header.set_i64("INSUNITS", 4);
@@ -5462,7 +5462,7 @@ fn an_xref_written_back_keeps_a_reused_zone_field() {
         let temp = TempDir::new("roomtag-xref-reused");
         let (d, t) = returned_drawing("0.00 m²", "101", Some("Zone"));
         let path = temp.path_str("plan.dxf");
-        std::fs::write(&path, cadcraft_io::write_dxf(&d)).unwrap();
+        std::fs::write(&path, snipecad_io::write_dxf(&d)).unwrap();
         let host = file_of(&mut open(plain()), &temp, "host.dxf");
         let mut s = reopen(&host);
         let x = handle(&run(&mut s, "xattach", json!({"path":"plan.dxf","at":[0,0]})));
@@ -5576,7 +5576,7 @@ fn a_reused_zone_field_taken_into_a_block_is_kept() {
     add_field(&mut d, t, "AREA", "Zone", "101");
     set_default(&mut d, "NIA", "18.35 m²");
     let path = temp.path_str("plan.dxf");
-    std::fs::write(&path, cadcraft_io::write_dxf(&d)).unwrap();
+    std::fs::write(&path, snipecad_io::write_dxf(&d)).unwrap();
     for bind in [None, Some(true), Some(false)] {
         let mut host = Drawing::new_metric();
         host.header.set_i64("INSUNITS", 4);
@@ -5607,7 +5607,7 @@ fn a_reused_zone_field_taken_into_a_block_is_kept() {
 /// The returned file copied as DXF text by another program and pasted: the zone keeps its number.
 #[test]
 fn a_reused_zone_field_pasted_from_another_program_is_kept() {
-    let text = cadcraft_io::write_dxf(&returned_drawing("0.00 m²", "101", Some("Zone")).0);
+    let text = snipecad_io::write_dxf(&returned_drawing("0.00 m²", "101", Some("Zone")).0);
     let mut d = Drawing::new_metric();
     d.header.set_i64("INSUNITS", 4);
     let mut s = open(d);
@@ -5667,7 +5667,7 @@ fn recovered_heading(bsave: bool) {
     let recovered = s.state().unwrap().recovery_drawing().unwrap();
     assert!(Arc::ptr_eq(&host, s.state().unwrap().drawing()), "the drawing open stays as it is");
     let temp = TempDir::new("roomtag-recovery-heading");
-    let path = temp.file("plan.dxf", cadcraft_io::write(&recovered, "plan.dxf").unwrap());
+    let path = temp.file("plan.dxf", snipecad_io::write(&recovered, "plan.dxf").unwrap());
     let mut r = open(plain());
     run(&mut r, "recover", json!({"path":path}));
     assert!(linked(&r, t), "{:?}", r.log);
@@ -5697,7 +5697,7 @@ fn recovery_keeps_the_link_of_a_label_a_saved_heading_changed_beside_a_refused_e
     assert!(err.contains("NOTE"), "{err}");
     let recovered = s.state().unwrap().recovery_drawing().unwrap();
     let temp = TempDir::new("roomtag-recovery-saved-heading-refused");
-    let path = temp.file("plan.dxf", cadcraft_io::write(&recovered, "plan.dxf").unwrap());
+    let path = temp.file("plan.dxf", snipecad_io::write(&recovered, "plan.dxf").unwrap());
     let mut r = open(plain());
     run(&mut r, "recover", json!({"path":path}));
     assert!(linked(&r, t), "{:?}", r.log);
@@ -5744,7 +5744,7 @@ fn a_whole_xref_edit_writes_back_only_model_space_labels() {
             }
         },
     );
-    std::fs::write(&path, cadcraft_io::write(&d, "plan.dxf").unwrap()).unwrap();
+    std::fs::write(&path, snipecad_io::write(&d, "plan.dxf").unwrap()).unwrap();
 
     let host = file_of(&mut open(plain()), &temp, "host.dxf");
     let mut s = reopen(&host);
@@ -5783,7 +5783,7 @@ fn a_whole_xref_edit_leaves_the_labels_it_did_not_work_on_as_they_are() {
         for t in [t1, t2] {
             d.modify_entity(t, |e| show_area(e, "1.00 m²")).unwrap();
         }
-        std::fs::write(&path, cadcraft_io::write(&d, "plan.dxf").unwrap()).unwrap();
+        std::fs::write(&path, snipecad_io::write(&d, "plan.dxf").unwrap()).unwrap();
 
         let host = file_of(&mut open(plain()), &temp, "host.dxf");
         let mut s = reopen(&host);
@@ -5921,7 +5921,7 @@ fn system_clipboard_text_shows_no_area_for_a_label_copied_alone() {
         let picked = if with_room { json!([t.hex(), o.hex()]) } else { json!([t.hex()]) };
         run(&mut s, "copyclip", json!({ "handles": picked }));
         let text = clipboard::system_text(&s).expect("DXF text");
-        let d = cadcraft_io::read(text.as_bytes(), "clipboard.dxf").unwrap();
+        let d = snipecad_io::read(text.as_bytes(), "clipboard.dxf").unwrap();
         let shown: Vec<String> = d
             .model
             .iter()
@@ -6040,7 +6040,7 @@ fn recovered_unit(heading: Option<(&str, &str)>) {
         assert_eq!(shown_in(&recovered, None, t), good);
     }
     let temp = TempDir::new("roomtag-recovery-unit");
-    let path = temp.file("plan.dxf", cadcraft_io::write(&recovered, "plan.dxf").unwrap());
+    let path = temp.file("plan.dxf", snipecad_io::write(&recovered, "plan.dxf").unwrap());
     let mut r = open(plain());
     run(&mut r, "recover", json!({"path":path}));
     assert!(cleared(r.doc().unwrap()), "{:?}", r.log);
@@ -6075,7 +6075,7 @@ fn a_whole_xref_edit_does_not_change_a_starter_unit_a_layout_also_shows() {
             }
         },
     );
-    std::fs::write(&path, cadcraft_io::write(&d, "plan.dxf").unwrap()).unwrap();
+    std::fs::write(&path, snipecad_io::write(&d, "plan.dxf").unwrap()).unwrap();
     let before = std::fs::read(&path).unwrap();
 
     let host = file_of(&mut open(plain()), &temp, "host.dxf");
@@ -6114,7 +6114,7 @@ fn a_whole_xref_edit_does_not_change_a_starter_unit_a_label_left_out_also_shows(
             }
         },
     );
-    std::fs::write(&path, cadcraft_io::write(&d, "plan.dxf").unwrap()).unwrap();
+    std::fs::write(&path, snipecad_io::write(&d, "plan.dxf").unwrap()).unwrap();
     let before = std::fs::read(&path).unwrap();
 
     let host = file_of(&mut open(plain()), &temp, "host.dxf");

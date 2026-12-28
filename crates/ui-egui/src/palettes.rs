@@ -426,12 +426,12 @@ const LAYER_MENU_HEIGHT: f32 = 300.0;
 /// else, of the states the layers match, the one whose mask covers the most
 /// properties (the first of equals), as a narrow state matches wherever a fuller one does; `None`
 /// when no saved state matches. Returns its index in `d.layer_states`.
-fn shown_layer_state(d: &cadcraft_doc::Drawing, picked: Option<&str>) -> Option<usize> {
-    let applied = |s: &cadcraft_doc::LayerState| cadcraft_engine::cmd::layer_state_is_applied(d, s);
+fn shown_layer_state(d: &snipecad_doc::Drawing, picked: Option<&str>) -> Option<usize> {
+    let applied = |s: &snipecad_doc::LayerState| snipecad_engine::cmd::layer_state_is_applied(d, s);
     if let Some(i) = picked.and_then(|p| d.layer_states.iter().position(|s| s.name == p)).filter(|&i| applied(&d.layer_states[i])) {
         return Some(i);
     }
-    let covered = |s: &cadcraft_doc::LayerState| (s.mask & cadcraft_doc::LayerState::ALL & !512).count_ones();
+    let covered = |s: &snipecad_doc::LayerState| (s.mask & snipecad_doc::LayerState::ALL & !512).count_ones();
     let mut best: Option<(usize, u32)> = None;
     for (i, s) in d.layer_states.iter().enumerate() {
         let n = covered(s);
@@ -685,7 +685,7 @@ fn read_only_value_box(ui: &mut egui::Ui, text: &str, name: &str) -> egui::Respo
 #[derive(Clone)]
 struct Typing {
     field: egui::Id,
-    objects: Vec<cadcraft_engine::doc::Handle>,
+    objects: Vec<snipecad_engine::doc::Handle>,
     /// The drawing's revision then.
     revision: u64,
 }
@@ -707,7 +707,7 @@ fn note_typing(ui: &egui::Ui, field: egui::Id) {
 /// more frame, or their field would be gone, and the text with it (#4994). Not after Esc, which
 /// drops the text, nor when the drawing changed as well: after an undo the text would edit the
 /// drawing again and empty Redo.
-fn objects_shown(ui: &egui::Ui, id: egui::Id, selected: Vec<cadcraft_engine::doc::Handle>, revision: u64) -> Vec<cadcraft_engine::doc::Handle> {
+fn objects_shown(ui: &egui::Ui, id: egui::Id, selected: Vec<snipecad_engine::doc::Handle>, revision: u64) -> Vec<snipecad_engine::doc::Handle> {
     let typing = ui.data_mut(|d| {
         d.remove::<egui::Id>(typing_field());
         let typing = d.get_temp::<Typing>(id);
@@ -1206,7 +1206,7 @@ fn plot_style_table_row(
 }
 
 /// Compare the precision values before formatting: different DMS precisions can have the same sample.
-fn shared_precision_sample(d: &cadcraft_doc::Drawing, dims: &[&cadcraft_doc::Dimension], angular: bool, labels: &[String]) -> String {
+fn shared_precision_sample(d: &snipecad_doc::Drawing, dims: &[&snipecad_doc::Dimension], angular: bool, labels: &[String]) -> String {
     let mut precisions = dims.iter().map(|dm| {
         let st = d.dim_style(&dm.style).cloned().unwrap_or_default().with_overrides(&dm.overrides);
         usize::from(if angular { st.angular_decimals } else { st.decimals })
@@ -1218,14 +1218,14 @@ fn shared_precision_sample(d: &cadcraft_doc::Drawing, dims: &[&cadcraft_doc::Dim
 /// The precision labels of several selected dimensions when every one of them shows its
 /// measurement in the same unit format — DIMLUNIT, or DIMAUNIT for an angular dimension — as
 /// samples in that format (#3691); `None` when their units differ, so callers keep plain numbers.
-pub(crate) fn selected_precision_labels(d: &cadcraft_doc::Drawing, dims: &[&cadcraft_doc::Dimension]) -> Option<Vec<String>> {
+pub(crate) fn selected_precision_labels(d: &snipecad_doc::Drawing, dims: &[&snipecad_doc::Dimension]) -> Option<Vec<String>> {
     let mut units = dims.iter().map(|dm| {
         let st = d.dim_style(&dm.style).cloned().unwrap_or_default().with_overrides(&dm.overrides);
-        let angular = matches!(dm.kind, cadcraft_doc::DimKind::Angular | cadcraft_doc::DimKind::Angular3P);
+        let angular = matches!(dm.kind, snipecad_doc::DimKind::Angular | snipecad_doc::DimKind::Angular3P);
         (if angular { st.angular_unit } else { st.linear_unit }, angular)
     });
     let (unit, angular) = units.next()?;
-    units.all(|u| u == (unit, angular)).then(|| cadcraft_engine::properties::precision_labels(i64::from(unit), angular))
+    units.all(|u| u == (unit, angular)).then(|| snipecad_engine::properties::precision_labels(i64::from(unit), angular))
 }
 
 /// Properties palette: the selection's common properties, or the current defaults when nothing is selected; formats lengths per drawing units and dispatches setter commands.
@@ -1251,7 +1251,7 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
 /// hash of every reference's value, which tells a change made since text was typed. One pass over the
 /// attributes; a row keeps no value per reference, so the work grows with the attributes, not with their
 /// number times the references.
-fn several_attribute_summary(d: &cadcraft_doc::Drawing, sel: &[cadcraft_engine::doc::Handle]) -> Vec<(String, String, bool, u64)> {
+fn several_attribute_summary(d: &snipecad_doc::Drawing, sel: &[snipecad_engine::doc::Handle]) -> Vec<(String, String, bool, u64)> {
     use std::hash::{Hash, Hasher};
     #[derive(Default)]
     struct Row {
@@ -1267,7 +1267,7 @@ fn several_attribute_summary(d: &cadcraft_doc::Drawing, sel: &[cadcraft_engine::
     for (n, h) in sel.iter().enumerate() {
         // This reference's value per row: attributes sharing a tag show their value when they agree.
         let mut mine: Vec<(usize, String)> = Vec::new();
-        for a in cadcraft_engine::attributes(d, *h) {
+        for a in snipecad_engine::attributes(d, *h) {
             let at = *index.entry(a.tag.to_ascii_lowercase()).or_insert_with(|| {
                 rows.push(Row { tag: a.tag.clone(), ..Row::default() });
                 rows.len() - 1
@@ -1302,8 +1302,8 @@ fn several_attribute_summary(d: &cadcraft_doc::Drawing, sel: &[cadcraft_engine::
 /// gives the value to every attribute with the tag, in every reference, into `att_set`.
 fn several_attribute_rows(
     ui: &mut egui::Ui,
-    d: &cadcraft_doc::Drawing,
-    sel: &[cadcraft_engine::doc::Handle],
+    d: &snipecad_doc::Drawing,
+    sel: &[snipecad_engine::doc::Handle],
     memo: &SelectionMemo,
     ids: &[String],
     (att_set, stale): (&mut Option<Value>, &mut bool),
@@ -1348,7 +1348,7 @@ fn several_attribute_rows(
 }
 
 /// The rows under the palette's header, for the objects `sel`.
-fn drawing_properties(app: &mut CadApp, ui: &mut egui::Ui, sel: &[cadcraft_engine::doc::Handle]) {
+fn drawing_properties(app: &mut CadApp, ui: &mut egui::Ui, sel: &[snipecad_engine::doc::Handle]) {
     let t = Tokens::get();
     let uid = app.session.state().ok().map(|st| st.uid);
     let Ok(d) = app.session.doc() else { return };
@@ -1886,7 +1886,7 @@ fn drawing_properties(app: &mut CadApp, ui: &mut egui::Ui, sel: &[cadcraft_engin
         // The precisions as samples in the selected dimensions' unit format (#3691). An angular
         // dimension's text is written with DIMADEC, so its row reads and writes that precision;
         // a selection that mixes angular and linear dimensions keeps the plain decimal labels.
-        let angular = dims.iter().all(|dm| matches!(dm.kind, cadcraft_doc::DimKind::Angular | cadcraft_doc::DimKind::Angular3P));
+        let angular = dims.iter().all(|dm| matches!(dm.kind, snipecad_doc::DimKind::Angular | snipecad_doc::DimKind::Angular3P));
         let labels = selected_precision_labels(d, &dims).unwrap_or_else(|| (0..=8u8).map(|n| n.to_string()).collect());
         let precision = memo.get("dim.precision", || shared_precision_sample(d, &dims, angular, &labels));
         prop_row(ui, "Precision", |ui| {
@@ -2186,7 +2186,7 @@ mod tests {
     /// points at its own anonymous `*U…` block, as a real dynamic reference does.
     fn app_with_two_door_references() -> CadApp {
         let src = include_str!("../../io/tests/data/dynblock_door.txt").replace("\r\n", "\n");
-        let d = cadcraft_io::read_dxf(dxf(&src).as_bytes()).expect("the Door fixture reads");
+        let d = snipecad_io::read_dxf(dxf(&src).as_bytes()).expect("the Door fixture reads");
         let mut s = Session::empty();
         s.open_drawing(d, "door", None);
         let handles: Vec<Value> = [[100.0, 0.0], [100.0, 0.0]]
@@ -2196,7 +2196,7 @@ mod tests {
             s.execute("blocks.reference.set", &json!({ "handle": h, "name": "Visibility1", "value": "Closed" })).expect("Visibility1 sets");
         }
         {
-            let block = |h: &Value| match &s.doc().unwrap().entity(cadcraft_doc::Handle::parse_hex(h.as_str().unwrap()).unwrap()).unwrap().kind {
+            let block = |h: &Value| match &s.doc().unwrap().entity(snipecad_doc::Handle::parse_hex(h.as_str().unwrap()).unwrap()).unwrap().kind {
                 EntityKind::Insert(i) => i.block.clone(),
                 _ => panic!("the handle is not an insert"),
             };
@@ -2357,8 +2357,8 @@ mod tests {
     /// length, as LIST does (#4505).
     #[test]
     fn a_sloped_line_shows_its_3d_length() {
-        use cadcraft_doc::{EntityKind, Line};
-        use cadcraft_geom::Vec3;
+        use snipecad_doc::{EntityKind, Line};
+        use snipecad_geom::Vec3;
         let mut app = CadApp::new(Session::default(), Services::default());
         // 5 long each, 3 of it in plan.
         let handles = [0.0, 9.0]

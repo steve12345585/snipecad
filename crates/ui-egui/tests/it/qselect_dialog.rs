@@ -2,8 +2,8 @@
 //! (#3789): the value typed in the dialog reaches the engine as the text the user typed, and is
 //! compared as a layer name, not as the colour with that index.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services, dialogs, theme};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services, dialogs, theme};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{Queryable, by};
 use serde_json::json;

@@ -4,8 +4,8 @@
 //! A viewport keeps its shape, so an area keeps its aspect ratio: it is a centre and a height,
 //! and its width follows from the viewport's.
 
-use cadcraft_doc::{EntityKind, Handle, Space, Viewport};
-use cadcraft_geom::{Bounds2, Vec2};
+use snipecad_doc::{EntityKind, Handle, Space, Viewport};
+use snipecad_geom::{Bounds2, Vec2};
 use serde_json::{Value, json};
 
 use super::super::{bad, point_param};
@@ -75,7 +75,7 @@ pub(super) fn fit_viewport(s: &mut Session, h: Handle, w: Bounds2) -> Result<()>
     }
     // The rectangle the viewport would have, worked out before anything changes: neither side may fall
     // below what a viewport can be (`window()` skips smaller ones), so it stays listed and selectable.
-    if let Some(cadcraft_doc::EntityKind::Viewport(v)) = s.doc()?.entity(h).map(|e| &e.kind)
+    if let Some(snipecad_doc::EntityKind::Viewport(v)) = s.doc()?.entity(h).map(|e| &e.kind)
         && v.clip.is_none()
     {
         let k = (v.width / ww).min(v.height / wh);
@@ -200,20 +200,20 @@ fn set_area(s: &mut Session, p: &Value, h: Handle) -> Result<Value> {
 /// A layout viewport that shows model space, with its clip outline built once for many point tests.
 pub(crate) struct ShownArea {
     v: Viewport,
-    clip: Option<cadcraft_render::clip::PolyClip>,
+    clip: Option<snipecad_render::clip::PolyClip>,
 }
 
 /// The viewports of the layout called `name` (any case) that show model space, or `None` when
 /// there is no such layout. A viewport that is off, invisible or hidden (HIDEOBJECTS) shows nothing, as when
 /// drawn; its layer is not checked.
-pub(crate) fn layout_viewports(d: &cadcraft_doc::Drawing, name: &str) -> Option<Vec<ShownArea>> {
+pub(crate) fn layout_viewports(d: &snipecad_doc::Drawing, name: &str) -> Option<Vec<ShownArea>> {
     let l = d.layout(name)?;
     Some(
         l.entities
             .iter()
             .filter_map(|e| match &e.kind {
                 EntityKind::Viewport(v) if v.on && e.common.visible && !d.is_hidden_object(e.handle) && window(v).is_some() => {
-                    Some(ShownArea { v: v.clone(), clip: cadcraft_render::viewport_clip(d, e.handle, v) })
+                    Some(ShownArea { v: v.clone(), clip: snipecad_render::viewport_clip(d, e.handle, v) })
                 }
                 _ => None,
             })

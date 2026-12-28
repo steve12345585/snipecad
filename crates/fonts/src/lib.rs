@@ -150,7 +150,7 @@ pub fn char_advance(c: char) -> f64 {
     }
 }
 
-pub use cadcraft_geom::is_wide;
+pub use snipecad_geom::is_wide;
 
 /// Where a CJK font's ideographic em box starts below the baseline, in em: the common value
 /// (fonts put the box from -0.12 em to 0.88 em).
@@ -816,7 +816,7 @@ pub fn place_text(
 mod tests {
     use super::*;
 
-    /// No glyph inks past its advance (the text boxes of cadcraft-doc count on
+    /// No glyph inks past its advance (the text boxes of snipecad-doc count on
     /// it): a typo that draws past another character's place fails here.
     #[test]
     fn no_glyph_inks_past_its_advance() {

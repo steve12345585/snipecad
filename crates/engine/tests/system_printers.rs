@@ -3,10 +3,10 @@
 
 use std::sync::Mutex;
 
-use cadcraft_doc::{DevicePaper, Drawing, PlotterConfig, Space};
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::cmd::plotters::{PlotterStore, PrintJob, SystemPrinters, set_plotter_store, set_system_printers};
+use snipecad_doc::{DevicePaper, Drawing, PlotterConfig, Space};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::cmd::plotters::{PlotterStore, PrintJob, SystemPrinters, set_plotter_store, set_system_printers};
 use serde_json::{Value, json};
 
 /// One test at a time: they share the jobs printed.
@@ -139,7 +139,7 @@ fn only_a_printer_named_for_the_plot_prints() {
     let r = s.execute("publish", &json!({ "layouts": ["Layout1"] })).unwrap();
     assert!(!r.to_string().contains("\"job\""), "{r}");
     // A file asked for is written, even with the printer named.
-    let path = std::env::temp_dir().join(format!("cadcraft-printer-{}.pdf", std::process::id()));
+    let path = std::env::temp_dir().join(format!("snipecad-printer-{}.pdf", std::process::id()));
     let r = s.execute("plot", &json!({ "layout": "Layout1", "device": "Office_T120", "path": path })).unwrap();
     let _ = std::fs::remove_file(&path);
     assert!(r.get("job").is_none() && r.get("path").is_some(), "{r}");

@@ -1,4 +1,4 @@
-use cadcraft_engine::{
+use snipecad_engine::{
     Session,
     doc::{EntityKind, Handle},
 };
@@ -23,7 +23,7 @@ fn vertex_window_only_changes_selected_objects_and_undo_restores() {
 }
 #[test]
 fn interactive_vertexedit_keeps_the_original_selection() {
-    use cadcraft_engine::{Input, geom::Vec2};
+    use snipecad_engine::{Input, geom::Vec2};
     let mut s = Session::new();
     let h = handle(&s.execute("line", &json!({"points":[[0,0],[10,0]]})).unwrap());
     s.set_selection(vec![h]);
@@ -40,7 +40,7 @@ fn interactive_vertexedit_keeps_the_original_selection() {
 
 #[test]
 fn vertexedit_toggle_adds_and_removes_before_confirming() {
-    use cadcraft_engine::{Input, geom::Vec2};
+    use snipecad_engine::{Input, geom::Vec2};
     let mut s = Session::new();
     let h = handle(&s.execute("line", &json!({"points":[[0,0],[10,0]]})).unwrap());
     s.set_selection(vec![h]);
@@ -64,7 +64,7 @@ fn vertexedit_toggle_adds_and_removes_before_confirming() {
 
 #[test]
 fn vertexedit_windows_accumulate_and_escape_preserves_geometry() {
-    use cadcraft_engine::{Input, geom::Vec2};
+    use snipecad_engine::{Input, geom::Vec2};
     let mut s = Session::new();
     let h = handle(&s.execute("line", &json!({"points":[[0,0],[10,0]]})).unwrap());
     s.set_selection(vec![h]);
@@ -108,7 +108,7 @@ fn selected_3d_polyline_vertex_moves_in_xy_and_keeps_its_elevation() {
 
 #[test]
 fn diagonal_vertex_window_selects_the_endpoint_with_ortho_on() {
-    use cadcraft_engine::{Input, geom::Vec2, snap::tracking::CursorQuery};
+    use snipecad_engine::{Input, geom::Vec2, snap::tracking::CursorQuery};
     let mut s = Session::new();
     s.execute("setvar", &json!({"name":"ORTHOMODE","value":1})).unwrap();
     s.execute("setvar", &json!({"name":"OSMODE","value":0})).unwrap();
@@ -125,7 +125,7 @@ fn diagonal_vertex_window_selects_the_endpoint_with_ortho_on() {
 
 #[test]
 fn tilted_lightweight_polyline_is_refused_before_any_vertex_moves() {
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::geom::Vec3;
     let mut s = Session::new();
     let line = handle(&s.execute("line", &json!({"points":[[0,0],[10,0]]})).unwrap());
     let poly = handle(&s.execute("pline", &json!({"vertices":[[0,0],[2,3]]})).unwrap());
@@ -148,7 +148,7 @@ fn planar_extrusion_noise_allows_vertex_edits() {
 
 #[test]
 fn reversed_line_invalidates_pending_vertex_indices() {
-    use cadcraft_engine::{Input, geom::Vec2};
+    use snipecad_engine::{Input, geom::Vec2};
     let mut s = Session::new();
     let h = handle(&s.execute("line", &json!({"points":[[0,0],[10,0]]})).unwrap());
     s.set_selection(vec![h]);

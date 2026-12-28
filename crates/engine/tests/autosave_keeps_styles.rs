@@ -4,20 +4,20 @@
 
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::autosave::{Autosaver, Job};
-use cadcraft_engine::cmd::file::{IoHooks, SaveAs, set_dxf_compat_lost, set_io, set_recovery_write, set_write_as};
-use cadcraft_engine::doc::foreign::{Foreign, ForeignExtra, ForeignObject};
-use cadcraft_engine::doc::geom::Vec3;
-use cadcraft_engine::doc::{Block, Drawing, Entity, EntityKind, Handle, Insert, Line, RawTag};
-use cadcraft_io::{SaveOptions, Version};
+use snipecad_engine::Session;
+use snipecad_engine::autosave::{Autosaver, Job};
+use snipecad_engine::cmd::file::{IoHooks, SaveAs, set_dxf_compat_lost, set_io, set_recovery_write, set_write_as};
+use snipecad_engine::doc::foreign::{Foreign, ForeignExtra, ForeignObject};
+use snipecad_engine::doc::geom::Vec3;
+use snipecad_engine::doc::{Block, Drawing, Entity, EntityKind, Handle, Insert, Line, RawTag};
+use snipecad_io::{SaveOptions, Version};
 use serde_json::json;
 #[path = "support/temp_dir.rs"]
 mod temp_dir;
 
 /// A DXF 2010 with a line and a visual style in the layout of 2010, and a header variable of the
 /// autosave record's name, which means nothing. The values are made up.
-const OLD: &str = "0\nSECTION\n2\nHEADER\n9\n$CADCRAFT_OLDERSTYLES\n1\n1\n9\n$ACADVER\n1\nAC1024\n9\n$HANDSEED\n5\n100\n0\nENDSEC\n0\nSECTION\n2\n\
+const OLD: &str = "0\nSECTION\n2\nHEADER\n9\n$SNIPECAD_OLDERSTYLES\n1\n1\n9\n$ACADVER\n1\nAC1024\n9\n$HANDSEED\n5\n100\n0\nENDSEC\n0\nSECTION\n2\n\
     ENTITIES\n0\nLINE\n5\n30\n100\nAcDbEntity\n8\n0\n100\nAcDbLine\n10\n0\n20\n0\n30\n0\n11\n10\n21\n5\n\
     31\n0\n0\nENDSEC\n0\nSECTION\n2\nOBJECTS\n0\nDICTIONARY\n5\nC\n330\n0\n100\nAcDbDictionary\n3\n\
     ACAD_VISUALSTYLE\n350\n20\n0\nDICTIONARY\n5\n20\n330\nC\n100\nAcDbDictionary\n3\nMyStyle\n350\n21\n0\n\
@@ -30,13 +30,13 @@ fn styles(s: &Session) -> usize {
 
 fn hooks() {
     set_io(IoHooks {
-        read: |b, n| cadcraft_io::read(b, n).map_err(|e| e.to_string()),
-        write: |d, n| cadcraft_io::write(d, n).map_err(|e| e.to_string()),
+        read: |b, n| snipecad_io::read(b, n).map_err(|e| e.to_string()),
+        write: |d, n| snipecad_io::write(d, n).map_err(|e| e.to_string()),
         plot: None,
     });
-    set_write_as(|d, n, o: &SaveAs| cadcraft_io::write_with(d, n, &SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string()));
-    set_dxf_compat_lost(cadcraft_io::dxf_compat_lost);
-    set_recovery_write(|d| cadcraft_io::write_recovery(d).map_err(|e| e.to_string()));
+    set_write_as(|d, n, o: &SaveAs| snipecad_io::write_with(d, n, &SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string()));
+    set_dxf_compat_lost(snipecad_io::dxf_compat_lost);
+    set_recovery_write(|d| snipecad_io::write_recovery(d).map_err(|e| e.to_string()));
 }
 
 /// Autosave the drawing in `s` as app `instance`, and recover it in a new session.
@@ -67,7 +67,7 @@ fn names(f: &Foreign) -> Vec<&str> {
 /// SAVEAS 2018 to `path`: the saved file, and how many visual styles the save says it left out.
 fn saved_2018(s: &mut Session, path: &str) -> (Drawing, u64) {
     let r = s.execute("saveas", &json!({ "path": path, "version": 2018 })).unwrap();
-    (cadcraft_io::read(&std::fs::read(path).unwrap(), path).unwrap(), r["notSaved"]["VISUALSTYLE"].as_u64().unwrap_or(0))
+    (snipecad_io::read(&std::fs::read(path).unwrap(), path).unwrap(), r["notSaved"]["VISUALSTYLE"].as_u64().unwrap_or(0))
 }
 
 /// A `version` file with a block whose extension dictionary holds the visual style `style`, in the
@@ -93,7 +93,7 @@ fn block_file(dir: &temp_dir::TempDir, style: &str, version: Version) -> String 
     let values = "70 0|71 1|72 1|73 1|90 0|40 1.0|41 0.5|291 0";
     f.objects.push(object(0x7F01, "VISUALSTYLE", &format!("5 7F01|330 7F00|100 AcDbVisualStyle|2 {style}|{values}")));
     let name = format!("{style}.dxf");
-    let bytes = cadcraft_io::write_with(&d, &name, &SaveOptions { version: Some(version), binary: false }).unwrap();
+    let bytes = snipecad_io::write_with(&d, &name, &SaveOptions { version: Some(version), binary: false }).unwrap();
     dir.file(&name, bytes)
 }
 
@@ -155,7 +155,7 @@ fn an_autosave_after_a_save_in_a_newer_version_keeps_the_older_styles() {
     let r = s.execute("saveas", &json!({ "path": at("new.dxf"), "version": 2018 })).unwrap();
     assert_eq!(r["notSaved"], json!({ "VISUALSTYLE": 1 }));
     let saved = std::fs::read_to_string(at("new.dxf")).unwrap();
-    assert!(!saved.contains("CADCRAFT_OLDERSTYLES"), "only an autosave has the record");
+    assert!(!saved.contains("SNIPECAD_OLDERSTYLES"), "only an autosave has the record");
     s.execute("line", &json!({ "points": [[1, 1], [7, 3]] })).unwrap();
 
     // Twice: the autosave of a recovered drawing is no different.
@@ -168,7 +168,7 @@ fn an_autosave_after_a_save_in_a_newer_version_keeps_the_older_styles() {
     let r = s.execute("saveas", &json!({ "path": at("again.dxf"), "version": 2018 })).unwrap();
     assert_eq!(r["notSaved"], json!({ "VISUALSTYLE": 1 }), "the recovered drawing knows where its style came from");
     let saved = std::fs::read_to_string(at("again.dxf")).unwrap();
-    assert!(!saved.contains("MyStyle") && !saved.contains("CADCRAFT_OLDERSTYLES"));
+    assert!(!saved.contains("MyStyle") && !saved.contains("SNIPECAD_OLDERSTYLES"));
 }
 
 /// SAVEAS 2010 keeps a style that a DXF 2018 has in this layout, and a later SAVEAS 2018 keeps it
@@ -196,7 +196,7 @@ fn the_autosave_record_takes_no_kept_objects_handle() {
     s.execute("open", &json!({ "path": dir.file("drawing.dxf", OLD) })).unwrap();
     insert(&mut s, &block_file(&dir, "Part", Version::R2018));
     // Read back, the kept objects are above the seed.
-    let read = |d: &Drawing| cadcraft_io::read(&cadcraft_io::write_recovery(d).unwrap(), "recovery.dxf").unwrap();
+    let read = |d: &Drawing| snipecad_io::read(&snipecad_io::write_recovery(d).unwrap(), "recovery.dxf").unwrap();
     let mut d = read(s.doc().unwrap());
     let older = |d: &Drawing| {
         let styles = d.foreign.objects.iter().filter(|o| o.kind == "VISUALSTYLE");

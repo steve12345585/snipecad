@@ -202,7 +202,7 @@ pub(crate) fn undrawn_message(d: &snipecad_engine::doc::Drawing, path: &str) -> 
 
 /// The hint when model space is empty while one or more paper-space layouts hold non-viewport
 /// entities, so a blank model-space image export tells the caller which layouts contain geometry.
-pub(crate) fn empty_model_layouts_message(d: &cadcraft_engine::doc::Drawing, path: &str) -> Option<String> {
+pub(crate) fn empty_model_layouts_message(d: &snipecad_engine::doc::Drawing, path: &str) -> Option<String> {
     if !d.model.is_empty() {
         return None;
     }
@@ -211,7 +211,7 @@ pub(crate) fn empty_model_layouts_message(d: &cadcraft_engine::doc::Drawing, pat
     let populated: Vec<String> = layouts
         .into_iter()
         .filter_map(|l| {
-            let n = l.entities.iter().filter(|e| !matches!(&e.kind, cadcraft_engine::doc::EntityKind::Viewport(_))).count();
+            let n = l.entities.iter().filter(|e| !matches!(&e.kind, snipecad_engine::doc::EntityKind::Viewport(_))).count();
             if n == 0 {
                 return None;
             }
@@ -223,7 +223,7 @@ pub(crate) fn empty_model_layouts_message(d: &cadcraft_engine::doc::Drawing, pat
         return None;
     }
     Some(format!(
-        "{path}: model space is empty; geometry exists on paper-space layout(s): {} (plot a layout with `cadcraft-cli run` and `plot`)",
+        "{path}: model space is empty; geometry exists on paper-space layout(s): {} (plot a layout with `snipecad-cli run` and `plot`)",
         populated.join(", ")
     ))
 }
@@ -248,10 +248,10 @@ pub(crate) fn skipped_message(d: &snipecad_engine::doc::Drawing, path: &str) -> 
 #[cfg(test)]
 mod tests {
     use super::{empty_model_layouts_message, read_note_messages};
-    use cadcraft_engine::doc::{Entity, EntityKind, Line, Viewport};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::doc::{Entity, EntityKind, Line, Viewport};
+    use snipecad_engine::geom::Vec3;
 
-    fn viewport_entity(handle: cadcraft_engine::doc::Handle, id: u32) -> Entity {
+    fn viewport_entity(handle: snipecad_engine::doc::Handle, id: u32) -> Entity {
         Entity::new(handle, EntityKind::Viewport(Viewport { id, ..Viewport::default() }))
     }
 
@@ -269,7 +269,7 @@ mod tests {
 
     #[test]
     fn empty_model_space_names_populated_paper_space_layouts() {
-        let mut d = cadcraft_engine::doc::Drawing::new_imperial();
+        let mut d = snipecad_engine::doc::Drawing::new_imperial();
         assert!(empty_model_layouts_message(&d, "sheet.dxf").is_none());
 
         // Layouts containing only viewport records (sheet id 1 or empty model viewports) are not geometry.
@@ -302,14 +302,14 @@ mod tests {
         assert_eq!(
             msg.as_deref(),
             Some(
-                "multi.dxf: model space is empty; geometry exists on paper-space layout(s): Layout1 (1 entity), Layout2 (2 entities) (plot a layout with `cadcraft-cli run` and `plot`)"
+                "multi.dxf: model space is empty; geometry exists on paper-space layout(s): Layout1 (1 entity), Layout2 (2 entities) (plot a layout with `snipecad-cli run` and `plot`)"
             )
         );
     }
 
     #[test]
     fn populated_model_space_emits_no_empty_model_hint() {
-        let mut d = cadcraft_engine::doc::Drawing::new_imperial();
+        let mut d = snipecad_engine::doc::Drawing::new_imperial();
         let h1 = d.new_handle();
         let h2 = d.new_handle();
         let l1 = Entity::new(h1, EntityKind::Line(Line { a: Vec3::new(0.0, 0.0, 0.0), b: Vec3::new(10.0, 0.0, 0.0) }));

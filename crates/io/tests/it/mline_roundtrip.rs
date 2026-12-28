@@ -37,7 +37,7 @@ fn wall() -> MLineStyle {
 /// The true colours of a style's fill and elements come back as they were, not as the nearest index.
 #[test]
 fn true_colours_of_a_style_survive_save_and_reopen() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut d = Drawing::new_metric();
     let mut style = wall();
     style.fill = Some(Color::True(Rgb(200, 210, 190)));
@@ -45,7 +45,7 @@ fn true_colours_of_a_style_survive_save_and_reopen() {
     d.mline_styles.push(style.clone());
     d.add(&Space::Model, Common::default(), EntityKind::MLine(MLine::new(&style, &[Vec2::ZERO, Vec2::X], false, MLineJust::Zero, 1.0))).unwrap();
     for file in ["t.dxf", "t.dwg"] {
-        let back = cadcraft_io::read(&cadcraft_io::write(&d, file).unwrap(), file).unwrap();
+        let back = snipecad_io::read(&snipecad_io::write(&d, file).unwrap(), file).unwrap();
         let colours = |s: &MLineStyle| (s.fill, s.elements.iter().map(|e| e.color).collect::<Vec<_>>());
         assert_eq!(colours(back.mline_style("Wall").unwrap()), colours(&style), "{file}");
         assert_eq!(colours(&mlines(&back)[0].def), colours(&style), "{file}: the multiline");

@@ -161,7 +161,7 @@ pub fn from_metadata(meta: &Value) -> Result<Vec<Package>, String> {
 const UNMODIFIED_MPL_MIRRORS: &[(&str, &str, &str)] = &[(
     "acadrust",
     "0.6.9",
-    "git+https://github.com/storytold/acadrust.git?rev=468b9d8e317755209020d5d3f2f1c8a76210c47f#468b9d8e317755209020d5d3f2f1c8a76210c47f",
+    "git+https://github.com/steve12345585/snipe-acadrust.git?rev=468b9d8e317755209020d5d3f2f1c8a76210c47f#468b9d8e317755209020d5d3f2f1c8a76210c47f",
 )];
 
 fn is_mirror(p: &Package, &(name, version, source): &(&str, &str, &str)) -> bool {

@@ -68,7 +68,7 @@ pub(crate) fn block_renames_of(
         // In the writer's layout order, so the reserved set is the one the
         // writer emits (active layout first, then tab order).
         let layouts = d.paper_space_layouts();
-        cadcraft_doc::Layout::block_record_names(&layouts).iter().map(|n| n.to_ascii_uppercase()).collect()
+        snipecad_doc::Layout::block_record_names(&layouts).iter().map(|n| n.to_ascii_uppercase()).collect()
     };
     taken.extend(layout_names.iter().cloned());
     // Generated destinations also stay clear of every source name, processed or
@@ -147,7 +147,7 @@ const BLOCK_ROLES: [&str; 3] = ["BLOCK_RECORD", "BLOCK", "ENDBLK"];
 /// block keeps its parameters (#1614): the dictionary and the kept objects under it are copied
 /// under new handles ([`Foreign::adopt_linked_tree`]), the root owned by the copy's record.
 ///
-/// Every handle in them ([`cadcraft_doc::foreign::is_handle_group`]) is pointed at this drawing's
+/// Every handle in them ([`snipecad_doc::foreign::is_handle_group`]) is pointed at this drawing's
 /// counterpart or cleared: an object of any block in `copied`, or of the dictionary of any of
 /// them, or one of `others` (objects of the source's model space that were copied too, with their
 /// copies' handles), at that object's copy; a record (a copied block's, a layer, a style) at the record of the
@@ -238,7 +238,7 @@ pub(crate) fn adopt_record_xdicts(d: &mut Drawing, src: &Drawing, copied: &[Copi
 /// `copied` that `src` has in several spellings, the block of `src` the record is taken for: the one
 /// whose objects its dictionary links to, else the first in `copied`.
 fn record_owners<'a>(
-    index: &BTreeMap<Handle, &cadcraft_doc::foreign::ForeignObject>,
+    index: &BTreeMap<Handle, &snipecad_doc::foreign::ForeignObject>,
     src: &'a Drawing,
     copied: &'a [CopiedBlock],
     record: impl Fn(&CopiedBlock) -> Option<Handle>,
@@ -304,7 +304,7 @@ impl OwnNames {
 /// Point a copied block's array parameters at the renamed blocks: the source
 /// (needed for ARRAYEDIT reset even when every item is a replacement, where no
 /// surviving item names it) and any replaced items' blocks.
-pub(crate) fn remap_array_refs(b: &mut cadcraft_doc::Block, renames: &Renames) {
+pub(crate) fn remap_array_refs(b: &mut snipecad_doc::Block, renames: &Renames) {
     if let Some(array) = &mut b.array {
         if let Some(n) = renames.get(&array.source) {
             array.source = n.clone();
@@ -407,7 +407,7 @@ mod tests {
     #[test]
     fn blocks_colliding_with_layout_names_are_renamed() {
         let mut d = Drawing::new_imperial();
-        let mut second = cadcraft_doc::Layout::new("Second", 2);
+        let mut second = snipecad_doc::Layout::new("Second", 2);
         second.block_name = Some("*D1".into());
         d.layouts.push(second);
         let mut src = Drawing::new_imperial();
@@ -422,7 +422,7 @@ mod tests {
     #[test]
     fn generated_destinations_avoid_unprocessed_source_names() {
         let mut d = Drawing::new_imperial();
-        let mut second = cadcraft_doc::Layout::new("Second", 2);
+        let mut second = snipecad_doc::Layout::new("Second", 2);
         second.block_name = Some("B".into());
         d.layouts.push(second);
         let mut src = Drawing::new_imperial();
@@ -556,8 +556,8 @@ mod tests {
     /// dictionary of another copied block, follow those copies instead of being cleared.
     #[test]
     fn links_between_copied_blocks_follow_the_copies() {
-        use cadcraft_doc::RawTag;
-        use cadcraft_doc::foreign::{ForeignExtra, ForeignObject};
+        use snipecad_doc::RawTag;
+        use snipecad_doc::foreign::{ForeignExtra, ForeignObject};
         let tag = |code: i32, value: &str| RawTag { code, value: value.into() };
         let obj = |h: u64, kind: &str, tags: Vec<RawTag>| ForeignObject { handle: Handle(h), kind: kind.into(), tags };
         let mut src = Drawing::new_metric();
@@ -598,8 +598,8 @@ mod tests {
     /// dictionaries name that one copy.
     #[test]
     fn an_object_two_dictionaries_own_is_copied_once() {
-        use cadcraft_doc::RawTag;
-        use cadcraft_doc::foreign::{ForeignExtra, ForeignObject};
+        use snipecad_doc::RawTag;
+        use snipecad_doc::foreign::{ForeignExtra, ForeignObject};
         let tag = |code: i32, value: &str| RawTag { code, value: value.into() };
         let obj = |h: u64, kind: &str, tags: Vec<RawTag>| ForeignObject { handle: Handle(h), kind: kind.into(), tags };
         let mut src = Drawing::new_metric();
@@ -638,8 +638,8 @@ mod tests {
     /// block comes first: the record and the other dictionary's entry name the same copy.
     #[test]
     fn a_dictionary_root_another_dictionary_owns_is_copied_once() {
-        use cadcraft_doc::RawTag;
-        use cadcraft_doc::foreign::{ForeignExtra, ForeignObject};
+        use snipecad_doc::RawTag;
+        use snipecad_doc::foreign::{ForeignExtra, ForeignObject};
         let tag = |code: i32, value: &str| RawTag { code, value: value.into() };
         let obj = |h: u64, kind: &str, tags: Vec<RawTag>| ForeignObject { handle: Handle(h), kind: kind.into(), tags };
         for order in [["A", "B"], ["B", "A"]] {
@@ -670,8 +670,8 @@ mod tests {
     /// What a copied dictionary's link to the source record (`kind`, `name`) becomes here, where
     /// this drawing's own kept data names the same key at 0x900, and how many links were cleared.
     fn link_to(d: &mut Drawing, kind: &str, name: &str) -> (String, usize) {
-        use cadcraft_doc::RawTag;
-        use cadcraft_doc::foreign::{ForeignExtra, ForeignObject};
+        use snipecad_doc::RawTag;
+        use snipecad_doc::foreign::{ForeignExtra, ForeignObject};
         let tag = |code: i32, value: &str| RawTag { code, value: value.into() };
         let mut src = Drawing::new_metric();
         src.blocks.insert("A".into(), Arc::new(Block::new("A")));
@@ -760,7 +760,7 @@ mod tests {
     #[test]
     fn a_link_to_a_text_style_binds_to_this_drawings_own() {
         let mut d = Drawing::new_metric();
-        d.text_styles.push(cadcraft_doc::TextStyle { name: "TS1".into(), ..Default::default() });
+        d.text_styles.push(snipecad_doc::TextStyle { name: "TS1".into(), ..Default::default() });
         bound(&mut d, "STYLE", "TS1");
     }
 
@@ -769,7 +769,7 @@ mod tests {
     #[test]
     fn a_link_to_a_dimension_style_binds_to_this_drawings_own() {
         let mut d = Drawing::new_metric();
-        d.dim_styles.push(cadcraft_doc::DimStyle { name: "DS1".into(), ..Default::default() });
+        d.dim_styles.push(snipecad_doc::DimStyle { name: "DS1".into(), ..Default::default() });
         bound(&mut d, "DIMSTYLE", "DS1");
     }
 

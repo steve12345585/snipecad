@@ -167,7 +167,7 @@ in a file (`entmod` and `entmake` answer nil to a bad `-3`). Data the drawing wr
 own model is refused the same way: `ACAD` on a dimension, and on a leader an `ACAD` run with a
 `DSTYLE` list (`(1000 . "DSTYLE") (1002 . "{") …`), which holds the dimension-style overrides;
 the rest of a leader's `ACAD` data can be set and is kept. On a hatch, `entmod` answers nil
-to a `-3` group that would add, change or remove `CADCRAFT_HATCH_FROZEN` (the frozen layers it
+to a `-3` group that would add, change or remove `SNIPECAD_HATCH_FROZEN` (the frozen layers it
 is traced without). A hatch's list holds its pattern lines (group 78 and the 53, 43 to 46, 79
 and 49 groups after it) as they are drawn, at the scale and angle of the list. `entmod` of a
 list that still holds the hatch's own lines keeps the hatch's pattern, so a new scale (41) or

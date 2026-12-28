@@ -1,8 +1,8 @@
 //! Find and Replace, LAYMCH and LAYCUR leave objects on locked layers, and those outside the working
 //! set of a reference edited in place, as they are and say so (#4642), as `properties.set` does.
 
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::{Input, Session};
 use serde_json::{Value, json};
 
 /// A TEXT "old free" on layer 0, and a TEXT "old old" and a line on the locked layer HELD.

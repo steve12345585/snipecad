@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Block, Common, Drawing, Entity, EntityKind, Handle, Insert, Line, Space};
-use cadcraft_engine::geom::{Vec2, Vec3};
-use cadcraft_engine::{select, spatial};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Block, Common, Drawing, Entity, EntityKind, Handle, Insert, Line, Space};
+use snipecad_engine::geom::{Vec2, Vec3};
+use snipecad_engine::{select, spatial};
 use serde_json::json;
 
 /// A drawing big enough to be indexed: a reference to a one-line block, and more lines.

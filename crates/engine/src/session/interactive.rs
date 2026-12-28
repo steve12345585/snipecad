@@ -1179,11 +1179,11 @@ impl Session {
             return;
         }
         for e in ents {
-            let cadcraft_doc::EntityKind::Dimension(dm) = &mut e.kind else { continue };
+            let snipecad_doc::EntityKind::Dimension(dm) = &mut e.kind else { continue };
             let st = d.dim_style(&dm.style).cloned().unwrap_or_default().with_overrides(&dm.overrides);
             if st.linear_factor < 0.0 {
                 // Drop other spellings of DIMLFAC, so this one is the value applied.
-                dm.overrides.retain(|k, _| cadcraft_doc::DimStyle::field_name(k) != Some("linearFactor"));
+                dm.overrides.retain(|k, _| snipecad_doc::DimStyle::field_name(k) != Some("linearFactor"));
                 dm.overrides.insert("linearFactor".into(), st.linear_factor_in(true).into());
             }
         }

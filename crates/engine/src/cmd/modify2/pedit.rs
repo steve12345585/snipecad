@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
-use cadcraft_constraints as cs;
-use cadcraft_doc::{Constraint, Drawing, Group};
+use snipecad_constraints as cs;
+use snipecad_doc::{Constraint, Drawing, Group};
 
 use super::{
     Accept, Chain, Entity, EntityKind, Handle, Input, Interactive, Line, LwPolyline, MAX_GEN, PolyVertex, Prompt, Result, Segment, SelOutcome,

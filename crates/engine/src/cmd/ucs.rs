@@ -219,8 +219,8 @@ fn along(o: Vec3, dir: Vec2) -> Result<UcsFrame> {
 /// The insertion point a TEXT or ATTDEF puts the UCS origin at: its stored baseline start,
 /// or — when a value edit spent it to the alignment point (the writer's signal to recompute
 /// the baseline on save) — the baseline start recomputed for the text as it now stands.
-pub(crate) fn text_origin(d: &Drawing, t: &cadcraft_doc::Text, rotation: f64) -> Vec3 {
-    use cadcraft_doc::{HAlign, VAlign};
+pub(crate) fn text_origin(d: &Drawing, t: &snipecad_doc::Text, rotation: f64) -> Vec3 {
+    use snipecad_doc::{HAlign, VAlign};
     let justified = !matches!((t.halign, t.valign), (HAlign::Left, VAlign::Baseline) | (HAlign::Aligned | HAlign::Fit, _));
     let Some(a) = t.align_pt.filter(|_| justified) else { return t.insert };
     // Spent within the writer's tolerance (at_alignment), not only exactly on
@@ -229,8 +229,8 @@ pub(crate) fn text_origin(d: &Drawing, t: &cadcraft_doc::Text, rotation: f64) ->
         return t.insert;
     }
     let ts = d.text_style(&t.style).cloned().unwrap_or_default();
-    let (h, v) = cadcraft_render::text_align(t.halign, t.valign);
-    let p = cadcraft_fonts::TextParams {
+    let (h, v) = snipecad_render::text_align(t.halign, t.valign);
+    let p = snipecad_fonts::TextParams {
         insert: t.insert.xy(),
         align_pt: Some(a.xy()),
         height: d.text_height(t),
@@ -242,12 +242,12 @@ pub(crate) fn text_origin(d: &Drawing, t: &cadcraft_doc::Text, rotation: f64) ->
         backwards: t.backwards,
         upside_down: t.upside_down,
     };
-    let q = cadcraft_fonts::baseline_start(&cadcraft_render::style_font(&ts), &t.value, &p);
+    let q = snipecad_fonts::baseline_start(&snipecad_render::style_font(&ts), &t.value, &p);
     if q.is_finite() { Vec3::new(q.x, q.y, t.insert.z) } else { t.insert }
 }
 
 /// The UCS OBject rules: where each kind of object puts the origin and the X axis.
-fn object_frame(d: &Drawing, common: &cadcraft_doc::Common, cur: &UcsFrame, kind: &EntityKind, at: Option<Vec2>) -> Result<UcsFrame> {
+fn object_frame(d: &Drawing, common: &snipecad_doc::Common, cur: &UcsFrame, kind: &EntityKind, at: Option<Vec2>) -> Result<UcsFrame> {
     let near = |a: Vec2, b: Vec2| at.is_none_or(|p| p.dist(a) <= p.dist(b));
     match kind {
         // The endpoint nearer the pick; X along the line.

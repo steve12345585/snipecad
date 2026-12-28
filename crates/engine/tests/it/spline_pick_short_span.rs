@@ -2,9 +2,9 @@
 //! can be very short in parameter and long on the drawing; a pick on such a span is found there,
 //! not on a longer span that passes nearer to it than any evenly spread sample of its own.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::geom::{Spline, Vec2};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::geom::{Spline, Vec2};
 use serde_json::{Value, json};
 
 const START: Vec2 = Vec2 { x: 0.0, y: 0.0 };

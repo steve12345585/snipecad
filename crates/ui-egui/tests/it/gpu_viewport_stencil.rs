@@ -188,7 +188,7 @@ fn a_layouts_lines_widen_with_the_zoom_and_end_round() {
     let line = DisplayList {
         prims: vec![DPrim {
             handle: Handle(1),
-            color: cadcraft_color::Rgb(0, 0, 0),
+            color: snipecad_color::Rgb(0, 0, 0),
             aci7: false,
             lw: 2.0,
             transparency: 0,
@@ -201,7 +201,7 @@ fn a_layouts_lines_widen_with_the_zoom_and_end_round() {
         ..Default::default()
     };
     let slot: MeshSlot = Arc::default();
-    *slot.lock().unwrap() = Some(gpu::build_mesh(&line, Vec2::ZERO, cadcraft_color::Rgb(255, 255, 255), Weights::Paper(1.0)));
+    *slot.lock().unwrap() = Some(gpu::build_mesh(&line, Vec2::ZERO, snipecad_color::Rgb(255, 255, 255), Weights::Paper(1.0)));
     let at = |points_per_mm| CanvasCallback { slot: slot.clone(), points_per_mm, ..callback(&line, LAYER_DRAWING, 1, Stencil::Off) };
     let height = |px: &[bool]| (0..SIZE).filter(|y| dark(px, 32, *y)).count();
 
@@ -226,7 +226,7 @@ fn a_layouts_hairline_shows_in_front_of_a_wide_line() {
     let verts = vec![Vec2::new(8.0, 32.0), Vec2::new(56.0, 32.0)];
     let line = |shade, lw| DPrim {
         handle: Handle(1),
-        color: cadcraft_color::Rgb(shade, shade, shade),
+        color: snipecad_color::Rgb(shade, shade, shade),
         aci7: false,
         lw,
         transparency: 0,
@@ -237,7 +237,7 @@ fn a_layouts_hairline_shows_in_front_of_a_wide_line() {
     let black_rows = |key, prims| {
         let list = DisplayList { prims, bounds: Bounds2::from_points(verts.iter().copied()), verts: verts.clone(), ..Default::default() };
         let slot: MeshSlot = Arc::default();
-        *slot.lock().unwrap() = Some(gpu::build_mesh(&list, Vec2::ZERO, cadcraft_color::Rgb(255, 255, 255), Weights::Paper(5.0)));
+        *slot.lock().unwrap() = Some(gpu::build_mesh(&list, Vec2::ZERO, snipecad_color::Rgb(255, 255, 255), Weights::Paper(5.0)));
         let px = render(&rs, &[CanvasCallback { slot, points_per_mm: 5.0, ..callback(&list, LAYER_DRAWING, key, Stencil::Off) }]);
         (0..SIZE).filter(|y| dark(&px, 32, *y)).count()
     };

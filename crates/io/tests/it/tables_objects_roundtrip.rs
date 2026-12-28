@@ -345,7 +345,7 @@ fn foreign_and_hostile_tables_objects() {
 }
 
 fn soft_insulation_roundtrip(dwg: bool) {
-    use cadcraft_render::{Kind, Options, build};
+    use snipecad_render::{Kind, Options, build};
     let mut d = Drawing::new_metric();
     let lt = library::standard_linetypes_for(&d).into_iter().find(|l| l.name == "SOFT_INSULATION_100").unwrap();
     let name = lt.name.clone();
@@ -358,11 +358,11 @@ fn soft_insulation_roundtrip(dwg: bool) {
     )
     .unwrap();
     let reopened = if dwg {
-        cadcraft_io::dwg_worker::allow_in_process();
+        snipecad_io::dwg_worker::allow_in_process();
         let bytes =
-            cadcraft_io::write_with(&d, "insulation.dwg", &cadcraft_io::SaveOptions { version: Some(cadcraft_io::Version::R2018), binary: false })
+            snipecad_io::write_with(&d, "insulation.dwg", &snipecad_io::SaveOptions { version: Some(snipecad_io::Version::R2018), binary: false })
                 .unwrap();
-        cadcraft_io::read(&bytes, "insulation.dwg").unwrap()
+        snipecad_io::read(&bytes, "insulation.dwg").unwrap()
     } else {
         let dxf = write_dxf(&d);
         assert!(dxf.contains(library::SOFT_INSULATION_SHAPE_FILE));
@@ -377,7 +377,7 @@ fn soft_insulation_roundtrip(dwg: bool) {
             .filter(|p| p.kind == Kind::Polyline)
             .map(|p| l.points(p))
             .filter(|pts| pts.iter().any(|p| p.y.abs() > 1e-6))
-            .map(|pts| cadcraft_doc::geom::Bounds2::from_points(pts.iter().copied()))
+            .map(|pts| snipecad_doc::geom::Bounds2::from_points(pts.iter().copied()))
             .collect::<Vec<_>>()
     };
     let before = marks(&d);

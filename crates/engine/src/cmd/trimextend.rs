@@ -944,7 +944,7 @@ mod tests {
         let pieces: Vec<_> = s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, EntityKind::LwPolyline(_))).cloned().collect();
         assert_eq!(pieces.len(), LEGS + 1);
         for e in &pieces {
-            let b = cadcraft_doc::entity_bounds(s.doc().unwrap(), e, 0);
+            let b = snipecad_doc::entity_bounds(s.doc().unwrap(), e, 0);
             assert!(b.max.y < 4.001 || b.min.y > 5.999, "{b:?}");
         }
     }
@@ -986,7 +986,7 @@ mod tests {
         let mut s = Session::new();
         let d = s.doc_mut().unwrap();
         let h = d.new_handle();
-        let spline = cadcraft_doc::geom::Spline {
+        let spline = snipecad_doc::geom::Spline {
             degree: 2,
             knots: vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0],
             control: vec![Vec2::new(-0.01, 0.0), Vec2::new(0.0, 0.01), Vec2::new(0.01, 0.0)],
@@ -1007,7 +1007,7 @@ mod tests {
         s.execute("text", &json!({ "at": [0, 0], "height": 1, "text": "LEVEL il." })).unwrap();
         s.execute("line", &json!({ "points": [[200, 0], [210, 0]] })).unwrap();
         let d = s.doc_mut().unwrap();
-        d.layers.push(cadcraft_doc::Layer { name: "Fixed".into(), locked: true, ..Default::default() });
+        d.layers.push(snipecad_doc::Layer { name: "Fixed".into(), locked: true, ..Default::default() });
         let line = d.model.iter().last().unwrap().handle;
         d.modify_entity(line, |e| e.common.layer = "Fixed".into()).unwrap();
         for p in [

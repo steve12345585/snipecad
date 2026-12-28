@@ -7,9 +7,9 @@
 
 use std::f64::consts::{FRAC_PI_2, PI};
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Arc, Common, Ellipse, Entity, EntityKind, Handle, Line, RayLine};
-use cadcraft_engine::geom::Vec3;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Arc, Common, Ellipse, Entity, EntityKind, Handle, Line, RayLine};
+use snipecad_engine::geom::Vec3;
 use serde_json::json;
 
 fn add(s: &mut Session, kind: EntityKind) -> String {

@@ -238,7 +238,7 @@ fn pasting_into_another_drawing_takes_the_groups_of_the_copied_objects_only() {
 /// Another window gets the objects as DXF text on the system clipboard, their groups included.
 #[test]
 fn the_clipboard_text_for_another_window_keeps_groups() {
-    use cadcraft_engine::cmd::clipboard::{load_system_text, system_text};
+    use snipecad_engine::cmd::clipboard::{load_system_text, system_text};
     crate::refedit_xref::hooks();
     let (mut s, hs) = three_lines();
     s.execute("group", &json!({ "name": "Pair", "description": "two lines", "handles": hex(&hs[1..]) })).unwrap();

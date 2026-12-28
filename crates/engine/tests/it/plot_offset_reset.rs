@@ -2,9 +2,9 @@
 //! took them as none (a pair with a bad value), so an explicit 0,0 is saved as 0,0 and not as the
 //! file's own bad values; a setup left alone still writes them back as they were (#3821).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::Drawing;
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_engine::Session;
+use snipecad_engine::doc::Drawing;
+use snipecad_io::{read_dxf, write_dxf};
 use serde_json::json;
 
 /// `text` with the value of the one group `code` holding `old` replaced by `new`.

@@ -1,10 +1,10 @@
 //! The Multiline Style Manager (#5092): New, Modify, Set Current, Rename and Delete change the
 //! drawing's multiline styles as `mlstyle` does.
 
-use cadcraft_color::Color;
-use cadcraft_doc::MLineStyle;
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services, dialogs};
+use snipecad_color::Color;
+use snipecad_doc::MLineStyle;
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services, dialogs};
 use egui::{Key, Modifiers, accesskit::Role, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable, by};
@@ -24,7 +24,7 @@ fn harness(setup: impl FnOnce(&mut CadApp), render: bool) -> Harness<'static, Ca
     let mut h = builder.build_ui_state(
         move |ui, app: &mut CadApp| {
             if render {
-                cadcraft_ui_egui::theme::apply(ui.ctx(), egui::Theme::Dark, false);
+                snipecad_ui_egui::theme::apply(ui.ctx(), egui::Theme::Dark, false);
             }
             app.logic(&ui.ctx().clone());
             dialogs::show(app, ui.ctx());
@@ -205,10 +205,10 @@ fn the_editor_is_cancelled_when_another_drawing_becomes_active() {
     assert!(h.query_by_label("OK").is_none(), "no OK left to write it into the other drawing");
 }
 
-/// With `CADCRAFT_MLSTYLE_SHOTS=<directory>`, pictures of the manager's pages to look at.
+/// With `SNIPECAD_MLSTYLE_SHOTS=<directory>`, pictures of the manager's pages to look at.
 #[test]
 fn pictures_of_the_pages() {
-    let Some(directory) = std::env::var_os("CADCRAFT_MLSTYLE_SHOTS").map(std::path::PathBuf::from) else { return };
+    let Some(directory) = std::env::var_os("SNIPECAD_MLSTYLE_SHOTS").map(std::path::PathBuf::from) else { return };
     std::fs::create_dir_all(&directory).unwrap();
     let setup = |app: &mut CadApp| {
         wall(app);

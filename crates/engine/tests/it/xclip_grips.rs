@@ -1,9 +1,9 @@
 //! Grips of a clipped block reference: one per boundary vertex, and the invert arrow.
 
-use cadcraft_engine::doc::{Common, EntityKind, Handle, Insert, Space};
-use cadcraft_engine::geom::{Vec2, Vec3};
-use cadcraft_engine::grips::{GripMode, clip_arrow};
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::{Common, EntityKind, Handle, Insert, Space};
+use snipecad_engine::geom::{Vec2, Vec3};
+use snipecad_engine::grips::{GripMode, clip_arrow};
+use snipecad_engine::{Input, Session};
 use serde_json::{Value, json};
 
 fn near(a: Vec2, b: Vec2) -> bool {
@@ -51,7 +51,7 @@ fn world(s: &mut Session, h: Handle) -> Vec<Vec2> {
     r["clips"][0]["boundary"].as_array().unwrap().iter().map(|p| Vec2::new(p[0].as_f64().unwrap(), p[1].as_f64().unwrap())).collect()
 }
 
-fn arrow(s: &Session, h: Handle) -> Option<cadcraft_engine::grips::ClipArrow> {
+fn arrow(s: &Session, h: Handle) -> Option<snipecad_engine::grips::ClipArrow> {
     let d = s.doc().unwrap();
     clip_arrow(d, d.entity(h).unwrap())
 }
@@ -212,7 +212,7 @@ fn an_annotative_reference_has_no_boundary_grips_or_arrow() {
     // The reference of an annotative block is annotative.
     s.execute("block", &json!({ "name": "A", "base": [0, 0], "handles": [l], "annotative": true })).unwrap();
     let a = s.doc().unwrap().model.last().unwrap().handle;
-    assert!(cadcraft_engine::doc::is_annotative(s.doc().unwrap().entity(a).unwrap()), "the reference must be annotative");
+    assert!(snipecad_engine::doc::is_annotative(s.doc().unwrap().entity(a).unwrap()), "the reference must be annotative");
     s.execute("xclip", &json!({ "handle": a.hex(), "rectangle": [[20, -10], [70, 10]] })).unwrap();
     assert_eq!(s.grips_of(a).unwrap().len(), 1);
     assert!(arrow(&s, a).is_none());

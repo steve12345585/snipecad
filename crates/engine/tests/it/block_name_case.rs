@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::geom::Vec3;
-use cadcraft_engine::doc::{Block, Circle, Drawing, Entity, EntityKind, Handle, RawTag, ReplacedItem, Unknown};
+use snipecad_engine::Session;
+use snipecad_engine::doc::geom::Vec3;
+use snipecad_engine::doc::{Block, Circle, Drawing, Entity, EntityKind, Handle, RawTag, ReplacedItem, Unknown};
 use serde_json::json;
 
 fn siblings() -> Session {
@@ -74,9 +74,9 @@ fn replacing_one_spelling_does_not_change_the_other_insert() {
 
 #[test]
 fn entmake_keeps_the_other_definition() {
-    use cadcraft_engine::cmd::file::{EntityCodec, set_entity_codec};
+    use snipecad_engine::cmd::file::{EntityCodec, set_entity_codec};
 
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     let mut s = siblings();
     let other = s.doc().unwrap().blocks["TAG"].clone();
     s.cmdline(
@@ -123,9 +123,9 @@ fn mismatched() -> Session {
     s
 }
 
-fn insert(s: &mut Session, name: &str) -> cadcraft_engine::doc::Handle {
+fn insert(s: &mut Session, name: &str) -> snipecad_engine::doc::Handle {
     let r = s.execute("insert", &json!({"name":name,"at":[0,0]})).unwrap();
-    cadcraft_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap()
+    snipecad_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap()
 }
 
 #[test]
@@ -232,7 +232,7 @@ fn refclose_saves_the_edited_spelling_when_it_contains_the_other() {
 }
 
 /// Make the reference `h` name exactly `block`: INSERT writes the definition's own name.
-fn point_at(s: &mut Session, h: cadcraft_engine::doc::Handle, block: &str) {
+fn point_at(s: &mut Session, h: snipecad_engine::doc::Handle, block: &str) {
     s.doc_mut()
         .unwrap()
         .modify_entity(h, |e| {
@@ -756,10 +756,10 @@ fn assert_both_drawn(d: &Drawing, how: &str) -> String {
 #[test]
 fn both_spellings_of_another_drawing_arrive_and_survive_a_dwg_file() {
     #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     crate::refedit_xref::hooks();
     let temp = crate::temp_dir::TempDir::new("block-name-case");
-    let path = temp.file("library.dxf", cadcraft_io::write(&library(), "library.dxf").unwrap());
+    let path = temp.file("library.dxf", snipecad_io::write(&library(), "library.dxf").unwrap());
     for (cmd, params) in [
         ("import", json!({"path":path})),
         ("insert", json!({"name":"Part","file":path,"at":[0,0]})),
@@ -777,8 +777,8 @@ fn both_spellings_of_another_drawing_arrive_and_survive_a_dwg_file() {
         let d = s.doc().unwrap();
         let name = assert_both_drawn(d, cmd);
         assert!(s.log.iter().any(|m| m.contains("\"tag\"") && m.contains(&format!("\"{name}\""))), "{cmd}: {:?}", s.log);
-        let bytes = cadcraft_io::write(d, "out.dwg").unwrap();
-        assert_both_drawn(&cadcraft_io::read(&bytes, "out.dwg").unwrap(), &format!("{cmd}, saved"));
+        let bytes = snipecad_io::write(d, "out.dwg").unwrap();
+        assert_both_drawn(&snipecad_io::read(&bytes, "out.dwg").unwrap(), &format!("{cmd}, saved"));
     }
 }
 
@@ -817,7 +817,7 @@ fn a_kept_dimension_brings_its_own_picture() {
 fn a_spelling_that_comes_alone_keeps_its_name() {
     crate::refedit_xref::hooks();
     let temp = crate::temp_dir::TempDir::new("block-name-case-alone");
-    let path = temp.file("library.dxf", cadcraft_io::write(&library(), "library.dxf").unwrap());
+    let path = temp.file("library.dxf", snipecad_io::write(&library(), "library.dxf").unwrap());
     let mut s = Session::new();
     s.execute("blocklibimport", &json!({"path":path,"block":"Large"})).unwrap();
     let d = s.doc().unwrap();
@@ -845,7 +845,7 @@ fn a_sheet_brings_only_the_spelling_it_shows() {
     src.layouts[0].entities.push(e);
     let sheet = src.layouts[0].name.clone();
     let temp = crate::temp_dir::TempDir::new("block-name-case-sheet");
-    let path = temp.file("sheet.dxf", cadcraft_io::write(&src, "sheet.dxf").unwrap());
+    let path = temp.file("sheet.dxf", snipecad_io::write(&src, "sheet.dxf").unwrap());
     let mut s = Session::new();
     let r = s.execute("layout.template", &json!({"path":path,"layouts":[sheet]})).unwrap();
     assert_eq!(r["notes"], json!([]));
@@ -866,7 +866,7 @@ fn a_picked_block_can_hold_the_other_spelling() {
     b.entities.push(e);
     src.blocks.insert("tag".into(), Arc::new(b));
     let temp = crate::temp_dir::TempDir::new("block-name-case-picked");
-    let path = temp.file("library.dxf", cadcraft_io::write(&src, "library.dxf").unwrap());
+    let path = temp.file("library.dxf", snipecad_io::write(&src, "library.dxf").unwrap());
     let mut s = Session::new();
     s.execute("blocklibimport", &json!({"path":path,"block":"tag"})).unwrap();
     let d = s.doc().unwrap();
@@ -894,7 +894,7 @@ fn an_xref_never_takes_what_is_not_its_own() {
         src.model.push(e);
     }
     let mut host = Drawing::new_metric();
-    host.text_styles.push(cadcraft_engine::doc::TextStyle { name: "site_3|Notes".into(), ..Default::default() });
+    host.text_styles.push(snipecad_engine::doc::TextStyle { name: "site_3|Notes".into(), ..Default::default() });
     let mut s = Session::new();
     s.open_drawing(src, "library", None);
     let handles: Vec<String> = s.doc().unwrap().model.iter().map(|e| e.handle.hex()).collect();
@@ -916,7 +916,7 @@ fn an_xref_of_a_template_never_takes_a_layer_that_comes_along() {
     for (name, path) in [("SITE", "a/missing.dwg"), ("site", "b/missing.dwg")] {
         src.blocks.insert(name.into(), Arc::new(Block { xref_path: Some(path.into()), ..Block::new(name) }));
     }
-    src.layers.push(cadcraft_engine::doc::Layer { name: "site_2|Walls".into(), ..Default::default() });
+    src.layers.push(snipecad_engine::doc::Layer { name: "site_2|Walls".into(), ..Default::default() });
     let mut wall = disc(2.0);
     wall.common.layer = "site_2|Walls".into();
     for mut e in [reference("SITE"), reference("site"), wall] {
@@ -925,7 +925,7 @@ fn an_xref_of_a_template_never_takes_a_layer_that_comes_along() {
     }
     let sheet = src.layouts[0].name.clone();
     let temp = crate::temp_dir::TempDir::new("block-name-case-prefix");
-    let path = temp.file("sheet.dxf", cadcraft_io::write(&src, "sheet.dxf").unwrap());
+    let path = temp.file("sheet.dxf", snipecad_io::write(&src, "sheet.dxf").unwrap());
     let mut s = Session::new();
     s.execute("layout.template", &json!({"path":path,"layouts":[sheet]})).unwrap();
     let xref = s.doc().unwrap().blocks.values().find(|b| b.xref_path.is_some() && b.name != "SITE").unwrap().name.clone();

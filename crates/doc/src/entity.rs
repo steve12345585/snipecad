@@ -719,13 +719,13 @@ fn transform_insert(i: &mut Insert, m: &Mat3, s: f64, rot: f64, mirror: bool) {
     }
     i.scale.x *= s;
     i.scale.y *= s;
-    i.rotation = cadcraft_geom::norm_angle(i.rotation + rot);
+    i.rotation = snipecad_geom::norm_angle(i.rotation + rot);
     // Mirrored as AutoCAD 2024 mirrors a block reference: the X scale factor
     // negated, the rotation 180 degrees plus twice the mirror line's angle less the
     // old one, and a MINSERT grid's columns running the other way.
     if mirror {
         i.scale.x = -i.scale.x;
-        i.rotation = cadcraft_geom::norm_angle(std::f64::consts::PI + rot - (i.rotation - rot));
+        i.rotation = snipecad_geom::norm_angle(std::f64::consts::PI + rot - (i.rotation - rot));
         i.col_spacing = -i.col_spacing;
     }
     i.col_spacing *= s;

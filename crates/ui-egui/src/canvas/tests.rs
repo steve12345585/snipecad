@@ -351,7 +351,7 @@ fn a_wheel_notch_zooms_whole_in_its_own_frame() {
 /// again once the wheel has rested, or at once when the pointer moves.
 #[test]
 fn zooming_picks_under_the_pointer_again_once_the_wheel_rests() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     app.session.execute("line", &serde_json::json!({ "points": [[0, 0], [100, 0]] })).unwrap();
     let _ = app.session.zoom_extents();
     let ctx = egui::Context::default();
@@ -391,7 +391,7 @@ fn zooming_picks_under_the_pointer_again_once_the_wheel_rests() {
     // So is a view that pans under the resting pointer just after a notch.
     let state = app.session.state_mut().unwrap();
     let view = state.view();
-    state.set_view_quiet(cadcraft_engine::View { center: view.center + Vec2::new(0.0, view.height / 4.0), ..view });
+    state.set_view_quiet(snipecad_engine::View { center: view.center + Vec2::new(0.0, view.height / 4.0), ..view });
     frame(&mut app, Vec::new(), time + 0.02);
     assert_eq!(app.canvas.hover, None);
 }
@@ -845,7 +845,7 @@ fn shift_modifier_at_rest_flips_the_rollover_preview_through_the_canvas() {
 /// the object moved away from under it, repicks without the pointer moving.
 #[test]
 fn a_resting_pointer_repicks_after_a_drawing_switch_or_an_edit() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     app.run("line", serde_json::json!({ "points": [[0, 0], [100, 0]] })).unwrap();
     let line = app.session.doc().unwrap().model.handles()[0];
     let ctx = egui::Context::default();
@@ -871,7 +871,7 @@ fn a_resting_pointer_repicks_after_a_drawing_switch_or_an_edit() {
 /// follows the pointer.
 #[test]
 fn grid_snap_holds_the_crosshair_on_the_grid_at_a_point_prompt() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     let rect = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
     let xf = Xf { rect, center: Vec2::ZERO, scale: 20.0, twist: 0.0 };
     let ctx = egui::Context::default();
@@ -880,7 +880,7 @@ fn grid_snap_holds_the_crosshair_on_the_grid_at_a_point_prompt() {
     let grid_pt = Vec2::new(3.0 * unit.x, -2.0 * unit.y);
     let hover = xf.to_screen(grid_pt + unit * 0.3);
     app.start("rectang");
-    assert!(app.session.current_prompt().is_some_and(|p| cadcraft_engine::pointmod::accepts(&p)), "RECTANG asks for its first corner");
+    assert!(app.session.current_prompt().is_some_and(|p| snipecad_engine::pointmod::accepts(&p)), "RECTANG asks for its first corner");
 
     app.session.settings.snapmode = true;
     track_cursor(&mut app, Some(xf.to_world(hover)), &xf, &ctx, None);
@@ -937,19 +937,19 @@ fn aids_crossing_the_sheet_edge_take_the_ink_of_the_surface_under_each_part() {
 /// another tab, the sheet stays.
 #[test]
 fn aids_ignore_the_sheet_only_while_the_comparison_dims_the_view() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     let paper = Rect::from_min_size(Pos2::ZERO, vec2(100.0, 100.0));
     assert_eq!(aid_paper(&app, Some(paper)), Some(paper), "no comparison");
     let (uid, space) = {
         let st = app.session.state().unwrap();
         (st.uid, st.space.clone())
     };
-    let cmp = |uid, space| cadcraft_engine::cmd::file::compare::Comparison {
+    let cmp = |uid, space| snipecad_engine::cmd::file::compare::Comparison {
         uid,
         other_uid: None,
         space,
         other_name: String::new(),
-        other: std::sync::Arc::new(cadcraft_doc::Drawing::default()),
+        other: std::sync::Arc::new(snipecad_doc::Drawing::default()),
         other_path: None,
         xdata: false,
         added: Vec::new(),
@@ -965,7 +965,7 @@ fn aids_ignore_the_sheet_only_while_the_comparison_dims_the_view() {
     assert!(compare::shown(&app).is_some());
     app.session.compare = Some(cmp(uid + 1, space));
     assert_eq!(aid_paper(&app, Some(paper)), Some(paper), "a comparison made for another drawing is not drawn");
-    app.session.compare = Some(cmp(uid, cadcraft_doc::Space::Paper("Layout1".into())));
+    app.session.compare = Some(cmp(uid, snipecad_doc::Space::Paper("Layout1".into())));
     assert_eq!(aid_paper(&app, Some(paper)), Some(paper), "a comparison made for another tab is not drawn");
 }
 
@@ -974,7 +974,7 @@ fn aids_ignore_the_sheet_only_while_the_comparison_dims_the_view() {
 /// of the dark surround.
 #[test]
 fn a_grid_held_crosshair_takes_its_ink_from_the_paper_it_sits_on() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     let rect = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
     let xf = Xf { rect, center: Vec2::ZERO, scale: 20.0, twist: 0.0 };
     let ctx = egui::Context::default();
@@ -1004,7 +1004,7 @@ fn a_grid_held_crosshair_takes_its_ink_from_the_paper_it_sits_on() {
 /// the line's start. `3,` is typed in the X box, so the displacement is X 3 and the pointer's UCS Y.
 /// Returns the app, the line, and the canvas transform.
 fn stretch_displacement_prompt_in_a_turned_ucs() -> (CadApp, Handle, Xf) {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     app.session.settings.dynmode = true;
     app.run("line", serde_json::json!({ "points": [[0, 0], [10, 0]] })).unwrap();
     let line = app.session.doc().unwrap().model.handles()[0];
@@ -1034,7 +1034,7 @@ fn locked_x_displacement() -> Vec2 {
 fn line_ends(app: &CadApp, line: Handle) -> (Vec2, Vec2) {
     let e = app.session.doc().unwrap().entity(line).unwrap();
     match &e.kind {
-        cadcraft_doc::EntityKind::Line(l) => (Vec2::new(l.a.x, l.a.y), Vec2::new(l.b.x, l.b.y)),
+        snipecad_doc::EntityKind::Line(l) => (Vec2::new(l.a.x, l.a.y), Vec2::new(l.b.x, l.b.y)),
         other => panic!("not a line any more: {other:?}"),
     }
 }
@@ -1057,7 +1057,7 @@ fn a_locked_click_on_a_displacement_prompt_moves_the_drawing_by_the_ucs_vector()
 /// opened none itself, so releasing it as a drag must not close that window.
 #[test]
 fn a_press_that_ends_a_transparent_command_opens_no_window() {
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     let xf = Xf { rect: Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0)), center: Vec2::ZERO, scale: 20.0, twist: 0.0 };
     app.canvas.xf = Some(xf);
     let ctx = egui::Context::default();
@@ -1096,8 +1096,8 @@ fn enter_on_a_locked_displacement_prompt_moves_the_drawing_by_the_same_vector() 
 /// shows them.
 #[test]
 fn an_edit_is_drawn_without_building_the_whole_drawing_again() {
-    use cadcraft_render::raster::{RasterOptions, View, render};
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    use snipecad_render::raster::{RasterOptions, View, render};
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     for i in 0..40 {
         app.run("line", serde_json::json!({ "points": [[0, i], [30, i]] })).unwrap();
     }
@@ -1116,7 +1116,7 @@ fn an_edit_is_drawn_without_building_the_whole_drawing_again() {
     };
     let whole = |app: &CadApp| {
         let (list, st) = (app.canvas.list.as_ref().unwrap(), app.session.state().unwrap());
-        let full = cadcraft_render::build(&st.doc, &st.space, &app.canvas.built_of.as_ref().unwrap().opts);
+        let full = snipecad_render::build(&st.doc, &st.space, &app.canvas.built_of.as_ref().unwrap().opts);
         assert_eq!((&list.prims, &list.verts), (&full.prims, &full.verts));
     };
     let at = listed(&app);
@@ -1150,7 +1150,7 @@ fn an_edit_is_drawn_without_building_the_whole_drawing_again() {
 /// limit then takes in what has room since an erase.
 #[test]
 fn regen_draws_what_an_erase_made_room_for() {
-    use cadcraft_doc::{Block, Common, Drawing, Entity, EntityKind, Handle, Insert, Line, Space};
+    use snipecad_doc::{Block, Common, Drawing, Entity, EntityKind, Handle, Insert, Line, Space};
     let mut d = Drawing::new_imperial();
     let line = |i: usize| EntityKind::Line(Line { a: Vec2::new(0.0, i as f64).to3(0.0), b: Vec2::new(9.0, i as f64).to3(0.0) });
     let copy = |block: &str, x: f64| EntityKind::Insert(Insert { block: block.into(), insert: Vec2::new(x, 0.0).to3(0.0), ..Insert::default() });
@@ -1169,7 +1169,7 @@ fn regen_draws_what_an_erase_made_room_for() {
         d.add(&Space::Model, Common::default(), copy("SHEET", 20_000.0 * f64::from(i))).unwrap();
     }
     let first = d.model.handles()[0].hex();
-    let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+    let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
     app.session.open_drawing(d, "cut", None);
     app.session.zoom_extents().unwrap();
     let ctx = egui::Context::default();

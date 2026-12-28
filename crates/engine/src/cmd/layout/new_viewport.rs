@@ -2,8 +2,8 @@
 //! the sheet as that part is at that scale, so it shows that part and nothing more, and it is
 //! locked, so zooming inside it can't change the scale.
 
-use cadcraft_doc::{Drawing, EntityKind, Handle, Space, Viewport, same_factor};
-use cadcraft_geom::{Bounds2, Vec2};
+use snipecad_doc::{Drawing, EntityKind, Handle, Space, Viewport, same_factor};
+use snipecad_geom::{Bounds2, Vec2};
 use serde_json::{Value, json};
 
 use super::super::helpers::{lwpoly, rect_vertices};
@@ -179,9 +179,9 @@ impl NewViewport {
         Ok(Step::Continue)
     }
 
-    fn sheet(&self, s: &Session) -> Result<cadcraft_render::Sheet> {
+    fn sheet(&self, s: &Session) -> Result<snipecad_render::Sheet> {
         let layout = self.layout.layout().unwrap_or_default();
-        cadcraft_render::sheet(s.doc()?, layout).ok_or_else(|| bad(CMD, format!("no layout `{layout}`")))
+        snipecad_render::sheet(s.doc()?, layout).ok_or_else(|| bad(CMD, format!("no layout `{layout}`")))
     }
 
     pub fn input(&mut self, s: &mut Session, i: Input) -> Result<Step> {

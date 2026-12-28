@@ -138,9 +138,9 @@ fn handle(s: &str) -> Option<Handle> {
     Handle::parse_hex(s).filter(|h| h.0 != 0)
 }
 
-/// Group codes whose values are handles of other objects ([`cadcraft_doc::foreign::is_handle_group`]).
+/// Group codes whose values are handles of other objects ([`snipecad_doc::foreign::is_handle_group`]).
 pub(crate) fn is_pointer(code: i32) -> bool {
-    cadcraft_doc::foreign::is_handle_group(code)
+    snipecad_doc::foreign::is_handle_group(code)
 }
 
 /// The records of a run of tags: (type, index of the record's `0` group, groups after it).
@@ -1978,7 +1978,7 @@ struct Map<'a> {
     /// The first handle a new object can get, in this drawing or the file reopened: the drawing's
     /// own seed, which the file carries and reopening starts from (#495), not the written header's,
     /// which is above the records numbered here. Never in the band reserved from
-    /// [`cadcraft_doc::HANDLE_LIMIT`] up, whose seeds reading does not restore.
+    /// [`snipecad_doc::HANDLE_LIMIT`] up, whose seeds reading does not restore.
     seed: u64,
     /// [`FinishOpts::columns_from_xdata`].
     columns_from_xdata: bool,
@@ -2481,7 +2481,7 @@ pub(crate) fn finish(tags: &mut Vec<Tag>, d: &Drawing, reactors: &HashMap<Handle
         entities,
         scales: &rec.scales,
         taken,
-        seed: seed(tags).min(d.handseed).min(cadcraft_doc::HANDLE_LIMIT),
+        seed: seed(tags).min(d.handseed).min(snipecad_doc::HANDLE_LIMIT),
         columns_from_xdata,
     };
     let mut out: Vec<Tag> = Vec::with_capacity(tags.len() + f.objects.iter().map(|o| o.tags.len() + 1).sum::<usize>());
@@ -2723,7 +2723,7 @@ fn plan_unknown(
     stores.push((&d.model, br("*Model_Space"), false, model_end, "ENTITIES"));
     // The final allocated names, as the writer's block plan emitted them: a layout read
     // under a numbered name (`*PAPER_SPACE229`) keeps it, and raw entities follow it there.
-    let names = cadcraft_doc::Layout::block_record_names(&layouts);
+    let names = snipecad_doc::Layout::block_record_names(&layouts);
     for (i, l) in layouts.iter().enumerate() {
         if i == 0 {
             stores.push((&l.entities, br("*Paper_Space"), true, ents_end, "ENTITIES"));
@@ -3080,7 +3080,7 @@ pub(crate) fn seed_past_arbitrary_handles(tags: &mut [Tag]) {
         .filter(|t| matches!(t.code, 320..=329))
         .filter_map(|t| Handle::parse_hex(&t.str()))
         .map(|h| h.0)
-        .filter(|h| (old..cadcraft_doc::HANDLE_LIMIT).contains(h))
+        .filter(|h| (old..snipecad_doc::HANDLE_LIMIT).contains(h))
         .collect();
     held.sort_unstable();
     let next = held.into_iter().fold(old, |next, h| if h.saturating_sub(next) < ENCODER_ROOM { h + 1 } else { next });

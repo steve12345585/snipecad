@@ -10,10 +10,10 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::foreign::{ForeignExtra, ForeignObject, is_handle_group};
-use cadcraft_engine::doc::geom::Vec3;
-use cadcraft_engine::doc::{Block, Circle, Drawing, Entity, EntityKind, Handle, Insert, Line, RawTag};
+use snipecad_engine::Session;
+use snipecad_engine::doc::foreign::{ForeignExtra, ForeignObject, is_handle_group};
+use snipecad_engine::doc::geom::Vec3;
+use snipecad_engine::doc::{Block, Circle, Drawing, Entity, EntityKind, Handle, Insert, Line, RawTag};
 use serde_json::json;
 
 use crate::temp_dir::TempDir;
@@ -133,10 +133,10 @@ fn library() -> Drawing {
 /// The library written by the real writer to `lib.dxf` in `dir`, and the drawing read back from it
 /// (the source as IMPORT and INSERT see it).
 fn library_file(dir: &TempDir) -> (String, Drawing) {
-    let bytes = cadcraft_io::write(&library(), "lib.dxf").unwrap();
+    let bytes = snipecad_io::write(&library(), "lib.dxf").unwrap();
     let path = dir.file("lib.dxf", "");
     std::fs::write(&path, &bytes).unwrap();
-    let src = cadcraft_io::read(&bytes, "lib.dxf").unwrap();
+    let src = snipecad_io::read(&bytes, "lib.dxf").unwrap();
     assert!(xdict(&src, "SYM").is_some() && xdict(&src, "*U1").is_some(), "the written library keeps the dictionaries");
     assert!(src.foreign.objects.iter().any(|o| o.kind == "FIELDLIST"), "the written library keeps its field list");
     let links = handles_of(&src, "SYM", "kept?");
@@ -247,7 +247,7 @@ fn assert_dynamic(s: &mut Session, block: &str) {
 fn round_trip(s: &mut Session, dir: &TempDir, name: &str) -> Session {
     let path = dir.file(name, "");
     s.execute("saveas", &json!({ "path": path })).unwrap();
-    let back = cadcraft_io::read(&std::fs::read(&path).unwrap(), name).unwrap();
+    let back = snipecad_io::read(&std::fs::read(&path).unwrap(), name).unwrap();
     let mut r = session();
     r.open_drawing(back, name, None);
     r
@@ -362,7 +362,7 @@ fn a_block_imported_under_a_purged_blocks_name_gets_no_dictionary_of_it() {
     let dir = TempDir::new("purged-block-xdict");
     let file = |name: &str, d: &Drawing| {
         let path = dir.file(name, "");
-        std::fs::write(&path, cadcraft_io::write(d, name).unwrap()).unwrap();
+        std::fs::write(&path, snipecad_io::write(d, name).unwrap()).unwrap();
         path
     };
     let mut part = Drawing::new_metric();

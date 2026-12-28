@@ -102,7 +102,7 @@ fn backend_names(backends: Backends) -> String {
 impl Attempt {
     /// The attempt's name in the language of the UI scope it is called in (`i18n::with_language`).
     fn name(&self) -> String {
-        use cadcraft_ui_egui::tf;
+        use snipecad_ui_egui::tf;
         let backends = backend_names(self.backends);
         let renderer = if self.software { tf!("{backends} on a software adapter", backends = backends) } else { backends };
         if self.stencil { renderer } else { tf!("{renderer} without a stencil buffer", renderer = renderer) }
@@ -112,7 +112,7 @@ impl Attempt {
 /// The English name the log shows.
 impl std::fmt::Display for Attempt {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&cadcraft_ui_egui::i18n::with_language("en", || self.name()))
+        f.write_str(&snipecad_ui_egui::i18n::with_language("en", || self.name()))
     }
 }
 
@@ -223,7 +223,7 @@ pub(crate) enum Reason {
 impl Reason {
     /// The reason in the language of the UI scope it is called in (`i18n::with_language`).
     fn text(&self) -> String {
-        use cadcraft_ui_egui::tf;
+        use snipecad_ui_egui::tf;
         match self {
             Reason::Software { backends, adapter, other: None } => {
                 tf!("{backends} has only a software adapter, {adapter}, which draws on the CPU", backends = backends, adapter = adapter)
@@ -241,7 +241,7 @@ impl Reason {
 
 impl std::fmt::Display for Reason {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&cadcraft_ui_egui::i18n::with_language("en", || self.text()))
+        f.write_str(&snipecad_ui_egui::i18n::with_language("en", || self.text()))
     }
 }
 

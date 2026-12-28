@@ -293,11 +293,11 @@ mod tests {
     }
 
     fn put(s: &mut Session, x: f64) -> Handle {
-        let k = cadcraft_doc::EntityKind::Line(cadcraft_doc::Line {
-            a: cadcraft_geom::Vec3::new(0.0, 0.0, 0.0),
-            b: cadcraft_geom::Vec3::new(x, 0.0, 0.0),
+        let k = snipecad_doc::EntityKind::Line(snipecad_doc::Line {
+            a: snipecad_geom::Vec3::new(0.0, 0.0, 0.0),
+            b: snipecad_geom::Vec3::new(x, 0.0, 0.0),
         });
-        s.doc_mut().unwrap().add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), k).unwrap()
+        s.doc_mut().unwrap().add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), k).unwrap()
     }
 
     #[test]

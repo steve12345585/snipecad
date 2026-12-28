@@ -103,7 +103,7 @@ pub struct CommandSpec {
     /// Can run inside another command with a leading apostrophe.
     pub transparent: bool,
     /// Whether the result of a call only describes existing objects: a caller that chains commands
-    /// by the handles they return (`{last}` in `cadcraft-cli run`) passes over it.
+    /// by the handles they return (`{last}` in `snipecad-cli run`) passes over it.
     pub report_only: Reports,
 }
 

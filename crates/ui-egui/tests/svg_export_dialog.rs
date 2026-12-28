@@ -2,9 +2,9 @@
 //! In a binary of its own: it installs the real writers, which are process-wide, and other tests
 //! install stand-ins.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{ImageBackground, IoHooks, NotedIo, set_io, set_noted_io};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{ImageBackground, IoHooks, NotedIo, set_io, set_noted_io};
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -12,20 +12,20 @@ use serde_json::json;
 
 fn harness(path: &std::path::Path) -> Harness<'static, CadApp> {
     set_io(IoHooks {
-        read: |b, name| cadcraft_io::read(b, name).map_err(|e| e.to_string()),
-        write: |d, name| cadcraft_io::write(d, name).map_err(|e| e.to_string()),
+        read: |b, name| snipecad_io::read(b, name).map_err(|e| e.to_string()),
+        write: |d, name| snipecad_io::write(d, name).map_err(|e| e.to_string()),
         plot: None,
     });
     set_noted_io(NotedIo {
         write: |d, name, o| {
             let background = match o.background {
-                ImageBackground::White => cadcraft_io::svg::SvgBackground::White,
-                ImageBackground::Transparent => cadcraft_io::svg::SvgBackground::Transparent,
+                ImageBackground::White => snipecad_io::svg::SvgBackground::White,
+                ImageBackground::Transparent => snipecad_io::svg::SvgBackground::Transparent,
             };
-            let options = cadcraft_io::svg::SvgOptions { background, true_size: o.true_size };
-            cadcraft_io::write_framed_noted_with_svg(d, name, None, options).map_err(|e| e.to_string())
+            let options = snipecad_io::svg::SvgOptions { background, true_size: o.true_size };
+            snipecad_io::write_framed_noted_with_svg(d, name, None, options).map_err(|e| e.to_string())
         },
-        plot: |d, space, opts| cadcraft_io::plotter::plot_noted(d, space, opts).map_err(|e| e.to_string()),
+        plot: |d, space, opts| snipecad_io::plotter::plot_noted(d, space, opts).map_err(|e| e.to_string()),
     });
     let path = path.to_string_lossy().into_owned();
     let services = Services { pick_save: Some(Box::new(move |_: &str| Some(path.clone()))), ..Services::default() };
@@ -33,7 +33,7 @@ fn harness(path: &std::path::Path) -> Harness<'static, CadApp> {
     app.run("line", json!({ "points": [[0, 0], [30, 20]] })).unwrap();
     app.start("export");
     let mut h =
-        Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(egui::vec2(900.0, 700.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(egui::vec2(900.0, 700.0)).build_ui_state(
             |ui, app: &mut CadApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -45,7 +45,7 @@ fn harness(path: &std::path::Path) -> Harness<'static, CadApp> {
 }
 
 fn file(name: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("cadcraft-export-{}-{name}.svg", std::process::id()))
+    std::env::temp_dir().join(format!("snipecad-export-{}-{name}.svg", std::process::id()))
 }
 
 #[test]

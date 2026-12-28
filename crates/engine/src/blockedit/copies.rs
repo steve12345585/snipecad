@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 use std::sync::Arc;
 
-use cadcraft_doc::foreign::{Foreign, follow_handles};
-use cadcraft_doc::{AssocSnap, Drawing, Entity, EntityKind, EntityStore, Handle};
+use snipecad_doc::foreign::{Foreign, follow_handles};
+use snipecad_doc::{AssocSnap, Drawing, Entity, EntityKind, EntityStore, Handle};
 
 /// Handles of the edited block's objects, and of what is kept for them, before a BSAVEAS, and what
 /// they are since.

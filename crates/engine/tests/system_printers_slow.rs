@@ -2,10 +2,10 @@
 //! once, not again for its fallback and its error message. Its own test binary: the system
 //! printers are set once per process.
 
-use cadcraft_doc::{Drawing, PageSetup, PlotterConfig, Space};
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::cmd::plotters::{PlotterStore, PrintJob, SystemPrinters, page_device_listed, set_plotter_store, set_system_printers};
+use snipecad_doc::{Drawing, PageSetup, PlotterConfig, Space};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::cmd::plotters::{PlotterStore, PrintJob, SystemPrinters, page_device_listed, set_plotter_store, set_system_printers};
 use serde_json::{Value, json};
 
 /// A listing that hangs far past the wait.

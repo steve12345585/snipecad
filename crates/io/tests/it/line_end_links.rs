@@ -1,6 +1,6 @@
 //! Original, hand-written aligned dimension and standard point references, without xdata.
-use cadcraft_doc::{AssocSnap, Drawing, EntityKind, Handle};
-use cadcraft_io::{read, read_dxf, write};
+use snipecad_doc::{AssocSnap, Drawing, EntityKind, Handle};
+use snipecad_io::{read, read_dxf, write};
 
 fn source([a, b]: [f64; 2], [p, q]: [f64; 2], refs: [(u8, f64); 2]) -> String {
     let mut text = format!(
@@ -31,7 +31,7 @@ fn check(d: &Drawing, [p, q]: [f64; 2], [first, second]: &[AssocSnap; 2], case: 
 #[test]
 fn each_origin_picks_its_line_end_in_dxf_and_dwg() {
     use AssocSnap::{End, Start};
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let forward = [12., 72.];
     let reverse = [72., 12.];
     for (case, line, points, refs, expected) in [
@@ -59,7 +59,7 @@ fn ambiguous_origins_keep_the_stored_pick_or_default_to_end() {
 
 #[test]
 fn saved_standard_references_name_distinct_ends() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let text = source([12., 72.], [12., 72.], [(13, 80.), (1, -30.)]);
     let d = read_dxf(text.as_bytes()).unwrap();
     for name in ["line.dxf", "line.dwg"] {

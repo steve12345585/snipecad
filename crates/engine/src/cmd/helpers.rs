@@ -161,7 +161,7 @@ mod tests {
     /// A support-file path naming a FIFO is refused at once instead of blocking on open.
     #[test]
     fn support_file_fifo_is_refused_without_blocking() {
-        let dir = std::env::temp_dir().join(format!("cadcraft-support-fifo-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-support-fifo-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let fifo = dir.join("pat.pat");
         assert!(std::process::Command::new("mkfifo").arg(&fifo).status().unwrap().success());

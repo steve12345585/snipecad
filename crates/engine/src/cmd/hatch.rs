@@ -342,9 +342,9 @@ fn trace_tol(ext: Bounds2) -> f64 {
 
 enum IslandCurve {
     None,
-    Circle(cadcraft_geom::Circle),
-    Ellipse(cadcraft_geom::Ellipse),
-    Spline(cadcraft_geom::Spline),
+    Circle(snipecad_geom::Circle),
+    Ellipse(snipecad_geom::Ellipse),
+    Spline(snipecad_geom::Spline),
 }
 
 struct IslandCandidate {
@@ -365,9 +365,9 @@ impl IslandCandidate {
 
 fn entity_island_curve(e: &Entity) -> IslandCurve {
     match &e.kind {
-        EntityKind::Circle(c) => IslandCurve::Circle(cadcraft_geom::Circle::new(c.center.xy(), c.radius)),
+        EntityKind::Circle(c) => IslandCurve::Circle(snipecad_geom::Circle::new(c.center.xy(), c.radius)),
         EntityKind::Ellipse(el) => {
-            let ge = cadcraft_geom::Ellipse { center: el.center.xy(), major: el.major.xy(), ratio: el.ratio, start: el.start, end: el.end };
+            let ge = snipecad_geom::Ellipse { center: el.center.xy(), major: el.major.xy(), ratio: el.ratio, start: el.start, end: el.end };
             if ge.is_full() { IslandCurve::Ellipse(ge) } else { IslandCurve::None }
         }
         EntityKind::Spline(sp) if sp.closed => IslandCurve::Spline(sp.clone()),
@@ -377,7 +377,7 @@ fn entity_island_curve(e: &Entity) -> IslandCurve {
 
 /// If every segment of `vs` is a circular arc on the same circle forming one full turn, returns
 /// that circle.
-fn loop_circle(vs: &[PolyVertex], tol: f64) -> Option<cadcraft_geom::Circle> {
+fn loop_circle(vs: &[PolyVertex], tol: f64) -> Option<snipecad_geom::Circle> {
     if vs.len() < 2 || vs.iter().any(|v| v.bulge == 0.0 || !v.p.is_finite() || !v.bulge.is_finite()) {
         return None;
     }
@@ -389,7 +389,7 @@ fn loop_circle(vs: &[PolyVertex], tol: f64) -> Option<cadcraft_geom::Circle> {
     for i in 0..n {
         let a = vs.get(i)?;
         let b = vs.get((i + 1) % n)?;
-        let (arc, arc_ccw) = cadcraft_geom::bulge_to_arc(a.p, b.p, a.bulge)?;
+        let (arc, arc_ccw) = snipecad_geom::bulge_to_arc(a.p, b.p, a.bulge)?;
         if !arc.center.is_finite() || !arc.radius.is_finite() || arc.radius <= tol {
             return None;
         }
@@ -402,15 +402,15 @@ fn loop_circle(vs: &[PolyVertex], tol: f64) -> Option<cadcraft_geom::Circle> {
         }
         total_sweep += arc.sweep();
     }
-    ((total_sweep - std::f64::consts::TAU).abs() <= 1e-4).then(|| cadcraft_geom::Circle::new(center, radius))
+    ((total_sweep - std::f64::consts::TAU).abs() <= 1e-4).then(|| snipecad_geom::Circle::new(center, radius))
 }
 
-fn same_circle(a: &cadcraft_geom::Circle, b: &cadcraft_geom::Circle, eps: f64) -> bool {
+fn same_circle(a: &snipecad_geom::Circle, b: &snipecad_geom::Circle, eps: f64) -> bool {
     a.center.near(b.center, eps) && (a.radius - b.radius).abs() <= eps
 }
 
 /// Shortest Euclidean distance from `q` to the full ellipse `el`.
-fn ellipse_dist(el: &cadcraft_geom::Ellipse, q: Vec2) -> f64 {
+fn ellipse_dist(el: &snipecad_geom::Ellipse, q: Vec2) -> f64 {
     let ma = el.major.len();
     let mb = ma * el.ratio;
     if !q.is_finite() || !el.center.is_finite() || !el.major.is_finite() || !el.ratio.is_finite() || ma <= 1e-12 || mb <= 1e-12 {
@@ -452,7 +452,7 @@ fn ellipse_dist(el: &cadcraft_geom::Ellipse, q: Vec2) -> f64 {
     best.sqrt()
 }
 
-fn same_ellipse(a: &cadcraft_geom::Ellipse, b: &cadcraft_geom::Ellipse, eps: f64) -> bool {
+fn same_ellipse(a: &snipecad_geom::Ellipse, b: &snipecad_geom::Ellipse, eps: f64) -> bool {
     let ma_a = a.major.len();
     let mb_a = ma_a * a.ratio;
     let ma_b = b.major.len();
@@ -475,7 +475,7 @@ fn wrap_pi(mut a: f64) -> f64 {
     a
 }
 
-fn poly_approximates_circle(poly: &[PolyVertex], c: &cadcraft_geom::Circle, vertex_eps: f64, chord_eps: f64) -> bool {
+fn poly_approximates_circle(poly: &[PolyVertex], c: &snipecad_geom::Circle, vertex_eps: f64, chord_eps: f64) -> bool {
     if poly.len() < 8
         || !c.center.is_finite()
         || !c.radius.is_finite()
@@ -514,7 +514,7 @@ fn poly_approximates_circle(poly: &[PolyVertex], c: &cadcraft_geom::Circle, vert
     edges >= 8 && (sum.abs() - std::f64::consts::TAU).abs() <= 1e-3
 }
 
-fn poly_approximates_ellipse(poly: &[PolyVertex], el: &cadcraft_geom::Ellipse, vertex_eps: f64, chord_eps: f64) -> bool {
+fn poly_approximates_ellipse(poly: &[PolyVertex], el: &snipecad_geom::Ellipse, vertex_eps: f64, chord_eps: f64) -> bool {
     let ma = el.major.len();
     if poly.len() < 8
         || !el.center.is_finite()
@@ -555,7 +555,7 @@ fn poly_approximates_ellipse(poly: &[PolyVertex], el: &cadcraft_geom::Ellipse, v
     edges >= 8 && (sum.abs() - std::f64::consts::TAU).abs() <= 1e-3
 }
 
-fn spline_samples(sp: &cadcraft_geom::Spline) -> Vec<(f64, Vec2)> {
+fn spline_samples(sp: &snipecad_geom::Spline) -> Vec<(f64, Vec2)> {
     let Some(knots) = sp.knots.get(sp.degree..=sp.control.len()) else { return Vec::new() };
     let spans: Vec<(f64, f64)> = knots.windows(2).filter_map(|w| (w[1] > w[0]).then_some((w[0], w[1]))).collect();
     if spans.is_empty() {
@@ -577,7 +577,7 @@ fn spline_samples(sp: &cadcraft_geom::Spline) -> Vec<(f64, Vec2)> {
     out
 }
 
-fn spline_dist(sp: &cadcraft_geom::Spline, samples: &[(f64, Vec2)], q: Vec2) -> f64 {
+fn spline_dist(sp: &snipecad_geom::Spline, samples: &[(f64, Vec2)], q: Vec2) -> f64 {
     let mut best_i = 0usize;
     let mut best_d2 = f64::INFINITY;
     for (i, w) in samples.windows(2).enumerate() {
@@ -619,7 +619,7 @@ fn spline_dist(sp: &cadcraft_geom::Spline, samples: &[(f64, Vec2)], q: Vec2) -> 
     min_d2.sqrt()
 }
 
-fn poly_approximates_spline(poly: &[PolyVertex], sp: &cadcraft_geom::Spline, vertex_eps: f64, chord_eps: f64) -> bool {
+fn poly_approximates_spline(poly: &[PolyVertex], sp: &snipecad_geom::Spline, vertex_eps: f64, chord_eps: f64) -> bool {
     if !sp.is_valid() || poly.len() < 3 || poly.iter().any(|v| v.bulge != 0.0 || !v.p.is_finite()) {
         return false;
     }
@@ -1137,17 +1137,17 @@ fn boundary_at_with(s: &mut Session, q: Vec2, only: Option<&HashSet<Handle>>, is
         // (a square in a square in a square) is an outer loop again. Nest by depth, and make no
         // region at all rather than one whose area is wrong.
         // The same cap UNION and SUBTRACT keep; checked before the nesting work.
-        if loops.len() > cadcraft_doc::MAX_REGION_LOOPS {
+        if loops.len() > snipecad_doc::MAX_REGION_LOOPS {
             return Err(EngineError::Other(format!(
                 "The boundary has {} loops; a region has at most {}.",
                 loops.len(),
-                cadcraft_doc::MAX_REGION_LOOPS
+                snipecad_doc::MAX_REGION_LOOPS
             )));
         }
         // The loops remember the objects they were traced from for a hatch; a region's loops
         // have no sources (as REGION and the DXF reader make them).
         loops.iter_mut().for_each(|l| l.sources.clear());
-        let mut r = cadcraft_doc::Region { loops };
+        let mut r = snipecad_doc::Region { loops };
         if !r.renest() {
             return Err(EngineError::Other("The boundary has too many nested loops to make a region.".into()));
         }
@@ -2512,7 +2512,7 @@ mod tests {
         assert_eq!(h.loops.len(), 2, "one outer loop and one merged island");
         let island = h.loops.iter().find(|l| !l.outer).expect("island loop");
         assert!(island.sources.contains(&region_h) && island.sources.contains(&pline_h), "sources: {:?}", island.sources);
-        assert_eq!(cadcraft_render::hatch_fill_loops(h, 1e-3).len(), 2, "islands must not cancel in even-odd fill");
+        assert_eq!(snipecad_render::hatch_fill_loops(h, 1e-3).len(), 2, "islands must not cancel in even-odd fill");
     }
 
     #[test]
@@ -2531,7 +2531,7 @@ mod tests {
         assert!(h.associative, "hatch over ellipse and its region stays associative");
         let island = h.loops.iter().find(|l| !l.outer).expect("island loop");
         assert!(island.sources.contains(&ellipse_h) && island.sources.contains(&region_h), "sources: {:?}", island.sources);
-        assert_eq!(cadcraft_render::hatch_fill_loops(h, 1e-3).len(), 2, "ellipse island must not cancel");
+        assert_eq!(snipecad_render::hatch_fill_loops(h, 1e-3).len(), 2, "ellipse island must not cancel");
 
         s.cmdline("(command \"_.-boundary\" \"_A\" \"_O\" \"_R\" \"\" (list 1 1) \"\")").unwrap();
         let d = s.doc().unwrap();
@@ -2630,7 +2630,7 @@ mod tests {
         let hatch_h = Handle::parse_hex(hatch_r["handle"].as_str().unwrap()).unwrap();
         let EntityKind::Hatch(h) = &s.doc().unwrap().entity(hatch_h).unwrap().kind else { panic!("expected hatch") };
         assert_eq!(h.loops.len(), 3, "outer rectangle and both close ellipses stay distinct");
-        let fill_loops = cadcraft_render::hatch_fill_loops(h, 1e-3);
+        let fill_loops = snipecad_render::hatch_fill_loops(h, 1e-3);
         assert_eq!(fill_loops.len(), 3, "both ellipses survive for even-odd fill");
         assert!(fill_loops.iter().all(|lp| point_in_polygon(lp, Vec2::new(10.0, 10.0))), "centre (10,10) is inside all 3 loops");
 

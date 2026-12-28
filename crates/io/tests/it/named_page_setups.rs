@@ -3,8 +3,8 @@
 //! are read into the drawing and written from it, through DXF and DWG, and keep what other
 //! programs hang on them (xdata, extension dictionaries, reactors). Synthetic input only.
 
-use cadcraft_doc::{Drawing, NamedPageSetup, PageSetup};
-use cadcraft_io::{read, write, write_dxf};
+use snipecad_doc::{Drawing, NamedPageSetup, PageSetup};
+use snipecad_io::{read, write, write_dxf};
 
 /// One PLOTSETTINGS record owned by `owner`, with groups for every field the Reference lists and
 /// `extra` (an extension dictionary group) after its reactors and `xdata` at its end.
@@ -130,7 +130,7 @@ fn assert_foreign_data_kept(text: &str, context: &str) {
         [(1001, "TESTAPP".to_string()), (1000, "kept text".to_string()), (1070, "7".to_string())],
         "{context}: xdata"
     );
-    assert!(xdata[3.min(xdata.len())..].first().is_none_or(|g| *g == (1001, "CADCRAFT".to_string())), "{context}: {xdata:?}");
+    assert!(xdata[3.min(xdata.len())..].first().is_none_or(|g| *g == (1001, "SNIPECAD".to_string())), "{context}: {xdata:?}");
     let xdict = a3.windows(2).find(|w| w[0] == (102, "{ACAD_XDICTIONARY".to_string())).map(|w| w[1].1.clone()).expect("extension dictionary");
     let xd = by_handle(&recs, &xdict);
     assert_eq!(group(xd, 330), group(&a3, 5), "{context}: the extension dictionary is the setup's");
@@ -218,7 +218,7 @@ fn a_removed_named_page_setup_is_not_written_back() {
 }
 
 #[test]
-fn a_page_setup_made_in_cadcraft_joins_the_dictionary_the_file_had() {
+fn a_page_setup_made_in_snipecad_joins_the_dictionary_the_file_had() {
     let mut d = read(source().as_bytes(), "source.dxf").unwrap();
     d.page_setups.push(NamedPageSetup {
         name: "Made here".into(),
@@ -235,7 +235,7 @@ fn a_page_setup_made_in_cadcraft_joins_the_dictionary_the_file_had() {
 }
 
 #[test]
-fn a_page_setup_made_in_cadcraft_is_written_with_its_own_paper_and_device() {
+fn a_page_setup_made_in_snipecad_is_written_with_its_own_paper_and_device() {
     let mut d = Drawing::new_metric();
     let page = PageSetup {
         device: "CADCraft PDF".into(),
@@ -379,7 +379,7 @@ fn named_page_setups_are_not_read_without_a_named_object_dictionary() {
 }
 
 #[test]
-fn a_page_setup_made_in_cadcraft_joins_a_dictionary_with_a_default_before_its_default() {
+fn a_page_setup_made_in_snipecad_joins_a_dictionary_with_a_default_before_its_default() {
     // A dictionary with a default (ACDBDICTIONARYWDFLT) is not read; a setup made in CADCraft
     // goes in among its entries, before its AcDbDictionaryWithDefault groups.
     let objects = format!(
@@ -887,7 +887,7 @@ fn a_setup_keeps_its_paper_units() {
 #[test]
 fn an_edited_setup_replaces_a_paper_unit_marker_it_had() {
     // A3 says millimetres twice: group 72 and a CADCraft PSUNITS marker next to other xdata.
-    let marker = "1001\nCADCRAFT\n1000\nOther\n1000\nPSUNITS\n1002\n{\n1070\n1\n1002\n}\n";
+    let marker = "1001\nSNIPECAD\n1000\nOther\n1000\nPSUNITS\n1002\n{\n1070\n1\n1002\n}\n";
     let src = source().replacen("1001\nTESTAPP\n1000\nkept text\n1070\n7\n", &format!("1001\nTESTAPP\n1000\nkept text\n1070\n7\n{marker}"), 1);
     let mut d = read(src.as_bytes(), "marker.dxf").unwrap();
     assert_eq!(d.page_setups[0].page.paper_mm, Some(true));
@@ -898,7 +898,7 @@ fn an_edited_setup_replaces_a_paper_unit_marker_it_had() {
     let (_, a3) = records(&text).into_iter().find(|(n, _)| n == "A3 for checking").unwrap();
     assert_eq!(a3.iter().filter(|g| *g == &(1000, "PSUNITS".to_string())).count(), 1, "{a3:?}");
     // In the CADCraft xdata the object had, after what it held.
-    assert_eq!(from(&a3, 1001)[3..6], [(1001, "CADCRAFT".to_string()), (1000, "Other".to_string()), (1000, "PSUNITS".to_string())], "{a3:?}");
+    assert_eq!(from(&a3, 1001)[3..6], [(1001, "SNIPECAD".to_string()), (1000, "Other".to_string()), (1000, "PSUNITS".to_string())], "{a3:?}");
     assert_eq!(a3.iter().filter(|g| g.0 == 1001).count(), 2, "{a3:?}");
 }
 
@@ -908,7 +908,7 @@ fn an_edited_setup_keeps_millimetres_its_marker_gave() {
     let src = source();
     let at = src.find("1\nA3 for checking\n2\n").unwrap();
     let src = format!("{}{}", &src[..at], src[at..].replacen("72\n1\n", "72\n0\n", 1));
-    let marker = "1001\nCADCRAFT\n1000\nPSUNITS\n1002\n{\n1070\n1\n1002\n}\n";
+    let marker = "1001\nSNIPECAD\n1000\nPSUNITS\n1002\n{\n1070\n1\n1002\n}\n";
     let src = src.replacen("1001\nTESTAPP\n1000\nkept text\n1070\n7\n", &format!("1001\nTESTAPP\n1000\nkept text\n1070\n7\n{marker}"), 1);
     let mut d = read(src.as_bytes(), "mm.dxf").unwrap();
     assert_eq!(d.page_setups[0].page.paper_mm, Some(true));
@@ -922,8 +922,8 @@ fn an_edited_setup_keeps_millimetres_its_marker_gave() {
 fn an_edited_setup_drops_a_paper_unit_marker_it_no_longer_needs() {
     // A3 follows MEASUREMENT by its marker (2) over group 72 = 1, with or without other CADCraft
     // xdata: that stays, and a CADCraft block left empty goes.
-    for (other, want) in [("1000\nOther\n", vec![(1001, "CADCRAFT".to_string()), (1000, "Other".to_string())]), ("", vec![])] {
-        let marker = format!("1001\nCADCRAFT\n{other}1000\nPSUNITS\n1002\n{{\n1070\n2\n1002\n}}\n");
+    for (other, want) in [("1000\nOther\n", vec![(1001, "SNIPECAD".to_string()), (1000, "Other".to_string())]), ("", vec![])] {
+        let marker = format!("1001\nSNIPECAD\n{other}1000\nPSUNITS\n1002\n{{\n1070\n2\n1002\n}}\n");
         let src = source().replacen("1001\nTESTAPP\n1000\nkept text\n1070\n7\n", &format!("1001\nTESTAPP\n1000\nkept text\n1070\n7\n{marker}"), 1);
         let mut d = read(src.as_bytes(), "drop.dxf").unwrap();
         assert_eq!(d.page_setups[0].page.paper_mm, None);
@@ -995,7 +995,7 @@ fn a_drawing_without_named_page_setups_writes_none() {
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn named_page_setups_survive_a_dwg_save() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let d = read(source().as_bytes(), "source.dxf").unwrap();
     for edit in [false, true] {
         let mut d = d.clone();

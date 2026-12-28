@@ -2,9 +2,9 @@
 //! device has reported), a command picker with None, per-row and whole-table resets. The edits go
 //! through `ui.spacemouse`, so they are validated like the control method's.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::spacemouse::bindings::default_buttons;
-use cadcraft_ui_egui::{CadApp, Services, dialogs, theme};
+use snipecad_engine::Session;
+use snipecad_ui_egui::spacemouse::bindings::default_buttons;
+use snipecad_ui_egui::{CadApp, Services, dialogs, theme};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};

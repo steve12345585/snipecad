@@ -121,7 +121,7 @@ fn options_spacing_does_not_solve_existing_constraints() {
     // An external edit moved an endpoint but left the drawing's horizontal constraint.
     let mut drawing = s.doc().unwrap().clone();
     drawing.model.modify(h, |e| {
-        if let cadcraft_engine::doc::EntityKind::Line(line) = &mut e.kind {
+        if let snipecad_engine::doc::EntityKind::Line(line) = &mut e.kind {
             line.b.y += 3.0;
         }
     });

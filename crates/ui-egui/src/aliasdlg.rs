@@ -265,7 +265,7 @@ pub fn dialog(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) {
         // A filter also finds the commands that none of these aliases starts.
         let started: BTreeSet<&str> = names.iter().filter_map(|a| st.user.get(*a).or_else(|| built.get(*a))).map(String::as_str).collect();
         let bare = |id: &str| !f.is_empty() && id.contains(&f) && !id.contains('.') && !started.contains(id);
-        let mut without: Vec<&str> = cadcraft_engine::command_specs().iter().map(|c| c.id).filter(|id| bare(id)).collect();
+        let mut without: Vec<&str> = snipecad_engine::command_specs().iter().map(|c| c.id).filter(|id| bare(id)).collect();
         without.sort_unstable();
         // The buttons act only on a selected row the filter shows.
         let mut selected_shown = false;

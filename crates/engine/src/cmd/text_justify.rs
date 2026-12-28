@@ -115,14 +115,14 @@ fn frame(d: &Drawing, t: &Text) -> Frame {
     };
     let start = baseline_start(&font, &t.value, &p);
     // As the renderer fits it between its points, when it has two.
-    let fitted = cadcraft_fonts::fit_params(&font, &t.value, &p);
+    let fitted = snipecad_fonts::fit_params(&font, &t.value, &p);
     let (height, wf) = (fitted.height, fitted.width_factor);
     Frame {
         start,
         rot: fitted.rotation,
         height,
         wf,
-        width: cadcraft_fonts::fit_width(&font, &t.value, height, wf, t.oblique),
+        width: snipecad_fonts::fit_width(&font, &t.value, height, wf, t.oblique),
         font,
         backwards: t.backwards,
         upside_down: t.upside_down,

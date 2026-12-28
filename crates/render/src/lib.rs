@@ -171,7 +171,7 @@ struct Builder<'a> {
     fade: Option<&'a Fade>,
     /// The picture key of each OLE object met so far by this builder, by the address of its tags: a key hashes the whole
     /// object, and the entities of a block are the same ones in every copy of it.
-    ole_keys: std::rc::Rc<std::cell::RefCell<std::collections::HashMap<(usize, usize, usize), Option<cadcraft_doc::OleKey>>>>,
+    ole_keys: std::rc::Rc<std::cell::RefCell<std::collections::HashMap<(usize, usize, usize), Option<snipecad_doc::OleKey>>>>,
 }
 
 /// While a reference is edited in place (REFEDIT), everything outside the working set is drawn
@@ -207,7 +207,7 @@ struct Cull<'a> {
     /// `None` culls nothing: an empty window, or one whose corners overflow in the target space.
     win: Option<Bounds2>,
     /// The block bounds measured so far, for the drawing `d` (unchanged while it is built).
-    blocks: std::cell::RefCell<cadcraft_doc::BlockBoundsCache<'a>>,
+    blocks: std::cell::RefCell<snipecad_doc::BlockBoundsCache<'a>>,
     /// Whether some linetype of `d` has text or shapes: without one (and without a plot style
     /// that may draw past a box) no object needs a check for its decorations.
     decorated_linetypes: bool,
@@ -221,7 +221,7 @@ struct Cull<'a> {
 /// for a pick near the cursor), with an R-tree of them per block: measuring every polyline of a
 /// block of a hundred thousand vertices, or even reading the box of each of the 180,000 objects
 /// of another, on each build was most of what such a pick cost. Keyed by the block definition
-/// (its address), checked against its contents ([`cadcraft_doc::EntityStore::content_token`]), so
+/// (its address), checked against its contents ([`snipecad_doc::EntityStore::content_token`]), so
 /// a set holds only while those definitions are alive: the caller keeps one no longer than that.
 /// It holds no object, only places and boxes: some 70 bytes an object of the blocks drawn.
 #[derive(Default)]
@@ -337,7 +337,7 @@ fn window_before(xf: &Mat3, win: &Bounds2) -> Option<Bounds2> {
 }
 
 /// Whether linetype `lt` has text or shape elements, drawn outside the line they decorate.
-pub(crate) fn decorated(lt: &cadcraft_doc::Linetype) -> bool {
+pub(crate) fn decorated(lt: &snipecad_doc::Linetype) -> bool {
     lt.pattern.iter().any(|el| el.text.is_some() || el.shape.is_some())
 }
 
@@ -353,7 +353,7 @@ pub(crate) fn decorated(lt: &cadcraft_doc::Linetype) -> bool {
 /// drawn as its control polygon, which the box holds. Only a spline without weights is culled by
 /// its box (weights can overflow or underflow the weighted sum the same way); see
 /// [`Cull::reaches`].
-fn knots_normalise(s: &cadcraft_geom::Spline) -> bool {
+fn knots_normalise(s: &snipecad_geom::Spline) -> bool {
     const MIN_SPAN: f64 = 1e-200;
     if !s.is_valid() {
         return true;
@@ -369,7 +369,7 @@ fn knots_normalise(s: &cadcraft_geom::Spline) -> bool {
 }
 
 /// A conservative box for the rounded samples of a spline, not just its exact curve.
-fn spline_cull_box(s: &cadcraft_geom::Spline) -> Option<Bounds2> {
+fn spline_cull_box(s: &snipecad_geom::Spline) -> Option<Bounds2> {
     // Limit the error bound to a small, unweighted sum. The knot guard keeps the
     // evaluator on its normalized path; other splines are built and clipped.
     if !s.weights.is_empty() || s.degree > 16 || !knots_normalise(s) {
@@ -424,9 +424,9 @@ impl<'a> Cull<'a> {
         }
     }
 
-    /// The box of what `e` draws at nesting depth `depth` ([`cadcraft_doc::entity_bounds`]).
+    /// The box of what `e` draws at nesting depth `depth` ([`snipecad_doc::entity_bounds`]).
     fn bounds(&self, e: &Entity, depth: usize) -> Bounds2 {
-        cadcraft_doc::entity_bounds_cached(self.d, e, depth, &mut self.blocks.borrow_mut())
+        snipecad_doc::entity_bounds_cached(self.d, e, depth, &mut self.blocks.borrow_mut())
     }
 
     /// Whether `e`, drawn at nesting depth `depth` through `xf`, may reach the window: false only
@@ -443,7 +443,7 @@ impl<'a> Cull<'a> {
 
     /// [`Cull::reaches`] of the object at `at` in block `blk`, its box taken from the caller's
     /// [`BlockBoxes`] when there are some ([`Cull::near_objects`] measured it).
-    fn reaches_in(&self, blk: &cadcraft_doc::Block, at: usize, e: &Entity, xf: &Mat3, depth: usize) -> bool {
+    fn reaches_in(&self, blk: &snipecad_doc::Block, at: usize, e: &Entity, xf: &Mat3, depth: usize) -> bool {
         let Some(kept) = &self.kept else { return self.reaches(e, xf, depth) };
         #[cfg(test)]
         if let Some(hook) = &self.reach_hook {
@@ -472,7 +472,7 @@ impl<'a> Cull<'a> {
     /// a block of about that many objects would leave nothing to draw what is near with.
     fn near_objects<'b>(
         &self,
-        blk: &'b cadcraft_doc::Block,
+        blk: &'b snipecad_doc::Block,
         xf: &Mat3,
         depth: usize,
         cancelled: impl Fn() -> bool,
@@ -545,7 +545,7 @@ impl<'a> Cull<'a> {
     /// annotative one is scaled only at the top level), so not one that is annotative; nor one
     /// that draws nothing here (on a layer turned off), which may draw where its block is.
     fn drawn_text_box(d: &Drawing, e: &Entity) -> Option<Bounds2> {
-        if !matches!(e.kind, EntityKind::Text(_) | EntityKind::MText(_)) || cadcraft_doc::is_annotative(e) {
+        if !matches!(e.kind, EntityKind::Text(_) | EntityKind::MText(_)) || snipecad_doc::is_annotative(e) {
             return None;
         }
         let list = pipeline::build_entities_in_viewport(d, std::iter::once(e), &Options { linetypes: false, ..Default::default() }, &[]);
@@ -579,7 +579,7 @@ impl<'a> Cull<'a> {
         })
     }
 
-    /// Whether `e` draws inside its box ([`cadcraft_doc::entity_bounds`]): a plain shape, its box
+    /// Whether `e` draws inside its box ([`snipecad_doc::entity_bounds`]): a plain shape, its box
     /// taken from its own geometry (a hatch from its boundary). Not a polyline with a width, whose
     /// mitred corners reach past the box of its segments; not a nested reference or anything else
     /// drawn from a block (a block's box leaves out the rays, lines without end and references

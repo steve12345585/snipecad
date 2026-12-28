@@ -51,9 +51,9 @@ impl LispError {
 
 /// An object that a subsequent call to `entdel` can restore.
 pub struct DeletedEntity {
-    space: cadcraft_doc::Space,
-    entity: Arc<cadcraft_doc::Entity>,
-    label_definition: Option<Arc<cadcraft_doc::Block>>,
+    space: snipecad_doc::Space,
+    entity: Arc<snipecad_doc::Entity>,
+    label_definition: Option<Arc<snipecad_doc::Block>>,
 }
 
 /// One drawing's LISP environment.

@@ -2,10 +2,10 @@
 //! layouts to add, by mouse and keyboard, and what Cancel, a switched drawing and a missing file
 //! dialog leave.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::doc::{Drawing, Space};
-use cadcraft_ui_egui::{CadApp, Services, menus, shortcut_menus};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::{Drawing, Space};
+use snipecad_ui_egui::{CadApp, Services, menus, shortcut_menus};
 use egui::accesskit::{Role, Toggled};
 use egui::{Key, vec2};
 use egui_kittest::Harness;
@@ -27,7 +27,7 @@ const FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
 
 fn with(services: Services) -> Harness<'static, CadApp> {
     hooks();
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(ui.ctx());
             app.ui(ui);
@@ -149,7 +149,7 @@ fn without_a_file_dialog_the_command_line_asks_and_the_web_says_so() {
 fn layouts_of_one_name_share_a_row() {
     let layout = |name: &str, as_: &str| serde_json::json!({ "name": name, "as": as_, "paper": "A3", "viewports": 1 });
     let r = serde_json::json!({ "file": "x.dwt", "layouts": [layout("Sheet", "Sheet"), layout("Plan", "Plan"), layout("Sheet", "Sheet (2)")] });
-    let rows = cadcraft_ui_egui::layout_template::rows_of(&r);
+    let rows = snipecad_ui_egui::layout_template::rows_of(&r);
     assert_eq!(rows.iter().map(|r| (r.name.as_str(), r.on)).collect::<Vec<_>>(), [("Sheet", true), ("Plan", false)]);
     assert!(rows[0].about.contains("2 layouts of this name"), "{}", rows[0].about);
     assert!(!rows[1].about.contains("of this name"), "{}", rows[1].about);

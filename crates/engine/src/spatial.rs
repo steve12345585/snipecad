@@ -100,13 +100,13 @@ struct Context {
     /// at ([`Drawing::text_height`]).
     textsize: u64,
     text_styles: Vec<TextStyle>,
-    /// The fonts found ([`cadcraft_fonts::ttf::revision`]): a dimension that moves its text off the
+    /// The fonts found ([`snipecad_fonts::ttf::revision`]): a dimension that moves its text off the
     /// line, and a tolerance frame, measure as drawn ([`crate::select::pick_bounds`]).
     fonts: [u64; 3],
-    /// The OLE objects whose pictures were loaded ([`cadcraft_doc::Rasters::ole_keys`]): an OLE
+    /// The OLE objects whose pictures were loaded ([`snipecad_doc::Rasters::ole_keys`]): an OLE
     /// frame is measured by its frame once its picture is loaded, by its proxy graphics before.
     /// A drawing's pictures load just after it opens, while its index may be building ([`warm`]).
-    ole: Vec<cadcraft_doc::OleKey>,
+    ole: Vec<snipecad_doc::OleKey>,
 }
 
 impl Context {
@@ -120,7 +120,7 @@ impl Context {
             hidden_layers: hidden_layers(d).map(str::to_owned).collect(),
             textsize: textsize(d),
             text_styles: d.text_styles.to_vec(),
-            fonts: cadcraft_fonts::ttf::revision(),
+            fonts: snipecad_fonts::ttf::revision(),
             ole: d.rasters.ole_keys().collect(),
         }
     }
@@ -136,7 +136,7 @@ impl Context {
             && self.hidden_layers.iter().map(String::as_str).eq(hidden_layers(d))
             && self.textsize == textsize(d)
             && self.text_styles == *d.text_styles
-            && self.fonts == cadcraft_fonts::ttf::revision()
+            && self.fonts == snipecad_fonts::ttf::revision()
             && self.ole.iter().copied().eq(d.rasters.ole_keys())
     }
 }

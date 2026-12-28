@@ -9,7 +9,7 @@
 //! it has shown the token, and how long a socket may sit idle or blocked on a write.
 //!
 //! A `hello` with a nonce is answered before the token check with a proof that the server holds
-//! the token ([`cadcraft_mcp::control_token::server_proof`]), so a client can tell the app from
+//! the token ([`snipecad_mcp::control_token::server_proof`]), so a client can tell the app from
 //! another program on the port before it sends anything else (#1925).
 
 use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
@@ -58,7 +58,7 @@ impl Default for Limits {
             // Room for one maximal request plus smaller ones, not `max_clients` maximal ones.
             total_bytes: 512 * 1024 * 1024,
             queue: 64,
-            preauth_time: cadcraft_mcp::control_token::MAX_UNAUTHENTICATED_TIME,
+            preauth_time: snipecad_mcp::control_token::MAX_UNAUTHENTICATED_TIME,
             idle_timeout: Duration::from_secs(600),
             write_timeout: Duration::from_secs(30),
             reply_timeout: Duration::from_secs(60),
@@ -361,11 +361,11 @@ struct HelloParams {
 /// The proof answering a `hello` with `params`, or the error that closes the connection.
 fn hello_proof(params: Option<&serde_json::value::RawValue>, token: &str) -> Result<String, String> {
     let nonce = params.and_then(|p| serde_json::from_str::<HelloParams>(p.get()).ok()).map(|p| p.nonce).unwrap_or_default();
-    if !cadcraft_mcp::control_token::valid_nonce(&nonce) {
-        let digits = &cadcraft_mcp::control_token::NONCE_DIGITS;
+    if !snipecad_mcp::control_token::valid_nonce(&nonce) {
+        let digits = &snipecad_mcp::control_token::NONCE_DIGITS;
         return Err(format!("`hello` needs a `nonce` of {} to {} hexadecimal digits; closing the connection", digits.start(), digits.end()));
     }
-    Ok(cadcraft_mcp::control_token::server_proof(token, &nonce))
+    Ok(snipecad_mcp::control_token::server_proof(token, &nonce))
 }
 
 /// A connection's read side. Until `until` (the end of [`Limits::preauth_time`]), each read waits
@@ -864,14 +864,14 @@ mod tests {
         let mut c = TcpStream::connect(addr).unwrap();
         c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
         let mut r = BufReader::new(c.try_clone().unwrap());
-        let nonce = cadcraft_mcp::control_token::new_nonce().unwrap();
+        let nonce = snipecad_mcp::control_token::new_nonce().unwrap();
         c.write_all(hello_line(&nonce).as_bytes()).unwrap();
         let mut line = String::new();
         r.read_line(&mut line).unwrap();
         let v: Value = serde_json::from_str(&line).unwrap();
         assert_eq!(v["id"], "h", "{line}");
         let proof = v["result"]["proof"].as_str().unwrap();
-        assert!(cadcraft_mcp::control_token::verify_server_proof(TEST_TOKEN, &nonce, proof), "{line}");
+        assert!(snipecad_mcp::control_token::verify_server_proof(TEST_TOKEN, &nonce, proof), "{line}");
         assert!(!line.contains(TEST_TOKEN), "the token itself is never sent");
         // Still unauthenticated: a line past the preauth bound is refused…
         let refused = exchange(addr, format!("{}{}", hello_line(&nonce), long_req_line(1, 2000)).as_bytes());
@@ -904,7 +904,7 @@ mod tests {
     fn a_connection_that_never_shows_the_token_is_closed_in_time() {
         let limits = Limits { preauth_time: Duration::from_millis(400), idle_timeout: Duration::from_secs(5), ..short() };
         let addr = serve_echo_with(limits);
-        let nonce = cadcraft_mcp::control_token::new_nonce().unwrap();
+        let nonce = snipecad_mcp::control_token::new_nonce().unwrap();
         for trickle in [b"{".to_vec(), hello_line(&nonce).into_bytes()] {
             let mut c = TcpStream::connect(addr).unwrap();
             c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
@@ -942,7 +942,7 @@ mod tests {
         let addr = serve_echo_with(limits);
         let mut c = TcpStream::connect(addr).unwrap();
         c.set_write_timeout(Some(Duration::from_secs(20))).unwrap();
-        let line = hello_line(&cadcraft_mcp::control_token::new_nonce().unwrap());
+        let line = hello_line(&snipecad_mcp::control_token::new_nonce().unwrap());
         let t = std::time::Instant::now();
         // Send `hello`s without reading any reply until the server closes the connection.
         while c.write_all(line.as_bytes()).is_ok() && t.elapsed() < Duration::from_secs(15) {}

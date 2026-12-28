@@ -1,6 +1,6 @@
 //! `layout.areas` and `layout.setarea`: the model area each layout viewport shows, read and edited.
 
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use serde_json::{Value, json};
 
 fn session() -> Session {
@@ -86,7 +86,7 @@ fn setarea_refuses_what_is_not_an_area_and_changes_nothing() {
     let paper_viewport = {
         let d = s.doc().unwrap();
         let l = d.layout("A").unwrap();
-        l.entities.iter().find_map(|e| matches!(&e.kind, cadcraft_doc::EntityKind::Viewport(v) if v.id == 1).then(|| e.handle.hex()))
+        l.entities.iter().find_map(|e| matches!(&e.kind, snipecad_doc::EntityKind::Viewport(v) if v.id == 1).then(|| e.handle.hex()))
     };
     let bad: Vec<Value> = vec![
         json!({}),
@@ -168,7 +168,7 @@ fn viewport_of(s: &Session, name: &str) -> (f64, f64, f64) {
         .entities
         .iter()
         .find_map(
-            |e| if let cadcraft_doc::EntityKind::Viewport(v) = &e.kind { (v.id != 1).then_some((v.width, v.height, v.view_height)) } else { None },
+            |e| if let snipecad_doc::EntityKind::Viewport(v) = &e.kind { (v.id != 1).then_some((v.width, v.height, v.view_height)) } else { None },
         )
         .unwrap()
 }
@@ -200,13 +200,13 @@ fn a_clipped_viewport_keeps_its_shape_and_shows_the_whole_window() {
     let mut s = session();
     s.execute("layout.new", &json!({"name": "A", "window": [[0, 0], [40, 20]]})).unwrap();
     let h = areas(&mut s)[0]["handle"].as_str().unwrap().to_string();
-    let hh = cadcraft_doc::Handle::parse_hex(&h).unwrap();
+    let hh = snipecad_doc::Handle::parse_hex(&h).unwrap();
     // A viewport clipped by some object (the entity need only exist).
     let any = s.doc().unwrap().layout("A").unwrap().entities.iter().map(|e| e.handle).find(|x| *x != hh).unwrap_or(hh);
     s.doc_mut()
         .unwrap()
         .modify_entity(hh, |e| {
-            if let cadcraft_doc::EntityKind::Viewport(v) = &mut e.kind {
+            if let snipecad_doc::EntityKind::Viewport(v) = &mut e.kind {
                 v.clip = Some(any);
             }
         })
@@ -229,13 +229,13 @@ fn a_clipped_viewport_takes_a_window_an_unclipped_one_refuses() {
     let mut s = session();
     s.execute("layout.new", &json!({"name": "A", "window": [[0, 0], [40, 20]]})).unwrap();
     let h = areas(&mut s)[0]["handle"].as_str().unwrap().to_string();
-    let hh = cadcraft_doc::Handle::parse_hex(&h).unwrap();
+    let hh = snipecad_doc::Handle::parse_hex(&h).unwrap();
     assert!(s.execute("layout.setarea", &json!({"handle": h, "window": [[0, 0], [1e5, 1]]})).is_err(), "unclipped: refused");
     let any = s.doc().unwrap().layout("A").unwrap().entities.iter().map(|e| e.handle).find(|x| *x != hh).unwrap_or(hh);
     s.doc_mut()
         .unwrap()
         .modify_entity(hh, |e| {
-            if let cadcraft_doc::EntityKind::Viewport(v) = &mut e.kind {
+            if let snipecad_doc::EntityKind::Viewport(v) = &mut e.kind {
                 v.clip = Some(any);
             }
         })
@@ -316,11 +316,11 @@ fn a_window_that_would_leave_a_tiny_viewport_too_small_is_refused() {
     let mut s = session();
     s.execute("layout.new", &json!({"name": "A", "window": [[0, 0], [40, 20]]})).unwrap();
     let h = areas(&mut s)[0]["handle"].as_str().unwrap().to_string();
-    let hh = cadcraft_doc::Handle::parse_hex(&h).unwrap();
+    let hh = snipecad_doc::Handle::parse_hex(&h).unwrap();
     s.doc_mut()
         .unwrap()
         .modify_entity(hh, |e| {
-            if let cadcraft_doc::EntityKind::Viewport(v) = &mut e.kind {
+            if let snipecad_doc::EntityKind::Viewport(v) = &mut e.kind {
                 v.width = 1e-5;
                 v.height = 1e-5;
             }
@@ -360,7 +360,7 @@ fn a_viewport_on_a_locked_layer_keeps_its_area() {
     s.execute("layout.new", &json!({"name": "A", "window": [[0, 0], [40, 20]]})).unwrap();
     let before = areas(&mut s);
     let h = before[0]["handle"].as_str().unwrap().to_string();
-    let hh = cadcraft_doc::Handle::parse_hex(&h).unwrap();
+    let hh = snipecad_doc::Handle::parse_hex(&h).unwrap();
     let layer = s.doc().unwrap().entity(hh).unwrap().common.layer.clone();
     s.execute("layer.set", &json!({"name": layer, "locked": true})).unwrap();
     assert!(s.execute("layout.setarea", &json!({"handle": h, "center": [5, 5]})).is_err(), "by handle");
@@ -393,12 +393,12 @@ fn a_window_too_large_for_a_clipped_viewport_is_refused() {
     let mut s = session();
     s.execute("layout.new", &json!({"name": "A", "window": [[0, 0], [40, 20]]})).unwrap();
     let h = areas(&mut s)[0]["handle"].as_str().unwrap().to_string();
-    let hh = cadcraft_doc::Handle::parse_hex(&h).unwrap();
+    let hh = snipecad_doc::Handle::parse_hex(&h).unwrap();
     let any = s.doc().unwrap().layout("A").unwrap().entities.iter().map(|e| e.handle).find(|x| *x != hh).unwrap_or(hh);
     s.doc_mut()
         .unwrap()
         .modify_entity(hh, |e| {
-            if let cadcraft_doc::EntityKind::Viewport(v) = &mut e.kind {
+            if let snipecad_doc::EntityKind::Viewport(v) = &mut e.kind {
                 v.clip = Some(any);
             }
         })

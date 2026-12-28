@@ -232,7 +232,7 @@ fn ucs_object_follows_each_kind_of_object() {
     // point, the writer's recompute signal) puts the origin at the baseline start
     // recomputed for the new, wider value: left of the alignment point.
     s.execute("ucs", &json!({"option": "world"})).unwrap();
-    let centered = cadcraft_engine::doc::Text {
+    let centered = snipecad_engine::doc::Text {
         insert: Vec3::new(-0.3, 3.0, 0.0),
         align_pt: Some(Vec3::new(0.0, 3.0, 0.0)),
         height: 1.0,
@@ -241,8 +241,8 @@ fn ucs_object_follows_each_kind_of_object() {
         width_factor: 1.0,
         oblique: 0.0,
         style: "Standard".into(),
-        halign: cadcraft_engine::doc::HAlign::Center,
-        valign: cadcraft_engine::doc::VAlign::Baseline,
+        halign: snipecad_engine::doc::HAlign::Center,
+        valign: snipecad_engine::doc::VAlign::Baseline,
         backwards: false,
         upside_down: false,
     };
@@ -254,9 +254,9 @@ fn ucs_object_follows_each_kind_of_object() {
     // A centred ATTDEF with no default value displays its tag, so a spent
     // definition (insert at its alignment point) origins at the tag's baseline
     // start; with a value, at the value's — as the writer judges both.
-    let attdef = |value: &str| cadcraft_engine::doc::Attrib {
+    let attdef = |value: &str| snipecad_engine::doc::Attrib {
         tag: "LONGTAG".into(),
-        text: cadcraft_engine::doc::Text {
+        text: snipecad_engine::doc::Text {
             insert: Vec3::new(0.0, 3.0, 0.0),
             align_pt: Some(Vec3::new(0.0, 3.0, 0.0)),
             height: 1.0,
@@ -265,17 +265,17 @@ fn ucs_object_follows_each_kind_of_object() {
             width_factor: 1.0,
             oblique: 0.0,
             style: "Standard".into(),
-            halign: cadcraft_engine::doc::HAlign::Center,
-            valign: cadcraft_engine::doc::VAlign::Baseline,
+            halign: snipecad_engine::doc::HAlign::Center,
+            valign: snipecad_engine::doc::VAlign::Baseline,
             backwards: false,
             upside_down: false,
         },
         invisible: false,
         constant: false,
         prompt: String::new(),
-        props: cadcraft_engine::doc::AttribProps::default(),
+        props: snipecad_engine::doc::AttribProps::default(),
         multiline: None,
-        modes: cadcraft_engine::doc::AttribModes::default(),
+        modes: snipecad_engine::doc::AttribModes::default(),
     };
     for (value, tag_based) in [("", true), ("A", false)] {
         let ah = s.add_entity(EntityKind::AttDef(attdef(value))).unwrap();
@@ -288,7 +288,7 @@ fn ucs_object_follows_each_kind_of_object() {
             assert!(u.origin.x > -1.0 && u.origin.x < 0.0 && (u.origin.y - 3.0).abs() < 1e-9, "valued ATTDEF origins at its value's baseline: {u:?}");
         }
         // And the writer's group 10 for the definition is that same baseline.
-        let dxf = cadcraft_io::write_dxf(s.doc().unwrap());
+        let dxf = snipecad_io::write_dxf(s.doc().unwrap());
         let lines: Vec<&str> = dxf.lines().map(str::trim).collect();
         let at = lines.iter().rposition(|l| *l == "ATTDEF").expect("ATTDEF record");
         let gx: f64 = lines[at..].windows(2).find(|w| w[0] == "10").and_then(|w| w[1].parse().ok()).expect("group 10");
@@ -298,7 +298,7 @@ fn ucs_object_follows_each_kind_of_object() {
     // with its start stored off the alignment point origins at the recomputed
     // start for the new height, not the stored point.
     s.execute("ucs", &json!({"option": "world"})).unwrap();
-    let sized = cadcraft_engine::doc::Text {
+    let sized = snipecad_engine::doc::Text {
         insert: Vec3::new(-0.6, 0.0, 0.0),
         align_pt: Some(Vec3::ZERO),
         height: 1.0,
@@ -307,8 +307,8 @@ fn ucs_object_follows_each_kind_of_object() {
         width_factor: 1.0,
         oblique: 0.0,
         style: "Standard".into(),
-        halign: cadcraft_engine::doc::HAlign::Center,
-        valign: cadcraft_engine::doc::VAlign::Baseline,
+        halign: snipecad_engine::doc::HAlign::Center,
+        valign: snipecad_engine::doc::VAlign::Baseline,
         backwards: false,
         upside_down: false,
     };

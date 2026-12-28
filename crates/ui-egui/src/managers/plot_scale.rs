@@ -2,7 +2,7 @@
 //! and under it the scale as a length on paper and the drawing units it shows,
 //! `1 mm = 50 drawing units`.
 
-use cadcraft_doc::{AnnoScale, same_factor};
+use snipecad_doc::{AnnoScale, same_factor};
 
 use crate::parametric::{named_expr_field, trim_num};
 
@@ -140,7 +140,7 @@ mod tests {
     /// looks for them, and a scale the drawing has is not offered twice.
     #[test]
     fn the_list_is_the_drawings_with_the_missing_reductions_in_place() {
-        let mut list = cadcraft_doc::metric_scales();
+        let mut list = snipecad_doc::metric_scales();
         list.push(AnnoScale::new("1:75", 1.0, 75.0));
         let all = offered(&list);
         let at = |n: &str| all.iter().position(|s| s.name == n).unwrap_or_else(|| panic!("{n} in {:?}", names(&all)));
@@ -153,7 +153,7 @@ mod tests {
         let damaged = [AnnoScale::new("bad", 0.0, f64::NAN), AnnoScale::new("tiny", 1.0, 1e-310)];
         assert_eq!(names(&offered(&damaged)), names(&offered(&[])));
         // Inch scales stay together, and a scale named 1:50 for metres is the only one of that name.
-        let inch: Vec<AnnoScale> = cadcraft_doc::imperial_scales().into_iter().filter(|s| s.name.contains('"')).collect();
+        let inch: Vec<AnnoScale> = snipecad_doc::imperial_scales().into_iter().filter(|s| s.name.contains('"')).collect();
         assert!(names(&offered(&inch)).ends_with(&names(&inch)));
         assert_eq!(offered(&[AnnoScale::new("1:50", 1000.0, 50.0)]).iter().filter(|s| s.name == "1:50").count(), 1);
     }

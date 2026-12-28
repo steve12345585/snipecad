@@ -1,8 +1,8 @@
 //! BLOCK gives the objects of the definition new handles: associative dimensions and hatches follow
 //! the definition's own objects, and let go of objects that are not in it (#4797).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Block, Dimension, EntityKind, Handle, Hatch};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Block, Dimension, EntityKind, Handle, Hatch};
 use serde_json::{Value, json};
 
 fn session() -> Session {

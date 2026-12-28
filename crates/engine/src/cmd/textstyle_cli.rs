@@ -6,7 +6,7 @@
 //! Behavior reference: <https://help.autodesk.com/cloudhelp/2023/ENU/AutoCAD-Core/files/GUID-0496BC60-0D07-4982-A395-B83E39EA5CF4.htm>
 //! and <https://help.autodesk.com/cloudhelp/2024/ENU/AutoCAD-Customization/files/GUID-FF206F73-AC7E-4DB0-B9C7-E182DE613A23.htm>.
 
-use cadcraft_doc::{Drawing, TextStyle};
+use snipecad_doc::{Drawing, TextStyle};
 use serde_json::{Value, json};
 
 use super::CommandSpec;
@@ -24,9 +24,9 @@ pub fn specs() -> Vec<CommandSpec> {
 }
 
 fn run_fonts(_s: &mut Session, _p: &Value) -> Result<Value> {
-    let builtin = cadcraft_fonts::BUILTIN_FONT;
+    let builtin = snipecad_fonts::BUILTIN_FONT;
     let mut fonts = vec![json!({ "family": builtin, "style": "Regular", "file": builtin })];
-    fonts.extend(cadcraft_fonts::ttf::installed_fonts().into_iter().map(|f| json!({ "family": f.family, "style": f.style, "file": f.file })));
+    fonts.extend(snipecad_fonts::ttf::installed_fonts().into_iter().map(|f| json!({ "family": f.family, "style": f.style, "file": f.file })));
     Ok(json!({ "fonts": fonts }))
 }
 
@@ -36,7 +36,7 @@ fn other(m: impl Into<String>) -> EngineError {
 
 /// Whether `font` names an SHX font (the only kind with a vertical form).
 fn is_shx(font: &str) -> bool {
-    cadcraft_fonts::is_shx_name(font)
+    snipecad_fonts::is_shx_name(font)
 }
 
 /// A Yes/No answer: Enter takes `default`; anything but yes, y, no or n is refused, so the
@@ -240,9 +240,9 @@ impl Interactive for DashStyle {
                     let clean = |name: &str| name.trim().trim_matches('"').trim().chars().take(255).collect::<String>();
                     let normal = clean(normal);
                     if !normal.is_empty() {
-                        if cadcraft_fonts::ttf::find(&normal).is_none()
+                        if snipecad_fonts::ttf::find(&normal).is_none()
                             && !is_shx(&normal)
-                            && !normal.eq_ignore_ascii_case(cadcraft_fonts::BUILTIN_FONT)
+                            && !normal.eq_ignore_ascii_case(snipecad_fonts::BUILTIN_FONT)
                         {
                             s.echo(format!("Font {normal} is not installed; text is drawn with a substitute."));
                         }

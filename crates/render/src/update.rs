@@ -13,7 +13,7 @@ use super::{
     Bounds2, DPrim, DisplayList, Drawing, Entity, Kind, MAX_BLOCK_EXPANSION, MAX_DASH_ELEMENTS, MAX_DISPLAY_POINTS, MAX_DISPLAY_PRIMS, Options, Vec2,
     point,
 };
-use cadcraft_doc::{Header, Space};
+use snipecad_doc::{Header, Space};
 
 /// Block contents counted in a list cut at [`MAX_BLOCK_EXPANSION`] at which it is built whole again.
 const MAX_CUT_EXPANSION: usize = 4 * MAX_BLOCK_EXPANSION;
@@ -166,7 +166,7 @@ fn same_surroundings(a: &Drawing, b: &Drawing) -> bool {
 /// the next handle, and the copies of the layers that LAYERP and LAYUNISO put back. Making another
 /// layer current sets two of them.
 const NOT_DRAWN: [&str; 9] =
-    ["CADCRAFT_LAYERP", "CADCRAFT_LAYISO", "CECOLOR", "CELTSCALE", "CELTYPE", "CELWEIGHT", "CETRANSPARENCY", "CLAYER", "HANDSEED"];
+    ["SNIPECAD_LAYERP", "SNIPECAD_LAYISO", "CECOLOR", "CELTSCALE", "CELTYPE", "CELWEIGHT", "CETRANSPARENCY", "CLAYER", "HANDSEED"];
 
 /// Whether the variables an object may be drawn with are the same in both headers.
 fn draws_alike(a: &Header, b: &Header) -> bool {

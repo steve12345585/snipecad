@@ -1,7 +1,7 @@
 //! A table of another program's file that nobody edited is written back as read, with its `*T`
 //! display block; an edited one is rebuilt from the model (#4178).
 
-use cadcraft_doc::{Drawing, EntityKind, Table};
+use snipecad_doc::{Drawing, EntityKind, Table};
 
 /// One DXF record as (code, value) groups.
 type Groups = Vec<(i32, String)>;
@@ -162,7 +162,7 @@ fn edited(d: &mut Drawing, f: impl Fn(&mut Table)) {
 
 /// The drawing as DXF in its own version (the file's, AC1027).
 fn saved(d: &Drawing) -> String {
-    String::from_utf8(cadcraft_io::write(d, "saved.dxf").unwrap()).unwrap()
+    String::from_utf8(snipecad_io::write(d, "saved.dxf").unwrap()).unwrap()
 }
 
 /// The block the saved table names, as its MTEXT groups.
@@ -188,7 +188,7 @@ fn saved_block_texts(dxf: &str) -> Vec<Groups> {
 
 #[test]
 fn unedited_table_is_written_as_read() {
-    let d = cadcraft_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
     let dxf = saved(&d);
     let table = record(&dxf, "ENTITIES", "ACAD_TABLE", 0);
     assert_eq!(values(&table, 90).first().copied(), Some("22"), "the table's flags");
@@ -201,7 +201,7 @@ fn unedited_table_is_written_as_read() {
     // No CADCraft extended data: the next read sees the same foreign table again.
     assert!(!table.iter().any(|(c, _)| *c == 1001), "no CADCraft xdata on a kept table");
     // And it stays so through further saves.
-    let again = saved(&cadcraft_io::read_dxf(dxf.as_bytes()).unwrap());
+    let again = saved(&snipecad_io::read_dxf(dxf.as_bytes()).unwrap());
     let texts = saved_block_texts(&again);
     assert_eq!(nums(&texts[0], 41), [27.0]);
     assert_eq!(values(&record(&again, "ENTITIES", "ACAD_TABLE", 0), 90).first().copied(), Some("22"));
@@ -217,7 +217,7 @@ fn edited_table_is_rebuilt_from_the_model() {
         ("cell height", Box::new(|t| t.cells[0][1].text_height = Some(0.2))),
     ];
     for (what, edit) in edits {
-        let mut d = cadcraft_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
+        let mut d = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
         edited(&mut d, |t| edit(t));
         let dxf = saved(&d);
         let table = record(&dxf, "ENTITIES", "ACAD_TABLE", 0);
@@ -230,7 +230,7 @@ fn edited_table_is_rebuilt_from_the_model() {
 
 #[test]
 fn moved_to_another_layer_the_block_follows() {
-    let mut d = cadcraft_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
+    let mut d = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
     let e = d.model.iter().find(|e| matches!(e.kind, EntityKind::Table(_))).unwrap().handle;
     d.ensure_layer("Schedules");
     d.modify_entity(e, |e| e.common.layer = "Schedules".into()).unwrap();
@@ -244,7 +244,7 @@ fn moved_to_another_layer_the_block_follows() {
 #[test]
 fn table_naming_other_objects_is_rebuilt() {
     // A field in a cell names an object (group 340): such a table is written from the model.
-    let d = cadcraft_io::read_dxf(file(&[(340, "FFFF")], &[]).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(file(&[(340, "FFFF")], &[]).as_bytes()).unwrap();
     let dxf = saved(&d);
     let table = record(&dxf, "ENTITIES", "ACAD_TABLE", 0);
     assert_eq!(values(&table, 90).first().copied(), Some("0"));
@@ -252,11 +252,11 @@ fn table_naming_other_objects_is_rebuilt() {
 }
 
 #[test]
-fn table_cadcraft_wrote_is_still_written_from_the_model() {
+fn table_snipecad_wrote_is_still_written_from_the_model() {
     // CADCraft's own tables carry their model in extended data and are rebuilt, as before.
-    let d = cadcraft_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
     let first = saved(&d);
-    let mut d = cadcraft_io::read_dxf(first.as_bytes()).unwrap();
+    let mut d = snipecad_io::read_dxf(first.as_bytes()).unwrap();
     edited(&mut d, |t| t.cells[0][0].text = "changed".into());
     let second = saved(&d);
     let table = record(&second, "ENTITIES", "ACAD_TABLE", 0);
@@ -266,8 +266,8 @@ fn table_cadcraft_wrote_is_still_written_from_the_model() {
 #[test]
 fn cells_in_another_form_than_the_file_writes_are_rebuilt() {
     // The file's cells hold 2007-style value blocks; an R2000 file writes them the older way.
-    let d = cadcraft_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
-    let dxf = cadcraft_io::write_dxf(&d);
+    let d = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
+    let dxf = snipecad_io::write_dxf(&d);
     let table = record(&dxf, "ENTITIES", "ACAD_TABLE", 0);
     assert_eq!(values(&table, 90).first().copied(), Some("0"));
     assert!(values(&table, 301).is_empty());
@@ -275,7 +275,7 @@ fn cells_in_another_form_than_the_file_writes_are_rebuilt() {
 
 #[test]
 fn block_naming_a_layer_the_drawing_lost_is_rebuilt() {
-    let mut d = cadcraft_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
+    let mut d = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
     d.layers.retain(|l| l.name != "0");
     let dxf = saved(&d);
     assert_eq!(values(&record(&dxf, "ENTITIES", "ACAD_TABLE", 0), 90).first().copied(), Some("0"));
@@ -283,9 +283,9 @@ fn block_naming_a_layer_the_drawing_lost_is_rebuilt() {
 
 #[test]
 fn copies_of_a_kept_table_do_not_share_block_handles() {
-    let mut d = cadcraft_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
+    let mut d = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
     let t = d.model.iter().find(|e| matches!(e.kind, EntityKind::Table(_))).unwrap().clone();
-    d.add(&cadcraft_doc::Space::Model, t.common.clone(), t.kind.clone()).unwrap();
+    d.add(&snipecad_doc::Space::Model, t.common.clone(), t.kind.clone()).unwrap();
     let dxf = saved(&d);
     let mut handles: Vec<String> = pairs(&dxf).into_iter().filter(|(c, _)| *c == 5).map(|(_, v)| v).collect();
     let n = handles.len();
@@ -296,7 +296,7 @@ fn copies_of_a_kept_table_do_not_share_block_handles() {
 
 #[test]
 fn block_text_in_a_style_the_drawing_lost_is_rebuilt() {
-    let mut d = cadcraft_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
+    let mut d = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
     d.text_styles.by_name_mut("Standard").expect("the block's text style exists").name = "Renamed".into();
     let dxf = saved(&d);
     assert_eq!(values(&record(&dxf, "ENTITIES", "ACAD_TABLE", 0), 90).first().copied(), Some("0"));
@@ -306,8 +306,8 @@ fn flags_after(d: &Drawing) -> Option<String> {
     values(&record(&saved(d), "ENTITIES", "ACAD_TABLE", 0), 90).first().map(|s| s.to_string())
 }
 
-fn transformed(m: cadcraft_geom::Mat3) -> Drawing {
-    let mut d = cadcraft_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
+fn transformed(m: snipecad_geom::Mat3) -> Drawing {
+    let mut d = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
     let e = d.model.iter().find(|e| matches!(e.kind, EntityKind::Table(_))).unwrap().handle;
     d.modify_entity(e, |e| e.kind.transform(&m)).unwrap();
     d
@@ -315,7 +315,7 @@ fn transformed(m: cadcraft_geom::Mat3) -> Drawing {
 
 #[test]
 fn moved_scaled_rotated_or_mirrored_away_from_its_corner_is_rebuilt() {
-    use cadcraft_geom::{Mat3, Vec2};
+    use snipecad_geom::{Mat3, Vec2};
     let corner = Vec2::new(3.0, 4.0);
     let far = Vec2::new(-10.0, 7.0);
     let cases = [
@@ -332,7 +332,7 @@ fn moved_scaled_rotated_or_mirrored_away_from_its_corner_is_rebuilt() {
 
 #[test]
 fn an_undo_snapshot_keeps_what_the_edit_dropped() {
-    let before = cadcraft_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
+    let before = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
     let mut after = before.clone();
     edited(&mut after, |t| t.cells[0][0].text = "other".into());
     assert_eq!(flags_after(&after).as_deref(), Some("0"));
@@ -341,7 +341,7 @@ fn an_undo_snapshot_keeps_what_the_edit_dropped() {
 
 #[test]
 fn kept_data_does_not_make_tables_differ() {
-    let d = cadcraft_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
     let EntityKind::Table(t) = &d.model.iter().find(|e| matches!(e.kind, EntityKind::Table(_))).unwrap().kind else { unreachable!() };
     assert!(t.kept.is_some());
     let bare = Table { kept: None, ..t.clone() };
@@ -350,7 +350,7 @@ fn kept_data_does_not_make_tables_differ() {
 }
 
 fn flags_of(text: &str) -> Option<String> {
-    flags_after(&cadcraft_io::read_dxf(text.as_bytes()).unwrap())
+    flags_after(&snipecad_io::read_dxf(text.as_bytes()).unwrap())
 }
 
 #[test]
@@ -388,7 +388,7 @@ fn a_second_table_naming_the_block_counts_even_when_it_is_not_kept() {
         (91, "0"),
         (92, "0"),
     ];
-    let d = cadcraft_io::read_dxf(file(&[], &second).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(file(&[], &second).as_bytes()).unwrap();
     assert_eq!(flags_after(&d).as_deref(), Some("0"));
 }
 
@@ -440,7 +440,7 @@ fn a_block_the_reader_partly_skipped_is_rebuilt() {
     // A stray VERTEX (no polyline before it) is a record the reader skips: the block it came from
     // is not a whole saved display block, so the table is rebuilt rather than written back short.
     let stray = file(&[], &[]).replace("0\nENDBLK\n", "0\nVERTEX\n5\nB12\n10\n0\n20\n0\n30\n0\n0\nENDBLK\n");
-    let d = cadcraft_io::read_dxf(stray.as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(stray.as_bytes()).unwrap();
     let dxf = saved(&d);
     let table = record(&dxf, "ENTITIES", "ACAD_TABLE", 0);
     assert_eq!(values(&table, 90).first().copied(), Some("0"), "rebuilt table has no kept flags");
@@ -468,7 +468,7 @@ fn retained_text_needs_its_style_and_no_fitting() {
 }
 
 #[test]
-fn a_cadcraft_table_naming_the_same_block_stops_the_foreign_one_being_kept() {
+fn a_snipecad_table_naming_the_same_block_stops_the_foreign_one_being_kept() {
     let ours = [
         (0, "ACAD_TABLE"),
         (5, "A2"),
@@ -483,23 +483,23 @@ fn a_cadcraft_table_naming_the_same_block_stops_the_foreign_one_being_kept() {
         (90, "0"),
         (91, "0"),
         (92, "0"),
-        (1001, "CADCRAFT"),
+        (1001, "SNIPECAD"),
         (1000, "TABLE"),
         (1070, "0"),
         (1070, "0"),
         (1040, "0.18"),
         (1000, "Standard"),
     ];
-    let d = cadcraft_io::read_dxf(file(&[], &ours).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(file(&[], &ours).as_bytes()).unwrap();
     assert_eq!(flags_after(&d).as_deref(), Some("0"));
 }
 
 #[test]
 fn table_style_changed_since_reading_rebuilds_the_table() {
-    let mut d = cadcraft_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
+    let mut d = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
     match d.table_styles.iter_mut().find(|s| s.name == "Standard") {
         Some(s) => s.text_height += 1.0,
-        None => d.table_styles.push(cadcraft_doc::TableStyle { name: "Standard".into(), ..cadcraft_doc::TableStyle::default() }),
+        None => d.table_styles.push(snipecad_doc::TableStyle { name: "Standard".into(), ..snipecad_doc::TableStyle::default() }),
     }
     let dxf = saved(&d);
     assert_eq!(values(&record(&dxf, "ENTITIES", "ACAD_TABLE", 0), 90).first().copied(), Some("0"));
@@ -522,7 +522,7 @@ fn two_tables_naming_one_block_are_rebuilt() {
         (91, "0"),
         (92, "0"),
     ];
-    let d = cadcraft_io::read_dxf(file(&[], &second).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(file(&[], &second).as_bytes()).unwrap();
     let dxf = saved(&d);
     assert_eq!(values(&record(&dxf, "ENTITIES", "ACAD_TABLE", 0), 90).first().copied(), Some("0"));
 }
@@ -532,10 +532,10 @@ fn two_tables_naming_one_block_are_rebuilt() {
 fn unedited_table_keeps_its_block_through_a_dwg_save() {
     // The DWG writer models the table entity itself (its flags and cell alignment are not among
     // what it holds), but the display block is the file's own.
-    cadcraft_io::dwg_worker::allow_in_process();
-    let d = cadcraft_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
-    let bytes = cadcraft_io::write(&d, "table.dwg").unwrap();
-    let back = saved(&cadcraft_io::read(&bytes, "table.dwg").unwrap());
+    snipecad_io::dwg_worker::allow_in_process();
+    let d = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
+    let bytes = snipecad_io::write(&d, "table.dwg").unwrap();
+    let back = saved(&snipecad_io::read(&bytes, "table.dwg").unwrap());
     let texts = saved_block_texts(&back);
     assert_eq!(texts.len(), 2);
     assert_eq!(nums(&texts[0], 41), [27.0]);

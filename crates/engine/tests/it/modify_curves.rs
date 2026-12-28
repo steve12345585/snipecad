@@ -175,8 +175,8 @@ fn trim_cuts_an_ellipse_where_a_line_and_a_circle_only_touch_it() {
     let (p1, p2) = (TILTED.at_param(t1), TILTED.at_param(t2));
     assert!(a.near(p1, 1e-9) && b.near(p2, 1e-9), "{a:?} {b:?}");
     // The side between the touch points that held the pick is gone.
-    assert!(cadcraft_engine::geom::angle_in_sweep((t1 + t2) / 2.0, g.start, g.end), "{g:?}");
-    assert!(!cadcraft_engine::geom::angle_in_sweep(4.0, g.start, g.end), "{g:?}");
+    assert!(snipecad_engine::geom::angle_in_sweep((t1 + t2) / 2.0, g.start, g.end), "{g:?}");
+    assert!(!snipecad_engine::geom::angle_in_sweep(4.0, g.start, g.end), "{g:?}");
 }
 
 #[test]

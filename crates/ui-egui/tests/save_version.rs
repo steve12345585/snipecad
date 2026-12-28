@@ -32,7 +32,7 @@ fn default_save_version_applies_to_new_drawings_and_persists() {
     // picker and saves in it …
     app.run("ui.saveas", Value::Null).unwrap();
     assert_eq!(app.ui.dialog.as_deref(), Some("saveas"));
-    assert_eq!(cadcraft_ui_egui::saveas::save(&mut app), Some(true));
+    assert_eq!(snipecad_ui_egui::saveas::save(&mut app), Some(true));
     assert_eq!(std::fs::read(picked()).unwrap(), b"2010|false");
     // … and a drawing that has a file too: the dialog starts from the version picked since
     // (#3213) …
@@ -40,7 +40,7 @@ fn default_save_version_applies_to_new_drawings_and_persists() {
     let said = app.session.log.last().cloned().unwrap_or_default();
     assert!(said.starts_with("Save As and Export will write DXF and DWG files as version"), "{said}");
     app.run("ui.saveas", Value::Null).unwrap();
-    assert_eq!(cadcraft_ui_egui::saveas::save(&mut app), Some(true));
+    assert_eq!(snipecad_ui_egui::saveas::save(&mut app), Some(true));
     assert_eq!(std::fs::read(picked()).unwrap(), b"2000|false");
     // … while Save keeps the file's version.
     app.run("qsave", json!({})).unwrap();
@@ -57,12 +57,12 @@ fn default_save_version_applies_to_new_drawings_and_persists() {
         untitled.start("qsave");
         picked
     };
-    let dwg = untitled_save(format!("cadcraft-ui-save-version-{}.dwg", std::process::id()));
+    let dwg = untitled_save(format!("snipecad-ui-save-version-{}.dwg", std::process::id()));
     assert!(dwg.exists(), "saved as {dwg:?}");
     assert!(!dwg.with_extension("dwg.dxf").exists(), "not renamed to DXF");
     let _ = std::fs::remove_file(&dwg);
     // … while a name with another extension gets the default format's.
-    let other = untitled_save(format!("cadcraft-ui-save-version-{}.v2", std::process::id()));
+    let other = untitled_save(format!("snipecad-ui-save-version-{}.v2", std::process::id()));
     let written = other.with_extension("v2.dxf");
     assert!(written.exists() && !other.exists(), "saved as {written:?}");
     let _ = std::fs::remove_file(&written);
@@ -106,7 +106,7 @@ fn default_save_format_applies_to_opened_drawings() {
         assert_eq!(app.session.log.last(), Some(&echo), "{opened} with {format}");
         // Save As opens its dialog on the default format; Save there opens the picker.
         app.run("ui.saveas", Value::Null).unwrap();
-        assert_eq!(cadcraft_ui_egui::saveas::save(&mut app), Some(true), "{opened} with {format}");
+        assert_eq!(snipecad_ui_egui::saveas::save(&mut app), Some(true), "{opened} with {format}");
         assert_eq!(suggested.lock().unwrap().last().map(String::as_str), Some(expected), "{opened} with {format}");
         let path = app.session.state().unwrap().path.clone().unwrap_or_default();
         assert!(path.ends_with(expected), "{opened}: saved as {path}");
@@ -126,7 +126,7 @@ fn a_deferred_qsave_keeps_the_format_the_picker_requested() {
     let services = Services {
         pick_save: Some(Box::new(|_| None)),
         start_pick: Some(Box::new(move |pick, done| {
-            assert_eq!(pick, cadcraft_ui_egui::Pick::Save("Drawing1.dxf".into()));
+            assert_eq!(pick, snipecad_ui_egui::Pick::Save("Drawing1.dxf".into()));
             *slot.borrow_mut() = Some(done);
         })),
         ..Services::default()
@@ -136,7 +136,7 @@ fn a_deferred_qsave_keeps_the_format_the_picker_requested() {
     app.run("ui.saveformat", json!({ "format": "dwg" })).unwrap();
     // Answered with no extension, so the format decides it: the one asked for when the picker
     // opened (DXF), not the default changed while it was open (DWG).
-    let named = std::env::temp_dir().join(format!("cadcraft-deferred-format-{}", std::process::id()));
+    let named = std::env::temp_dir().join(format!("snipecad-deferred-format-{}", std::process::id()));
     let path = named.with_extension("dxf");
     let wrong = named.with_extension("dwg");
     std::fs::write(&wrong, b"keep").unwrap();
@@ -156,17 +156,17 @@ fn save_as_in_the_block_editor_starts_from_the_default_version() {
     set_io(IoHooks { read: |_, _| Ok(Drawing::new_metric()), write: |_, _| Ok(b"plain".to_vec()), plot: None });
     set_write_as(with_options);
     let mut app = CadApp::new(Session::new(), Services::default());
-    let mut drawing = cadcraft_doc::Drawing::new_metric();
+    let mut drawing = snipecad_doc::Drawing::new_metric();
     drawing.header.set_str("ACADVER", "AC1015");
     app.session.open_drawing(drawing, "plan.dxf", Some("plan.dxf".into()));
     app.run("bedit", json!({ "name": "Door", "create": true })).unwrap();
     app.run("ui.saveversion", json!({ "version": 2004 })).unwrap();
-    assert_eq!(cadcraft_ui_egui::saveas::SaveAsState::for_app(&app).version, cadcraft_ui_egui::SaveVersion::R2004);
-    let dir = std::env::temp_dir().join(format!("cadcraft-saveas-bedit-{}", std::process::id()));
+    assert_eq!(snipecad_ui_egui::saveas::SaveAsState::for_app(&app).version, snipecad_ui_egui::SaveVersion::R2004);
+    let dir = std::env::temp_dir().join(format!("snipecad-saveas-bedit-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     app.run("saveas", json!({ "path": dir.join("saved.dxf"), "version": 2018 })).unwrap();
     assert!(app.session.state().unwrap().block_editor().is_some());
-    cadcraft_ui_egui::saveas::open(&mut app);
-    assert_eq!(app.saveas.as_ref().unwrap().version, cadcraft_ui_egui::SaveVersion::R2004);
+    snipecad_ui_egui::saveas::open(&mut app);
+    assert_eq!(app.saveas.as_ref().unwrap().version, snipecad_ui_egui::SaveVersion::R2004);
     std::fs::remove_dir_all(dir).unwrap();
 }

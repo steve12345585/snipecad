@@ -1,10 +1,10 @@
 //! Layout mode: a rectangle in the Model tab for the part of the model each layout shows. It works
 //! like grips: a click selects, a click on a grip takes it, the next click puts it down. Real pointer
 //! events drive these tests.
-use cadcraft_doc::Space;
-use cadcraft_engine::Session;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_doc::Space;
+use snipecad_engine::Session;
+use snipecad_engine::geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::{Value, json};
@@ -20,7 +20,7 @@ fn harness() -> Harness<'static, CadApp> {
     app.session.execute("view.set", &json!({"center": [50, 20], "height": 120})).unwrap();
     // 60 frames a second: the default step (0.25 s) spreads two clicks past the double-click delay.
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(
@@ -98,7 +98,7 @@ fn viewport_size(h: &Harness<'_, CadApp>, name: &str) -> (f64, f64) {
     let l = d.layout(name).unwrap();
     l.entities
         .iter()
-        .find_map(|e| if let cadcraft_doc::EntityKind::Viewport(v) = &e.kind { (v.id != 1).then_some((v.width, v.height)) } else { None })
+        .find_map(|e| if let snipecad_doc::EntityKind::Viewport(v) = &e.kind { (v.id != 1).then_some((v.width, v.height)) } else { None })
         .unwrap()
 }
 

@@ -674,7 +674,7 @@ pub(crate) fn gather_in(
                         let definitions = crate::select::attribute_definitions(d.block(&i.block));
                         let attmode = d.header.i64("ATTMODE", 1);
                         let drawn =
-                            |a: &&cadcraft_doc::Attrib| crate::select::attribute_drawn(d, a, &definitions, (&e.common.layer, "0"), attmode, frozen);
+                            |a: &&snipecad_doc::Attrib| crate::select::attribute_drawn(d, a, &definitions, (&e.common.layer, "0"), attmode, frozen);
                         cands.extend(i.attribs.iter().filter(drawn).map(|a| (mode::INS, a.text.justify_point())));
                     }
                 }
@@ -1894,10 +1894,10 @@ mod tests {
     /// both read `drawn_graphics`) must not see the lines then, and still see them with no picture.
     #[test]
     fn a_pictured_ole_frame_has_no_snap_or_trim_geometry_from_its_proxy_graphics() {
-        let tag = |code: i32, value: &str| cadcraft_doc::RawTag { code, value: value.into() };
+        let tag = |code: i32, value: &str| snipecad_doc::RawTag { code, value: value.into() };
         let line =
-            cadcraft_doc::Entity::new(cadcraft_doc::Handle(0), EntityKind::Line(Line { a: Vec3::new(1.0, 1.0, 0.0), b: Vec3::new(5.0, 5.0, 0.0) }));
-        let u = cadcraft_doc::Unknown {
+            snipecad_doc::Entity::new(snipecad_doc::Handle(0), EntityKind::Line(Line { a: Vec3::new(1.0, 1.0, 0.0), b: Vec3::new(5.0, 5.0, 0.0) }));
+        let u = snipecad_doc::Unknown {
             dxf_type: "OLE2FRAME".into(),
             tags: vec![tag(10, "0"), tag(20, "10"), tag(11, "20"), tag(21, "0"), tag(310, &"AB".repeat(8))],
             graphics: vec![line],
@@ -1908,8 +1908,8 @@ mod tests {
         assert!(end(&d).is_some(), "no picture: the proxy line's end snaps");
         assert_eq!(drawn_graphics(&d, &u, &[]).count(), 1, "no picture: TRIM sees the proxy line");
 
-        let key = cadcraft_doc::ole_key(&u.tags).unwrap();
-        d.rasters.insert_ole(key, std::sync::Arc::new(cadcraft_doc::Raster::new(1, 1, vec![0; 4]).unwrap()));
+        let key = snipecad_doc::ole_key(&u.tags).unwrap();
+        d.rasters.insert_ole(key, std::sync::Arc::new(snipecad_doc::Raster::new(1, 1, vec![0; 4]).unwrap()));
         assert!(end(&d).is_none(), "a picture: the proxy line is not drawn, so it does not snap");
         assert_eq!(drawn_graphics(&d, &u, &[]).count(), 0, "a picture: TRIM does not see the proxy line");
     }

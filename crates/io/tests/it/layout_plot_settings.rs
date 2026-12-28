@@ -186,7 +186,7 @@ fn a_layout_read_without_plot_flags_gets_them_when_its_page_changes_them() {
     // No group 70 and a custom scale. Each edit changes the generated flags, so a 70 is written
     // and the edit survives a reopen; with fit or 1:1 the group 75 follows it.
     let source = source(3, 11952).replace("70\n11952\n", "");
-    type Edit = fn(&mut cadcraft_doc::PageSetup);
+    type Edit = fn(&mut snipecad_doc::PageSetup);
     let edits: [(&str, Edit); 3] =
         [("lineweights", |page| page.lineweights = !page.lineweights), ("fit", |page| page.scale_to_fit = true), ("1:1", |page| page.scale = 1.0)];
     for (what, edit) in edits {

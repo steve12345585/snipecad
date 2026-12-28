@@ -1,7 +1,7 @@
 //! DIMOVERRIDE leaves a dimension on a locked layer as it is and says how many it left, as
 //! `properties.set` and -ATTEDIT do.
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Dimension, EntityKind, Handle};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Dimension, EntityKind, Handle};
 use serde_json::json;
 
 fn dim(s: &Session, h: &str) -> Dimension {

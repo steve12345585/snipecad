@@ -1071,7 +1071,7 @@ fn pagesetup_one(s: &mut Session, p: &Value) -> Result<Value> {
         page.center = v;
     }
     if let Some(v) = p.get("plotOffset") {
-        let limit = cadcraft_render::paper::MAX_PLOT_OFFSET_MM;
+        let limit = snipecad_render::paper::MAX_PLOT_OFFSET_MM;
         let a: Vec<f64> = v.as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
         match a[..] {
             [x, y] if v.as_array().is_some_and(|raw| raw.len() == 2) && a.iter().all(|c| c.is_finite() && c.abs() <= limit) => {
@@ -1082,7 +1082,7 @@ fn pagesetup_one(s: &mut Session, p: &Value) -> Result<Value> {
                 // They become 0,0, which is what `kept.page` holds for them: a later offset is then
                 // written as a change, and one back to 0,0 as the file's own (now 0,0) groups.
                 if let Some(kept) = page.file_plot_settings.as_mut()
-                    && cadcraft_doc::plot_offset_from_tags(&kept.tags, limit).is_none()
+                    && snipecad_doc::plot_offset_from_tags(&kept.tags, limit).is_none()
                 {
                     for tag in kept.tags.iter_mut().filter(|tag| matches!(tag.code, 46 | 47)) {
                         tag.value = craft_dxf::Value::Real(0.0);

@@ -1,6 +1,6 @@
 //! `texts` (MCP `find_text`) filters block attributes by `tag` and `block`, and texts by `layout`.
 
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use serde_json::{Value, json};
 
 /// Blocks TB1 and TB2, each with attributes ITEM_NUMBER and PART_NUMBER; one reference of each
@@ -108,7 +108,7 @@ fn layer_combines_with_tag_block_and_layout_by_the_attributes_own_layer() {
     d.ensure_layer("ITEMS");
     for h in d.model.handles() {
         d.modify_entity(h, |e| {
-            if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind {
+            if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind {
                 i.attribs.iter_mut().filter(|a| a.tag == "ITEM_NUMBER").for_each(|a| a.props.layer = Some("ITEMS".into()));
             }
         })
@@ -157,18 +157,18 @@ fn a_layout_is_found_by_its_name_as_given() {
 
 /// Model texts at the given points on one layout "T" whose only viewport is 200 x 100 at scale 1
 /// centred on the sheet point (500, 500), showing model (0, 0) there. Back in model space.
-fn one_viewport(points: &[(&str, [f64; 2])], edit: impl FnOnce(&mut cadcraft_doc::Viewport)) -> Session {
+fn one_viewport(points: &[(&str, [f64; 2])], edit: impl FnOnce(&mut snipecad_doc::Viewport)) -> Session {
     let mut s = Session::new();
     for (t, at) in points {
         s.execute("text", &json!({"at": at, "height": 1.0, "text": t})).unwrap();
     }
     s.execute("layout.new", &json!({"name": "T", "viewport": true, "window": [[-100, -50], [100, 50]]})).unwrap();
     let d = s.doc_mut().unwrap();
-    let h = d.layout("T").unwrap().entities.iter().find(|e| matches!(&e.kind, cadcraft_doc::EntityKind::Viewport(v) if v.id != 1)).unwrap().handle;
+    let h = d.layout("T").unwrap().entities.iter().find(|e| matches!(&e.kind, snipecad_doc::EntityKind::Viewport(v) if v.id != 1)).unwrap().handle;
     d.modify_entity(h, |e| {
-        if let cadcraft_doc::EntityKind::Viewport(v) = &mut e.kind {
-            v.center = cadcraft_geom::Vec3::new(500.0, 500.0, 0.0);
-            (v.width, v.height, v.view_height, v.view_center) = (200.0, 100.0, 100.0, cadcraft_geom::Vec2::ZERO);
+        if let snipecad_doc::EntityKind::Viewport(v) = &mut e.kind {
+            v.center = snipecad_geom::Vec3::new(500.0, 500.0, 0.0);
+            (v.width, v.height, v.view_height, v.view_center) = (200.0, 100.0, 100.0, snipecad_geom::Vec2::ZERO);
             edit(v);
         }
     })
@@ -194,7 +194,7 @@ fn a_hidden_or_invisible_viewport_shows_no_texts() {
     let mut s = one_viewport(&[("inside", [10.0, 10.0])], |_| {});
     let h = {
         let d = s.doc().unwrap();
-        d.layout("T").unwrap().entities.iter().find(|e| matches!(&e.kind, cadcraft_doc::EntityKind::Viewport(v) if v.id != 1)).unwrap().handle
+        d.layout("T").unwrap().entities.iter().find(|e| matches!(&e.kind, snipecad_doc::EntityKind::Viewport(v) if v.id != 1)).unwrap().handle
     };
     assert_eq!(shown(&mut s), ["inside"]);
     s.execute("layout.set", &json!({"name": "T"})).unwrap();
@@ -228,7 +228,7 @@ fn a_clipped_viewport_shows_only_what_is_inside_its_outline() {
     assert_eq!(shown(&mut s).len(), 2);
     let h = {
         let d = s.doc().unwrap();
-        d.layout("T").unwrap().entities.iter().find(|e| matches!(&e.kind, cadcraft_doc::EntityKind::Viewport(v) if v.id != 1)).unwrap().handle
+        d.layout("T").unwrap().entities.iter().find(|e| matches!(&e.kind, snipecad_doc::EntityKind::Viewport(v) if v.id != 1)).unwrap().handle
     };
     s.execute("layout.set", &json!({"name": "T"})).unwrap();
     s.execute("vpclip", &json!({"handle": h.hex(), "points": [[450, 450], [550, 450], [450, 550]]})).unwrap();

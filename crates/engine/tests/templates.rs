@@ -122,7 +122,7 @@ fn qnewtemplate_is_kept_in_the_saved_profile() {
     assert!(b.doc().unwrap().layers.iter().all(|l| l.name != "A-WALL"));
 }
 
-/// What `cadcraft --defaults FILE` does at start: the file gives the first drawing its template and
+/// What `snipecad --defaults FILE` does at start: the file gives the first drawing its template and
 /// puts the dimensions on its layer, over a profile that names something else.
 #[test]
 fn a_defaults_file_gives_the_first_drawing_its_template_and_the_dimension_layer() {
@@ -140,11 +140,11 @@ fn a_defaults_file_gives_the_first_drawing_its_template_and_the_dimension_layer(
 
     // The saved profile names another template and layer, as one made by hand would.
     let mut app = Session::empty();
-    cadcraft_engine::cmd::options::restore(&mut app, &json!({ "QNEWTEMPLATE": other, "DIMLAYER": "MINE" }));
+    snipecad_engine::cmd::options::restore(&mut app, &json!({ "QNEWTEMPLATE": other, "DIMLAYER": "MINE" }));
     assert_eq!(app.settings.dimlayer, "MINE");
 
     let defaults = dir.file("office.defaults", format!("QNEWTEMPLATE={office}\nDIMLAYER=QUOTE\n"));
-    cadcraft_engine::launch_defaults::load(&mut app, std::path::Path::new(&defaults)).unwrap();
+    snipecad_engine::launch_defaults::load(&mut app, std::path::Path::new(&defaults)).unwrap();
 
     // The start-up drawing is made by NEW, as the app does when no document is open.
     app.execute("new", &json!({})).unwrap();
@@ -153,7 +153,7 @@ fn a_defaults_file_gives_the_first_drawing_its_template_and_the_dimension_layer(
     assert!(!layers.contains(&"B-OTHER".to_string()), "not the profile's: {layers:?}");
 
     let dim = app.execute("dimlinear", &json!({ "p1": [0, 0], "p2": [100, 0], "at": [50, 20] })).unwrap();
-    let handle = cadcraft_engine::doc::Handle::parse_hex(dim["handle"].as_str().unwrap()).unwrap();
+    let handle = snipecad_engine::doc::Handle::parse_hex(dim["handle"].as_str().unwrap()).unwrap();
     assert_eq!(app.doc().unwrap().entity(handle).unwrap().common.layer, "QUOTE", "the dimension went on the file's layer");
 }
 

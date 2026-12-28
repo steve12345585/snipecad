@@ -272,7 +272,7 @@ fn a_viewport_scale_reads_as_a_ratio_and_takes_one() {
 
 #[test]
 fn a_scale_beside_another_object_is_not_a_viewport_scale() {
-    use cadcraft_engine::doc::{EntityKind, Handle};
+    use snipecad_engine::doc::{EntityKind, Handle};
     let mut s = Session::new();
     let vp = viewport(&mut s);
     let line = s.execute("line", &json!({ "points": [[0, 0], [10, 0]] })).unwrap()["handles"][0].clone();
@@ -331,7 +331,7 @@ fn a_locked_viewport_keeps_its_scale_until_it_is_unlocked() {
 
 #[test]
 fn a_scale_goes_to_every_selected_viewport_or_to_none() {
-    use cadcraft_engine::doc::{EntityKind, Handle, Viewport};
+    use snipecad_engine::doc::{EntityKind, Handle, Viewport};
     let mut s = Session::new();
     let vp = viewport(&mut s);
     let other = s.execute("mview", &json!({ "p1": [0, 120], "p2": [200, 220] })).unwrap()["viewports"][0].as_str().unwrap().to_string();

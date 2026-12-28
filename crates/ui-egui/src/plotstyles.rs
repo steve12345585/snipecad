@@ -85,7 +85,7 @@ enum Pop {
         drawing: u64,
         /// The drawing's table of that name when the question was asked: replacing a table that
         /// has changed since is not what was confirmed.
-        existing: Option<cadcraft_doc::PlotStyleTable>,
+        existing: Option<snipecad_doc::PlotStyleTable>,
     },
     Delete {
         drawing: u64,
@@ -270,7 +270,7 @@ fn finish(app: &mut CadApp, ctx: &egui::Context, name: &str, open: &mut bool, mu
 }
 
 /// The drawing's own table called `name` (case-insensitive), not a built-in or folder one.
-fn drawing_table(app: &CadApp, name: &str) -> Option<cadcraft_doc::PlotStyleTable> {
+fn drawing_table(app: &CadApp, name: &str) -> Option<snipecad_doc::PlotStyleTable> {
     app.session.doc().ok()?.plot_style_tables.iter().find(|t| t.name.eq_ignore_ascii_case(name)).cloned()
 }
 
@@ -804,14 +804,14 @@ fn content(app: &mut CadApp, ctx: &egui::Context, ui: &mut egui::Ui, grid_height
 #[cfg(test)]
 mod rgb_tests {
     use super::*;
-    use cadcraft_color::{Color, Rgb};
-    use cadcraft_doc::EntityKind;
-    use cadcraft_doc::{Common, Line, Space};
-    use cadcraft_geom::Vec3;
+    use snipecad_color::{Color, Rgb};
+    use snipecad_doc::EntityKind;
+    use snipecad_doc::{Common, Line, Space};
+    use snipecad_geom::Vec3;
 
     #[test]
     fn exact_rgb_style_reaches_the_preview_and_export() {
-        let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         for (x, rgb) in [(0., Rgb(52, 120, 182)), (20., Rgb(52, 120, 183))] {
             app.session
                 .doc_mut()
@@ -825,13 +825,13 @@ mod rgb_tests {
         }
         let (_, names) = grid::drawing_colors(app.session.doc().unwrap());
         assert!(names.contains("#3478B6") && names.contains("#3478B7"));
-        let table = cadcraft_doc::DEFAULT_CTB;
+        let table = snipecad_doc::DEFAULT_CTB;
         use egui_kittest::kittest::Queryable;
         route(&mut app, "stylesmanager", &Value::Null).unwrap().unwrap();
         assert!(app.ui.docking.layout().contains(&crate::docking::Panel::PlotStyles));
         let mut h = egui_kittest::Harness::builder().with_accessibility_check(false).with_size(egui::vec2(1600., 800.)).build_ui_state(
             |ui, app: &mut CadApp| {
-                set_temp(ui.ctx(), "pstyle_sel", cadcraft_doc::DEFAULT_CTB.to_owned());
+                set_temp(ui.ctx(), "pstyle_sel", snipecad_doc::DEFAULT_CTB.to_owned());
                 panel(app, ui);
             },
             app,
@@ -841,7 +841,7 @@ mod rgb_tests {
         h.get_by_label("Grayscale #3478B6").click();
         h.run();
         let app = h.state_mut();
-        let edited = cadcraft_doc::plot_style_table(app.session.doc().unwrap(), table).unwrap();
+        let edited = snipecad_doc::plot_style_table(app.session.doc().unwrap(), table).unwrap();
         assert!(edited.by_name("#3478B6").unwrap().grayscale);
         assert!(edited.by_name("#3478B7").is_none());
         app.run(
@@ -850,13 +850,13 @@ mod rgb_tests {
         )
         .unwrap();
         let d = app.session.doc().unwrap();
-        let preview = cadcraft_io::plotter::plot(d, &Space::Model, &json!({"output":"png","plotStyleTable":table,"resolution":100})).unwrap();
+        let preview = snipecad_io::plotter::plot(d, &Space::Model, &json!({"output":"png","plotStyleTable":table,"resolution":100})).unwrap();
         assert!(image::load_from_memory(&preview).unwrap().into_rgb8().pixels().any(|p| p.0 == [191, 20, 96]));
-        let pdf = cadcraft_io::plotter::plot(d, &Space::Model, &json!({"output":"pdf","plotStyleTable":table,"lineweights":true})).unwrap();
-        let (printed, _) = cadcraft_io::pdf_read::read_json(&pdf, &json!({})).unwrap();
+        let pdf = snipecad_io::plotter::plot(d, &Space::Model, &json!({"output":"pdf","plotStyleTable":table,"lineweights":true})).unwrap();
+        let (printed, _) = snipecad_io::pdf_read::read_json(&pdf, &json!({})).unwrap();
         let (_, colors) = grid::drawing_colors(&printed);
         assert!(colors.contains("#BF1460") && colors.contains("#3478B7"), "{colors:?}");
-        let bytes = cadcraft_io::plotter::plot(d, &Space::Model, &json!({"output":"svg","plotStyleTable":table})).unwrap();
+        let bytes = snipecad_io::plotter::plot(d, &Space::Model, &json!({"output":"svg","plotStyleTable":table})).unwrap();
         let svg = String::from_utf8(bytes).unwrap().to_lowercase();
         assert!(svg.contains("#bf1460") && svg.contains("#3478b7") && !svg.contains("#3478b6"), "{svg}");
         let layout = Space::Paper(d.layouts[0].name.clone());
@@ -870,16 +870,16 @@ mod rgb_tests {
             )
             .unwrap();
         app.session.doc_mut().unwrap().layouts[0].page.show_plot_styles = false;
-        let bytes = cadcraft_io::plotter::plot(app.session.doc().unwrap(), &layout, &json!({"output":"svg","plotStyleTable":table})).unwrap();
+        let bytes = snipecad_io::plotter::plot(app.session.doc().unwrap(), &layout, &json!({"output":"svg","plotStyleTable":table})).unwrap();
         let svg = String::from_utf8(bytes).unwrap().to_lowercase();
         assert!(svg.contains("#3478b6") && !svg.contains("#bf1460"), "{svg}");
 
         app.session.doc_mut().unwrap().layouts[0].page.show_plot_styles = true;
-        let bytes = cadcraft_io::plotter::plot(app.session.doc().unwrap(), &layout, &json!({"output":"svg","plotStyleTable":table})).unwrap();
+        let bytes = snipecad_io::plotter::plot(app.session.doc().unwrap(), &layout, &json!({"output":"svg","plotStyleTable":table})).unwrap();
         let svg = String::from_utf8(bytes).unwrap().to_lowercase();
         assert!(svg.contains("#bf1460") && !svg.contains("#3478b6"), "{svg}");
         app.run("stylesmanager", json!({"action":"set","name":table,"removeStyle":"#3478b6"})).unwrap();
-        let restored = cadcraft_doc::plot_style_table(app.session.doc().unwrap(), table).unwrap();
-        assert_eq!(restored.styles.len(), cadcraft_doc::CTB_STYLES);
+        let restored = snipecad_doc::plot_style_table(app.session.doc().unwrap(), table).unwrap();
+        assert_eq!(restored.styles.len(), snipecad_doc::CTB_STYLES);
     }
 }

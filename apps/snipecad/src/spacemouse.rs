@@ -282,8 +282,8 @@ fn read_device(device: &hidapi::HidDevice, shared: &Mutex<Shared>, stop: &Atomic
 #[cfg(all(test, any(target_os = "windows", target_os = "linux")))]
 mod tests {
     use super::*;
-    use cadcraft_engine::{Session, autosave::Recoverable};
-    use cadcraft_ui_egui::Services;
+    use snipecad_engine::{Session, autosave::Recoverable};
+    use snipecad_ui_egui::Services;
 
     /// A connected device whose cap is pushed sideways while the buttons in `pressed` go down,
     /// seen by one poll of the app `prepare` set up. Returns whether the view moved and whether a

@@ -116,7 +116,7 @@ fn list_and_texts_report_the_baseline_of_an_edited_centred_text() {
     let mut s = Session::new();
     let h = add(
         &mut s,
-        EntityKind::Text(cadcraft_engine::doc::Text {
+        EntityKind::Text(snipecad_engine::doc::Text {
             insert: Vec3::new(-0.3, 0.0, 0.0),
             align_pt: Some(Vec3::new(0.0, 0.0, 0.0)),
             height: 1.0,
@@ -125,8 +125,8 @@ fn list_and_texts_report_the_baseline_of_an_edited_centred_text() {
             width_factor: 1.0,
             oblique: 0.0,
             style: "Standard".into(),
-            halign: cadcraft_engine::doc::HAlign::Center,
-            valign: cadcraft_engine::doc::VAlign::Baseline,
+            halign: snipecad_engine::doc::HAlign::Center,
+            valign: snipecad_engine::doc::VAlign::Baseline,
             backwards: false,
             upside_down: false,
         }),
@@ -149,7 +149,7 @@ fn list_and_texts_report_the_baseline_of_an_edited_centred_text() {
 #[test]
 fn texts_places_a_multiline_attribute_by_its_mtext() {
     let mut s = Session::new();
-    let spent = |value: &str| cadcraft_engine::doc::Text {
+    let spent = |value: &str| snipecad_engine::doc::Text {
         insert: Vec3::ZERO,
         align_pt: Some(Vec3::ZERO),
         height: 1.0,
@@ -158,20 +158,20 @@ fn texts_places_a_multiline_attribute_by_its_mtext() {
         width_factor: 1.0,
         oblique: 0.0,
         style: "Standard".into(),
-        halign: cadcraft_engine::doc::HAlign::Center,
-        valign: cadcraft_engine::doc::VAlign::Baseline,
+        halign: snipecad_engine::doc::HAlign::Center,
+        valign: snipecad_engine::doc::VAlign::Baseline,
         backwards: false,
         upside_down: false,
     };
-    let attrib = cadcraft_engine::doc::Attrib {
+    let attrib = snipecad_engine::doc::Attrib {
         tag: "NOTE".into(),
         text: spent("hello"),
         invisible: false,
         constant: false,
         prompt: String::new(),
-        props: cadcraft_engine::doc::AttribProps::default(),
-        multiline: Some(cadcraft_engine::doc::MultilineAttrib {
-            mtext: cadcraft_engine::doc::MText {
+        props: snipecad_engine::doc::AttribProps::default(),
+        multiline: Some(snipecad_engine::doc::MultilineAttrib {
+            mtext: snipecad_engine::doc::MText {
                 insert: Vec3::new(5.0, 5.0, 0.0),
                 height: 1.0,
                 width: 0.0,
@@ -186,9 +186,9 @@ fn texts_places_a_multiline_attribute_by_its_mtext() {
             },
             read_as: "hello".into(),
         }),
-        modes: cadcraft_engine::doc::AttribModes::default(),
+        modes: snipecad_engine::doc::AttribModes::default(),
     };
-    let ins = cadcraft_engine::doc::Insert {
+    let ins = snipecad_engine::doc::Insert {
         block: "B".into(),
         insert: Vec3::ZERO,
         scale: Vec3::new(1.0, 1.0, 1.0),

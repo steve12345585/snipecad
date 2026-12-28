@@ -125,7 +125,7 @@ fn run_recover(s: &mut Session, p: &Value) -> Result<Value> {
     // OPEN fitted the drawing as read, junk included (a zero-length line far away keeps its
     // point in the extents). Too large then, but not after the repair: fit it again (#3812).
     if st.open_fit_refused && !report.issues.is_empty() {
-        let ext = st.doc.extents(&cadcraft_doc::Space::Model);
+        let ext = st.doc.extents(&snipecad_doc::Space::Model);
         let twist = st.model_view().twist;
         match crate::view::open_fit(ext, twist, px) {
             Some(v) => {
@@ -138,7 +138,7 @@ fn run_recover(s: &mut Session, p: &Value) -> Result<Value> {
     }
     // The same for a layout shown with no sheet view of its own: its open-time fit counted the junk.
     if !report.issues.is_empty()
-        && let cadcraft_doc::Space::Paper(name) = st.space.clone()
+        && let snipecad_doc::Space::Paper(name) = st.space.clone()
         && st.doc.layout(&name).is_some_and(|l| crate::view::sheet_view(l).is_none())
     {
         super::view::fit_paper_view(st, px);

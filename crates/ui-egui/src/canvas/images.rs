@@ -294,7 +294,7 @@ fn collect(pyramids: &mut HashMap<usize, Pyramid>, exact: &mut Exact) {
 fn spawn(raster: Arc<Raster>, wanted: Wanted, ctx: &egui::Context) -> Option<Receiver<Option<Vec<u8>>>> {
     let (tx, rx) = std::sync::mpsc::channel();
     let (ctx, window) = (ctx.clone(), ctx.viewport_id());
-    let spawned = std::thread::Builder::new().name("cadcraft-tone".into()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("snipecad-tone".into()).spawn(move || {
         let _ = tx.send(wanted.make(&raster));
         ctx.request_repaint_of(window);
     });
@@ -356,7 +356,7 @@ pub(super) fn set_preview(ctx: &egui::Context, adjust: Option<ImageAdjust>) {
 }
 
 fn preview_id() -> egui::Id {
-    egui::Id::unique("cadcraft-image-adjust")
+    egui::Id::unique("snipecad-image-adjust")
 }
 
 /// `img` as it is drawn while `adjust` runs.
@@ -813,7 +813,7 @@ mod tests {
                 &ctx,
                 Some(ImageAdjust {
                     images: vec![l.images[0].object],
-                    set: cadcraft_engine::ImageSettings { brightness: Some(brightness), ..Default::default() },
+                    set: snipecad_engine::ImageSettings { brightness: Some(brightness), ..Default::default() },
                     ..Default::default()
                 }),
             );

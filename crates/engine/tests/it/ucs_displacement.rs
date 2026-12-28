@@ -6,10 +6,10 @@
 //! Every expectation is worked out from the test's own inputs: the UCS at (10, 20), optionally
 //! turned 90 degrees (its X axis then points along world +Y, its Y axis along world -X).
 
-use cadcraft_engine::Input;
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Space};
-use cadcraft_engine::geom::Vec2;
+use snipecad_engine::Input;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Space};
+use snipecad_engine::geom::Vec2;
 use serde_json::json;
 
 type Line = ((f64, f64), (f64, f64));
@@ -261,7 +261,7 @@ fn a_typed_displacement_keeps_its_z_in_lastpoint() {
     // Z, as it does for a typed point at any other prompt.
     let mut s = session(0.0);
     run(&mut s, "COPY", "D 1,0,5\n");
-    let v = cadcraft_engine::sysvars::get(&s, "LASTPOINT").unwrap();
+    let v = snipecad_engine::sysvars::get(&s, "LASTPOINT").unwrap();
     let got = (v[0].as_f64().unwrap(), v[1].as_f64().unwrap(), v[2].as_f64().unwrap());
     assert!((got.0 - 11.0).abs() < 1e-9 && (got.1 - 20.0).abs() < 1e-9 && (got.2 - 5.0).abs() < 1e-9, "{got:?}");
 }

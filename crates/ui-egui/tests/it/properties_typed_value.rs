@@ -1,10 +1,10 @@
 //! A value typed in Properties and not confirmed with Enter is applied to the object it was typed
 //! for, also when what takes the keyboard from its field picks another object (#4994).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, vec2};
 use egui_kittest::Harness;
@@ -19,7 +19,7 @@ fn window(draw: impl FnOnce(&mut CadApp) -> Vec<String>) -> Harness<'static, Cad
     let selected = draw(&mut app);
     app.run("zoom", json!({ "mode": "extents" })).unwrap();
     app.run("select", json!({ "handles": selected })).unwrap();
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1500.0, 1100.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1500.0, 1100.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
@@ -176,7 +176,7 @@ fn an_attribute_value_and_text_contents_are_applied_too() {
     type_into(&mut h, "NO", "12");
     click(&mut h, Vec2::new(4.0, 6.0));
     let at = Handle(u64::from_str_radix(&door, 16).unwrap());
-    assert_eq!(cadcraft_engine::attributes(h.state().session.doc().unwrap(), at)[0].value, "12");
+    assert_eq!(snipecad_engine::attributes(h.state().session.doc().unwrap(), at)[0].value, "12");
 
     h.state_mut().run("select", json!({ "handles": [text] })).unwrap();
     h.run_steps(3);

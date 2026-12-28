@@ -124,7 +124,7 @@ fn save_writes_a_host_drawing_under_the_name_it_came_with() {
         write: |_, _| Ok(Vec::new()),
         plot: None,
     });
-    let dir = std::env::temp_dir().join(format!("cadcraft-host-save-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-host-save-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("Plan.dxf");
     let asked = std::rc::Rc::new(std::cell::Cell::new(0));

@@ -204,8 +204,8 @@ class Launcher(unittest.TestCase):
     def test_the_appimage_apprun_runs_the_cli_in_the_profile(self):
         appdir = self.root / "CADCraft.AppDir"
         (appdir / "usr/bin").mkdir(parents=True)
-        shutil.copy(self.real, appdir / "usr/bin" / "cadcraft")
-        apprun = self.launcher("AppRun", heredoc(LINUX / "package.sh", "APPRUN", "$APPDIR/usr/bin/cadcraft"))
+        shutil.copy(self.real, appdir / "usr/bin" / "snipecad")
+        apprun = self.launcher("AppRun", heredoc(LINUX / "package.sh", "APPRUN", "$APPDIR/usr/bin/snipecad"))
         shutil.move(str(apprun), str(appdir / "AppRun"))
         apprun = appdir / "AppRun"
 
@@ -214,15 +214,15 @@ class Launcher(unittest.TestCase):
             if xdg is not None:
                 environment["XDG_DATA_HOME"] = xdg
             if config is not None:
-                environment["CADCRAFT_CONFIG_DIR"] = config
+                environment["SNIPECAD_CONFIG_DIR"] = config
             return subprocess.run([str(apprun), *args], capture_output=True, text=True, env=environment, timeout=60)
 
         # Without the CLI in the AppDir, `cli` fails plainly rather than starting the GUI.
         missing = run("cli", "mcp")
         self.assertEqual(missing.returncode, 127)
-        self.assertEqual(missing.stderr.strip(), "cadcraft: this AppImage was built without cadcraft-cli")
+        self.assertEqual(missing.stderr.strip(), "snipecad: this AppImage was built without snipecad-cli")
 
-        cli = appdir / "usr/bin" / "cadcraft-cli"
+        cli = appdir / "usr/bin" / "snipecad-cli"
         cli.write_text(CONFIG_RECORDER, encoding="utf-8")
         cli.chmod(0o755)
 

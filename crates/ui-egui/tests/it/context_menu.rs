@@ -79,7 +79,7 @@ fn context_menu_selection(app: &mut CadApp) {
 #[test]
 fn a_clipboard_picture_asks_for_a_point_in_any_drawing() {
     // The app sets this at start; the tests of this crate don't start it.
-    cadcraft_engine::cmd::file::set_image_decoder(|b| cadcraft_io::raster::decode(b).map_err(|e| e.to_string()));
+    snipecad_engine::cmd::file::set_image_decoder(|b| snipecad_io::raster::decode(b).map_err(|e| e.to_string()));
     let ctx = egui::Context::default();
     let frame = |app: &mut CadApp, events: Vec<egui::Event>| {
         ctx.begin_pass(egui::RawInput { events, ..Default::default() });
@@ -590,19 +590,19 @@ fn input_to_the_running_command_drops_a_held_paste() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_picture_that_answers_a_held_paste_is_not_pasted_over_when_the_wait_runs_out() {
-    cadcraft_engine::cmd::file::set_image_decoder(|b| cadcraft_io::raster::decode(b).map_err(|e| e.to_string()));
+    snipecad_engine::cmd::file::set_image_decoder(|b| snipecad_io::raster::decode(b).map_err(|e| e.to_string()));
     let mut app = CadApp::new(Session::new(), Services::default());
     app.run("line", json!({ "points": [[0, 0], [10, 0]] })).unwrap();
     let h = app.session.doc().unwrap().model.handles();
     app.session.set_selection(h);
     app.run("copyclip", json!({})).unwrap();
-    app.session.state_mut().unwrap().path = Some(std::env::temp_dir().join("cadcraft-paste-held.dwg").to_string_lossy().into_owned());
+    app.session.state_mut().unwrap().path = Some(std::env::temp_dir().join("snipecad-paste-held.dwg").to_string_lossy().into_owned());
     let ctx = egui::Context::default();
     let mut now = 0.0;
     let mut frame = |app: &mut CadApp, events: Vec<egui::Event>, dt: f64| {
         now += dt;
         ctx.begin_pass(egui::RawInput { events, time: Some(now), ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
         ctx.end_pass().textures_delta.clear();
     };
     let running = |app: &CadApp| app.session.running.as_ref().map(|r| r.id.clone());
@@ -621,13 +621,13 @@ fn a_picture_that_answers_a_held_paste_is_not_pasted_over_when_the_wait_runs_out
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_picture_that_answers_another_paste_command_runs_that_command() {
-    cadcraft_engine::cmd::file::set_image_decoder(|b| cadcraft_io::raster::decode(b).map_err(|e| e.to_string()));
+    snipecad_engine::cmd::file::set_image_decoder(|b| snipecad_io::raster::decode(b).map_err(|e| e.to_string()));
     let ctx = egui::Context::default();
     let mut now = 0.0;
     let mut frame = |app: &mut CadApp, events: Vec<egui::Event>| {
         now += 0.01;
         ctx.begin_pass(egui::RawInput { events, time: Some(now), ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
         ctx.end_pass().textures_delta.clear();
     };
     let running = |app: &CadApp| app.session.running.as_ref().map(|r| r.id.clone());
@@ -660,7 +660,7 @@ fn a_picture_that_answers_another_paste_command_runs_that_command() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_late_picture_does_not_cancel_a_command_started_after_the_paste_was_given_up() {
-    cadcraft_engine::cmd::file::set_image_decoder(|b| cadcraft_io::raster::decode(b).map_err(|e| e.to_string()));
+    snipecad_engine::cmd::file::set_image_decoder(|b| snipecad_io::raster::decode(b).map_err(|e| e.to_string()));
     let mut app = CadApp::new(Session::new(), Services::default());
     app.run("line", json!({ "points": [[0, 0], [10, 0]] })).unwrap();
     let h = app.session.doc().unwrap().model.handles();
@@ -671,14 +671,14 @@ fn a_late_picture_does_not_cancel_a_command_started_after_the_paste_was_given_up
     let mut frame = |app: &mut CadApp, events: Vec<egui::Event>, dt: f64| {
         now += dt;
         ctx.begin_pass(egui::RawInput { events, time: Some(now), ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
         ctx.end_pass().textures_delta.clear();
     };
     let running = |app: &CadApp| app.session.running.as_ref().map(|r| r.id.clone());
 
     app.start("pasteclip");
     frame(&mut app, vec![], 0.01);
-    cadcraft_ui_egui::cmdline::escape(&mut app);
+    snipecad_ui_egui::cmdline::escape(&mut app);
     app.start("line");
     assert_eq!(running(&app).as_deref(), Some("line"));
     let picture = egui::Event::PasteImage(std::sync::Arc::new(egui::ColorImage::filled([4, 2], egui::Color32::RED)));
@@ -696,7 +696,7 @@ fn explicit_paste_of_tsv_while_a_command_waits_starts_pastetable() {
     let mut frame = |app: &mut CadApp, events: Vec<egui::Event>, dt: f64| {
         now += dt;
         ctx.begin_pass(egui::RawInput { events, time: Some(now), ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
         ctx.end_pass().textures_delta.clear();
     };
     let running = |app: &CadApp| app.session.running.as_ref().map(|r| r.id.clone());
@@ -724,7 +724,7 @@ fn explicit_paste_with_a_foreign_local_marker_still_pastes_local_objects() {
     let mut frame = |app: &mut CadApp, events: Vec<egui::Event>, dt: f64| {
         now += dt;
         ctx.begin_pass(egui::RawInput { events, time: Some(now), ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
         ctx.end_pass().textures_delta.clear();
     };
     let running = |app: &CadApp| app.session.running.as_ref().map(|r| r.id.clone());
@@ -750,8 +750,8 @@ fn unsolicited_paste_text_cancels_the_waiting_paste_it_does_not_answer() {
     let mut frame = |app: &mut CadApp, events: Vec<egui::Event>, dt: f64| {
         now += dt;
         ctx.begin_pass(egui::RawInput { events, time: Some(now), ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
-        cadcraft_ui_egui::cmdline::keyboard(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::cmdline::keyboard(app, &ctx);
         ctx.end_pass().textures_delta.clear();
     };
     let running = |app: &CadApp| app.session.running.as_ref().map(|r| r.id.clone());
@@ -779,7 +779,7 @@ fn rejected_paste_marker_still_suppresses_its_keyboard_chord() {
     let mut frame = |app: &mut CadApp, events: Vec<egui::Event>, dt: f64| {
         now += dt;
         ctx.begin_pass(egui::RawInput { events, time: Some(now), ..Default::default() });
-        cadcraft_ui_egui::menus::shortcuts(app, &ctx);
+        snipecad_ui_egui::menus::shortcuts(app, &ctx);
         let mut out = ctx.end_pass();
         out.textures_delta.clear();
         out.viewport_output.into_values().flat_map(|v| v.commands).any(|c| c == egui::ViewportCommand::RequestPaste)

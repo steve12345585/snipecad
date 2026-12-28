@@ -129,7 +129,7 @@ pub(crate) fn groups_and_reactors(dxf: &[u8]) -> (Links, Links, Vec<String>) {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_group_keeps_the_members_kept_as_raw_records() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dxf = "0\nSECTION\n2\nENTITIES\n\
          0\nLINE\n5\n2A\n8\n0\n10\n0\n20\n0\n11\n1\n21\n1\n\
          0\nACME_WALL\n5\n2B\n330\n1F\n100\nAcDbEntity\n8\n0\n100\nAcmeWall\n40\n2.5\n\
@@ -139,9 +139,9 @@ fn a_group_keeps_the_members_kept_as_raw_records() {
          0\nDICTIONARY\n5\nC\n3\nACAD_GROUP\n350\nD\n0\nDICTIONARY\n5\nD\n330\nC\n3\nWALLS\n350\n30\n\
          0\nGROUP\n5\n30\n330\nD\n300\nkept\n70\n0\n71\n1\n340\n2C\n340\n2B\n340\n2D\n340\n2A\n0\nENDSEC\n0\nEOF\n";
     let save = |d: &Drawing, name: &str, version| {
-        cadcraft_io::write_with(d, name, &SaveOptions { version: Some(version), ..Default::default() }).expect("write")
+        snipecad_io::write_with(d, name, &SaveOptions { version: Some(version), ..Default::default() }).expect("write")
     };
-    let mut d = cadcraft_io::read_dxf(dxf.as_bytes()).expect("read");
+    let mut d = snipecad_io::read_dxf(dxf.as_bytes()).expect("read");
     assert_eq!(d.groups[0].members.len(), 4, "the group as read");
     for round in 1..=2 {
         for (version, want) in [(Version::R2000, &["2B", "2D", "2A"][..]), (Version::R2007, &["2B", "2D", "2A"]), (Version::R2018, &["2B", "2A"])] {
@@ -159,9 +159,9 @@ fn a_group_keeps_the_members_kept_as_raw_records() {
             let (groups, _, entities) = groups_and_reactors(&craft_dwg::dwg_to_dxf(&dwg).expect("a DXF of the DWG"));
             let members = groups.values().next().expect("the group");
             assert!(members.iter().all(|m| entities.contains(m)), "{version:?} round {round}: {members:?} of {entities:?}");
-            assert_eq!(cadcraft_io::read(&dwg, "walls.dwg").expect("read dwg").groups[0].members.len(), 2, "{version:?} round {round}");
+            assert_eq!(snipecad_io::read(&dwg, "walls.dwg").expect("read dwg").groups[0].members.len(), 2, "{version:?} round {round}");
         }
-        d = cadcraft_io::read_dxf(&save(&d, "walls.dxf", Version::R2007)).expect("read again");
+        d = snipecad_io::read_dxf(&save(&d, "walls.dxf", Version::R2007)).expect("read again");
     }
 }
 
@@ -213,13 +213,13 @@ const DWG_FORMS: [&str; 36] = [
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_group_in_a_dwg_names_the_raw_members_the_dwg_holds() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut dxf = String::from("0\nSECTION\n2\nENTITIES\n0\nLINE\n5\n2A\n8\n0\n10\n0\n20\n0\n11\n1\n21\n1\n");
     for (i, kind) in DWG_FORMS.iter().chain(&["mesh", "ole2frame", "3DLINE"]).enumerate() {
         dxf += &format!("0\n{kind}\n5\n{:X}\n100\nAcDbEntity\n8\n0\n", 0x100 + i);
     }
     dxf += "0\nENDSEC\n0\nEOF\n";
-    let read = cadcraft_io::read_dxf(dxf.as_bytes()).expect("read");
+    let read = snipecad_io::read_dxf(dxf.as_bytes()).expect("read");
     let mut d = Drawing::new_metric();
     let second = Space::Paper(d.layouts[1].name.clone());
     for e in read.model.iter() {
@@ -230,7 +230,7 @@ fn a_group_in_a_dwg_names_the_raw_members_the_dwg_holds() {
     let members = d.model.iter().chain(d.layouts[1].entities.iter()).map(|e| e.handle).collect();
     d.groups.push(Group { name: "MIXED".into(), description: String::new(), selectable: true, members });
     for version in [Version::R2004, Version::R2010, Version::R2018] {
-        let dwg = cadcraft_io::write_with(&d, "mixed.dwg", &SaveOptions { version: Some(version), ..Default::default() }).expect("write");
+        let dwg = snipecad_io::write_with(&d, "mixed.dwg", &SaveOptions { version: Some(version), ..Default::default() }).expect("write");
         let (groups, reactors, entities) = groups_and_reactors(&craft_dwg::dwg_to_dxf(&dwg).expect("a DXF of the DWG"));
         let (group, named) = groups.first_key_value().expect("the group");
         assert!(named.iter().all(|h| entities.contains(h)), "{version:?}: {named:?}");

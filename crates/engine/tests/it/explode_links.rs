@@ -1,9 +1,9 @@
 //! EXPLODE of a block reference and an exploded INSERT give the pieces new handles: associative
 //! dimensions and hatches follow the pieces, not the objects those were made from (#4798).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::assoc::{def_point, snap_point};
-use cadcraft_engine::doc::{Dimension, EntityKind, Handle, Hatch};
+use snipecad_engine::Session;
+use snipecad_engine::assoc::{def_point, snap_point};
+use snipecad_engine::doc::{Dimension, EntityKind, Handle, Hatch};
 use serde_json::{Value, json};
 
 use crate::temp_dir::TempDir;
@@ -55,7 +55,7 @@ fn hex(hs: impl IntoIterator<Item = Handle>) -> Vec<String> {
 
 /// Lowest corner of a hatch's area.
 fn corner(h: &Hatch) -> [f64; 2] {
-    let low = |v: &dyn Fn(&cadcraft_engine::geom::PolyVertex) -> f64| h.loops.iter().flat_map(|l| &l.vertices).map(v).fold(f64::MAX, f64::min);
+    let low = |v: &dyn Fn(&snipecad_engine::geom::PolyVertex) -> f64| h.loops.iter().flat_map(|l| &l.vertices).map(v).fold(f64::MAX, f64::min);
     [low(&|v| v.p.x), low(&|v| v.p.y)]
 }
 

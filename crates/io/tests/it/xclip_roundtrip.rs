@@ -295,7 +295,7 @@ fn spatial_filter_with_non_identity_boundary_transform_round_trips() {
     let visible = |d: &Drawing| {
         let mut d = d.clone();
         d.header.set_i64("XCLIPFRAME", 0);
-        cadcraft_render::build(&d, &Space::Model, &cadcraft_render::Options::default()).bounds
+        snipecad_render::build(&d, &Space::Model, &snipecad_render::Options::default()).bounds
     };
     for d in [&from_dxf, &from_dwg] {
         let clip = clips(d)[0].clone().expect("a sheared filter clips");

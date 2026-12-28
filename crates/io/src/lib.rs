@@ -292,7 +292,7 @@ pub fn write_framed_noted_with_svg(
         // An export is not a plot of the Model tab: it stays in plan, as the SVG and PNG
         // exports do, whatever twist the saved `*Active` tile holds.
         Some(Format::Pdf) => {
-            let o = PdfOptions { compress: true, window, model_view: Some((0.0, cadcraft_geom::Vec2::ZERO)), ..PdfOptions::default() };
+            let o = PdfOptions { compress: true, window, model_view: Some((0.0, snipecad_geom::Vec2::ZERO)), ..PdfOptions::default() };
             pdf::pdf_noted(d, &Space::Model, &o)?
         }
         _ => return Err(IoError::Unsupported(ext(name))),

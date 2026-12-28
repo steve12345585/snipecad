@@ -7,8 +7,8 @@ fn lines(s: &Session) -> usize {
 }
 
 /// Where the lines of model space end, in the order they were drawn.
-fn line_ends(s: &Session) -> Vec<cadcraft_engine::geom::Vec2> {
-    use cadcraft_engine::doc::EntityKind;
+fn line_ends(s: &Session) -> Vec<snipecad_engine::geom::Vec2> {
+    use snipecad_engine::doc::EntityKind;
     s.doc().unwrap().model.iter().filter_map(|e| if let EntityKind::Line(l) = &e.kind { Some(l.b.xy()) } else { None }).collect()
 }
 
@@ -81,7 +81,7 @@ fn transparent_getvar_sees_the_command_it_runs_inside() {
 /// `'CAL` typed at a prompt answers it with the value, in full and not as the rounded text shown.
 #[test]
 fn transparent_cal_answers_the_prompt_it_was_typed_at() {
-    use cadcraft_engine::doc::EntityKind;
+    use snipecad_engine::doc::EntityKind;
     let mut s = Session::new();
     // A point, then a number.
     s.script("CIRCLE 'CAL\n[2,3]*2\n'CAL\n10/3\n").unwrap();
@@ -113,7 +113,7 @@ fn transparent_cal_answers_a_prompt_for_a_whole_number() {
 /// command resumes, so a value from `'CAL` goes where it was meant to.
 #[test]
 fn a_transparent_command_keeps_what_was_pending_at_the_prompt() {
-    use cadcraft_engine::geom::Vec2;
+    use snipecad_engine::geom::Vec2;
     for (script, end) in [
         ("LINE 0,0 FROM 'CAL\n[10,10]\n@5,0\n\n", (15.0, 10.0)),
         ("LINE 0,0 M2P 2,2 'CAL\n[10,10]\n\n", (6.0, 6.0)),
@@ -170,7 +170,7 @@ fn transparent_cal_answers_one_pause() {
 /// nothing) does not.
 #[test]
 fn a_point_made_with_modifiers_answers_one_pause() {
-    use cadcraft_engine::geom::Vec2;
+    use snipecad_engine::geom::Vec2;
     for (typed, ends) in [
         (&["<90", "10", "3,4"][..], [Vec2::new(0.0, 10.0), Vec2::new(3.0, 4.0)]),
         (&["FROM", "<90", "10", "@5,0", "3,4"], [Vec2::new(5.0, 10.0), Vec2::new(3.0, 4.0)]),
@@ -198,7 +198,7 @@ fn a_point_made_with_modifiers_answers_one_pause() {
 /// when the user makes that point with a modifier of their own.
 #[test]
 fn a_pause_for_a_modifiers_own_point_ends_when_it_has_it() {
-    use cadcraft_engine::geom::Vec2;
+    use snipecad_engine::geom::Vec2;
     for (given, typed, end) in [
         ("\"_from\" pause \"@5,0\"", &["10,10"][..], Vec2::new(15.0, 10.0)),
         ("\"_from\" pause \"@5,0\"", &["<90", "10"], Vec2::new(5.0, 10.0)),
@@ -230,7 +230,7 @@ fn a_pause_for_a_modifiers_own_point_ends_when_it_has_it() {
 /// that command, and the one after it for the command it ran inside.
 #[test]
 fn a_pause_waits_past_a_refused_input_and_a_transparent_command() {
-    use cadcraft_engine::geom::Vec2;
+    use snipecad_engine::geom::Vec2;
     for (given, typed) in [
         ("pause", &["abc", "3,4"][..]),
         ("pause", &["'_zoom", "W", "-5,-5", "15,15", "3,4"]),
@@ -322,7 +322,7 @@ fn a_point_at_the_group_name_does_not_answer_a_pause() {
     s.script("LINE 1,1 2,2\n\nLINE 20,20 21,21\n\n").unwrap();
     s.cmdline("(command \"_.ERASE\" \"_G\" pause \"_L\" \"\")").unwrap();
     let asked = s.prompt_text();
-    s.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
+    s.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
     assert_eq!(s.prompt_text(), asked);
     assert!(s.running.is_some(), "the routine still waits for the name");
     assert_eq!(lines(&s), 2);
@@ -344,7 +344,7 @@ fn a_pause_begun_inside_cal_is_not_answered_by_a_later_transparent_command() {
 /// transparent command runs, they do not come back.
 #[test]
 fn a_tab_switch_inside_a_transparent_command_drops_the_pending_points() {
-    use cadcraft_engine::{doc::EntityKind, doc::Space, geom::Vec2};
+    use snipecad_engine::{doc::EntityKind, doc::Space, geom::Vec2};
     // The switch is made while ZOOM runs, and `end` is the line drawn or left on the layout.
     for (pending, then, end) in [
         ("ERASE -100,-100", "5,5\n\n", (3.0, 3.0)),
@@ -374,7 +374,7 @@ fn a_tab_switch_inside_a_transparent_command_drops_the_pending_points() {
 /// from, and a `'CAL` value meant to complete it is not taken as a pick.
 #[test]
 fn a_space_switch_inside_a_transparent_command_drops_the_pending_points() {
-    use cadcraft_engine::{doc::EntityKind, doc::Space, geom::Vec2};
+    use snipecad_engine::{doc::EntityKind, doc::Space, geom::Vec2};
     let layout = serde_json::json!({ "name": "Layout1" });
     let switches: [&[&str]; 2] = [&["Model", "Layout1"], &["pspace"]];
     for switch in switches {
@@ -413,7 +413,7 @@ fn a_space_switch_inside_a_transparent_command_drops_the_pending_points() {
 /// command once a switch of space has dropped the modifier.
 #[test]
 fn a_space_switch_drops_a_cal_value_meant_for_a_point_modifier() {
-    use cadcraft_engine::{doc::EntityKind, doc::Space, geom::Vec2};
+    use snipecad_engine::{doc::EntityKind, doc::Space, geom::Vec2};
     let layout = serde_json::json!({ "name": "Layout1" });
     for (pending, answer) in [("LINE 0,0 FROM", "[10,10]"), ("LINE 0,0 .X", "[7,1]"), ("LINE 0,0 M2P", "[7,1]"), ("LINE 0,0 TK", "[7,1]")] {
         let mut s = Session::new();
@@ -452,7 +452,7 @@ fn a_cal_value_taken_by_tracking_leaves_the_pause_waiting() {
 /// the points pending from the one before do not come back.
 #[test]
 fn the_block_editor_inside_a_transparent_command_drops_the_pending_points() {
-    use cadcraft_engine::{doc::EntityKind, geom::Vec2};
+    use snipecad_engine::{doc::EntityKind, geom::Vec2};
     let json = |v: &str| serde_json::from_str::<serde_json::Value>(v).unwrap();
     // The block the editor starts on, and what a program runs while ZOOM does.
     for (from, id, params) in [(None, "bedit", r#"{"name": "A"}"#), (Some("A"), "bclose", "{}"), (Some("A"), "bedit", r#"{"name": "B"}"#)] {

@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Block, Circle, Entity, EntityKind, Handle, Helix, Insert, Line, LwPolyline};
-use cadcraft_engine::geom::{PolyVertex, Vec2, Vec3};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Block, Circle, Entity, EntityKind, Handle, Helix, Insert, Line, LwPolyline};
+use snipecad_engine::geom::{PolyVertex, Vec2, Vec3};
 use serde_json::{Value, json};
 
 fn block(s: &mut Session, name: &str, base: Vec3, kinds: Vec<EntityKind>) {

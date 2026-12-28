@@ -9,8 +9,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use cadcraft_doc::foreign::{Foreign, ForeignObject, is_handle_group};
-use cadcraft_doc::{AssocSnap, DimAssoc, Drawing, Entity, EntityKind, Group, Handle, Layout, PageSetup, RawTag, Ucs};
+use snipecad_doc::foreign::{Foreign, ForeignObject, is_handle_group};
+use snipecad_doc::{AssocSnap, DimAssoc, Drawing, Entity, EntityKind, Group, Handle, Layout, PageSetup, RawTag, Ucs};
 use serde_json::{Value, json};
 
 use super::super::blocks::insert_file::{adopt, blocks_shown_by, copy_blocks, merge_tables};
@@ -401,7 +401,7 @@ impl LayoutNames {
 /// Copy layout `l` of `src` into `d` as its last tab, called `name`. `links` gets each object's handle there and
 /// here.
 fn copy_layout(d: &mut Drawing, src: &Drawing, l: &Layout, name: &str, renames: &Renames, links: &mut BTreeMap<Handle, Handle>) {
-    let mut entities = cadcraft_doc::EntityStore::new();
+    let mut entities = snipecad_doc::EntityStore::new();
     for e in l.entities.iter() {
         let c = adopt(d, src, e, renames);
         d.ensure_layer(&c.common.layer);
@@ -433,14 +433,14 @@ fn copy_layout(d: &mut Drawing, src: &Drawing, l: &Layout, name: &str, renames: 
 fn page_of(d: &mut Drawing, src: &Drawing, page: &PageSetup) -> PageSetup {
     let mut page = page.clone();
     // A page that leaves its unit to the drawing keeps the one it had there.
-    if page.paper_mm.is_none() && cadcraft_render::paper::paper_unit_mm(src) != cadcraft_render::paper::paper_unit_mm(d) {
-        page.paper_mm = Some(cadcraft_render::paper::paper_unit_mm(src) == 1.0);
+    if page.paper_mm.is_none() && snipecad_render::paper::paper_unit_mm(src) != snipecad_render::paper::paper_unit_mm(d) {
+        page.paper_mm = Some(snipecad_render::paper::paper_unit_mm(src) == 1.0);
     }
     // Handles of the file (a shade plot object) name other things here.
     if let Some(kept) = &mut page.file_plot_settings {
         kept.tags.retain(|t| !is_handle_group(t.code));
     }
-    let named = |t: &&cadcraft_doc::PlotStyleTable| t.name.eq_ignore_ascii_case(&page.plot_style_table);
+    let named = |t: &&snipecad_doc::PlotStyleTable| t.name.eq_ignore_ascii_case(&page.plot_style_table);
     if !d.plot_style_tables.iter().any(|t| named(&t))
         && let Some(t) = src.plot_style_tables.iter().find(named)
     {
@@ -593,7 +593,7 @@ fn copy_constraints(d: &mut Drawing, src: &Drawing, placed: &BTreeMap<Handle, Ha
     let mut left_out = 0;
     let mut last = d.constraints.iter().map(|c| c.id).max().unwrap_or(0);
     for c in &src.constraints {
-        let Some(refs) = c.refs.iter().map(|r| Some(cadcraft_doc::GeomRef { handle: *placed.get(&r.handle)?, ..*r })).collect::<Option<Vec<_>>>()
+        let Some(refs) = c.refs.iter().map(|r| Some(snipecad_doc::GeomRef { handle: *placed.get(&r.handle)?, ..*r })).collect::<Option<Vec<_>>>()
         else {
             continue;
         };
@@ -602,7 +602,7 @@ fn copy_constraints(d: &mut Drawing, src: &Drawing, placed: &BTreeMap<Handle, Ha
             continue;
         }
         last = last.saturating_add(1);
-        d.constraints.push(cadcraft_doc::Constraint { id: last, refs, ..c.clone() });
+        d.constraints.push(snipecad_doc::Constraint { id: last, refs, ..c.clone() });
     }
     left_out
 }

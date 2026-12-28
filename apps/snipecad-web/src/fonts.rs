@@ -19,7 +19,7 @@ impl FontFetcher for BrowserFetcher {
     }
 
     fn now(&self) -> f64 {
-        cadcraft_ui_egui::now_ms() / 1000.0
+        snipecad_ui_egui::now_ms() / 1000.0
     }
 
     fn after(&self, seconds: f64, wake: FetchWake) {

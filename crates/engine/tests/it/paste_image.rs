@@ -2,23 +2,23 @@
 //! (a bitmap inside an OLE2FRAME), so it is in the drawing file itself and shows again when the
 //! drawing is saved and opened. Bytes that are not a PNG that reads are refused.
 
-use cadcraft_engine::cmd::file::{base64_encode, set_image_decoder};
-use cadcraft_engine::doc::{EntityKind, OleKey, Raster, Unknown, ole_key};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::cmd::file::{base64_encode, set_image_decoder};
+use snipecad_engine::doc::{EntityKind, OleKey, Raster, Unknown, ole_key};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
 use crate::temp_dir::TempDir;
 
 fn hooks() {
     crate::refedit_xref::hooks();
-    set_image_decoder(|b| cadcraft_io::raster::decode(b).map_err(|e| e.to_string()));
+    set_image_decoder(|b| snipecad_io::raster::decode(b).map_err(|e| e.to_string()));
 }
 
 /// A PNG file of `w` x `h` pixels.
 fn png_sized(w: u32, h: u32) -> Vec<u8> {
     let px: Vec<u8> = (0..w * h).flat_map(|i| [(i * 30 % 256) as u8, 255 - (i * 30 % 256) as u8, 7, 255]).collect();
-    cadcraft_io::raster::encode_png(&Raster::new(w, h, px).unwrap()).unwrap()
+    snipecad_io::raster::encode_png(&Raster::new(w, h, px).unwrap()).unwrap()
 }
 
 /// A PNG file of 4 x 2 pixels, like a small screenshot.
@@ -68,7 +68,7 @@ fn the_picture_is_in_the_saved_drawing_and_reads_back_with_the_same_pixels() {
     let mut again = Session::new();
     again.execute("open", &json!({ "path": path })).unwrap();
     let r = again.doc().unwrap().rasters.get_ole(key(&again)).expect("the picture is read from the drawing");
-    let want = cadcraft_io::raster::decode(&png_sized(40, 30)).unwrap();
+    let want = snipecad_io::raster::decode(&png_sized(40, 30)).unwrap();
     assert_eq!((r.width(), r.height()), (want.width(), want.height()));
     for (x, y) in [(0, 0), (39, 0), (0, 29), (13, 17), (39, 29)] {
         assert_eq!(r.pixel(x, y), want.pixel(x, y), "pixel {x},{y}");
@@ -77,8 +77,8 @@ fn the_picture_is_in_the_saved_drawing_and_reads_back_with_the_same_pixels() {
 
 #[test]
 fn recover_loads_pictures_and_xrefs_without_marking_repairs_or_copies_as_saved() {
-    use cadcraft_engine::doc::{Common, Drawing, Line, Space};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::doc::{Common, Drawing, Line, Space};
+    use snipecad_engine::geom::Vec3;
 
     hooks();
     let dir = TempDir::new("recover-references");
@@ -86,8 +86,8 @@ fn recover_loads_pictures_and_xrefs_without_marking_repairs_or_copies_as_saved()
     let mut source = Drawing::new_metric();
     let line = |a, b| EntityKind::Line(Line { a, b });
     source.add(&Space::Model, Common::default(), line(Vec3::ZERO, Vec3::new(10.0, 5.0, 0.0))).unwrap();
-    dir.file("site.dxf", cadcraft_io::write(&source, "site.dxf").unwrap());
-    let host = dir.file("host.dxf", cadcraft_io::write(&Drawing::new_metric(), "host.dxf").unwrap());
+    dir.file("site.dxf", snipecad_io::write(&source, "site.dxf").unwrap());
+    let host = dir.file("host.dxf", snipecad_io::write(&Drawing::new_metric(), "host.dxf").unwrap());
     let mut author = Session::new();
     author.execute("open", &json!({ "path": host })).unwrap();
     author.execute("imageattach", &json!({ "path": "map.png" })).unwrap();
@@ -95,9 +95,9 @@ fn recover_loads_pictures_and_xrefs_without_marking_repairs_or_copies_as_saved()
     author.execute("xattach", &json!({ "path": "site.dxf", "name": "SITE" })).unwrap();
     author.execute("qsave", &json!({})).unwrap();
 
-    let mut damaged = cadcraft_io::read(&std::fs::read(&host).unwrap(), &host).unwrap();
+    let mut damaged = snipecad_io::read(&std::fs::read(&host).unwrap(), &host).unwrap();
     damaged.add(&Space::Model, Common::default(), line(Vec3::ZERO, Vec3::ZERO)).unwrap();
-    let damaged = dir.file("damaged.dxf", cadcraft_io::write(&damaged, "damaged.dxf").unwrap());
+    let damaged = dir.file("damaged.dxf", snipecad_io::write(&damaged, "damaged.dxf").unwrap());
     for (path, copy, repaired) in [(&host, false, false), (&host, true, false), (&damaged, false, true)] {
         let mut recovered = Session::new();
         let result = recovered.execute("recover", &json!({ "path": path, "copy": copy })).unwrap();
@@ -175,7 +175,7 @@ fn a_copy_and_a_moved_picture_still_show_it() {
     s.execute("copy", &json!({ "handles": [h], "delta": [0, 50] })).unwrap();
     s.execute("move", &json!({ "handles": [h], "delta": [30, 0] })).unwrap();
     let d = s.doc().unwrap();
-    let list = cadcraft_render::build(d, &cadcraft_engine::doc::Space::Model, &cadcraft_render::Options::default());
+    let list = snipecad_render::build(d, &snipecad_engine::doc::Space::Model, &snipecad_render::Options::default());
     assert_eq!(list.images.len(), 2, "the original, moved, and its copy both show the picture");
 }
 
@@ -184,7 +184,7 @@ fn the_picture_shown_is_the_one_stored_laid_over_white() {
     hooks();
     let mut s = Session::new();
     // A fully transparent pixel is stored white (the object holds a plain bitmap), and is shown white.
-    let clear = cadcraft_io::raster::encode_png(&Raster::new(2, 1, vec![10, 20, 30, 0, 10, 20, 30, 255]).unwrap()).unwrap();
+    let clear = snipecad_io::raster::encode_png(&Raster::new(2, 1, vec![10, 20, 30, 0, 10, 20, 30, 255]).unwrap()).unwrap();
     s.execute("pasteimage", &json!({ "data": base64_encode(&clear), "at": [0, 0], "width": 8 })).unwrap();
     let shown = s.doc().unwrap().rasters.get_ole(key(&s)).cloned().expect("shown");
     assert_eq!(shown.pixel(0, 0), Some([255, 255, 255, 255]));
@@ -202,7 +202,7 @@ fn a_picture_pasted_into_another_drawing_is_shown_there() {
     s.execute("pasteclip", &json!({ "at": [5, 5] })).unwrap();
     let d = s.doc().unwrap();
     assert_eq!(frames(&s).len(), 1, "the object is in the new drawing");
-    let list = cadcraft_render::build(d, &cadcraft_engine::doc::Space::Model, &cadcraft_render::Options::default());
+    let list = snipecad_render::build(d, &snipecad_engine::doc::Space::Model, &snipecad_render::Options::default());
     assert_eq!(list.images.len(), 1, "and shows its picture at once");
 }
 
@@ -224,11 +224,11 @@ fn a_picture_pasted_from_the_system_clipboard_text_of_another_window_is_shown() 
     let mut a = Session::new();
     let r = a.execute("pasteimage", &json!({ "data": base64_encode(&png()), "at": [0, 0], "width": 8 })).unwrap();
     a.execute("copyclip", &json!({ "handles": [r["handle"].as_str().unwrap()] })).unwrap();
-    let text = cadcraft_engine::cmd::clipboard::system_text(&a).expect("DXF text");
+    let text = snipecad_engine::cmd::clipboard::system_text(&a).expect("DXF text");
     let mut b = Session::new();
-    assert!(cadcraft_engine::cmd::clipboard::load_system_text(&mut b, &text));
+    assert!(snipecad_engine::cmd::clipboard::load_system_text(&mut b, &text));
     b.execute("pasteclip", &json!({ "at": [5, 5] })).unwrap();
-    let list = cadcraft_render::build(b.doc().unwrap(), &cadcraft_engine::doc::Space::Model, &cadcraft_render::Options::default());
+    let list = snipecad_render::build(b.doc().unwrap(), &snipecad_engine::doc::Space::Model, &snipecad_render::Options::default());
     assert_eq!(list.images.len(), 1, "the picture comes with the text, read from the object");
 }
 
@@ -265,7 +265,7 @@ fn a_picture_whose_bitmap_the_reader_would_refuse_is_stored_smaller_and_shown() 
     // 6700 x 6700 pixels at three bytes each is over the 128 MB a stored bitmap may take.
     let (w, h) = (6700, 6700);
     let big = Raster::new(w, h, [200u8, 100, 50, 255].repeat(w as usize * h as usize)).unwrap();
-    let png = cadcraft_io::raster::encode_png(&big).unwrap();
+    let png = snipecad_io::raster::encode_png(&big).unwrap();
     drop(big);
     s.execute("pasteimage", &json!({ "data": base64_encode(&png), "at": [0, 0], "width": 10 })).unwrap();
     let shown = s.doc().unwrap().rasters.get_ole(key(&s)).expect("the picture is shown");

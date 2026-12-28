@@ -61,7 +61,7 @@ fn the_mtext_keeps_the_elevation_of_the_texts() {
         let mut s = Session::new();
         let hs = three_lines(&mut s);
         for h in handles(&hs) {
-            let raise = |e: &mut cadcraft_doc::Entity| {
+            let raise = |e: &mut snipecad_doc::Entity| {
                 let EntityKind::Text(t) = &mut e.kind else { panic!("a TEXT") };
                 t.insert.z = 7.0;
             };

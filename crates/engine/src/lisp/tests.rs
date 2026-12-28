@@ -902,12 +902,12 @@ fn command_evaluates_the_arguments_after_a_pause_once_it_is_answered() {
 #[test]
 fn a_click_while_a_command_argument_is_still_evaluating_does_not_reach_the_command() {
     let mut s = session();
-    let lines = |s: &Session| s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, cadcraft_doc::EntityKind::Line(_))).count();
+    let lines = |s: &Session| s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, snipecad_doc::EntityKind::Line(_))).count();
     let slow = "(command \"_.LINE\" '(0 0) (progn (repeat 500000 (setq x 1)) '(10 0)) \"\")";
     assert!(s.lisp_eval(slow, false, false, Vec::new()).unwrap().is_none(), "the slow argument gave the interface a frame");
     assert!(s.lisp_busy());
     assert!(s.running.is_some(), "LINE already started");
-    s.input(crate::Input::Point(cadcraft_geom::Vec2::new(5.0, 5.0))).unwrap();
+    s.input(crate::Input::Point(snipecad_geom::Vec2::new(5.0, 5.0))).unwrap();
     for _ in 0..100 {
         if !s.lisp_busy() {
             break;
@@ -1432,13 +1432,13 @@ fn tables_and_variables() {
 fn tblsearch_block_reports_xref_flags_and_path() {
     let mut s = session();
     let d = s.doc_mut().unwrap();
-    d.blocks.insert("plain".to_string(), std::sync::Arc::new(cadcraft_doc::Block::new("plain")));
-    let mut b = cadcraft_doc::Block::new("xr");
+    d.blocks.insert("plain".to_string(), std::sync::Arc::new(snipecad_doc::Block::new("plain")));
+    let mut b = snipecad_doc::Block::new("xr");
     b.xref_path = Some("c:/x/src.dxf".into());
     b.xref_overlay = true;
-    b.xref_status = cadcraft_doc::XrefStatus::Loaded;
+    b.xref_status = snipecad_doc::XrefStatus::Loaded;
     d.blocks.insert("xr".to_string(), std::sync::Arc::new(b));
-    let mut attached = cadcraft_doc::Block::new("xa");
+    let mut attached = snipecad_doc::Block::new("xa");
     attached.xref_path = Some("c:/x/other.dxf".into());
     d.blocks.insert("xa".to_string(), std::sync::Arc::new(attached));
     assert_eq!(ok(&mut s, "(cdr (assoc 70 (tblsearch \"BLOCK\" \"xa\")))"), "4");
@@ -1748,7 +1748,7 @@ fn wipeout_polyline_takes_a_selection_set_or_a_name() {
     let mut s = session();
     ok(&mut s, pline);
     ok(&mut s, "(setq ss (ssget \"_L\"))");
-    s.state_mut().unwrap().space = cadcraft_doc::Space::Paper("Layout1".into());
+    s.state_mut().unwrap().space = snipecad_doc::Space::Paper("Layout1".into());
     let _ = eval(&mut s, "(command \"_.wipeout\" \"_P\" ss)");
     assert!(s.prompt_text().contains("Select a closed polyline"), "{}", s.prompt_text());
     assert_eq!(kinds(&s), ["LWPOLYLINE"]);
@@ -1759,7 +1759,7 @@ fn wipeout_polyline_takes_a_selection_set_or_a_name() {
 /// erases that one only (#2993).
 #[test]
 fn wipeout_polyline_passes_over_a_mixed_sets_objects_in_another_space() {
-    use cadcraft_doc::{EntityKind, Space};
+    use snipecad_doc::{EntityKind, Space};
     let square = |x: i32| format!("(command \"_.pline\" (list {x} 0) (list {0} 0) (list {0} 10) (list {x} 10) \"_c\")", x + 10);
     let layout = Space::Paper("Layout1".into());
     for erase in ["_Y", "_N"] {
@@ -1883,7 +1883,7 @@ fn a_loaded_file_that_does_not_wait_is_reported_at_once() {
 /// The typed command, which reaches `lisp_load` through the command's own prompt.
 #[test]
 fn appload_typed_reports_a_waiting_file_when_it_finishes() {
-    let dir = std::env::temp_dir().join(format!("cadcraft-appload-wait-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-appload-wait-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Wait.lsp");
@@ -1933,7 +1933,7 @@ fn a_script_line_answers_getstring_t_whole() {
 /// A file name with spaces typed by a script is one name (`getfiled`, new-file mode).
 #[test]
 fn a_script_line_answers_getfiled_whole() {
-    let path = std::env::temp_dir().join("cadcraft 4011 no such file.txt").to_string_lossy().replace('\\', "/");
+    let path = std::env::temp_dir().join("snipecad 4011 no such file.txt").to_string_lossy().replace('\\', "/");
     let mut s = session();
     s.script(&format!("(setq f (getfiled \"Save\" \"\" \"txt\" 33))\n{path}\n")).unwrap();
     assert_eq!(var_text(&s, "F"), format!("\"{path}\""));
@@ -2606,7 +2606,7 @@ fn an_empty_block_has_no_first_entity() {
 #[test]
 fn close_reports_a_failed_write_and_keeps_the_stream() {
     let mut s = session();
-    let dir = std::env::temp_dir().join(format!("cadcraft-lisp-close-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-lisp-close-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.to_string_lossy().replace('\\', "/");
     // A directory cannot be opened for writing, so the buffered output cannot be saved.
@@ -2805,7 +2805,7 @@ fn menucmd_evaluates_macro_expressions() {
     let mut s = session();
     ok(
         &mut s,
-        "(progn (setvar \"USERS1\" \"PART12\") (setvar \"USERR1\" 2.5) (setenv \"CADCRAFT_TEST_3002\" \"set\") (setenv \" CADCRAFT_TEST_3002 \" \"blanks\"))",
+        "(progn (setvar \"USERS1\" \"PART12\") (setvar \"USERR1\" 2.5) (setenv \"SNIPECAD_TEST_3002\" \"set\") (setenv \" SNIPECAD_TEST_3002 \" \"blanks\"))",
     );
     let cases = [
         ("Layer: $(getvar, clayer).", "Layer: 0."),
@@ -2825,8 +2825,8 @@ fn menucmd_evaluates_macro_expressions() {
         ("$(substr,abcdef,2,3) $(substr,abcdef,5)", "bcd ef"),
         ("$(eval,\"$(+,1,2)\")", "3"),
         ("$(rtos,1.23456,2,2) $(angtos,3.14159265359,0,1)", "1.23 180.0"),
-        ("$(getenv,CADCRAFT_TEST_3002)$(getenv,CADCRAFT_TEST_NONE_3002)", "set"),
-        ("$(getenv,\" CADCRAFT_TEST_3002 \")", "blanks"),
+        ("$(getenv,SNIPECAD_TEST_3002)$(getenv,SNIPECAD_TEST_NONE_3002)", "set"),
+        ("$(getenv,\" SNIPECAD_TEST_3002 \")", "blanks"),
         ("$(edtime,2451062.20367484,DDD\",\" DD MON YYYY - H:MMam/pm)", "Sat, 05 Sep 1998 - 4:53am"),
         ("$(edtime,2451062.70367484,DDDD D MONTH M/MO/YY HH:MM:SS.MSEC)", "Saturday 5 September 9/09/98 16:53:17.506"),
         ("$(edtime,2451062.01,HH:MM A/P)", "12:14 A"),
@@ -3090,9 +3090,9 @@ fn entmod_of_a_centred_attrib_returns_the_refreshed_baseline() {
     s.doc_mut()
         .unwrap()
         .modify_entity(h, |e| {
-            if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind {
+            if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind {
                 let a = &mut i.attribs[0];
-                a.text.halign = cadcraft_doc::HAlign::Center;
+                a.text.halign = snipecad_doc::HAlign::Center;
                 a.text.align_pt = Some(a.text.insert);
             }
         })

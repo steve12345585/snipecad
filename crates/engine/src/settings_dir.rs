@@ -30,7 +30,7 @@ pub fn platform(var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
         } else if cfg!(windows) {
             set("APPDATA").map(|a| a.join("CADCraft"))
         } else {
-            set("XDG_CONFIG_HOME").filter(|p| p.is_absolute()).or_else(|| set("HOME").map(|h| h.join(".config"))).map(|c| c.join("cadcraft"))
+            set("XDG_CONFIG_HOME").filter(|p| p.is_absolute()).or_else(|| set("HOME").map(|h| h.join(".config"))).map(|c| c.join("snipecad"))
         };
         if let Some(legacy) = legacy.filter(|d| d.is_dir()) {
             return Some(legacy);

@@ -1011,7 +1011,7 @@ pub fn entmake(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     // `(97 . 0)`), so a hatch made from one has no link to any. It is not associative then, even
     // when group 71 says so: HATCHEDIT would take the flag for links still to be filled in and
     // attach the hatch to whatever has its outline.
-    if let cadcraft_doc::EntityKind::Hatch(h) = &mut kind
+    if let snipecad_doc::EntityKind::Hatch(h) = &mut kind
         && (!h.associative || h.loops.iter().any(|l| l.sources.is_empty()))
     {
         crate::cmd::hatch::detach(h);
@@ -1113,7 +1113,7 @@ fn make_style(ctx: &mut Ctx<'_>, list: &Value, tags: &[Tag]) -> Value {
         Some(craft_dxf::Value::Real(r)) if r.is_finite() => Some(*r as i64),
         Some(_) => None,
     };
-    let last_height = real(42, cadcraft_doc::TextStyle::default().last_height);
+    let last_height = real(42, snipecad_doc::TextStyle::default().last_height);
     let (Some(flags), Some(gen_flags), Some(height), Some(last_height), Some(width_factor), Some(oblique)) =
         (integer(70), integer(71), real(40, 0.0), last_height, real(41, 1.0), real(50, 0.0))
     else {
@@ -1134,8 +1134,8 @@ fn make_style(ctx: &mut Ctx<'_>, list: &Value, tags: &[Tag]) -> Value {
     if flags & 1 != 0 || oblique.abs() > limit {
         return Value::Nil;
     }
-    let style = cadcraft_doc::TextStyle {
-        font: font.unwrap_or_else(|| cadcraft_doc::TextStyle::default().font),
+    let style = snipecad_doc::TextStyle {
+        font: font.unwrap_or_else(|| snipecad_doc::TextStyle::default().font),
         big_font,
         height,
         last_height,
@@ -1249,7 +1249,7 @@ fn end_block(ctx: &mut Ctx<'_>) -> Value {
 
 /// A hatch loop's vertices without the last ones that repeat the first. A loop made from a
 /// polyline drawn back to its start has them, and a list read back has one fewer.
-fn without_closing_vertex(v: &[cadcraft_geom::PolyVertex]) -> &[cadcraft_geom::PolyVertex] {
+fn without_closing_vertex(v: &[snipecad_geom::PolyVertex]) -> &[snipecad_geom::PolyVertex] {
     let Some((first, rest)) = v.split_first() else { return v };
     let repeats = rest.iter().rev().take_while(|w| w.p.near(first.p, 1e-9)).count();
     &v[..v.len() - repeats]
@@ -1259,7 +1259,7 @@ fn without_closing_vertex(v: &[cadcraft_geom::PolyVertex]) -> &[cadcraft_geom::P
 /// rounding of a list that was read back. A vertex may be off by a billionth of the loop's size,
 /// and by the rounding of a coordinate as far from the origin as the loop is; the distance from
 /// the origin alone does not widen that, so a small edit of a far loop is still a change.
-fn same_outline(a: &[cadcraft_geom::PolyVertex], b: &[cadcraft_geom::PolyVertex]) -> bool {
+fn same_outline(a: &[snipecad_geom::PolyVertex], b: &[snipecad_geom::PolyVertex]) -> bool {
     let (a, b) = (without_closing_vertex(a), without_closing_vertex(b));
     let Some(first) = b.first() else { return a.is_empty() };
     let size = b.iter().map(|v| v.p.dist(first.p)).fold(0.0, f64::max);
@@ -1338,7 +1338,7 @@ pub fn entmod(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     // a list that need not carry it. A locked placement is not changed through entmod at all
     // (the lock command is the only way to unlock); otherwise the metadata is kept, so an
     // ordinary value edit does not silently unlock the image.
-    if let (cadcraft_doc::EntityKind::Image(was), cadcraft_doc::EntityKind::Image(now)) = (&old.kind, &kind)
+    if let (snipecad_doc::EntityKind::Image(was), snipecad_doc::EntityKind::Image(now)) = (&old.kind, &kind)
         && old.common.image_position_locked()
     {
         // The list is stored as given, so the comparison is exact: a requested value that
@@ -1363,7 +1363,7 @@ pub fn entmod(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     // ones another hatch of the drawing carries under that name, else a loaded pattern's. A
     // name none of them knows is a new name for the lines the hatch draws. A list with other
     // lines defines them itself.
-    if let (cadcraft_doc::EntityKind::Hatch(new), cadcraft_doc::EntityKind::Hatch(was)) = (&mut kind, &old.kind)
+    if let (snipecad_doc::EntityKind::Hatch(new), snipecad_doc::EntityKind::Hatch(was)) = (&mut kind, &old.kind)
         && !new.solid
         && !was.solid
     {
@@ -1375,12 +1375,12 @@ pub fn entmod(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
             use crate::cmd::hatch::{drawing_lines, user_pattern};
             new.pattern_lines = if new.pattern.eq_ignore_ascii_case(&was.pattern) {
                 was.pattern_lines.clone()
-            } else if cadcraft_doc::library::pattern(&new.pattern).is_some() {
+            } else if snipecad_doc::library::pattern(&new.pattern).is_some() {
                 Vec::new()
             } else if let Some(lines) = drawing_lines(d, &new.pattern).or_else(|| user_pattern(&new.pattern).map(|p| p.lines)) {
                 lines
             } else if was.pattern_lines.is_empty() {
-                cadcraft_doc::library::pattern_for(d, &was.pattern).map(|p| p.lines).unwrap_or_default()
+                snipecad_doc::library::pattern_for(d, &was.pattern).map(|p| p.lines).unwrap_or_default()
             } else {
                 was.pattern_lines.clone()
             };
@@ -1395,7 +1395,7 @@ pub fn entmod(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
     // the command line, so it is done here. The same goes for a list that turns associativity
     // off (71), gives a loop the other role (outer or island, group 92) or moves the hatch to
     // another elevation: none of those leaves the links the hatch had to follow.
-    if let (cadcraft_doc::EntityKind::Hatch(new), cadcraft_doc::EntityKind::Hatch(was)) = (&mut kind, &old.kind)
+    if let (snipecad_doc::EntityKind::Hatch(new), snipecad_doc::EntityKind::Hatch(was)) = (&mut kind, &old.kind)
         && was.loops.iter().any(|l| !l.sources.is_empty())
     {
         // The elevation runs along the hatch's normal, and the list of a hatch facing down gives it
@@ -1983,14 +1983,14 @@ fn color_index(c: snipecad_color::Color) -> i32 {
 /// `make_style` takes, only by rounding (1885° brought into range) is given as that limit. A value
 /// that isn't finite stays as it is.
 fn style_record_angle(a: f64) -> f64 {
-    let a = if a.is_finite() && a.abs() > cadcraft_geom::PI {
-        let n = cadcraft_geom::norm_angle(a);
-        if n > cadcraft_geom::PI { n - cadcraft_geom::TAU } else { n }
+    let a = if a.is_finite() && a.abs() > snipecad_geom::PI {
+        let n = snipecad_geom::norm_angle(a);
+        if n > snipecad_geom::PI { n - snipecad_geom::TAU } else { n }
     } else {
         a
     };
     let limit = 85f64.to_radians();
-    if (a.abs() - limit).abs() <= cadcraft_geom::EPS { limit.copysign(a) } else { a }
+    if (a.abs() - limit).abs() <= snipecad_geom::EPS { limit.copysign(a) } else { a }
 }
 
 /// The records of a symbol table, as `tblsearch` lists them.
@@ -2468,7 +2468,7 @@ mod budget_tests {
 
     #[test]
     fn autoload_prefers_the_support_folder_file() {
-        let dir = std::env::temp_dir().join(format!("cadcraft-lisp-support-file-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-lisp-support-file-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("lazy.lsp"), "").unwrap();
         let mut s = Session::new();

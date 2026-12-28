@@ -1,4 +1,4 @@
-//! Settings read from a text file when the app starts (`cadcraft --defaults FILE`), so a shared
+//! Settings read from a text file when the app starts (`snipecad --defaults FILE`), so a shared
 //! shortcut can give every user the same start without each of them setting it by hand.
 //!
 //! The file holds one `NAME=value` per line. Blank lines and lines that start with `#` or `;` are

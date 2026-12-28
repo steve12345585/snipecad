@@ -2,10 +2,10 @@
 //! after the app starts) waits for the list, and the printer wins over a user device of the same
 //! name. Its own test binary: the system printers are set once per process.
 
-use cadcraft_doc::{DevicePaper, Drawing, PlotterConfig, Space};
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::cmd::plotters::{PlotterStore, PrintJob, SystemPrinters, set_plotter_store, set_system_printers};
+use snipecad_doc::{DevicePaper, Drawing, PlotterConfig, Space};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::cmd::plotters::{PlotterStore, PrintJob, SystemPrinters, set_plotter_store, set_system_printers};
 use serde_json::{Value, json};
 
 fn echo_plot(_: &Drawing, _: &Space, opts: &Value) -> Result<Vec<u8>, String> {

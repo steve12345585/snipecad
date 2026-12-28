@@ -53,12 +53,12 @@ unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 # Git sources in Cargo.lock; a new repository needs a line here.
 allow-git = [
-    "https://github.com/storytold/acadrust",
-    "https://github.com/storytold/craft-ai-integrations",
-    "https://github.com/storytold/craft-libs",
-    "https://github.com/storytold/egui",
-    "https://github.com/storytold/winit",
-    "https://github.com/storytold/winprint.rs",
+    "https://github.com/steve12345585/snipe-acadrust",
+    "https://github.com/steve12345585/snipe-ai-integrations",
+    "https://github.com/steve12345585/snipe-libs",
+    "https://github.com/steve12345585/snipe-egui",
+    "https://github.com/steve12345585/snipe-winit",
+    "https://github.com/steve12345585/snipe-winprint.rs",
 ]
 
 [advisories]
@@ -72,7 +72,7 @@ ignore = [
     # patched version (https://github.com/z-galaxy/zbus/issues/2043). They are "unmaintained"
     # notices, not vulnerabilities. zbus 5 is built only on Unix other than macOS: for egui-winit's
     # AT-SPI accessibility (accesskit_unix), craft-platform, and the desktop theme lookup in
-    # apps/cadcraft, which pins accesskit's zbus version so it is built once. Moving to zbus 6
+    # apps/snipecad, which pins accesskit's zbus version so it is built once. Moving to zbus 6
     # waits on accesskit first (it ignores the same advisories meanwhile,
     # https://github.com/AccessKit/accesskit/pull/834), then craft-platform and xcap.
     { id = "RUSTSEC-2026-0370", reason = "zvariant unmaintained (merged into zbus 6); waits on accesskit moving to zbus 6" },

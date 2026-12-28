@@ -66,7 +66,7 @@ fn index_of(tags: &[Tag], tag: &Tag) -> Option<usize> {
 /// integer 0, 1 or 2. Only the groups up to it are read, and a file that is UTF-8 (nearly all of
 /// them) is not copied.
 ///
-/// This raw scan ends once https://github.com/storytold/craft-libs/issues/7017 exposes a group's
+/// This raw scan ends once https://github.com/steve12345585/snipe-libs/issues/7017 exposes a group's
 /// text or a strict integer read: the library could then reject a malformed mode and this
 /// function could go.
 fn spelled_mode(bytes: &[u8], index: usize) -> Option<i64> {

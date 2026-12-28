@@ -196,7 +196,7 @@ pub(crate) fn mtext_span(d: &Drawing, k: &EntityKind) -> Option<f64> {
     // The width does not depend on the angle, so lay the text out unturned: its column boxes are
     // then axis-aligned.
     let unturned = MText { rotation: 0.0, ..t.clone() };
-    let (lo, hi) = cadcraft_render::layout_mtext_entity(d, &unturned)
+    let (lo, hi) = snipecad_render::layout_mtext_entity(d, &unturned)
         .column_bounds
         .iter()
         .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), b| (lo.min(b.min.x), hi.max(b.max.x)));
@@ -370,10 +370,10 @@ pub(super) fn edit_entities(
     // numbers (a scaled length, a measurement with DIMLFAC applied) is refused with the drawing
     // untouched, instead of being seen in it until the command ends. The edit runs while the
     // copy still has its original's handle.
-    let mut candidates: Vec<(Handle, cadcraft_doc::Space, Entity)> = Vec::new();
+    let mut candidates: Vec<(Handle, snipecad_doc::Space, Entity)> = Vec::new();
     if copy {
         let d = s.doc()?;
-        let mut cache = cadcraft_doc::BlockBoundsCache::default();
+        let mut cache = snipecad_doc::BlockBoundsCache::default();
         for h in hs {
             let Some(sp) = d.space_of(*h) else { continue };
             let Some(e) = d.entity(*h).filter(|e| e.kind.transforms()).map(|e| (**e).clone()) else { continue };
@@ -432,13 +432,13 @@ pub(super) fn edit_entities(
 
 /// Read-time text records for copies, under the copies' handles ([`read_records`]).
 pub(crate) struct ReadRecords {
-    fits: Vec<(Handle, Vec<(cadcraft_doc::Text, std::sync::Arc<cadcraft_doc::TextStyle>)>)>,
+    fits: Vec<(Handle, Vec<(snipecad_doc::Text, std::sync::Arc<snipecad_doc::TextStyle>)>)>,
     tags: Vec<(Handle, String)>,
 }
 
 /// The read-time text records `records` holds (a drawing's own, or those the clipboard took
 /// with the objects) for the originals of `copies` (`(original, copy)`).
-pub(crate) fn read_records(records: &cadcraft_doc::foreign::Foreign, copies: &[(Handle, Handle)]) -> ReadRecords {
+pub(crate) fn read_records(records: &snipecad_doc::foreign::Foreign, copies: &[(Handle, Handle)]) -> ReadRecords {
     ReadRecords {
         fits: copies.iter().filter_map(|(from, to)| records.text_fits.get(from).map(|r| (*to, r.clone()))).collect(),
         tags: copies.iter().filter_map(|(from, to)| records.text_fit_tags.get(from).map(|t| (*to, t.clone()))).collect(),
@@ -451,7 +451,7 @@ pub(crate) fn read_records(records: &cadcraft_doc::foreign::Foreign, copies: &[(
 /// grew by a letter kept the stale start (#3729). The records are picked before this call, so
 /// nothing else holds the drawing's own while they are added: COPY with a count comes here once
 /// for each copy, and must not copy all of them each time.
-pub(crate) fn keep_read_records(d: &mut cadcraft_doc::Drawing, picked: ReadRecords) {
+pub(crate) fn keep_read_records(d: &mut snipecad_doc::Drawing, picked: ReadRecords) {
     if picked.fits.is_empty() && picked.tags.is_empty() {
         return;
     }

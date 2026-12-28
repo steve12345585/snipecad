@@ -1,8 +1,8 @@
 //! LAYERP undoes the last change of layer settings, whoever made it: the Layer Properties Manager
 //! (`layer.set`), a restored layer state or -LAYER, where the whole session is one change.
 
-use cadcraft_color::Color;
-use cadcraft_engine::Session;
+use snipecad_color::Color;
+use snipecad_engine::Session;
 use serde_json::json;
 
 /// Layers A, B and C, with LAYOFF having turned C off.

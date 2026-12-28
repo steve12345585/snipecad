@@ -691,7 +691,7 @@ fn edit_x_with_undo_control_none_closes_cleanly() {
     let (mut app, r) = app_with_rect();
     let a = app.session.execute("arrayrect", &json!({ "handles": [r.hex()], "rows": 1, "cols": 3, "colSpacing": 2 })).unwrap();
     let a = Handle::parse_hex(a["handle"].as_str().unwrap()).unwrap();
-    app.session.state_mut().unwrap().set_undo_control(cadcraft_engine::undoctl::Control::None);
+    app.session.state_mut().unwrap().set_undo_control(snipecad_engine::undoctl::Control::None);
     app.session.set_selection(vec![a]);
     app.cmdline("arrayedit");
     let mut v = app.session.array_live().unwrap();
@@ -737,8 +737,8 @@ fn edit_suspended_keeps_the_window_and_the_values() {
     assert!(ctx.memory(|m| m.area_rect(egui::Id::unique("array_dialog"))).is_none(), "no window while suspended");
     assert!(app.array_dlg.is_some());
     // 'ZOOM Enter (realtime) then Enter (end).
-    app.session.input(cadcraft_engine::Input::Enter).unwrap();
-    app.session.input(cadcraft_engine::Input::Enter).unwrap();
+    app.session.input(snipecad_engine::Input::Enter).unwrap();
+    app.session.input(snipecad_engine::Input::Enter).unwrap();
     assert!(app.session.suspended.is_none());
     assert_eq!(app.session.array_live().unwrap(), before);
     frames(&mut app);
@@ -755,8 +755,8 @@ fn edit_source_then_item_pick_ends_and_closes() {
     let a = Handle::parse_hex(a["handle"].as_str().unwrap()).unwrap();
     app.session.set_selection(vec![a]);
     app.cmdline("arrayedit");
-    app.session.input(cadcraft_engine::Input::Keyword("Source".into())).unwrap();
-    app.session.input(cadcraft_engine::Input::Point(Vec2::ZERO)).unwrap();
+    app.session.input(snipecad_engine::Input::Keyword("Source".into())).unwrap();
+    app.session.input(snipecad_engine::Input::Point(Vec2::ZERO)).unwrap();
     assert!(app.session.running.is_none(), "Source and an item pick end ARRAYEDIT");
     frames(&mut app);
     assert!(app.array_dlg.is_none(), "the window closes");

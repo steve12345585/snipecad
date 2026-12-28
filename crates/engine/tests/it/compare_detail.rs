@@ -1,12 +1,12 @@
 //! COMPARE says what changed inside a changed TEXT or block reference (#4582): the old and new
 //! text, and the old and new value of each attribute. "old" is the other drawing, "new" this one.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::geom::Vec3;
-use cadcraft_engine::doc::{Attrib, Common, Drawing, EntityKind, Insert, Space, Text};
+use snipecad_engine::Session;
+use snipecad_engine::doc::geom::Vec3;
+use snipecad_engine::doc::{Attrib, Common, Drawing, EntityKind, Insert, Space, Text};
 use serde_json::{Value, json};
 
-fn handle_of(s: &Session, ty: &str) -> cadcraft_engine::doc::Handle {
+fn handle_of(s: &Session, ty: &str) -> snipecad_engine::doc::Handle {
     s.doc().unwrap().model.iter().find(|e| e.kind.type_name() == ty).unwrap().handle
 }
 

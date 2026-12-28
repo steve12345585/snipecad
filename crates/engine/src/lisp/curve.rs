@@ -186,7 +186,7 @@ impl Curve {
                 // and is measured by the angles seen from below, as a saved file has it.
                 let down = e.common.extrusion.z < 0.0;
                 let (a0, turn) = if down { (a.start + sweep, -sweep) } else { (a.start, sweep) };
-                let from = if down { cadcraft_geom::norm_angle(std::f64::consts::PI - a.end) } else { a.start };
+                let from = if down { snipecad_geom::norm_angle(std::f64::consts::PI - a.end) } else { a.start };
                 let seg = Seg::Arc { c: a.center.xy(), r: a.radius, a0, turn, z: a.center.z };
                 Curve::from_pieces(vec![(from, from + sweep, seg)], Exact::None, false, false, true)
             }

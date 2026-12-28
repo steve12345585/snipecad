@@ -49,7 +49,7 @@ fn legacy_visualstyles_are_reported_and_left_out_of_2007_dwg_only() {
                 // The pinned encoder omits the fixed-layout styles and counts them;
                 // the compat count for hosts agrees.
                 assert_eq!(report.get("VISUALSTYLE"), Some(&2), "R2007 omissions reported");
-                assert_eq!(cadcraft_io::dwg_compat_lost(&drawing, version).get("VISUALSTYLE"), Some(&2));
+                assert_eq!(snipecad_io::dwg_compat_lost(&drawing, version).get("VISUALSTYLE"), Some(&2));
                 assert!(!retained, "fixed-layout styles are left out of an R2007 DWG");
             } else {
                 assert!(!report.contains_key("VISUALSTYLE"));
@@ -77,10 +77,10 @@ fn orphaned_legacy_visualstyles_are_not_reported_as_compatibility_omissions() {
     assert!(back.model.iter().any(|entity| matches!(entity.kind, EntityKind::Line(_))));
     // Only the still-owned style is in the saved view: it is omitted and counted
     // (1). The orphan is not counted by either path.
-    assert_eq!(cadcraft_io::dwg_compat_lost(&drawing, Version::R2007).get("VISUALSTYLE"), Some(&1));
+    assert_eq!(snipecad_io::dwg_compat_lost(&drawing, Version::R2007).get("VISUALSTYLE"), Some(&1));
     assert_eq!(report.get("VISUALSTYLE"), Some(&1));
     // Nor by a DXF: no version keeps it, so 2010 is no way to save it.
-    assert_eq!(cadcraft_io::dxf_compat_lost(&drawing, Version::R2018).get("VISUALSTYLE"), Some(&1));
+    assert_eq!(snipecad_io::dxf_compat_lost(&drawing, Version::R2018).get("VISUALSTYLE"), Some(&1));
 }
 
 #[test]
@@ -115,7 +115,7 @@ fn pairs(text: &str) -> Groups {
 
 fn saved(drawing: &Drawing, version: Version) -> Groups {
     let options = SaveOptions { version: Some(version), binary: false };
-    pairs(&String::from_utf8(cadcraft_io::write_with(drawing, "styles.dxf", &options).unwrap()).unwrap())
+    pairs(&String::from_utf8(snipecad_io::write_with(drawing, "styles.dxf", &options).unwrap()).unwrap())
 }
 
 /// The groups of every `kind` record, without its type.
@@ -159,7 +159,7 @@ fn styled(from: Version, properties: &[(&str, &str)]) -> (Drawing, Handle) {
     file.splice(entries..entries, groups(&[("3", "ACAD_VISUALSTYLE"), ("350", "AAA0"), ("3", "USES_STYLE"), ("350", "AAA4")]));
 
     let text: String = file.iter().map(|(code, value)| format!("{code}\n{value}\n")).collect();
-    (cadcraft_io::read_dxf(text.as_bytes()).unwrap(), viewport)
+    (snipecad_io::read_dxf(text.as_bytes()).unwrap(), viewport)
 }
 
 /// What names the style: the XRECORD's 340 and the viewport's 348.
@@ -200,10 +200,10 @@ fn old_layout_visualstyles_leave_nothing_in_a_dxf_from_2013() {
             assert_eq!(references(&file, viewport), [Some("0"), Some("0")], "{version:?}");
         }
         // The save counts the style and what it owns: the dictionary and its XRECORD.
-        let lost = cadcraft_io::dxf_compat_lost(&drawing, Version::R2018);
+        let lost = snipecad_io::dxf_compat_lost(&drawing, Version::R2018);
         assert_eq!(["VISUALSTYLE", "DICTIONARY", "XRECORD"].map(|kind| lost.get(kind)), [Some(&1); 3], "{lost:?}");
         // The drawing still has it, so AutoLISP does too.
-        assert!(cadcraft_io::object_records(&drawing).iter().any(|(kind, _, _)| kind == "VISUALSTYLE"));
+        assert!(snipecad_io::object_records(&drawing).iter().any(|(kind, _, _)| kind == "VISUALSTYLE"));
     }
 }
 
@@ -217,7 +217,7 @@ fn old_layout_visualstyles_read_from_a_dxf_from_2013_are_kept() {
             for version in [Version::R2010, Version::R2013, Version::R2018] {
                 assert_kept(&drawing, viewport, version);
             }
-            assert!(cadcraft_io::dxf_compat_lost(&drawing, Version::R2018).is_empty());
+            assert!(snipecad_io::dxf_compat_lost(&drawing, Version::R2018).is_empty());
         }
     }
 }
@@ -229,17 +229,17 @@ fn new_layout_visualstyles_are_kept_in_a_dxf_from_2013() {
     for version in [Version::R2013, Version::R2018] {
         assert_kept(&drawing, viewport, version);
     }
-    assert!(cadcraft_io::dxf_compat_lost(&drawing, Version::R2018).is_empty());
+    assert!(snipecad_io::dxf_compat_lost(&drawing, Version::R2018).is_empty());
 }
 
 /// A DWG's styles are in the layout of the DWG's version, so an older one's stay out as well.
 #[test]
 fn old_layout_visualstyles_of_an_older_dwg_are_left_out_of_a_dxf_from_2013() {
-    cadcraft_io::dwg_worker::allow_in_process();
-    let drawing = cadcraft_io::read_dxf(source("AC1018").as_bytes()).unwrap();
+    snipecad_io::dwg_worker::allow_in_process();
+    let drawing = snipecad_io::read_dxf(source("AC1018").as_bytes()).unwrap();
     let options = SaveOptions { version: Some(Version::R2004), binary: false };
-    let dwg = cadcraft_io::write_with(&drawing, "styles.dwg", &options).unwrap();
-    let back = cadcraft_io::read(&dwg, "styles.dwg").unwrap();
+    let dwg = snipecad_io::write_with(&drawing, "styles.dwg", &options).unwrap();
+    let back = snipecad_io::read(&dwg, "styles.dwg").unwrap();
     assert_eq!(records(&saved(&back, Version::R2010), "VISUALSTYLE").len(), 2);
     assert!(records(&saved(&back, Version::R2018), "VISUALSTYLE").is_empty());
 }

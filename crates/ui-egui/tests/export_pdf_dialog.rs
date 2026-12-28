@@ -9,11 +9,11 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use cadcraft_doc::{DevicePaper, PlotStyleTable, PlotterConfig};
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, base64_decode, set_io};
-use cadcraft_engine::cmd::plotters::{PlotterStore, SystemPrinters, set_plotter_store, set_system_printers};
-use cadcraft_ui_egui::{CadApp, Services, menus};
+use snipecad_doc::{DevicePaper, PlotStyleTable, PlotterConfig};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, base64_decode, set_io};
+use snipecad_engine::cmd::plotters::{PlotterStore, SystemPrinters, set_plotter_store, set_system_printers};
+use snipecad_ui_egui::{CadApp, Services, menus};
 use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
@@ -42,7 +42,7 @@ fn alone() -> MutexGuard<'static, ()> {
     LOCK.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn plotter(_: &cadcraft_doc::Drawing, _: &cadcraft_doc::Space, opts: &Value) -> Result<Vec<u8>, String> {
+fn plotter(_: &snipecad_doc::Drawing, _: &snipecad_doc::Space, opts: &Value) -> Result<Vec<u8>, String> {
     if opts["output"] == "png" {
         return base64_decode(PNG).ok_or_else(|| "bad PNG".into());
     }
@@ -83,7 +83,7 @@ fn export<'a>(s: Session, file: &Path, cancels: usize) -> (Harness<'a, CadApp>, 
         (log.borrow().len() > cancels).then(|| answer.clone())
     };
     let app = CadApp::new(s, Services { pick_save: Some(Box::new(pick_save)), ..Services::default() });
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(ui.ctx());
             app.ui(ui);
@@ -168,7 +168,7 @@ fn a_layouts_own_device_neither_prints_nor_changes_the_export() {
 #[test]
 fn a_layouts_saved_plot_area_is_shown_and_its_plot_styles_stay_where_they_are() {
     let _alone = alone();
-    cadcraft_doc::set_plot_style_folder(vec![PlotStyleTable::color_dependent("Site.ctb", "", |_| None)]);
+    snipecad_doc::set_plot_style_folder(vec![PlotStyleTable::color_dependent("Site.ctb", "", |_| None)]);
     for (area, shown) in [("window", "Window"), ("extents", "Extents"), ("layout", "Layout")] {
         let mut s = session();
         s.execute("layout.set", &json!({ "name": "Layout1" })).unwrap();

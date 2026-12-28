@@ -4,7 +4,7 @@
 use std::process::{Command, Output};
 
 fn cli(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_cadcraft-cli")).args(args).output().unwrap()
+    Command::new(env!("CARGO_BIN_EXE_snipecad-cli")).args(args).output().unwrap()
 }
 
 /// A fresh scratch directory that is removed on drop, also when an assertion fails.
@@ -50,7 +50,7 @@ fn convert_to_an_image_hints_populated_paper_space_layouts_when_model_is_empty()
         assert_eq!(
             hints[0],
             format!(
-                "{input}: model space is empty; geometry exists on paper-space layout(s): Layout1 (1 entity) (plot a layout with `cadcraft-cli run` and `plot`)"
+                "{input}: model space is empty; geometry exists on paper-space layout(s): Layout1 (1 entity) (plot a layout with `snipecad-cli run` and `plot`)"
             ),
             "{ext}"
         );
@@ -85,7 +85,7 @@ fn run_image_export_hints_populated_paper_space_layouts_when_model_is_empty() {
     assert_eq!(
         hints,
         [format!(
-            "{}: model space is empty; geometry exists on paper-space layout(s): Layout1 (1 entity) (plot a layout with `cadcraft-cli run` and `plot`)",
+            "{}: model space is empty; geometry exists on paper-space layout(s): Layout1 (1 entity) (plot a layout with `snipecad-cli run` and `plot`)",
             image.display()
         )],
         "{err}"

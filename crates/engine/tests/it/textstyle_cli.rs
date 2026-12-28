@@ -1,8 +1,8 @@
 //! -STYLE at the command line (AutoCAD's prompt order, so scripts written for AutoCAD run) and
 //! `style.fonts`, the fonts the Text Style dialog offers.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::TextStyle;
+use snipecad_engine::Session;
+use snipecad_engine::doc::TextStyle;
 use serde_json::json;
 
 #[path = "../../../fonts/tests/support/names.rs"]
@@ -25,18 +25,18 @@ fn lines(s: &mut Session, input: &[&str]) {
 
 #[test]
 fn style_fonts_lists_families_and_styles() {
-    cadcraft_fonts::ttf::register("cadcraft-style-test-bd.ttf", font_with_names("CADCraft Style Test", "Bold"));
-    cadcraft_fonts::ttf::register("cadcraft-style-test.ttf", font_with_names("CADCraft Style Test", "Regular"));
+    snipecad_fonts::ttf::register("snipecad-style-test-bd.ttf", font_with_names("CADCraft Style Test", "Bold"));
+    snipecad_fonts::ttf::register("snipecad-style-test.ttf", font_with_names("CADCraft Style Test", "Regular"));
     let mut s = Session::new();
     let r = s.execute("style.fonts", &json!({})).unwrap();
     let fonts = r["fonts"].as_array().unwrap();
-    assert_eq!(fonts[0]["file"], cadcraft_fonts::BUILTIN_FONT, "the built-in font first");
+    assert_eq!(fonts[0]["file"], snipecad_fonts::BUILTIN_FONT, "the built-in font first");
     let ours: Vec<(&str, &str)> =
         fonts.iter().filter(|f| f["family"] == "CADCraft Style Test").map(|f| (f["style"].as_str().unwrap(), f["file"].as_str().unwrap())).collect();
-    assert_eq!(ours, [("Regular", "cadcraft-style-test.ttf"), ("Bold", "cadcraft-style-test-bd.ttf")]);
+    assert_eq!(ours, [("Regular", "snipecad-style-test.ttf"), ("Bold", "snipecad-style-test-bd.ttf")]);
     // A style naming the file uses that face.
-    s.execute("style", &json!({ "name": "Heavy", "font": "cadcraft-style-test-bd.ttf" })).unwrap();
-    assert!(cadcraft_fonts::ttf::find(&style(&s, "Heavy").font).is_some());
+    s.execute("style", &json!({ "name": "Heavy", "font": "snipecad-style-test-bd.ttf" })).unwrap();
+    assert!(snipecad_fonts::ttf::find(&style(&s, "Heavy").font).is_some());
 }
 
 #[test]
@@ -136,9 +136,9 @@ fn shx_font_answers_select_the_right_fonts_and_prompt() {
 
 #[test]
 fn extensionless_installed_outline_font_does_not_ask_for_vertical_text() {
-    cadcraft_fonts::ttf::register("cadcraft-outline-regression.ttf", font_with_names("CADCraft Outline Regression", "Regular"));
+    snipecad_fonts::ttf::register("snipecad-outline-regression.ttf", font_with_names("CADCraft Outline Regression", "Regular"));
     let mut s = Session::new();
-    lines(&mut s, &["-STYLE", "Outline", "cadcraft-outline-regression", "", "", "", "", ""]);
+    lines(&mut s, &["-STYLE", "Outline", "snipecad-outline-regression", "", "", "", "", ""]);
     assert!(s.running.is_none(), "{}", s.prompt_text());
 }
 
@@ -216,13 +216,13 @@ fn hostile_input_never_panics() {
         for l in script {
             let r = s.cmdline(l);
             // The session catches a panic and reports it as an internal error.
-            assert!(!matches!(r, Err(cadcraft_engine::EngineError::Internal(..))), "{l:?}: {r:?}");
+            assert!(!matches!(r, Err(snipecad_engine::EngineError::Internal(..))), "{l:?}: {r:?}");
         }
         s.cancel();
     }
     for p in [json!({ "name": 5 }), json!({ "name": "n", "height": -1, "widthFactor": 1e300, "oblique": f64::MAX }), json!({ "name": long })] {
         let r = s.execute("-style", &p);
-        assert!(!matches!(r, Err(cadcraft_engine::EngineError::Internal(..))), "{p}: {:?}", r.as_ref().err());
+        assert!(!matches!(r, Err(snipecad_engine::EngineError::Internal(..))), "{p}: {:?}", r.as_ref().err());
     }
 }
 

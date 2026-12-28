@@ -1,16 +1,16 @@
 //! IMAGEADJUST: brightness, contrast and fade from JSON, from the prompts and from
 //! `properties.set`, on several images at once, on locked layers, and as one undo step.
 
-use cadcraft_engine::doc::{Common, EntityKind, Handle, Image};
-use cadcraft_engine::properties::describe;
-use cadcraft_engine::{ImageSettings, Input, Session};
+use snipecad_engine::doc::{Common, EntityKind, Handle, Image};
+use snipecad_engine::properties::describe;
+use snipecad_engine::{ImageSettings, Input, Session};
 use serde_json::json;
 
 fn add(s: &mut Session, brightness: u8, fade: u8, layer: &str) -> Handle {
     let i = Image { path: "a.png".into(), name: "a".into(), brightness, fade, ..Image::default() };
     let d = s.doc_mut().unwrap();
     d.ensure_layer(layer);
-    d.add(&cadcraft_engine::doc::Space::Model, Common { layer: layer.into(), ..Common::default() }, EntityKind::Image(i)).unwrap()
+    d.add(&snipecad_engine::doc::Space::Model, Common { layer: layer.into(), ..Common::default() }, EntityKind::Image(i)).unwrap()
 }
 
 /// (brightness, contrast, fade) of image `h`.

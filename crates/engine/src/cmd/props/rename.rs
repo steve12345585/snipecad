@@ -26,8 +26,8 @@ fn repoint_entities(d: &mut Drawing, uses: &dyn Fn(&Entity) -> bool, fix: &dyn F
 
 /// Whether a block definition's contents are in the file that is saved: not an xref's (the writer
 /// empties them) nor an xref-dependent block's.
-fn saved_block(b: &cadcraft_doc::Block) -> bool {
-    b.xref_path.is_none() && !cadcraft_doc::foreign::xref_dependent(&b.name)
+fn saved_block(b: &snipecad_doc::Block) -> bool {
+    b.xref_path.is_none() && !snipecad_doc::foreign::xref_dependent(&b.name)
 }
 
 /// [`repoint_entities`], leaving the contents of xref blocks as their file has them when
@@ -291,7 +291,7 @@ fn plot_style_names(d: &Drawing) -> impl Iterator<Item = &str> {
     let own_blocks = d.blocks.values().filter(|b| saved_block(b));
     let entities = d.model.iter().chain(d.layouts.iter().flat_map(|l| l.entities.iter())).chain(own_blocks.flat_map(|b| b.entities.iter()));
     let layers = d.layers.iter().chain(d.layer_states.iter().flat_map(|s| s.layers.iter()));
-    std::iter::once(cadcraft_doc::NORMAL_STYLE).chain(layers.map(|l| l.plot_style.as_str())).chain(entities.map(|e| e.common.plot_style.as_str()))
+    std::iter::once(snipecad_doc::NORMAL_STYLE).chain(layers.map(|l| l.plot_style.as_str())).chain(entities.map(|e| e.common.plot_style.as_str()))
 }
 
 /// For each of `names` (any case), the spelling of the first plot style name the drawing holds
@@ -343,7 +343,7 @@ pub(super) fn plotstyle(s: &mut Session, from: &str, to: &str) -> Result<()> {
     if colour_dependent(d) {
         return Err(bad("rename", "the drawing uses colour-dependent plot styles, which cannot be renamed"));
     }
-    if from.trim().eq_ignore_ascii_case(cadcraft_doc::NORMAL_STYLE) || logical(from) {
+    if from.trim().eq_ignore_ascii_case(snipecad_doc::NORMAL_STYLE) || logical(from) {
         return Err(bad("rename", format!("the {} plot style cannot be renamed", from.trim())));
     }
     let [old, taken] = plot_styles_named(d, [from.trim(), &to]);
@@ -544,7 +544,7 @@ impl Interactive for RenameM {
                     "layer" => name == "0",
                     "linetype" => name.eq_ignore_ascii_case("continuous"),
                     "material" => name.eq_ignore_ascii_case("global"),
-                    "plotstyle" => name.eq_ignore_ascii_case(cadcraft_doc::NORMAL_STYLE),
+                    "plotstyle" => name.eq_ignore_ascii_case(snipecad_doc::NORMAL_STYLE),
                     _ => false,
                 };
                 if fixed {

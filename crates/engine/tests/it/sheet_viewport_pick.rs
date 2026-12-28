@@ -3,9 +3,9 @@
 //! layout's other viewports stay as selectable as before. A drawing from another program has the
 //! id-1 viewport as an ordinary entity of the layout.
 
-use cadcraft_doc::{Common, Drawing, EntityKind, Handle, Layout, Line, Space, Viewport};
-use cadcraft_engine::{select, snap};
-use cadcraft_geom::{Bounds2, Vec2, Vec3};
+use snipecad_doc::{Common, Drawing, EntityKind, Handle, Layout, Line, Space, Viewport};
+use snipecad_engine::{select, snap};
+use snipecad_geom::{Bounds2, Vec2, Vec3};
 
 struct Sheet {
     d: Drawing,
@@ -89,7 +89,7 @@ fn object_snap_does_not_reach_the_sheet_frame() {
 #[test]
 fn select_all_and_quick_select_leave_the_sheet_viewport_out() {
     let s0 = sheet();
-    let mut s = cadcraft_engine::Session::new();
+    let mut s = snipecad_engine::Session::new();
     s.open_drawing(s0.d, "t.dxf", None);
     s.execute("layout.set", &serde_json::json!({ "name": "L" })).unwrap();
     assert_eq!(s.state().unwrap().space, s0.space);
@@ -104,7 +104,7 @@ fn select_all_and_quick_select_leave_the_sheet_viewport_out() {
 #[test]
 fn naming_the_sheet_viewport_by_handle_does_not_select_it() {
     let s0 = sheet();
-    let mut s = cadcraft_engine::Session::new();
+    let mut s = snipecad_engine::Session::new();
     s.open_drawing(s0.d, "t.dxf", None);
     s.execute("layout.set", &serde_json::json!({ "name": "L" })).unwrap();
     s.execute("select", &serde_json::json!({ "handles": [s0.sheet.hex(), s0.inner.hex()] })).unwrap();
@@ -132,7 +132,7 @@ fn a_viewport_with_id_1_in_model_space_is_an_ordinary_object() {
     assert_eq!(select::select_window(&d, &Space::Model, b(-3.0, 28.0, 3.0, 32.0), true), vec![h]);
     assert_eq!(select::select_fence(&d, &Space::Model, &[Vec2::new(-5.0, 30.0), Vec2::new(5.0, 30.0)]), vec![h]);
     assert!(snap::osnap(&d, &Space::Model, Vec2::new(0.0, 0.0), 1.0, snap::mode::END, None, false).is_some());
-    let mut s = cadcraft_engine::Session::new();
+    let mut s = snipecad_engine::Session::new();
     s.open_drawing(d, "t.dxf", None);
     s.execute("selectall", &serde_json::json!({})).unwrap();
     assert_eq!(s.selection(), vec![h]);
@@ -147,7 +147,7 @@ fn a_viewport_with_id_1_in_model_space_is_an_ordinary_object() {
 #[test]
 fn naming_a_layouts_sheet_viewport_by_handle_from_model_space_does_not_select_it() {
     let s0 = sheet();
-    let mut s = cadcraft_engine::Session::new();
+    let mut s = snipecad_engine::Session::new();
     s.open_drawing(s0.d, "t.dxf", None);
     assert_eq!(s.state().unwrap().space, Space::Model);
     s.execute("select", &serde_json::json!({ "handles": [s0.sheet.hex(), s0.inner.hex()] })).unwrap();
@@ -160,14 +160,14 @@ fn naming_a_layouts_sheet_viewport_by_handle_from_model_space_does_not_select_it
 /// is `Unknown`, the sheet viewport a `Viewport`), so neither changes the other.
 #[test]
 fn erase_on_a_layout_takes_a_drawn_proxy_and_leaves_the_sheet_viewport() {
-    use cadcraft_doc::{Entity, Unknown};
-    use cadcraft_engine::Input;
+    use snipecad_doc::{Entity, Unknown};
+    use snipecad_engine::Input;
     let s0 = sheet();
     let mut d = s0.d;
     let drawn = Entity::new(Handle(0), EntityKind::Line(Line { a: Vec3::new(10.0, 40.0, 0.0), b: Vec3::new(30.0, 40.0, 0.0) }));
     let unknown = Unknown { dxf_type: "ACAD_PROXY_ENTITY".into(), tags: Vec::new(), graphics: vec![drawn] };
     let proxy = d.add(&s0.space, Common::default(), EntityKind::Unknown(unknown)).unwrap();
-    let mut s = cadcraft_engine::Session::new();
+    let mut s = snipecad_engine::Session::new();
     s.open_drawing(d, "t.dxf", None);
     s.execute("layout.set", &serde_json::json!({ "name": "L" })).unwrap();
     // No command running: the proxy is not picked up.

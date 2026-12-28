@@ -412,7 +412,7 @@ pub fn dialog(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) {
         }
         Action::Keyword(k) => {
             // The command owns the flow: send the keyword and let it start its own sub-flow.
-            if let Err(e) = app.session.input(cadcraft_engine::Input::Keyword(k.into())) {
+            if let Err(e) = app.session.input(snipecad_engine::Input::Keyword(k.into())) {
                 app.session.echo(e.to_string());
             }
         }

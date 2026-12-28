@@ -2,13 +2,13 @@
 
 use std::sync::Arc;
 
-use cadcraft_engine::doc::{
+use snipecad_engine::doc::{
     Attrib, AttribModes, AttribProps, Block, Common, Drawing, Entity, EntityKind, HAlign, Handle, Insert, Line, MText, Space, Text, Tolerance,
     VAlign, entity_bounds,
 };
-use cadcraft_engine::geom::{Bounds2, Vec2, Vec3};
-use cadcraft_engine::render;
-use cadcraft_engine::select::{select_fence, select_polygon, select_window};
+use snipecad_engine::geom::{Bounds2, Vec2, Vec3};
+use snipecad_engine::render;
+use snipecad_engine::select::{select_fence, select_polygon, select_window};
 
 /// Tight bounding box of what the renderer actually draws for entity `h`.
 fn drawn_bounds(d: &Drawing, h: Handle) -> Bounds2 {

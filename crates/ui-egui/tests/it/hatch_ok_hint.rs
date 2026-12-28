@@ -1,7 +1,7 @@
 //! The Hatch dialog's OK stays greyed until there is a boundary, and the dialog says so (#3512).
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services, dialogs, i18n, theme};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services, dialogs, i18n, theme};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 

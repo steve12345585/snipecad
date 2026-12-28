@@ -1,6 +1,6 @@
 //! Repeating a drawing setting must not consume the previous edit's Undo step.
 
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use serde_json::{Value, json};
 
 fn check_undo(s: &mut Session, cmd: &str, changed: Value, unchanged: Value) {

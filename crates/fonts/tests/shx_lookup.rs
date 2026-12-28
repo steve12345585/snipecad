@@ -52,11 +52,11 @@ fn fonts_are_found_where_the_drawing_and_the_app_keep_them() {
 
     // Aliases can find the reserved bundled shape, but mapping or registering the reserved
     // name itself cannot substitute a different font for it.
-    let name = "cadcraft-soft-insulation-loop.shx";
+    let name = "snipecad-soft-insulation-loop.shx";
     let embedded = shx::find(name).unwrap();
     shx::register(name, &bytes).unwrap();
-    shx::set_font_map("cadcraft-insulation-alias.shx;cadcraft-soft-insulation-loop.shx\ncadcraft-soft-insulation-loop.shx;cadcraft-onpath.shx");
-    assert!(Arc::ptr_eq(&embedded, &shx::find("CADCRAFT-INSULATION-ALIAS").unwrap()));
+    shx::set_font_map("snipecad-insulation-alias.shx;snipecad-soft-insulation-loop.shx\nsnipecad-soft-insulation-loop.shx;snipecad-onpath.shx");
+    assert!(Arc::ptr_eq(&embedded, &shx::find("SNIPECAD-INSULATION-ALIAS").unwrap()));
     assert!(Arc::ptr_eq(&embedded, &shx::find(name).unwrap()));
     shx::set_font_map("");
     shx::clear_registered();

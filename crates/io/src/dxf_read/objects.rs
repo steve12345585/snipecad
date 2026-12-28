@@ -340,7 +340,7 @@ impl<'a> Objects<'a> {
                 if let EntityKind::Table(t) = &mut e.kind {
                     t.kept = None;
                     let model = t.clone();
-                    t.kept = Some(std::sync::Arc::new(cadcraft_doc::KeptTable {
+                    t.kept = Some(std::sync::Arc::new(snipecad_doc::KeptTable {
                         model,
                         layer,
                         style,
@@ -412,7 +412,7 @@ impl<'a> Objects<'a> {
     /// `ACAD_PLOTSETTINGS` dictionary lists and owns, in its order, each named by its key in that
     /// dictionary (the first, for an object listed again: the key a save writes it under). Every
     /// entry is one setup, also one whose name another entry has too: the object stays in the
-    /// drawing as read ([`cadcraft_doc::FileNamedPageSetup`]), and the model holds each of them.
+    /// drawing as read ([`snipecad_doc::FileNamedPageSetup`]), and the model holds each of them.
     /// An object without the AcDbPlotSettings subclass is not one: it stays as read.
     fn apply_page_setups(&self, d: &mut Drawing) {
         // Handles are compared as numbers: the writer matches them so, whatever their digits.
@@ -440,12 +440,12 @@ impl<'a> Objects<'a> {
             let t = T(&tags[..end]);
             let model = t.i(70).is_some_and(|f| f & 1024 != 0);
             let page = page_setup(&t, tags);
-            let file = cadcraft_doc::FileNamedPageSetup { handle, name: name.clone(), model, page: page.clone() };
-            d.page_setups.push(cadcraft_doc::NamedPageSetup { name, model, page, file: Some(file) });
+            let file = snipecad_doc::FileNamedPageSetup { handle, name: name.clone(), model, page: page.clone() };
+            d.page_setups.push(snipecad_doc::NamedPageSetup { name, model, page, file: Some(file) });
             objects.push(handle);
         }
         if !objects.is_empty() {
-            d.file_page_setups = Some(cadcraft_doc::FilePageSetups { dictionary, objects });
+            d.file_page_setups = Some(snipecad_doc::FilePageSetups { dictionary, objects });
         }
     }
 
@@ -620,7 +620,7 @@ pub(super) fn page_setup(t: &T, tags: &[Tag]) -> PageSetup {
     // sane lengths, as a plot takes it, else it reads as none: a group that is there but is not a
     // finite number counts as bad, one that is missing as 0. A page setup that sets an offset asks
     // the same rule of the kept groups.
-    p.plot_offset = cadcraft_doc::plot_offset_from_tags(t.0, cadcraft_render::paper::MAX_PLOT_OFFSET_MM).unwrap_or([0.0; 2]);
+    p.plot_offset = snipecad_doc::plot_offset_from_tags(t.0, snipecad_render::paper::MAX_PLOT_OFFSET_MM).unwrap_or([0.0; 2]);
     p.plot_window = [t.fd(48, 0.0), t.fd(49, 0.0), t.fd(140, 0.0), t.fd(141, 0.0)].map(|v| if v.is_finite() { v } else { 0.0 });
     p.plot_style_table = t.s(7).unwrap_or_default();
     // Paper image origin: kept as the file has it, so a save puts the sheet back where it was (#2109).

@@ -423,13 +423,13 @@ fn drawing_of(records: &str) -> Drawing {
 }
 
 fn mtext_at(d: &Drawing, handle: &str) -> MText {
-    let h = cadcraft_doc::Handle::parse_hex(handle).expect("a handle");
+    let h = snipecad_doc::Handle::parse_hex(handle).expect("a handle");
     let Some(EntityKind::MText(t)) = d.entity(h).map(|e| &e.kind) else { panic!("no MTEXT {handle}") };
     t.clone()
 }
 
 fn set_mtext(d: &mut Drawing, handle: u64, set: impl Fn(&mut MText)) {
-    d.model.modify(cadcraft_doc::Handle(handle), |e| {
+    d.model.modify(snipecad_doc::Handle(handle), |e| {
         if let EntityKind::MText(t) = &mut e.kind {
             set(t);
         }
@@ -438,13 +438,13 @@ fn set_mtext(d: &mut Drawing, handle: u64, set: impl Fn(&mut MText)) {
 
 /// The extended data the drawing keeps on an entity.
 fn xdata_of(d: &Drawing, handle: u64) -> Vec<(i32, String)> {
-    d.entity(cadcraft_doc::Handle(handle)).expect("the entity").common.xdata.iter().map(|t| (t.code, t.value.clone())).collect()
+    d.entity(snipecad_doc::Handle(handle)).expect("the entity").common.xdata.iter().map(|t| (t.code, t.value.clone())).collect()
 }
 
 /// `d` saved and opened again, as `name` in `version`.
 fn saved(d: &Drawing, name: &str, version: Version) -> Drawing {
     let bytes = write_with(d, name, &SaveOptions { version: Some(version), ..Default::default() }).expect("write");
-    cadcraft_io::read(&bytes, name).expect("read again")
+    snipecad_io::read(&bytes, name).expect("read again")
 }
 
 /// The files the tests save: DWG doesn't exist on every target.
@@ -452,7 +452,7 @@ fn formats() -> Vec<(&'static str, Version)> {
     let dxf = [Version::R2000, Version::R2010, Version::R2018].map(|v| ("a.dxf", v));
     #[cfg(not(target_arch = "wasm32"))]
     {
-        cadcraft_io::dwg_worker::allow_in_process();
+        snipecad_io::dwg_worker::allow_in_process();
         dxf.into_iter().chain(Version::ALL.map(|v| ("a.dwg", v))).collect()
     }
     #[cfg(target_arch = "wasm32")]
@@ -542,17 +542,17 @@ fn annotative_columns_that_are_texts_of_their_own_get_the_column_width() {
     // The file holds the widths at the text's default scale, here 1:2: a column width of 100, and
     // 3 * 100 + 2 * 12.5 for the second column, without CADCraft's mark that this is its own width.
     let mut d = drawing_of(&(mtext_record("1B3", 0.0, 62.7, &format!("{STATIC}{LINKED}{HEIGHT}")) + &mtext_record("1B4", 62.5, 175.0, HEIGHT)));
-    let scale = cadcraft_doc::AnnoScale::new("1:2", 1.0, 2.0);
+    let scale = snipecad_doc::AnnoScale::new("1:2", 1.0, 2.0);
     for (h, width) in [(0x1B3, 50.0), (0x1B4, 162.5)] {
         set_mtext(&mut d, h, |t| t.width = width);
-        d.model.modify(cadcraft_doc::Handle(h), |e| e.common.anno_scales = vec![scale.clone()]);
+        d.model.modify(snipecad_doc::Handle(h), |e| e.common.anno_scales = vec![scale.clone()]);
     }
     let ours = String::from_utf8(write_with(&d, "a.dxf", &SaveOptions { version: Some(Version::R2010), ..Default::default() }).expect("write"));
     let ours = ours.expect("text");
-    let other = ours.replace("1001\r\nCADCRAFT\r\n1000\r\nCOLUMN_WIDTH\r\n", "");
+    let other = ours.replace("1001\r\nSNIPECAD\r\n1000\r\nCOLUMN_WIDTH\r\n", "");
     assert_ne!(other, ours);
     let back = read_dxf(other.as_bytes()).expect("read again");
-    assert_eq!(back.entity(cadcraft_doc::Handle(0x1B4)).map(|e| e.common.anno_scales.len()), Some(1), "still annotative");
+    assert_eq!(back.entity(snipecad_doc::Handle(0x1B4)).map(|e| e.common.anno_scales.len()), Some(1), "still annotative");
     assert_eq!((mtext_at(&back, "1B3").width, mtext_at(&back, "1B4").width), (50.0, 50.0));
 }
 

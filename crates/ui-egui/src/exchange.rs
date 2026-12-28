@@ -41,7 +41,7 @@ pub fn route(app: &mut CadApp, id: &str) -> Result<Value, String> {
             .unwrap_or_else(|| no_picker(app, "PDFIMPORT", r#"pdfimport {"path": "plan.pdf", "page": 1}"#)),
         _ => app
             .pick_then(Pick::Save(format!("{stem}.svg")), |app, path| {
-                if cadcraft_doc::Format::from_path(&path) == Some(cadcraft_doc::Format::Svg) {
+                if snipecad_doc::Format::from_path(&path) == Some(snipecad_doc::Format::Svg) {
                     export_svg_window(app, path);
                     return Ok(Value::Null);
                 }
@@ -432,7 +432,7 @@ mod tests {
         ctx.begin_pass(egui::RawInput { max_texture_side: Some(1024), ..Default::default() });
         for ((w, h), want) in [((5000, 20), [1024, 4]), ((20, 5000), [4, 1024]), ((8000, 1), [1024, 1]), ((1024, 10), [1024, 10])] {
             let mut png = Vec::new();
-            cadcraft_render::raster::write_rgba_png(&mut png, w, h, &vec![200; (w * h * 4) as usize]).unwrap();
+            snipecad_render::raster::write_rgba_png(&mut png, w, h, &vec![200; (w * h * 4) as usize]).unwrap();
             assert_eq!(super::preview_texture(&ctx, &png).unwrap().size(), want, "{w} x {h}");
         }
         ctx.end_pass().textures_delta.clear();

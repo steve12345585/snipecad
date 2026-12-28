@@ -480,7 +480,7 @@ pub(super) fn replace_with_pieces(s: &mut Session, h: Handle, pieces: Vec<Entity
 fn ray_height(r: &RayLine, at: Vec2) -> f64 {
     let dir = r.dir.xy();
     let run = dir.len();
-    if run <= cadcraft_geom::EPS || r.dir.z == 0.0 {
+    if run <= snipecad_geom::EPS || r.dir.z == 0.0 {
         return r.base.z;
     }
     r.base.z + (at - r.base.xy()).dot(dir / run) * (r.dir.z / run)

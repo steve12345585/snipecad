@@ -291,9 +291,9 @@ fn zoomwheel_reverses_the_wheel_direction_only() {
     assert!(close(s.wheel_zoom_factor(50.0), back) && close(s.wheel_zoom_factor(-50.0), fwd));
     // It is a profile setting: a saved profile brings it back in the next session, and a reset of
     // the options puts the wheel back the usual way round.
-    let saved = cadcraft_engine::cmd::options::profile(&s);
+    let saved = snipecad_engine::cmd::options::profile(&s);
     let mut next = session();
-    cadcraft_engine::cmd::options::restore(&mut next, &saved);
+    snipecad_engine::cmd::options::restore(&mut next, &saved);
     assert!(close(next.wheel_zoom_factor(50.0), back), "a restored profile keeps the reversed wheel");
     next.execute("options", &json!({ "reset": true })).unwrap();
     assert!(close(next.wheel_zoom_factor(50.0), fwd), "a reset puts it back");
@@ -322,16 +322,16 @@ fn restoring_a_views_layer_snapshot_keeps_the_current_layer_thawed() {
 #[test]
 fn a_3d_view_saved_again_becomes_a_plan_view() {
     let mut s = session();
-    let view3d = cadcraft_doc::View3d {
-        direction: cadcraft_doc::geom::Vec3::new(1.0, 1.0, 1.0),
-        target: cadcraft_doc::geom::Vec3::ZERO,
+    let view3d = snipecad_doc::View3d {
+        direction: snipecad_doc::geom::Vec3::new(1.0, 1.0, 1.0),
+        target: snipecad_doc::geom::Vec3::ZERO,
         center: Vec2::new(5.0, 5.0),
         lens_length: 50.0,
         front_clip: 0.0,
         back_clip: 0.0,
         mode: 0,
     };
-    let iso = cadcraft_doc::NamedView { name: "ISO".into(), height: 60.0, width: 90.0, view3d: Some(view3d), ..Default::default() };
+    let iso = snipecad_doc::NamedView { name: "ISO".into(), height: 60.0, width: 90.0, view3d: Some(view3d), ..Default::default() };
     s.doc_mut().unwrap().views.push(iso);
     s.execute("rename", &json!({ "table": "view", "from": "ISO", "to": "Corner" })).unwrap();
     let kept = |s: &Session| s.doc().unwrap().views.iter().find(|v| v.name.eq_ignore_ascii_case("corner")).unwrap().view3d;

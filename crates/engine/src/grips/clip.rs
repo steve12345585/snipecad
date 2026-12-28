@@ -8,8 +8,8 @@
 //! Annotative references are left out: their grips are worked out at the annotation scale they
 //! show at, which the boundary grips do not follow.
 
-use cadcraft_doc::{ClipBoundary, Drawing, Entity, EntityKind, Insert, MAX_CLIP_VERTICES, is_annotative};
-use cadcraft_geom::{Mat3, Vec2, shoelace};
+use snipecad_doc::{ClipBoundary, Drawing, Entity, EntityKind, Insert, MAX_CLIP_VERTICES, is_annotative};
+use snipecad_geom::{Mat3, Vec2, shoelace};
 
 /// The invert arrow of a clipped reference, in drawing coordinates.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -135,7 +135,7 @@ pub(super) fn stretch(d: &Drawing, e: &Entity, moves: &[(usize, Vec2)]) -> Optio
 fn valid_outline(poly: &[Vec2], moved: Option<&[usize]>) -> bool {
     let n = poly.len();
     // The renderer's own rule: no area, or a side of no extent, and it ignores the clip.
-    if cadcraft_render::clip::PolyClip::new(poly).is_none() {
+    if snipecad_render::clip::PolyClip::new(poly).is_none() {
         return false;
     }
     // Edge `i` runs from vertex `i` to the next one; the edges at vertex `k` are `k - 1` and `k`.

@@ -2,9 +2,9 @@
 //! part of a block, on a layer frozen in it ("VP Freeze") is neither a boundary nor an island
 //! there. A viewport that does not freeze the layer, and the Model tab, still use it (#4481).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle, HatchLoop, Space};
-use cadcraft_engine::geom::Bounds2;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle, HatchLoop, Space};
+use snipecad_engine::geom::Bounds2;
 use serde_json::{Value, json};
 
 /// What stands on the layer "Hidden" inside the 20 x 20 square on layer 0.

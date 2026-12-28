@@ -553,13 +553,13 @@ fn separate_hatches_show_at_their_own_heights_before_they_are_made() {
     s.execute("setvar", &json!({"name": "HPSEPARATE", "value": 1})).unwrap();
     s.start("hatch").unwrap();
     for x in [0.0, 20.0] {
-        s.input(cadcraft_engine::Input::Point(Vec2::new(x, 0.0))).unwrap();
+        s.input(snipecad_engine::Input::Point(Vec2::new(x, 0.0))).unwrap();
     }
     let heights = |kinds: Vec<EntityKind>| -> Vec<f64> {
         kinds.iter().filter_map(|k| if let EntityKind::Hatch(h) = k { Some(h.elevation) } else { None }).collect()
     };
     assert_eq!(heights(s.preview(Vec2::ZERO).into_iter().map(|e| e.kind).collect()), [9.0, 4.0], "shown");
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     let mut made = heights(s.doc().unwrap().model.iter().map(|e| e.kind.clone()).collect());
     made.sort_by(f64::total_cmp);
     assert_eq!(made, [4.0, 9.0], "made");

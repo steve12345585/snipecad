@@ -51,7 +51,7 @@ fn line_extrusion_roundtrips_with_world_endpoints() {
 /// on stay the same.
 #[test]
 fn an_arc_facing_down_keeps_its_normal_and_its_start() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let groups = "10\n-30.0\n20\n20.0\n30\n-5.0\n40\n10.0\n210\n0.0\n220\n0.0\n230\n-1.0\n100\nAcDbArc\n50\n90.0\n51\n180.0\n";
     let text = format!("0\nSECTION\n2\nENTITIES\n0\nARC\n5\n40\n100\nAcDbEntity\n8\n0\n100\nAcDbCircle\n39\n2.0\n{groups}0\nENDSEC\n0\nEOF\n");
     let d = read_dxf(text.as_bytes()).expect("read");
@@ -72,8 +72,8 @@ fn an_arc_facing_down_keeps_its_normal_and_its_start() {
     let written = dxf.lines().map(str::trim).collect::<Vec<_>>().join("\n");
     assert!(written.contains(groups), "written as read:\n{dxf}");
     near(&arc(&roundtrip(&d)), "through DXF");
-    let dwg = cadcraft_io::write(&d, "x.dwg").expect("dwg");
-    near(&arc(&cadcraft_io::read(&dwg, "x.dwg").expect("reopen dwg")), "through DWG");
+    let dwg = snipecad_io::write(&d, "x.dwg").expect("dwg");
+    near(&arc(&snipecad_io::read(&dwg, "x.dwg").expect("reopen dwg")), "through DWG");
 }
 
 #[test]

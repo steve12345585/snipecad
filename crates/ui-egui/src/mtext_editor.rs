@@ -113,7 +113,7 @@ fn picker_rgb(c: Option<MTextColor>, default: Color32) -> [u8; 3] {
 }
 
 /// The MTEXT the editor is open on: MTEXT, or TEXTEDIT on an MTEXT, is collecting its text.
-pub(crate) fn editing(app: &CadApp) -> Option<cadcraft_engine::doc::MText> {
+pub(crate) fn editing(app: &CadApp) -> Option<snipecad_engine::doc::MText> {
     let mtext = app.session.editing_mtext()?;
     app.session.current_prompt().is_some_and(|p| p.accept.text && !p.accept.point).then_some(mtext)
 }
@@ -279,7 +279,7 @@ fn font_list(ui: &mut egui::Ui, font: Option<&str>, base: &str) -> Option<String
     let known = |f: &str| families.iter().any(|x| x.eq_ignore_ascii_case(f));
     let shown = font.unwrap_or(base);
     let shown =
-        if known(shown) || cadcraft_fonts::ttf::available(shown) { shown.to_string() } else { crate::tf!("{font} (not installed)", font = shown) };
+        if known(shown) || snipecad_fonts::ttf::available(shown) { shown.to_string() } else { crate::tf!("{font} (not installed)", font = shown) };
     let search = egui::Id::unique("mtext_font_search");
     let mut picked = None;
     let list = egui::ComboBox::from_id_salt("mtext_font")

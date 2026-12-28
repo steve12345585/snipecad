@@ -29,7 +29,7 @@ updates:
       # once egui-wgpu moves to wgpu 31.
       - dependency-name: "naga"
         versions: [">=31"]
-      # Pinned exactly in apps/cadcraft and bumped by hand after review: PR CI does not build macOS,
+      # Pinned exactly in apps/snipecad and bumped by hand after review: PR CI does not build macOS,
       # the only target that compiles it.
       - dependency-name: "fmv-macos-events"
         versions: [">=0.2.0"]

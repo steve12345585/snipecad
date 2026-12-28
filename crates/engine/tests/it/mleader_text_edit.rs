@@ -126,7 +126,7 @@ fn a_text_too_long_for_the_editor_is_asked_for_at_the_command_line() {
 /// #2873: the text style is set as MTEXT's is, and undone and saved with the multileader.
 #[test]
 fn properties_change_a_multileaders_text_style() {
-    let style_of = |d: &cadcraft_engine::doc::Drawing| {
+    let style_of = |d: &snipecad_engine::doc::Drawing| {
         d.model.iter().find_map(|e| if let EntityKind::MLeader(m) = &e.kind { m.text.as_ref().map(|t| t.style.clone()) } else { None }).unwrap()
     };
     let mut s = Session::new();
@@ -139,8 +139,8 @@ fn properties_change_a_multileaders_text_style() {
     assert_eq!(style_of(s.doc().unwrap()), "Notes", "the style's own spelling");
 
     // 2007 DXF: older versions keep a multileader as a LEADER and an MTEXT.
-    let opts = cadcraft_io::SaveOptions { version: Some(cadcraft_io::Version::R2007), binary: false };
-    let reopened = cadcraft_io::read_dxf(&cadcraft_io::write_with(s.doc().unwrap(), "x.dxf", &opts).unwrap()).unwrap();
+    let opts = snipecad_io::SaveOptions { version: Some(snipecad_io::Version::R2007), binary: false };
+    let reopened = snipecad_io::read_dxf(&snipecad_io::write_with(s.doc().unwrap(), "x.dxf", &opts).unwrap()).unwrap();
     assert_eq!(style_of(&reopened), "Notes");
 
     s.undo().unwrap();

@@ -1,9 +1,9 @@
 //! SETBYLAYER: the JSON form, the typed form with its options, locked layers, block definitions
 //! and Undo.
 
-use cadcraft_doc::{Common, EntityKind, Handle, Lineweight, Transparency};
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::color::Color;
+use snipecad_doc::{Common, EntityKind, Handle, Lineweight, Transparency};
+use snipecad_engine::Session;
+use snipecad_engine::doc::color::Color;
 use serde_json::{Value, json};
 
 /// Give `h` an explicit colour, linetype, lineweight, transparency and plot style.
@@ -206,8 +206,8 @@ fn typed_form_asks_for_the_two_options_and_applies_them() {
     let undo = s.state().unwrap().undo.len();
     s.start("setbylayer").unwrap();
     assert!(s.picking_objects(), "{}", s.prompt_text());
-    s.input(cadcraft_engine::Input::Pick(vec![ins])).unwrap();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Pick(vec![ins])).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     assert!(s.prompt_text().contains("Change ByBlock to ByLayer?"), "{}", s.prompt_text());
     s.cmdline("n").unwrap();
     assert!(s.prompt_text().contains("Include blocks?"), "{}", s.prompt_text());
@@ -232,12 +232,12 @@ fn typed_form_settings_choose_the_properties_and_enter_takes_the_defaults() {
     s.cmdline("s").unwrap();
     s.cmdline("li").unwrap();
     s.cmdline("c").unwrap();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     assert!(s.picking_objects(), "back to the objects: {}", s.prompt_text());
-    s.input(cadcraft_engine::Input::Pick(vec![a])).unwrap();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Pick(vec![a])).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     assert!(s.running.is_none(), "{}", s.prompt_text());
     let c = common(&s, a);
     assert_eq!(c.color, Color::Index(1), "Color was switched off");
@@ -361,13 +361,13 @@ fn a_typed_run_picked_inside_refedit_does_not_outlive_that_edit() {
 
     s.set_selection(vec![host]);
     s.start("setbylayer").unwrap();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     assert!(s.prompt_text().contains("Include blocks?"), "{}", s.prompt_text());
     assert!(s.prompt_text().contains("every instance"), "{}", s.prompt_text());
     s.execute("refclose", &json!({ "option": "discard" })).unwrap();
     assert!(s.doc().unwrap().refedit.is_none());
 
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     assert!(s.running.is_none(), "{}", s.prompt_text());
     assert_eq!(block_override_color(&s, "SHARED"), vec![Color::Index(1)], "the shared definition was not changed");
 }
@@ -391,7 +391,7 @@ fn a_typed_run_does_not_bind_to_a_reopened_refedit_on_the_same_reference() {
 
     s.set_selection(vec![host]);
     s.start("setbylayer").unwrap();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     assert!(s.prompt_text().contains("Include blocks?"), "{}", s.prompt_text());
     s.execute("refclose", &json!({ "option": "discard" })).unwrap();
 
@@ -401,7 +401,7 @@ fn a_typed_run_does_not_bind_to_a_reopened_refedit_on_the_same_reference() {
     assert!(s.doc().unwrap().refedit.is_some());
 
     s.log.clear();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     assert!(s.running.is_none(), "{}", s.prompt_text());
     assert!(s.log.iter().any(|l| l.contains("A REFEDIT started or ended")), "{:?}", s.log);
     assert_eq!(block_override_color(&s, "SHARED"), vec![Color::Index(1)], "the shared definition was not changed");
@@ -425,8 +425,8 @@ fn objects_outside_the_refedit_working_set_are_counted_not_changed() {
     // The picking prompt takes working-set objects only, so the object comes as the selection made first.
     s.set_selection(vec![outside]);
     s.start("setbylayer").unwrap();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     assert!(s.running.is_none(), "{}", s.prompt_text());
     assert!(s.log.iter().any(|l| l.contains("not in the working set")), "{:?}", s.log);
     assert!(!s.log.iter().any(|l| l.contains("Only the working set")), "{:?}", s.log);
@@ -560,8 +560,8 @@ fn a_refset_add_made_while_the_typed_command_waits_survives_its_reset() {
     assert_eq!(r["added"], 1, "{r}");
 
     s.log.clear();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     assert!(s.running.is_none(), "{}", s.prompt_text());
     assert!(!s.log.iter().any(|l| l.contains("Only the working set")), "the Add was acknowledged: {:?}", s.log);
     assert!(is_by_layer(&common(&s, host)), "the object is reset: {:?}", s.log);

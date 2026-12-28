@@ -2,8 +2,8 @@
 //! file is read whole or not at all, any profile variable but the drawing's own is accepted, and it
 //! wins over the profile for the names it holds.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::launch_defaults::{self, Entry};
+use snipecad_engine::Session;
+use snipecad_engine::launch_defaults::{self, Entry};
 use serde_json::json;
 
 use crate::temp_dir::TempDir;
@@ -148,7 +148,7 @@ fn the_template_file_holds_every_name_and_gives_the_same_settings_back() {
 #[test]
 fn a_text_value_that_reads_as_a_number_is_kept_as_text_for_every_variable_that_holds_text() {
     let s = Session::new();
-    let text_vars: Vec<&str> = launch_defaults::accepts().filter(|n| cadcraft_engine::sysvars::get(&s, n).is_some_and(|v| v.is_string())).collect();
+    let text_vars: Vec<&str> = launch_defaults::accepts().filter(|n| snipecad_engine::sysvars::get(&s, n).is_some_and(|v| v.is_string())).collect();
     assert!(text_vars.contains(&"QNEWTEMPLATE") && text_vars.contains(&"DIMLAYER"), "{text_vars:?}");
     for name in text_vars {
         let mut s = Session::new();

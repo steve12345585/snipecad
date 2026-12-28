@@ -16,8 +16,8 @@ const STABLE_PACKAGE_ID: &str = "com.snipebrowser.snipecad";
 /// The app id of the nightly bundle (`packaging/linux/flatpak-bundle.sh`).
 const NIGHTLY_PACKAGE_ID: &str = "com.snipebrowser.snipecad.nightly";
 
-const STABLE_DIR_NAMES: &[&str] = &["SnipeCAD", "snipecad", "CADCraft", "cadcraft"];
-const FORBIDDEN_ENV_VARS: &[&str] = &["SNIPECAD_CONFIG_DIR", "CADCRAFT_CONFIG_DIR"];
+const STABLE_DIR_NAMES: &[&str] = &["SnipeCAD", "snipecad", "CADCraft", "snipecad"];
+const FORBIDDEN_ENV_VARS: &[&str] = &["SNIPECAD_CONFIG_DIR", "SNIPECAD_CONFIG_DIR"];
 const PORTABLE_MARKERS: &[&str] = &[PORTABLE_MARKER];
 const FOLDER_ONLY_ENTRIES: &[&str] = &["autosave", "logs", "support", "single-instance", "plotters", "crash-reports"];
 
@@ -55,11 +55,11 @@ fn extra_forbidden_roots(env: &impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        roots.extend(["/usr/bin/snipecad", "/usr/local/bin/snipecad", "/opt/snipecad", "/opt/cadcraft"].map(PathBuf::from));
+        roots.extend(["/usr/bin/snipecad", "/usr/local/bin/snipecad", "/opt/snipecad", "/opt/snipecad"].map(PathBuf::from));
         // The stable Flatpak keeps its data in its own per-app folder.
         if let Some(home) = non_empty_abs(env, "HOME") {
             roots.push(home.join(".var/app/com.snipebrowser.snipecad"));
-            roots.push(home.join(".var/app/ai.storyteller.cadcraft"));
+            roots.push(home.join(".var/app/com.snipebrowser.snipecad"));
         }
     }
     #[cfg(target_os = "macos")]
@@ -67,9 +67,9 @@ fn extra_forbidden_roots(env: &impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf
         if let Some(home) = non_empty_abs(env, "HOME") {
             let library = home.join("Library");
             roots.push(library.join("Preferences/com.snipebrowser.snipecad.plist"));
-            roots.push(library.join("Preferences/ai.storyteller.cadcraft.plist"));
+            roots.push(library.join("Preferences/com.snipebrowser.snipecad.plist"));
             roots.push(library.join("Saved Application State/com.snipebrowser.snipecad.savedState"));
-            roots.push(library.join("Saved Application State/ai.storyteller.cadcraft.savedState"));
+            roots.push(library.join("Saved Application State/com.snipebrowser.snipecad.savedState"));
             roots.push(home.join("Applications/SnipeCAD.app"));
             roots.push(home.join("Applications/CADCraft.app"));
         }
@@ -127,7 +127,7 @@ mod tests {
     }
 
     /// The real spec without its environment fence, for the tests of the folder checks: that fence runs
-    /// first, and the shell running the tests may set `CADCRAFT_CONFIG_DIR`.
+    /// first, and the shell running the tests may set `SNIPECAD_CONFIG_DIR`.
     fn folder_check_spec() -> AppProfileSpec {
         AppProfileSpec { forbidden_env_vars: &[], ..spec() }
     }
@@ -209,9 +209,9 @@ mod tests {
         let argv = craft_nightly::launch_arguments(&root, &[]);
         assert!(craft_nightly::current().is_none());
         let result = crate::launch_profile::prepare(craft_nightly::BuildFlavor::NightlyV1, argv);
-        // Startup uses the real spec, so a set `CADCRAFT_CONFIG_DIR` stops it before the folder is checked.
-        if std::env::var_os("CADCRAFT_CONFIG_DIR").is_some() {
-            assert!(matches!(result, Err(ProfileError::ForbiddenEnvVar("CADCRAFT_CONFIG_DIR"))));
+        // Startup uses the real spec, so a set `SNIPECAD_CONFIG_DIR` stops it before the folder is checked.
+        if std::env::var_os("SNIPECAD_CONFIG_DIR").is_some() {
+            assert!(matches!(result, Err(ProfileError::ForbiddenEnvVar("SNIPECAD_CONFIG_DIR"))));
         } else {
             assert!(matches!(result, Err(ProfileError::NotADirectory(_))));
         }

@@ -166,7 +166,7 @@ fn is_missing(b: &Block) -> bool {
 }
 
 /// The missing xrefs ([`is_missing`]) that `sheets` ("Model" or layout names) draw, directly or
-/// through other blocks and xrefs ([`cadcraft_render::plotted_blocks`]), each with the sheets it is
+/// through other blocks and xrefs ([`snipecad_render::plotted_blocks`]), each with the sheets it is
 /// missing from. A circular reference is not missing. Once its parent is bound, a nested xref is an
 /// ordinary block and is not listed.
 pub(crate) fn missing_on(d: &Drawing, sheets: &[String]) -> Vec<Value> {
@@ -176,7 +176,7 @@ pub(crate) fn missing_on(d: &Drawing, sheets: &[String]) -> Vec<Value> {
     let mut found: BTreeMap<&str, (&Block, Vec<&str>)> = BTreeMap::new();
     for sheet in sheets {
         let space = if sheet == "Model" { Space::Model } else { Space::Paper(sheet.clone()) };
-        for b in cadcraft_render::plotted_blocks(d, &space).into_iter().filter(|b| is_missing(b)) {
+        for b in snipecad_render::plotted_blocks(d, &space).into_iter().filter(|b| is_missing(b)) {
             let on = &mut found.entry(&b.name).or_insert_with(|| (b, Vec::new())).1;
             if !on.contains(&sheet.as_str()) {
                 on.push(sheet);

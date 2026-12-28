@@ -322,7 +322,7 @@ fn view3d(t: &T) -> Option<View3d> {
     let p = |code: i32| Some(Vec3::new(f(code, 0.0)?, f(code + 10, 0.0)?, f(code + 20, 0.0)?));
     let (direction, target, center) = (p(11)?, p(12)?, Vec2::new(f(10, 0.0)?, f(20, 0.0)?));
     let unit = direction.normalized();
-    if unit == Vec3::ZERO || (unit.z > 0.0 && unit.xy().len() < cadcraft_geom::EPS) {
+    if unit == Vec3::ZERO || (unit.z > 0.0 && unit.xy().len() < snipecad_geom::EPS) {
         return None;
     }
     // Perspective and clipping mean nothing without their lens and distances.

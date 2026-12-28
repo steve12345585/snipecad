@@ -288,7 +288,7 @@ mod tests {
         s.doc_mut()
             .unwrap()
             .modify_entity(h, |e| {
-                let cadcraft_engine::doc::EntityKind::Insert(i) = &mut e.kind else { panic!("not an insert") };
+                let snipecad_engine::doc::EntityKind::Insert(i) = &mut e.kind else { panic!("not an insert") };
                 let mut a = i.attribs[0].clone();
                 a.text.value = "other".into();
                 i.attribs.push(a);
@@ -392,7 +392,7 @@ mod tests {
     #[test]
     fn svg_background_flag_keeps_white_by_default_and_omits_the_rect_when_transparent() {
         const RECT: &str = r#"width="100%" height="100%" fill="white""#;
-        let dir = std::env::temp_dir().join(format!("cadcraft-cli-svg-bg-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-cli-svg-bg-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = |n: &str| dir.join(n).to_string_lossy().to_string();
         let run_svg = |args: &[&str], out: &str| -> String {
@@ -442,17 +442,17 @@ mod tests {
         assert_eq!(run(args, &mut out, &mut err), 0, "{}", String::from_utf8_lossy(&err));
         let lines: Vec<&str> = std::str::from_utf8(&out).unwrap().lines().collect();
         assert_eq!(lines.len(), 65, "one JSON line per command result: {}", String::from_utf8_lossy(&err));
-        let handles: Vec<cadcraft_engine::doc::Handle> = lines
+        let handles: Vec<snipecad_engine::doc::Handle> = lines
             .iter()
             .map(|l| {
                 let v: serde_json::Value = serde_json::from_str(l).expect("stdout must be JSON lines");
-                cadcraft_engine::doc::Handle::parse_hex(v["handles"][0].as_str().expect("handle string")).expect("valid handle")
+                snipecad_engine::doc::Handle::parse_hex(v["handles"][0].as_str().expect("handle string")).expect("valid handle")
             })
             .collect();
-        let doc = cadcraft_io::read(&std::fs::read(&dxf).unwrap(), "many.dxf").unwrap();
+        let doc = snipecad_io::read(&std::fs::read(&dxf).unwrap(), "many.dxf").unwrap();
         for (i, h) in handles.iter().enumerate() {
             let e = doc.entity(*h).unwrap_or_else(|| panic!("missing handle {h:?} for entry {i}"));
-            let cadcraft_engine::doc::EntityKind::Line(l) = &e.kind else {
+            let snipecad_engine::doc::EntityKind::Line(l) = &e.kind else {
                 panic!("entry {i} ({h:?}) is not a Line: {:?}", e.kind);
             };
             let x = f64::from(i as u32);

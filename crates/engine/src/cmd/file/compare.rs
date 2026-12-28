@@ -702,8 +702,8 @@ impl Interactive for CompareM {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cadcraft_doc::{Common, Insert, Line};
-    use cadcraft_geom::Vec3;
+    use snipecad_doc::{Common, Insert, Line};
+    use snipecad_geom::Vec3;
     use std::cell::Cell;
 
     thread_local! {

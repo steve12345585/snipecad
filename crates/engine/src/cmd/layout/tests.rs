@@ -196,7 +196,7 @@ fn mview_new_is_the_window_at_the_scale() {
     s.execute("layout.set", &json!({"name": "Layout1"})).unwrap();
     let before = viewports(&s, "Layout1").len();
     // The scale is a name from the drawing's list, a ratio or a number.
-    s.doc_mut().unwrap().scales.push(cadcraft_doc::AnnoScale { name: "Detail".into(), paper_units: 1.0, drawing_units: 20.0 });
+    s.doc_mut().unwrap().scales.push(snipecad_doc::AnnoScale { name: "Detail".into(), paper_units: 1.0, drawing_units: 20.0 });
     for (scale, factor) in [(json!("1:20"), 0.05), (json!("detail"), 0.05), (json!("1:25"), 0.04), (json!(0.1), 0.1)] {
         let r = s.execute("mview", &json!({"option": "new", "window": [[10, 40], [50, 10]], "scale": scale, "at": [5, 4]})).unwrap();
         let v = viewports(&s, "Layout1").pop().unwrap().1;
@@ -219,7 +219,7 @@ fn mview_new_is_the_window_at_the_scale() {
 #[test]
 fn mview_new_defaults_to_the_largest_scale_that_fits() {
     let mut s = session_with_model();
-    let sheet = cadcraft_render::sheet(s.doc().unwrap(), "Layout1").unwrap().printable;
+    let sheet = snipecad_render::sheet(s.doc().unwrap(), "Layout1").unwrap().printable;
     let listed: Vec<f64> = s.doc().unwrap().scales.iter().map(|x| x.paper_units / x.drawing_units).collect();
     let smallest = listed.iter().copied().fold(f64::MAX, f64::min);
     let fits = |w: f64, h: f64, scale: f64| w * scale <= sheet.width() && h * scale <= sheet.height();
@@ -305,7 +305,7 @@ fn mview_new_picks_the_area_in_the_model_tab_then_the_place() {
     for text in ["mview", "new", "10,10", "50,40", ""] {
         s.cmdline(text).unwrap();
     }
-    let sheet = cadcraft_render::sheet(s.doc().unwrap(), "Layout1").unwrap().printable;
+    let sheet = snipecad_render::sheet(s.doc().unwrap(), "Layout1").unwrap().printable;
     assert!(s.running.is_none() && viewports(&s, "Layout1").pop().unwrap().1.center.xy().near(sheet.center(), 1e-9));
 }
 

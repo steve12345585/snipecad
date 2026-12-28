@@ -272,7 +272,7 @@ impl Interactive for ToleranceM {
 
 /// EXPLODE of a feature control frame: lines, circles, arcs, solids (arrowheads) and texts in the
 /// dimension style's text style. Each piece takes the colour it was drawn in, as in
-/// `cadcraft_render`: the boxes DIMCLRD, symbols and text DIMCLRT (ByBlock: the frame's own).
+/// `snipecad_render`: the boxes DIMCLRD, symbols and text DIMCLRT (ByBlock: the frame's own).
 pub(crate) fn explode(d: &Drawing, e: &Entity, t: &Tolerance) -> Vec<Entity> {
     let g = snipecad_render::tolerance_in(d, t);
     let st = d.dim_style(&t.style).cloned().unwrap_or_default();

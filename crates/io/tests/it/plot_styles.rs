@@ -59,7 +59,7 @@ fn layout_svg_plot_follows_display_plot_styles() {
         d.layouts[0].page.show_plot_styles = show;
         d.layouts[0].page.plot_area = area.into();
         d.layouts[0].page.plot_window = [0.0, 0.0, 100.0, 100.0];
-        let bytes = cadcraft_io::plotter::plot(&d, &space, &json!({"output": "svg"})).unwrap();
+        let bytes = snipecad_io::plotter::plot(&d, &space, &json!({"output": "svg"})).unwrap();
         let svg = String::from_utf8(bytes).unwrap();
         assert_eq!(svg.contains("#ff0000"), !show, "Display plot styles {show}, {area}: {svg}");
         if show {
@@ -141,12 +141,12 @@ fn pdf_applies_a_named_table_from_the_drawing() {
 /// the record that build reads.
 #[test]
 fn exact_rgb_tables_are_written_as_a_newer_payload_version() {
-    use cadcraft_doc::{PlotStyle, PlotStyleTable};
+    use snipecad_doc::{PlotStyle, PlotStyleTable};
     let mut d = Drawing::new_metric();
     d.plot_style_tables.push(PlotStyleTable::builtin("monochrome.ctb").unwrap());
     assert!(write_dxf(&d).contains("{\"version\":1,"));
     let mut exact = PlotStyleTable::builtin("grayscale.ctb").unwrap();
-    exact.styles.push(PlotStyle { name: "#3478B6".into(), color: Some(cadcraft_color::Rgb(1, 2, 3)), ..PlotStyle::default() });
+    exact.styles.push(PlotStyle { name: "#3478B6".into(), color: Some(snipecad_color::Rgb(1, 2, 3)), ..PlotStyle::default() });
     d.plot_style_tables.push(exact);
     let text = write_dxf(&d);
     let (first, second) = (text.find("{\"version\":1,").unwrap(), text.find("{\"version\":2,").unwrap());
@@ -154,9 +154,9 @@ fn exact_rgb_tables_are_written_as_a_newer_payload_version() {
     assert_eq!(read_dxf(text.as_bytes()).unwrap().plot_style_tables, d.plot_style_tables);
     // The DWG bridge is unavailable on wasm and FreeBSD ARM64.
     if cfg!(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64")))) {
-        cadcraft_io::dwg_worker::allow_in_process();
-        let dwg = cadcraft_io::write(&d, "x.dwg").unwrap();
-        assert_eq!(cadcraft_io::read(&dwg, "x.dwg").unwrap().plot_style_tables, d.plot_style_tables);
+        snipecad_io::dwg_worker::allow_in_process();
+        let dwg = snipecad_io::write(&d, "x.dwg").unwrap();
+        assert_eq!(snipecad_io::read(&dwg, "x.dwg").unwrap().plot_style_tables, d.plot_style_tables);
     }
 }
 
@@ -164,7 +164,7 @@ fn exact_rgb_tables_are_written_as_a_newer_payload_version() {
 /// first. Saving keeps it the first, whichever of them has exact `#RRGGBB` entries.
 #[test]
 fn saving_keeps_which_of_two_tables_of_one_name_is_used() {
-    use cadcraft_doc::{PlotStyle, PlotStyleTable, plot_style_table};
+    use snipecad_doc::{PlotStyle, PlotStyleTable, plot_style_table};
     let plain = PlotStyleTable::color_dependent("own.ctb", "", |_| None);
     let mut exact = PlotStyleTable::color_dependent("OWN.CTB", "", |_| None);
     exact.styles.push(PlotStyle { name: "#3478B6".into(), ..PlotStyle::default() });
@@ -184,7 +184,7 @@ fn saving_keeps_which_of_two_tables_of_one_name_is_used() {
 /// to the writer too.
 #[test]
 fn saving_keeps_which_of_two_tables_is_used_when_names_differ_by_spaces() {
-    use cadcraft_doc::{PlotStyle, PlotStyleTable, plot_style_table};
+    use snipecad_doc::{PlotStyle, PlotStyleTable, plot_style_table};
     let mut exact = PlotStyleTable::color_dependent("own.ctb", "", |_| None);
     exact.styles.push(PlotStyle { name: "#3478B6".into(), ..PlotStyle::default() });
     let plain = PlotStyleTable::color_dependent(" own.ctb ", "", |_| None);

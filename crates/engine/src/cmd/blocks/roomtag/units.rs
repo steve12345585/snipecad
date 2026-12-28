@@ -56,7 +56,7 @@ impl UnitHint {
 
 /// Text as it is drawn: control codes decoded.
 pub(super) fn decoded(text: &str) -> String {
-    cadcraft_fonts::decode_controls(text).into_iter().map(|(c, ..)| c).collect()
+    snipecad_fonts::decode_controls(text).into_iter().map(|(c, ..)| c).collect()
 }
 
 /// The lower-case words of `text`, with its dots left out (`sq.ft`, `S.F.`) and with them as
@@ -380,7 +380,7 @@ pub(super) struct Sample {
 impl Sample {
     /// Normalize one placeholder and check the pattern before resolving units or choosing an outline.
     pub(super) fn new(raw: &str) -> Found<Self> {
-        let mut controls = cadcraft_fonts::decode_controls(raw);
+        let mut controls = snipecad_fonts::decode_controls(raw);
         let mut text: Vec<_> = controls.iter().map(|(c, ..)| *c).collect();
         let mark = placeholders(&text).next();
         if let Some(span) = &mark {

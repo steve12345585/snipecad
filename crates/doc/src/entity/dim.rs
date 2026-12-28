@@ -75,7 +75,7 @@ pub struct Dimension {
 impl Dimension {
     /// Key in [`Dimension::overrides`] where `DIMTEDIT` Left/Center/Right on a linear or aligned
     /// dimension saves the dimension's previous `textInside` (`DIMTIX`) override (`null` for none)
-    /// so `Home` can restore it. Not a DXF dimension variable: saved in `CADCRAFT` xdata rather
+    /// so `Home` can restore it. Not a DXF dimension variable: saved in `SNIPECAD` xdata rather
     /// than `ACAD` `DSTYLE`.
     pub const TEXT_INSIDE_BEFORE: &str = "textInsideBeforeJust";
 

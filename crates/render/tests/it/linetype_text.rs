@@ -137,7 +137,7 @@ fn soft_insulation_renders_and_remains_visible_in_fallbacks() {
 
 #[test]
 fn soft_insulation_multiline_elements_keep_their_full_length() {
-    use cadcraft_doc::{MLine, MLineJust, MLineStyle};
+    use snipecad_doc::{MLine, MLineJust, MLineStyle};
     for style_owns_linetype in [false, true] {
         let mut d = Drawing::new_metric();
         let lt = library::standard_linetypes_for(&d).into_iter().find(library::is_soft_insulation).unwrap();

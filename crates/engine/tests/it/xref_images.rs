@@ -1,8 +1,8 @@
 //! The images of a referenced drawing (#4814): relative paths are from that drawing's folder, they
 //! are loaded with it, and an edit in place leaves their names in its file alone.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Drawing, EntityKind, Raster};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Drawing, EntityKind, Raster};
 use serde_json::{Value, json};
 
 use crate::temp_dir::TempDir;
@@ -27,11 +27,11 @@ fn shown(s: &Session, name: &str) -> Vec<Option<u8>> {
 /// which is nowhere; and a drawing `job/job.dxf` in a folder with a `seal.png` of its own (grey 200).
 fn files(dir: &TempDir) -> Session {
     crate::refedit_xref::hooks();
-    cadcraft_engine::cmd::file::set_image_decoder(|bytes| cadcraft_io::raster::decode(bytes).map_err(|e| e.to_string()));
+    snipecad_engine::cmd::file::set_image_decoder(|bytes| snipecad_io::raster::decode(bytes).map_err(|e| e.to_string()));
     for (folder, grey) in [("parts", 10), ("job", 200)] {
         std::fs::create_dir_all(dir.path_str(folder)).unwrap();
         let seal = Raster::new(1, 1, vec![grey, grey, grey, 255]).unwrap();
-        dir.file(&format!("{folder}/seal.png"), cadcraft_io::raster::encode_png(&seal).unwrap());
+        dir.file(&format!("{folder}/seal.png"), snipecad_io::raster::encode_png(&seal).unwrap());
     }
     dir.file("parts/gone.png", std::fs::read(dir.path_str("parts/seal.png")).unwrap());
     let mut part = Session::new();
@@ -83,7 +83,7 @@ fn an_edit_in_place_keeps_the_names_of_the_xrefs_images() {
     run(&mut s, "refclose", json!({ "option": "save" }));
     assert_eq!(shown(&s, "part"), [Some(10), None, Some(200)]);
     let file = dir.path_str("parts/part.dxf");
-    let part: Drawing = cadcraft_io::read(&std::fs::read(&file).unwrap(), std::path::Path::new(&file)).unwrap();
+    let part: Drawing = snipecad_io::read(&std::fs::read(&file).unwrap(), std::path::Path::new(&file)).unwrap();
     let names = paths(part.model.iter().map(|e| &e.kind));
     assert_eq!(names[..2], ["seal.png", "gone.png"]);
     assert!(std::path::Path::new(&names[2]).is_absolute(), "{names:?}");
@@ -92,7 +92,7 @@ fn an_edit_in_place_keeps_the_names_of_the_xrefs_images() {
 
 /// The image names in the drawing at `file`, and those in its block `block`.
 fn saved(file: &str, block: &str) -> (Vec<String>, Vec<String>) {
-    let d: Drawing = cadcraft_io::read(&std::fs::read(file).unwrap(), std::path::Path::new(file)).unwrap();
+    let d: Drawing = snipecad_io::read(&std::fs::read(file).unwrap(), std::path::Path::new(file)).unwrap();
     (paths(d.model.iter().map(|e| &e.kind)), d.block(block).map(|b| paths(b.entities.iter().map(|e| &e.kind))).unwrap_or_default())
 }
 
@@ -170,7 +170,7 @@ fn an_edit_in_place_names_an_image_it_attaches_from_this_drawing() {
 /// The image among the working set `working` that names `path`.
 fn image_named(s: &Session, working: &Value, path: &str) -> Value {
     let named = |h: &&Value| {
-        let e = s.doc().unwrap().entity(cadcraft_engine::doc::Handle::parse_hex(h.as_str().unwrap()).unwrap()).unwrap();
+        let e = s.doc().unwrap().entity(snipecad_engine::doc::Handle::parse_hex(h.as_str().unwrap()).unwrap()).unwrap();
         matches!(&e.kind, EntityKind::Image(i) if i.path == path)
     };
     working.as_array().unwrap().iter().find(named).unwrap().clone()
@@ -278,7 +278,7 @@ fn an_edit_in_place_keeps_each_spelling_of_a_picture() {
     run(&mut part, "qsave", json!({}));
     run(&mut s, "-xref", json!({ "option": "reload", "names": "part" }));
     let names = |file: &str| {
-        let part: Drawing = cadcraft_io::read(&std::fs::read(file).unwrap(), std::path::Path::new(file)).unwrap();
+        let part: Drawing = snipecad_io::read(&std::fs::read(file).unwrap(), std::path::Path::new(file)).unwrap();
         paths(part.model.iter().map(|e| &e.kind))
     };
     let before = names(&file);

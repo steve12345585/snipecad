@@ -1,10 +1,10 @@
 //! The doc extents' stroke advance bounds are the stroke table's extremes:
-//! `STROKE_ADV_MIN`/`STROKE_ADV_MAX` in cadcraft-doc are pinned against the
+//! `STROKE_ADV_MIN`/`STROKE_ADV_MAX` in snipecad-doc are pinned against the
 //! glyphs here, so a table change that moves an extreme fails loudly instead
 //! of silently mis-bounding aligned text.
 
-use cadcraft_doc::{STROKE_ADV_MAX, STROKE_ADV_MIN};
-use cadcraft_fonts::char_advance;
+use snipecad_doc::{STROKE_ADV_MAX, STROKE_ADV_MIN};
+use snipecad_fonts::char_advance;
 
 /// Per-cap-height advance (advance + gap, in cap heights) for a doc bound.
 fn footprint(adv: f64) -> f64 {

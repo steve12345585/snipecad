@@ -1,6 +1,6 @@
 //! Browse named drawing objects and apply the registered RENAME command.
 use crate::{CadApp, theme::Tokens};
-use cadcraft_doc::Drawing;
+use snipecad_doc::Drawing;
 use serde_json::json;
 
 const TABLES: &[(&str, &str)] = &[
@@ -144,7 +144,7 @@ pub(super) fn dialog(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) {
 mod tests {
     use super::*;
     use crate::Services;
-    use cadcraft_engine::Session;
+    use snipecad_engine::Session;
     #[test]
     fn rename_with_inline_inputs_renames_block_without_opening_dialog() {
         let mut app = CadApp::new(Session::new(), Services::default());
@@ -183,7 +183,7 @@ mod tests {
         st.new_name = "Window A".into();
         st.apply(&mut app);
         assert!(st.error.is_none());
-        assert!(app.session.doc().unwrap().model.iter().any(|e| matches!(&e.kind,cadcraft_doc::EntityKind::Insert(i) if i.block == "Window A")));
+        assert!(app.session.doc().unwrap().model.iter().any(|e| matches!(&e.kind,snipecad_doc::EntityKind::Insert(i) if i.block == "Window A")));
         st.table = "layer";
         assert_eq!(names(app.session.doc().unwrap(), st.table, "ALP"), ["alpha"]);
         st.selected = "alpha".into();

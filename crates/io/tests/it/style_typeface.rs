@@ -31,15 +31,15 @@ fn style_without_a_font_file_uses_the_xdata_typeface() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_styles_last_height_is_saved_as_read() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dxf = format!(
         "  0\nSECTION\n  2\nTABLES\n  0\nTABLE\n  2\nSTYLE\n 70\n1\n{}  0\nENDTAB\n  0\nENDSEC\n  0\nEOF\n",
         style("Notes", "arial.ttf", &[]).replace(" 42\n0.2\n", " 42\n3.7\n"),
     );
-    let d = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
     for name in ["x.dxf", "x.dwg"] {
-        let saved = cadcraft_io::write(&d, name).unwrap();
-        let back = cadcraft_io::read(&saved, name).unwrap();
+        let saved = snipecad_io::write(&d, name).unwrap();
+        let back = snipecad_io::read(&saved, name).unwrap();
         let style = back.text_style("Notes").unwrap();
         assert_eq!((style.height, style.last_height), (0.0, 3.7), "{name}");
     }

@@ -217,7 +217,7 @@ pub(crate) fn set_row_kinds(t: &mut Table, rows: &[i64], suppressed: (bool, bool
         None => !suppressed.1 && t.title != suppressed.0,
     };
     let own: Vec<String> = (0..t.row_heights.len())
-        .map(|r| kind(r).filter(|k| *k != cadcraft_doc::positional_cell_style(r, t.title, t.header)).unwrap_or_default().to_string())
+        .map(|r| kind(r).filter(|k| *k != snipecad_doc::positional_cell_style(r, t.title, t.header)).unwrap_or_default().to_string())
         .collect();
     if let Some(last) = own.iter().rposition(|s| !s.is_empty()) {
         t.row_styles = own[..=last].to_vec();

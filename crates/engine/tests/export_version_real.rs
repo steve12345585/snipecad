@@ -111,7 +111,7 @@ fn a_2013_drawing_exports_and_saves_as_a_2000_dwg() {
 #[test]
 fn a_2013_drawing_saves_as_a_2000_dwt() {
     install();
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dir = TempDir::new("dwt-version");
     let (file, tmpl) = (dir.path_str("plan.dxf"), dir.path_str("plan-2000.dwt"));
     let mut s = Session::new();

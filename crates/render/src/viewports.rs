@@ -55,7 +55,7 @@ fn viewport_rect(vp: &snipecad_doc::Viewport) -> Option<Bounds2> {
 }
 
 /// Whether a viewport's size, centre, view and scale are usable: without them it shows no model space.
-pub(crate) fn views_model(vp: &cadcraft_doc::Viewport) -> bool {
+pub(crate) fn views_model(vp: &snipecad_doc::Viewport) -> bool {
     let ok = |v: f64| v.is_finite() && v > 0.0;
     ok(vp.width) && ok(vp.height) && ok(vp.view_height) && vp.center.xy().is_finite() && vp.view_center.is_finite() && ok(vp.scale())
 }
@@ -119,7 +119,7 @@ fn contents(b: &mut Builder, d: &Drawing, vp: &snipecad_doc::Viewport, area: Bou
     }
     let s = vp.scale();
     // The layers with the properties AutoCAD's VP overrides give them in this viewport.
-    let seen_through = cadcraft_doc::vp_layers::seen_through(d, handle);
+    let seen_through = snipecad_doc::vp_layers::seen_through(d, handle);
     let d = seen_through.as_ref().unwrap_or(d);
     // Model space scaled onto the sheet and turned by the viewport's view twist.
     let xf = vp.model_to_paper_matrix();
@@ -257,7 +257,7 @@ fn contents(b: &mut Builder, d: &Drawing, vp: &snipecad_doc::Viewport, area: Bou
 
 /// The context model space is drawn with through `vp`: transform `xf` onto the sheet, the
 /// viewport's layer overrides, linetype factor `lt_factor`, block contents culled by `cull`.
-fn content_ctx<'a>(d: &'a Drawing, vp: &'a cadcraft_doc::Viewport, xf: Mat3, lt_factor: f64, cull: &'a Cull<'a>) -> Ctx<'a> {
+fn content_ctx<'a>(d: &'a Drawing, vp: &'a snipecad_doc::Viewport, xf: Mat3, lt_factor: f64, cull: &'a Cull<'a>) -> Ctx<'a> {
     Ctx { lt_factor, cull: Some(cull), ..top_ctx(d, xf, VIEWPORT_CONTENT, &vp.frozen_layers, &vp.layer_colors) }
 }
 

@@ -34,7 +34,7 @@ pub const NONCE_DIGITS: std::ops::RangeInclusive<usize> = 32..=128;
 
 /// What the server's proof is computed over besides the nonce, so a proof is never a valid token or
 /// a MAC made for anything else.
-const PROOF_LABEL: &[u8] = b"cadcraft control server proof v1\n";
+const PROOF_LABEL: &[u8] = b"snipecad control server proof v1\n";
 
 /// A fresh nonce for a `hello` (256 bits of operating-system randomness, hex).
 pub fn new_nonce() -> io::Result<String> {

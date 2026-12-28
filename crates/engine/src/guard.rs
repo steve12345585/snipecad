@@ -280,7 +280,7 @@ impl Interactive for Guarded {
             false
         })
     }
-    fn viewport_edit_target(&self) -> Option<cadcraft_doc::Handle> {
+    fn viewport_edit_target(&self) -> Option<snipecad_doc::Handle> {
         if self.broken.get().is_some() {
             return None;
         }

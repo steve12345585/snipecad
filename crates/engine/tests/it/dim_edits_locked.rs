@@ -1,8 +1,8 @@
 //! The commands that edit dimensions leave one on a locked layer as it is and say how many they
 //! left, as DIMOVERRIDE and `properties.set` do.
-use cadcraft_engine::doc::{Dimension, EntityKind, Handle};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::{Dimension, EntityKind, Handle};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
 use serde_json::{Value, json};
 
 fn dim(s: &Session, h: &str) -> Dimension {

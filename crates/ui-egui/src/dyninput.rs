@@ -405,7 +405,7 @@ mod tests {
     fn a_locked_displacement_clicked_is_the_vector_enter_sends() {
         // The UCS at (100, 50) turned 90°, a displacement prompt (no base): `3,` locks X = 3.
         let ucs =
-            cadcraft_engine::ucs::UcsFrame::WORLD.with_origin(cadcraft_geom::Vec3::new(100.0, 50.0, 0.0)).rotated_z(std::f64::consts::FRAC_PI_2);
+            snipecad_engine::ucs::UcsFrame::WORLD.with_origin(snipecad_geom::Vec3::new(100.0, 50.0, 0.0)).rotated_z(std::f64::consts::FRAC_PI_2);
         let f = Frame { ucs, ..Frame::default() };
         let cursor = Vec2::new(80.0, 99.0);
         let e = parse("3,", &f).unwrap();
@@ -413,8 +413,8 @@ mod tests {
         let clicked = constrain(&e, &f, cursor, false) - Vec2::new(100.0, 50.0);
         // Enter sends text the command line reads as a vector in the UCS (no origin added).
         let t = complete(&e, &f, cursor, Vec2::ZERO).unwrap();
-        let angles = cadcraft_engine::units::AngleSettings { ucs: f.ucs.rotation(), ..Default::default() };
-        let typed = cadcraft_engine::prompt::parse_point_in(&t, Vec2::ZERO, &angles, &f.ucs.with_origin(cadcraft_geom::Vec3::ZERO));
+        let angles = snipecad_engine::units::AngleSettings { ucs: f.ucs.rotation(), ..Default::default() };
+        let typed = snipecad_engine::prompt::parse_point_in(&t, Vec2::ZERO, &angles, &f.ucs.with_origin(snipecad_geom::Vec3::ZERO));
         assert!(close(typed, clicked), "Enter {typed:?} against the click {clicked:?}");
     }
 

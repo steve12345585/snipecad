@@ -1110,7 +1110,7 @@ mod tests {
     #[test]
     fn a_sloped_lines_length_is_its_3d_length() {
         // From (1, 2, 3), `d` to the end; the values set; the end and the length after (#4505).
-        let v = |p: [f64; 3]| cadcraft_geom::Vec3::new(p[0], p[1], p[2]);
+        let v = |p: [f64; 3]| snipecad_geom::Vec3::new(p[0], p[1], p[2]);
         for (d, set, end, length) in [
             ([3.0, 0.0, 4.0], json!({}), [3.0, 0.0, 4.0], 5.0),
             ([3.0, 0.0, 4.0], json!({ "length": 10 }), [6.0, 0.0, 8.0], 10.0),
@@ -1144,7 +1144,7 @@ mod tests {
     fn a_slope_too_long_or_too_short_to_scale_keeps_its_ends() {
         for d in [1.5e308, 5e-324] {
             let mut s = Session::new();
-            let (a, b) = (cadcraft_geom::Vec3::new(0.0, 0.0, 0.0), cadcraft_geom::Vec3::new(d, 0.0, d));
+            let (a, b) = (snipecad_geom::Vec3::new(0.0, 0.0, 0.0), snipecad_geom::Vec3::new(d, 0.0, d));
             let h = s.add_entity(EntityKind::Line(Line { a, b })).unwrap();
             let r = s.execute("properties.set", &json!({ "handles": [h.hex()], "length": 10 })).unwrap();
             assert_eq!((&r["changed"], &r["ignored"]), (&json!(0), &json!(["length"])));
@@ -1160,7 +1160,7 @@ mod tests {
             [([1e10, 5e-324], 1e14, [1e14, 4.9407e-320]), ([3e-300, 4e-300], 5e-10, [3e-10, 4e-10]), ([3e300, 4e300], 5e14, [3e14, 4e14])]
         {
             let mut s = Session::new();
-            let (a, b) = (cadcraft_geom::Vec3::new(0.0, 0.0, 0.0), cadcraft_geom::Vec3::new(d[0], 0.0, d[1]));
+            let (a, b) = (snipecad_geom::Vec3::new(0.0, 0.0, 0.0), snipecad_geom::Vec3::new(d[0], 0.0, d[1]));
             let h = s.add_entity(EntityKind::Line(Line { a, b })).unwrap();
             s.execute("properties.set", &json!({ "handles": [h.hex()], "length": length })).unwrap();
             let EntityKind::Line(l) = &s.doc().unwrap().entity(h).unwrap().kind else { panic!("not a line") };
@@ -1172,7 +1172,7 @@ mod tests {
 
     #[test]
     fn a_level_lines_length_and_angle_are_set_exactly() {
-        let at = |x: f64, y: f64, z: f64| cadcraft_geom::Vec3::new(x, y, z);
+        let at = |x: f64, y: f64, z: f64| snipecad_geom::Vec3::new(x, y, z);
         let mut s = Session::new();
         let h = s.add_entity(EntityKind::Line(Line { a: at(0.0, 0.0, 0.9), b: at(11.0, 0.0, 0.9) })).unwrap();
         s.execute("properties.set", &json!({ "handles": [h.hex()], "length": 15 })).unwrap();

@@ -332,7 +332,7 @@ fn pattern_line_numbers_survive_resave_unchanged() {
         let third = write_dxf(&read_dxf(second.as_bytes()).expect("read"));
         // One 53 group per pattern line, so the comparison below cannot pass on nothing.
         let n =
-            if lines_len == 0 { cadcraft_doc::library::pattern_for(&Drawing::new_imperial(), name).map_or(0, |p| p.lines.len()) } else { lines_len };
+            if lines_len == 0 { snipecad_doc::library::pattern_for(&Drawing::new_imperial(), name).map_or(0, |p| p.lines.len()) } else { lines_len };
         assert!(n > 0 && line_groups(&first).iter().filter(|(c, _)| *c == 53).count() == n, "{name}");
         assert_eq!(line_groups(&first), line_groups(&second), "{name} scale {scale} angle {angle}");
         assert_eq!(line_groups(&second), line_groups(&third), "{name} scale {scale} angle {angle}");

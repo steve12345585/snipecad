@@ -318,7 +318,7 @@ fn area_of_boundaries_that_cross_is_what_is_filled() {
 /// drawn fill is.
 #[test]
 fn area_of_thousands_of_boundaries_that_cross_is_what_is_filled() {
-    use cadcraft_engine::geom::{PolyVertex, Vec2, bool2d};
+    use snipecad_engine::geom::{PolyVertex, Vec2, bool2d};
     let mut s = Session::new();
     let template = hatch_template(&mut s);
     let mut area = |loops: Vec<Vec<PolyVertex>>| {

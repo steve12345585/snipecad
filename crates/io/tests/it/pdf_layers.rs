@@ -306,8 +306,8 @@ fn plot_a4_with_saved_rotation(rotation: i64, options: serde_json::Value) -> pdf
     page.height_mm = 297.0;
     page.landscape = matches!(rotation, 1 | 3);
     page.file_paper = Some((210.0, 297.0, rotation));
-    let dxf = cadcraft_io::write(&d, "rotation.dxf").unwrap();
-    let reopened = cadcraft_io::read(&dxf, "rotation.dxf").unwrap();
+    let dxf = snipecad_io::write(&d, "rotation.dxf").unwrap();
+    let reopened = snipecad_io::read(&dxf, "rotation.dxf").unwrap();
     assert_eq!(reopened.layout("Layout1").unwrap().page.file_paper, Some((210.0, 297.0, rotation)));
     read(&plot(&reopened, &space, &raw(options)).unwrap()).pages.into_iter().next().unwrap()
 }
@@ -379,7 +379,7 @@ fn saving_a_resized_layout_keeps_its_plotted_half_turn_and_current_size() {
         page.height_mm = 297.0;
         page.landscape = (rotation == 3) != (w > h);
         page.file_paper = Some((w, h, rotation));
-        let reopen = |drawing: &Drawing| cadcraft_io::read(&cadcraft_io::write(drawing, "turn.dxf").unwrap(), "turn.dxf").unwrap();
+        let reopen = |drawing: &Drawing| snipecad_io::read(&snipecad_io::write(drawing, "turn.dxf").unwrap(), "turn.dxf").unwrap();
         let mut d = reopen(&d);
         let page = &mut d.layouts.iter_mut().find(|l| l.name == "Layout1").unwrap().page;
         assert_eq!(page.file_paper, Some((w, h, rotation)));
@@ -404,7 +404,7 @@ fn saving_a_resized_layout_keeps_its_plotted_half_turn_and_current_size() {
 
 #[test]
 fn a_resized_named_page_setup_keeps_its_own_half_turn() {
-    use cadcraft_doc::{NamedPageSetup, PageSetup};
+    use snipecad_doc::{NamedPageSetup, PageSetup};
 
     let mut d = Drawing::new_metric();
     d.page_setups.push(NamedPageSetup {
@@ -420,7 +420,7 @@ fn a_resized_named_page_setup_keeps_its_own_half_turn() {
         },
         file: None,
     });
-    let reopen = |drawing: &Drawing| cadcraft_io::read(&cadcraft_io::write(drawing, "setup.dxf").unwrap(), "setup.dxf").unwrap();
+    let reopen = |drawing: &Drawing| snipecad_io::read(&snipecad_io::write(drawing, "setup.dxf").unwrap(), "setup.dxf").unwrap();
     let mut d = reopen(&d);
     assert_eq!(d.page_setups[0].page.file_paper, Some((297.0, 210.0, 2)));
     let page = &mut d.page_setups[0].page;
@@ -434,7 +434,7 @@ fn a_resized_named_page_setup_keeps_its_own_half_turn() {
 
 #[test]
 fn resizing_to_a_square_keeps_the_orientation_and_half_turn_of_layouts_and_named_setups() {
-    use cadcraft_doc::{NamedPageSetup, PageSetup};
+    use snipecad_doc::{NamedPageSetup, PageSetup};
 
     for (w, h, rotation) in [(210.2, 210.0, 2), (210.2, 210.0, 3), (210.0, 210.2, 2), (210.0, 210.2, 3)] {
         let landscape = (rotation == 3) != (w > h);
@@ -450,7 +450,7 @@ fn resizing_to_a_square_keeps_the_orientation_and_half_turn_of_layouts_and_named
         d.layouts.iter_mut().find(|l| l.name == "Layout1").unwrap().page = page.clone();
         d.page_setups.push(NamedPageSetup { name: "Saved turn".into(), model: false, page, file: None });
 
-        let reopen = |drawing: &Drawing| cadcraft_io::read(&cadcraft_io::write(drawing, "square.dxf").unwrap(), "square.dxf").unwrap();
+        let reopen = |drawing: &Drawing| snipecad_io::read(&snipecad_io::write(drawing, "square.dxf").unwrap(), "square.dxf").unwrap();
         let mut d = reopen(&d);
         let page = &mut d.layouts.iter_mut().find(|l| l.name == "Layout1").unwrap().page;
         assert_eq!((page.landscape, page.file_paper), (landscape, Some((w, h, rotation))));
@@ -501,10 +501,10 @@ fn image_boxes(content: &str) -> Vec<((f64, f64), [f64; 4])> {
 fn a_raster_image_turns_with_the_sheet_on_portrait_media() {
     let mut d = layered();
     let rgba = [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255];
-    d.rasters.insert("site.png", std::sync::Arc::new(cadcraft_doc::Raster::new(2, 2, rgba.to_vec()).unwrap()));
+    d.rasters.insert("site.png", std::sync::Arc::new(snipecad_doc::Raster::new(2, 2, rgba.to_vec()).unwrap()));
     // Wider than tall and away from the sheet's centre, so a missed turn shows in both its
     // place and its shape.
-    let img = cadcraft_doc::Image {
+    let img = snipecad_doc::Image {
         insert: Vec3::new(10.0, 5.0, 0.0),
         u: Vec3::new(20.0, 0.0, 0.0),
         v: Vec3::new(0.0, 5.0, 0.0),
@@ -578,7 +578,7 @@ fn layout_offsets_stay_in_mm_and_move_links_on_each_page() {
         page.scale = scale;
         page.plot_offset = [7.0, 13.0];
         add_line(&mut d, &space, "0", (2.0, 3.0), (4.0, 3.0));
-        let text = cadcraft_doc::Text {
+        let text = snipecad_doc::Text {
             insert: Vec3::new(2.0, 3.0, 0.0),
             align_pt: None,
             height: 0.5,
@@ -609,7 +609,7 @@ fn layout_offsets_stay_in_mm_and_move_links_on_each_page() {
 
 #[test]
 fn a_layout_prints_at_the_same_offset_after_each_dxf_or_dwg_save() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let space = Space::Paper("Layout1".into());
     let mut original = Drawing::new_metric();
     add_line(&mut original, &space, "0", (32.0, 41.0), (69.0, 41.0));
@@ -622,7 +622,7 @@ fn a_layout_prints_at_the_same_offset_after_each_dxf_or_dwg_save() {
     for name in ["plan.dxf", "plan.dwg"].into_iter().take(if dwg { 2 } else { 1 }) {
         let mut d = original.clone();
         for _ in 0..2 {
-            d = cadcraft_io::read(&cadcraft_io::write(&d, name).unwrap(), name).unwrap();
+            d = snipecad_io::read(&snipecad_io::write(&d, name).unwrap(), name).unwrap();
             assert_eq!(d.layout("Layout1").unwrap().page.plot_offset, [7.0, 13.0]);
             let doc = read(&plot(&d, &space, &raw(json!({}))).unwrap());
             let mark = pdf_read::drawn(&doc.pages[0].content).into_iter().find(|op| op.op == "m").unwrap().nums;

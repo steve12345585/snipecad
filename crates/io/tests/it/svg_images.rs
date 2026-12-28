@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use cadcraft_doc::{Common, Drawing, EntityKind, Image, Raster, Space, Viewport};
-use cadcraft_geom::{Bounds2, Vec2, Vec3};
-use cadcraft_io::{plotter, svg};
+use snipecad_doc::{Common, Drawing, EntityKind, Image, Raster, Space, Viewport};
+use snipecad_geom::{Bounds2, Vec2, Vec3};
+use snipecad_io::{plotter, svg};
 use serde_json::json;
 
 /// A 2 x 3 pixel picture turned a quarter turn: its top left corner is at (28, 5), its top right
@@ -64,7 +64,7 @@ fn a_picture_cut_to_nothing_is_left_out() {
     let export = |clip: Vec<Vec2>, fade: u8| {
         let mut d = drawing(|i| (i.clipping, i.clip, i.fade) = (!clip.is_empty(), clip, fade));
         d.header.set_i64("IMAGEFRAME", 0);
-        let (bytes, notes) = cadcraft_io::write_framed_noted(&d, "site.svg", None).unwrap();
+        let (bytes, notes) = snipecad_io::write_framed_noted(&d, "site.svg", None).unwrap();
         (String::from_utf8(bytes).unwrap().contains("<image"), notes.iter().any(|n| n.contains("no drawing geometry")))
     };
     let (a, b, c) = (Vec2::new(-0.5, -0.5), Vec2::new(1.5, -0.5), Vec2::new(1.5, 2.5));

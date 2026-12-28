@@ -383,7 +383,7 @@ fn a_plot_window_in_a_turned_view_is_square_to_the_screen() {
     let band = s.preview(b);
     assert_eq!(band.len(), 4, "the rubber-band rectangle");
     for e in &band {
-        let cadcraft_doc::EntityKind::Line(l) = &e.kind else { panic!("{:?}", e.kind) };
+        let snipecad_doc::EntityKind::Line(l) = &e.kind else { panic!("{:?}", e.kind) };
         let side = (l.b.xy() - l.a.xy()).rotate(t);
         assert!(side.x.abs() < 1e-9 || side.y.abs() < 1e-9, "a side square to the screen: {side:?}");
     }
@@ -465,12 +465,12 @@ fn a_plot_window_picked_in_a_turned_viewport_keeps_its_twist() {
     assert!((twist.to_degrees() - 30.0).abs() < 1e-9);
     // The Plot dialog's default window takes the Model tab's twist, as a plot of Model does: not
     // the viewport's, nor the layout sheet's.
-    assert_eq!(cadcraft_engine::cmd::plotters::view_twist(&s), 0.0);
+    assert_eq!(snipecad_engine::cmd::plotters::view_twist(&s), 0.0);
     s.execute("pspace", &json!({})).unwrap();
     s.execute("layout.set", &json!({ "name": "Model" })).unwrap();
     s.execute("view.set", &json!({"center": [0, 0], "height": 100, "twist": 20})).unwrap();
     s.execute("layout.set", &json!({ "name": "Layout1" })).unwrap();
-    assert!((cadcraft_engine::cmd::plotters::view_twist(&s).to_degrees() - 20.0).abs() < 1e-9);
+    assert!((snipecad_engine::cmd::plotters::view_twist(&s).to_degrees() - 20.0).abs() < 1e-9);
     // A window picked on the sheet itself is square to the sheet on screen, not to the turned
     // Model tab: an upright pick there keeps its area and takes no twist.
     let r = s.execute("plotwindow", &json!({"p1": [0, 0], "p2": [10, 10]})).unwrap();
@@ -480,7 +480,7 @@ fn a_plot_window_picked_in_a_turned_viewport_keeps_its_twist() {
     let band = s.preview(Vec2::new(10.0, 10.0));
     assert_eq!(band.len(), 4, "the rubber-band rectangle");
     for e in &band {
-        let cadcraft_doc::EntityKind::Line(l) = &e.kind else { panic!("{:?}", e.kind) };
+        let snipecad_doc::EntityKind::Line(l) = &e.kind else { panic!("{:?}", e.kind) };
         let side = l.b.xy() - l.a.xy();
         assert!(side.x.abs() < 1e-9 || side.y.abs() < 1e-9, "a side square to the sheet: {side:?}");
     }

@@ -1,8 +1,8 @@
 //! A command, alias or keyword typed in capitals with a Turkish keyboard layout works as its Latin
 //! name: Caps Lock types the i key as the dotted capital İ, so LINE comes out as LİNE.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
 use serde_json::json;
 
 /// LİNE draws a line like LINE, and the alias MI typed as Mİ starts MIRROR.

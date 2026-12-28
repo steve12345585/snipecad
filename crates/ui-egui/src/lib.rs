@@ -18,12 +18,12 @@ pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     name: "SnipeCAD",
     tagline: "Computer-aided design and drafting",
     repo: "steve12345585/snipecad",
-    former_ids: &["cadcraft"],
-    former_names: &["CadCraft"],
+    former_ids: &["snipecad"],
+    former_names: &["SnipeCAD"],
     developer: "Snipe Group Limited",
     bundle_id_override: Some("com.snipebrowser.snipecad"),
 
-    ..craft_update::suite::CADCRAFT
+    ..craft_update::suite::SNIPECAD
 };
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -870,7 +870,7 @@ impl CadApp {
             return None;
         }
         if unknown_app_name(&lower) {
-            let error = cadcraft_engine::EngineError::UnknownCommand(name.to_string()).to_string();
+            let error = snipecad_engine::EngineError::UnknownCommand(name.to_string()).to_string();
             self.session.echo(error.clone());
             return Some(error);
         }
@@ -959,7 +959,7 @@ impl CadApp {
                 return None;
             }
             if !json_form && unknown_app_name(&name) {
-                unknown = Some(cadcraft_engine::EngineError::UnknownCommand(first.to_string()));
+                unknown = Some(snipecad_engine::EngineError::UnknownCommand(first.to_string()));
             }
             // A bare PASTECLIP, PASTEBLOCK or PASTEORIG reads the system clipboard first.
             if text.trim() == first && clipboard::defer(self, &snipecad_engine::cmd::resolve_alias(&name), Some(text)) {
@@ -1386,7 +1386,7 @@ impl CadApp {
     /// asking for a name as for a drawing that has none, or that was imported from a PDF.
     pub fn open_host_bytes(&mut self, name: &str, bytes: &[u8]) {
         if let Some(i) = self.open_contents(name, bytes)
-            && cadcraft_engine::cmd::file::keeps_file(name, bytes)
+            && snipecad_engine::cmd::file::keeps_file(name, bytes)
             && let Some(doc) = self.session.docs.get_mut(i)
         {
             doc.path = Some(name.to_string());
@@ -1630,7 +1630,7 @@ impl CadApp {
         let ctx = ui.ctx().clone();
         let ctx = &ctx;
         let language = self.language();
-        let generation = cadcraft_fonts::ttf::generation();
+        let generation = snipecad_fonts::ttf::generation();
         if self.fonts_language != Some(language) || self.fonts_generation != Some(generation) {
             if self.fonts_language != Some(language) {
                 drawing_fonts::install(ctx);
@@ -1824,7 +1824,7 @@ fn app_owns_name(lower: &str) -> bool {
 /// A `ui.` name no command has: it is still the app's, so the engine is not asked for a routine
 /// of that name (`_ui.name` runs one).
 fn unknown_app_name(lower: &str) -> bool {
-    lower.starts_with("ui.") && cadcraft_engine::cmd::find_command(lower).is_none()
+    lower.starts_with("ui.") && snipecad_engine::cmd::find_command(lower).is_none()
 }
 
 /// Ask for a painted frame while no frame is being painted. Native eframe honours the viewport

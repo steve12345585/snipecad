@@ -20,7 +20,7 @@ icu_segmenter = { workspace = true }
 encoding_rs = { workspace = true }
 
 [dev-dependencies]
-cadcraft-doc = { workspace = true }
+snipecad-doc = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 craft-fonts-build = { workspace = true }

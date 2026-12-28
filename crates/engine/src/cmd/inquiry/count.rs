@@ -445,9 +445,9 @@ pub(super) fn run_counttable(s: &mut Session, p: &Value) -> Result<Value> {
     let d = s.doc()?;
     let ts = st.cell_style(CellStyle::TITLE);
     let mut title = text_col_width(TITLE.chars().count(), ts.text_height, ts.margin_h);
-    for mut tx in cadcraft_render::table_geometry(d, &table).texts {
+    for mut tx in snipecad_render::table_geometry(d, &table).texts {
         tx.wrap_width = 0.0;
-        let b = cadcraft_render::layout_table_text(d, &tx).bounds;
+        let b = snipecad_render::layout_table_text(d, &tx).bounds;
         let margin = st.cell_style(table.cell_style_name(tx.row, tx.col)).margin_h;
         let needed = b.max.x - b.min.x + 2.0 * margin + tx.height;
         // The first row is the title, over all columns.

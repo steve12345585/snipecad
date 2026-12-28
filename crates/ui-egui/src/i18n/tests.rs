@@ -132,7 +132,7 @@ fn missing_property_labels(language: &str) -> Vec<String> {
     // A layout viewport is in its layout, not in model space.
     s.execute("layout.set", &json!({ "name": "Layout1" })).unwrap();
     let viewport = s.execute("mview", &json!({ "p1": [0, 0], "p2": [200, 100] })).unwrap();
-    let viewport = viewport["viewports"][0].as_str().and_then(cadcraft_engine::doc::Handle::parse_hex);
+    let viewport = viewport["viewports"][0].as_str().and_then(snipecad_engine::doc::Handle::parse_hex);
     let d = s.doc().unwrap();
     let mut labels = BTreeSet::new();
     for handle in d.model.iter().map(|e| e.handle).chain(viewport) {

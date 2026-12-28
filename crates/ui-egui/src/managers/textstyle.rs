@@ -8,9 +8,9 @@ use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use cadcraft_engine::doc::{Common, Drawing, EntityKind, Space, Text, TextStyle};
-use cadcraft_fonts::BUILTIN_FONT;
-use cadcraft_fonts::ttf::FontEntry;
+use snipecad_engine::doc::{Common, Drawing, EntityKind, Space, Text, TextStyle};
+use snipecad_fonts::BUILTIN_FONT;
+use snipecad_fonts::ttf::FontEntry;
 use egui::{RichText, vec2};
 use serde_json::{Value, json};
 
@@ -331,7 +331,7 @@ fn in_use(ctx: &egui::Context, app: &CadApp) -> Arc<Used> {
     {
         return v;
     }
-    let v: Arc<Used> = Arc::new(cadcraft_engine::cmd::text_styles_in_use(&st.doc).iter().map(|n| n.to_ascii_lowercase()).collect());
+    let v: Arc<Used> = Arc::new(snipecad_engine::cmd::text_styles_in_use(&st.doc).iter().map(|n| n.to_ascii_lowercase()).collect());
     ctx.data_mut(|m| m.insert_temp(id, (key, v.clone())));
     v
 }
@@ -340,13 +340,13 @@ fn in_use(ctx: &egui::Context, app: &CadApp) -> Arc<Used> {
 /// removed, a rescan).
 pub(crate) fn fonts(ctx: &egui::Context) -> Arc<Vec<FontEntry>> {
     let id = egui::Id::unique("textstyle_fonts");
-    let generation = cadcraft_fonts::ttf::generation();
+    let generation = snipecad_fonts::ttf::generation();
     if let Some((g, v)) = ctx.data(|m| m.get_temp::<(u64, Arc<Vec<FontEntry>>)>(id))
         && g == generation
     {
         return v;
     }
-    let v = Arc::new(cadcraft_fonts::ttf::installed_fonts());
+    let v = Arc::new(snipecad_fonts::ttf::installed_fonts());
     ctx.data_mut(|m| m.insert_temp(id, (generation, v.clone())));
     v
 }
@@ -354,13 +354,13 @@ pub(crate) fn fonts(ctx: &egui::Context) -> Arc<Vec<FontEntry>> {
 /// SHX names are separate from the installed outline families and have no variants.
 fn shx_fonts(ctx: &egui::Context) -> Arc<Vec<String>> {
     let id = egui::Id::unique("textstyle_shx_fonts");
-    let generation = cadcraft_fonts::shx::generation();
+    let generation = snipecad_fonts::shx::generation();
     if let Some((g, v)) = ctx.data(|m| m.get_temp::<(u64, Arc<Vec<String>>)>(id))
         && g == generation
     {
         return v;
     }
-    let v: Arc<Vec<String>> = Arc::new(cadcraft_fonts::shx::installed().into_iter().map(|stem| format!("{stem}.shx")).collect());
+    let v: Arc<Vec<String>> = Arc::new(snipecad_fonts::shx::installed().into_iter().map(|stem| format!("{stem}.shx")).collect());
     ctx.data_mut(|m| m.insert_temp(id, (generation, v.clone())));
     v
 }
@@ -1019,7 +1019,7 @@ fn font_group(ui: &mut egui::Ui, st: &mut State, v: &mut TextStyle, fonts: &[Fon
             Some(f) => f.family.clone(),
             None if is_builtin(&v.font) => BUILTIN_FONT.to_string(),
             // An SHX font (or another the renderer finds outside the catalog) is drawn as named.
-            None if cadcraft_fonts::ttf::available(&v.font) => v.font.clone(),
+            None if snipecad_fonts::ttf::available(&v.font) => v.font.clone(),
             None => crate::tf!("{font} (not installed)", font = v.font),
         };
         let font_name = egui::ComboBox::from_id_salt("textstyle_font_name")
@@ -1085,7 +1085,7 @@ fn font_group(ui: &mut egui::Ui, st: &mut State, v: &mut TextStyle, fonts: &[Fon
         ui.end_row();
     });
     // A big font extends an SHX font with Asian characters.
-    let shx = face.is_none() && cadcraft_fonts::is_shx_name(&v.font);
+    let shx = face.is_none() && snipecad_fonts::is_shx_name(&v.font);
     let mut use_big = shx && (!v.big_font.is_empty() || st.big_font_on);
     if ui.add_enabled(shx, egui::Checkbox::new(&mut use_big, crate::tl!("Use Big Font"))).changed() {
         st.big_font_on = use_big;
@@ -1135,10 +1135,10 @@ fn size_group(ui: &mut egui::Ui, d: &Drawing, v: &mut TextStyle, st: &mut State)
     let (lu, lp) = (d.header.i64("LUNITS", 2), d.header.i64("LUPREC", 4));
     ui.horizontal(|ui| {
         let label = ui.label(if v.annotative { crate::tl!("Paper Text Height") } else { crate::tl!("Height") });
-        let shown = cadcraft_engine::units::format_distance(v.height, lu, lp);
+        let shown = snipecad_engine::units::format_distance(v.height, lu, lp);
         let id = egui::Id::unique(("textstyle_height", st.doc_uid, &v.name));
         let validate = |t: &str| {
-            cadcraft_engine::units::parse_distance(t)
+            snipecad_engine::units::parse_distance(t)
                 .filter(|h| h.is_finite() && *h >= 0.0)
                 .ok_or_else(|| crate::tl!("The height must be a number, 0 or more.").to_string())
         };
@@ -1209,7 +1209,7 @@ fn preview(ui: &mut egui::Ui, d: &Drawing, style: &TextStyle, size: egui::Vec2) 
     (w, h, bg.to_array()).hash(&mut hasher);
     // A rescan, a font folder, a registered font, or FONTALT or FONTFALLBACK can change which font the
     // style names resolves to, as the canvas redraws for it
-    (cadcraft_fonts::ttf::generation(), cadcraft_fonts::shx::generation()).hash(&mut hasher);
+    (snipecad_fonts::ttf::generation(), snipecad_fonts::shx::generation()).hash(&mut hasher);
     let key = hasher.finish();
     let id = egui::Id::unique(("textstyle_preview", w, h));
     let cached = ui.data(|m| m.get_temp::<(u64, egui::TextureHandle)>(id)).filter(|(k, _)| *k == key).map(|(_, t)| t);
@@ -1233,7 +1233,7 @@ fn preview(ui: &mut egui::Ui, d: &Drawing, style: &TextStyle, size: egui::Vec2) 
 }
 
 fn sample(d: &Drawing, style: &TextStyle, w: u32, h: u32, bg: egui::Color32) -> Option<egui::ColorImage> {
-    let mut s = cadcraft_engine::Session::new();
+    let mut s = snipecad_engine::Session::new();
     {
         let doc = s.doc_mut().ok()?;
         doc.text_styles = vec![TextStyle { name: "Preview".into(), ..style.clone() }].into();
@@ -1255,13 +1255,13 @@ fn sample(d: &Drawing, style: &TextStyle, w: u32, h: u32, bg: egui::Color32) -> 
         doc.add(&Space::Model, Common::default(), EntityKind::Text(text)).ok()?;
     }
     let doc = s.doc().ok()?;
-    let list = cadcraft_engine::render::build(doc, &Space::Model, &cadcraft_engine::render::Options::default());
-    let view = cadcraft_engine::render::raster::View::fit(&list.bounds, w, h, 0.12);
-    let background = cadcraft_color::Rgb(bg.r(), bg.g(), bg.b());
-    let png = cadcraft_engine::render::raster::render_png(
+    let list = snipecad_engine::render::build(doc, &Space::Model, &snipecad_engine::render::Options::default());
+    let view = snipecad_engine::render::raster::View::fit(&list.bounds, w, h, 0.12);
+    let background = snipecad_color::Rgb(bg.r(), bg.g(), bg.b());
+    let png = snipecad_engine::render::raster::render_png(
         &list,
         &view,
-        &cadcraft_engine::render::raster::RasterOptions { background, ..Default::default() },
+        &snipecad_engine::render::raster::RasterOptions { background, ..Default::default() },
     )?;
     let img = image::load_from_memory(&png).ok()?.to_rgba8();
     Some(egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw()))
@@ -1301,7 +1301,7 @@ mod tests {
     #[test]
     fn textstyle_panel_keeps_the_draft_while_hidden_and_applies_through_the_command() {
         use egui_kittest::kittest::Queryable;
-        let app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         let mut h = egui_kittest::Harness::builder().with_size(vec2(500.0, 1000.0)).build_ui_state(|ui, app: &mut CadApp| panel(app, ui, false), app);
         h.run();
         h.get_by_label("Upside down").click();
@@ -1321,7 +1321,7 @@ mod tests {
     #[test]
     fn textstyle_panel_and_fallback_share_the_draft_through_rename() {
         use egui_kittest::kittest::{Queryable, by};
-        let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+        let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
         app.run("style", json!({"name":"Spare", "current":false})).unwrap();
         let mut h = egui_kittest::Harness::builder().with_size(vec2(1000.0, 1000.0)).build_ui_state(
             |ui, app: &mut CadApp| {
@@ -1364,11 +1364,11 @@ mod tests {
 
     #[test]
     fn a_font_named_without_its_extension_is_found_in_any_case() {
-        let fonts = [FontEntry { family: "CADCraft Test Narrow".into(), style: "Regular".into(), file: "CADCRAFT-TEST-NARROW.TTF".into() }];
-        for name in ["cadcraft-test-narrow", "CADCRAFT-TEST-NARROW", "cadcraft-test-narrow.ttf", "CADCraft Test Narrow"] {
+        let fonts = [FontEntry { family: "CADCraft Test Narrow".into(), style: "Regular".into(), file: "SNIPECAD-TEST-NARROW.TTF".into() }];
+        for name in ["snipecad-test-narrow", "SNIPECAD-TEST-NARROW", "snipecad-test-narrow.ttf", "CADCraft Test Narrow"] {
             assert_eq!(face_of(name, &fonts), fonts.first(), "{name}");
         }
-        assert!(face_of("cadcraft-test", &fonts).is_none());
-        assert!(face_of("cadcraft-test-narrow.SHX", &fonts).is_none());
+        assert!(face_of("snipecad-test", &fonts).is_none());
+        assert!(face_of("snipecad-test-narrow.SHX", &fonts).is_none());
     }
 }

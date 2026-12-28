@@ -1,9 +1,9 @@
 //! DXF POINT group 50 controls the direction of the PDMODE 4 tick (#4383).
 
-use cadcraft_doc::{Drawing, EntityKind, Space};
-use cadcraft_geom::Vec2;
-use cadcraft_io::{read_dxf, write_dxf};
-use cadcraft_render::{Kind, Options, build_plot};
+use snipecad_doc::{Drawing, EntityKind, Space};
+use snipecad_geom::Vec2;
+use snipecad_io::{read_dxf, write_dxf};
+use snipecad_render::{Kind, Options, build_plot};
 
 fn drawing(degrees: f64) -> Drawing {
     let dxf = format!(

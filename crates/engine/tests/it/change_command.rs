@@ -323,7 +323,7 @@ fn the_json_point_follows_ortho() {
 /// A polyline and a hatch facing down Z (normal 0 0 -1, as in a mirrored drawing) at world height
 /// 2: their stored elevation runs along the normal, so it is -2. A circle at the same height.
 fn face_down_and_circle() -> (Session, Vec<String>) {
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     let mut s = Session::new();
     s.execute("rectang", &json!({ "p1": [0, 0], "p2": [10, 10] })).unwrap();
     s.execute("hatch", &json!({ "points": [[5, 5]], "pattern": "ANSI31" })).unwrap();

@@ -264,8 +264,8 @@ fn spline(t: &T, from_dwg: bool) -> Spline {
     // A DWG fit-point record keeps fit data and its knot spacing, not knots: the converter's knots
     // are its own clamped interpolation, so a square-root or uniform one is rebuilt as ours.
     let spacing = match flags & 0x1e0 {
-        64 if from_dwg => Some(cadcraft_geom::KnotParam::SqrtChord),
-        128 if from_dwg => Some(cadcraft_geom::KnotParam::Uniform),
+        64 if from_dwg => Some(snipecad_geom::KnotParam::SqrtChord),
+        128 if from_dwg => Some(snipecad_geom::KnotParam::Uniform),
         _ => None,
     };
     // AutoCAD takes a 12/13 tangent with its length (for a closed spline, its tangent where it
@@ -278,7 +278,7 @@ fn spline(t: &T, from_dwg: bool) -> Spline {
     // them control points, so the converter's curve, which passes through them, is kept with the
     // spacing for later refits. The cap also bounds the work the rebuild adds to reading the
     // converter's output.
-    let most = cadcraft_geom::MAX_INTERP_POINTS - usize::from(closed);
+    let most = snipecad_geom::MAX_INTERP_POINTS - usize::from(closed);
     let rebuilt = (2..=most).contains(&fit.len());
     if spacing.is_some() && rebuilt || !sp.is_valid() && fit.len() >= 2 {
         sp = Spline::fit_with_end_derivatives(&fit, sp.closed, fit_opts);
@@ -738,7 +738,7 @@ pub(super) fn entity_extras(kind: &str, tags: &[Tag], h: Handle, k: &mut EntityK
             if dm.overrides.get("textInside") == Some(&serde_json::Value::Bool(true))
                 && let Some(before) = crate::dxf_ext::read_text_inside_before(tags)
             {
-                dm.overrides.insert(cadcraft_doc::Dimension::TEXT_INSIDE_BEFORE.into(), before);
+                dm.overrides.insert(snipecad_doc::Dimension::TEXT_INSIDE_BEFORE.into(), before);
             }
             dm.assoc = crate::dxf_ext::read_assoc(tags);
             if let Some(center) = crate::dxf_ext::read_arclen(tags) {

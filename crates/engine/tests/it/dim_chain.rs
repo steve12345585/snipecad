@@ -78,7 +78,7 @@ fn added_dimensions_report_the_measurement_they_have_once_reopened() {
         assert!(!added.is_empty(), "{what}");
 
         let d = s.doc().unwrap();
-        let reopened = cadcraft_io::read_dxf(cadcraft_io::write_dxf(d).as_bytes()).unwrap();
+        let reopened = snipecad_io::read_dxf(snipecad_io::write_dxf(d).as_bytes()).unwrap();
         for h in added {
             let h = Handle::parse_hex(h.as_str().unwrap()).unwrap();
             let (EntityKind::Dimension(now), EntityKind::Dimension(saved)) = (&d.entity(h).unwrap().kind, &reopened.entity(h).unwrap().kind) else {

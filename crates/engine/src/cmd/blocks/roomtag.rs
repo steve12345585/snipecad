@@ -8,8 +8,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
-use cadcraft_doc::{Attrib, Block, Drawing, Entity, EntityKind, EntityStore, Handle, Insert, RawTag, Space, TagKey, set_xdata_app, xdata_of};
-use cadcraft_geom::{Bounds2, Polyline, Segment, Vec2, intersect_segments};
+use snipecad_doc::{Attrib, Block, Drawing, Entity, EntityKind, EntityStore, Handle, Insert, RawTag, Space, TagKey, set_xdata_app, xdata_of};
+use snipecad_geom::{Bounds2, Polyline, Segment, Vec2, intersect_segments};
 use serde_json::{Value, json};
 
 use super::{Grid, attedit, attribs, bedit, new_reference, scale_param};
@@ -27,7 +27,7 @@ use units::{
 };
 
 const STARTER: &str = "Starter";
-const STARTER_UNIT: &str = "CADCRAFT_ROOMTAG_UNIT";
+const STARTER_UNIT: &str = "SNIPECAD_ROOMTAG_UNIT";
 const DRAWING_UNIT: &str = "square drawing units";
 
 #[derive(Default)]
@@ -42,7 +42,7 @@ struct BlockDefaults {
     unit: Option<Unit>,
 }
 
-pub(crate) const APP: &str = "CADCRAFT_ROOMTAG";
+pub(crate) const APP: &str = "SNIPECAD_ROOMTAG";
 const UNKNOWN: &str = "####";
 
 /// What a label, or why it has none.
@@ -142,7 +142,7 @@ fn outline(e: &Entity, checked: bool) -> Found<Polyline> {
     }
     if !checked {
         let origin = g.vertices.first().map_or(Vec2::ZERO, |v| v.p);
-        let local = Polyline { vertices: g.vertices.iter().map(|v| cadcraft_geom::PolyVertex { p: v.p - origin, ..*v }).collect(), closed: true };
+        let local = Polyline { vertices: g.vertices.iter().map(|v| snipecad_geom::PolyVertex { p: v.p - origin, ..*v }).collect(), closed: true };
         let coordinate_error = 16.0 * f64::EPSILON * size.min.len().max(size.max.len());
         let segments = local.segments();
         match first_crossing_with(&segments, |a, b| boundary_contact(a, b, &[], coordinate_error)) {
@@ -190,7 +190,7 @@ fn neighbours_cross(segs: &[Segment], coordinate_error: f64) -> bool {
 }
 
 /// Whether two walls lie too far apart to meet, with more room than the intersection's tolerance.
-fn apart(a: &cadcraft_geom::Line, b: &cadcraft_geom::Line, coordinate_error: f64) -> bool {
+fn apart(a: &snipecad_geom::Line, b: &snipecad_geom::Line, coordinate_error: f64) -> bool {
     let pad = coordinate_error + 1e-6 * ((a.b.x - a.a.x).abs() + (a.b.y - a.a.y).abs() + (b.b.x - b.a.x).abs() + (b.b.y - b.a.y).abs());
     let separated = |a: f64, b: f64, c: f64, d: f64| a.max(b) + pad < c.min(d) || a.min(b) - pad > c.max(d);
     separated(a.a.x, a.b.x, b.a.x, b.b.x) || separated(a.a.y, a.b.y, b.a.y, b.b.y)
@@ -468,7 +468,7 @@ fn protected_references(d: &Drawing) -> impl Iterator<Item = (Link, Handle, &Ins
     labels_in(spaces)
 }
 
-fn labels_in<'a>(stores: impl Iterator<Item = &'a cadcraft_doc::EntityStore>) -> impl Iterator<Item = (Link, Handle, &'a Insert)> {
+fn labels_in<'a>(stores: impl Iterator<Item = &'a snipecad_doc::EntityStore>) -> impl Iterator<Item = (Link, Handle, &'a Insert)> {
     stores.flat_map(|store| store.iter()).filter_map(|e| {
         let EntityKind::Insert(ins) = &e.kind else { return None };
         Some((Link::of(e)?, e.handle, ins))
@@ -977,7 +977,7 @@ fn definition<'a>(d: &'a Drawing, block: &str) -> Option<&'a Arc<Block>> {
 }
 
 fn local_block(b: &Block) -> bool {
-    b.xref_path.is_none() && !cadcraft_doc::foreign::xref_dependent(&b.name)
+    b.xref_path.is_none() && !snipecad_doc::foreign::xref_dependent(&b.name)
 }
 
 /// What a block says about the labels made of it.
@@ -1011,7 +1011,7 @@ impl Look {
             match &e.kind {
                 EntityKind::Text(_) if is_starter_unit(e) => printed.extend(drawing_units(d).1.map(UnitHint::Supported)),
                 EntityKind::Text(t) => printed.extend(printed_units(&decoded(&t.value))),
-                EntityKind::MText(t) => printed.extend(printed_units(&decoded(&cadcraft_fonts::plain_mtext(&t.contents)))),
+                EntityKind::MText(t) => printed.extend(printed_units(&decoded(&snipecad_fonts::plain_mtext(&t.contents)))),
                 EntityKind::AttDef(a) if a.constant && !a.invisible => {
                     let value = decoded(&a.text.value);
                     if !is_area_sample(&a.tag, &value) {
@@ -1065,7 +1065,7 @@ fn drawing_units(d: &Drawing) -> (Option<i64>, Option<Unit>) {
 }
 
 fn preview_area(d: &Drawing, b: &Block, look: &Look, field: &str, asked: Option<Unit>, area: f64, ignore: impl Fn(&str) -> bool) -> Found<Reading> {
-    let mut ins = new_reference(b, Vec2::ZERO, cadcraft_geom::Vec3::new(1.0, 1.0, 1.0), 0.0, None, &|_, _| None, Grid::ONE);
+    let mut ins = new_reference(b, Vec2::ZERO, snipecad_geom::Vec3::new(1.0, 1.0, 1.0), 0.0, None, &|_, _| None, Grid::ONE);
     // Blank rather than drop them: a carried tag still masks a constant of the same tag.
     ins.attribs.iter_mut().filter(|a| ignore(&a.tag)).for_each(|a| a.text.value.clear());
     reading(d, look, &ins, field, asked, area, None)
@@ -1485,7 +1485,7 @@ fn out_of_date(d: &Drawing, before: Option<&Drawing>, scope: &Scope, received: b
                 Err(Trouble::InBlock)
             } else if !link.belongs_to(e.handle) {
                 Err(Trouble::Copied)
-            } else if cadcraft_doc::foreign::xref_dependent(&ins.block) || d.block(&ins.block).is_some_and(|b| !local_block(b)) {
+            } else if snipecad_doc::foreign::xref_dependent(&ins.block) || d.block(&ins.block).is_some_and(|b| !local_block(b)) {
                 Err(Trouble::ExternalBlock)
             } else {
                 // An attribute that is gone ends the link, whatever the outline is like.
@@ -1623,7 +1623,7 @@ fn is_starter_unit(e: &Entity) -> bool {
 
 fn starter(s: &Session, h: f64) -> Block {
     let mut block = Block::new(STARTER);
-    let justify = (cadcraft_doc::HAlign::Left, cadcraft_doc::VAlign::Baseline);
+    let justify = (snipecad_doc::HAlign::Left, snipecad_doc::VAlign::Baseline);
     let style = super::current_style_values(s);
     for (i, (tag, prompt, sample)) in
         [("NAME", "Room name", ""), ("NUMBER", "Room number", ""), ("AREA", "Room area", "0.00")].into_iter().enumerate()

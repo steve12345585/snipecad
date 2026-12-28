@@ -244,14 +244,14 @@ fn a_drawing_with_an_xref_keeps_the_view_it_was_saved_at() {
 /// frames the Model tab, not the sheet being shown.
 #[test]
 fn the_xref_pass_frames_the_model_tab_when_a_layout_is_shown() {
-    let mut d = cadcraft_doc::Drawing::new_metric();
-    d.layouts = vec![cadcraft_doc::Layout::new("A", 1)].into();
+    let mut d = snipecad_doc::Drawing::new_metric();
+    d.layouts = vec![snipecad_doc::Layout::new("A", 1)].into();
     d.header.set_i64("TILEMODE", 0);
-    let vp = cadcraft_doc::Viewport { center: cadcraft_geom::Vec3::new(30.0, 20.0, 0.0), width: 90.0, height: 60.0, id: 1, ..Default::default() };
-    d.add(&Space::Paper("A".into()), cadcraft_doc::Common::default(), EntityKind::Viewport(vp)).unwrap();
-    let line = cadcraft_doc::Line { a: cadcraft_geom::Vec3::ZERO, b: cadcraft_geom::Vec3::new(5e6, 5e6, 0.0) };
-    d.add(&Space::Model, cadcraft_doc::Common::default(), EntityKind::Line(line)).unwrap();
-    let mut xref = cadcraft_doc::Block::new("XR");
+    let vp = snipecad_doc::Viewport { center: snipecad_geom::Vec3::new(30.0, 20.0, 0.0), width: 90.0, height: 60.0, id: 1, ..Default::default() };
+    d.add(&Space::Paper("A".into()), snipecad_doc::Common::default(), EntityKind::Viewport(vp)).unwrap();
+    let line = snipecad_doc::Line { a: snipecad_geom::Vec3::ZERO, b: snipecad_geom::Vec3::new(5e6, 5e6, 0.0) };
+    d.add(&Space::Model, snipecad_doc::Common::default(), EntityKind::Line(line)).unwrap();
+    let mut xref = snipecad_doc::Block::new("XR");
     xref.xref_path = Some("missing-xref.dxf".into());
     d.blocks.insert("XR".into(), std::sync::Arc::new(xref));
 
@@ -268,18 +268,18 @@ fn the_xref_pass_frames_the_model_tab_when_a_layout_is_shown() {
 /// no viewport, another id, or a height that cannot be shown is none.
 #[test]
 fn a_layouts_sheet_view_is_its_id_1_viewport() {
-    let vp = |id: u32, height: f64| cadcraft_doc::Viewport {
-        center: cadcraft_geom::Vec3::new(30.0, 20.0, 0.0),
+    let vp = |id: u32, height: f64| snipecad_doc::Viewport {
+        center: snipecad_geom::Vec3::new(30.0, 20.0, 0.0),
         width: 90.0,
         height,
         id,
         ..Default::default()
     };
-    let layout_with = |v: Option<cadcraft_doc::Viewport>| {
-        let mut d = cadcraft_doc::Drawing::new_metric();
-        d.layouts = vec![cadcraft_doc::Layout::new("A", 1)].into();
+    let layout_with = |v: Option<snipecad_doc::Viewport>| {
+        let mut d = snipecad_doc::Drawing::new_metric();
+        d.layouts = vec![snipecad_doc::Layout::new("A", 1)].into();
         if let Some(v) = v {
-            d.add(&Space::Paper("A".into()), cadcraft_doc::Common::default(), EntityKind::Viewport(v)).unwrap();
+            d.add(&Space::Paper("A".into()), snipecad_doc::Common::default(), EntityKind::Viewport(v)).unwrap();
         }
         d.layouts.iter().next().unwrap().clone()
     };
@@ -1138,7 +1138,7 @@ fn an_edit_in_another_drawing_does_not_take_the_running_command() {
     s.execute("circle", &json!({ "center": [0, 0], "radius": 1 })).unwrap();
     s.cmdline("line 0,0 10,0").unwrap();
     assert!(s.running.is_some());
-    s.docs.push(DocState::new(cadcraft_doc::Drawing::new_metric(), "other", None));
+    s.docs.push(DocState::new(snipecad_doc::Drawing::new_metric(), "other", None));
     s.active = 1;
     s.execute("line", &json!({ "points": [[0, 0], [5, 0]] })).unwrap();
     assert_eq!(s.docs[1].undo.len(), 1, "only the line drawn in this drawing");
@@ -1279,8 +1279,8 @@ fn area_of_hatch_whose_loops_share_an_edge() {
             .modify_entity(h, |e| {
                 let EntityKind::Hatch(hatch) = &mut e.kind else { panic!("not a hatch") };
                 let drawn = hatch.loops[0].clone();
-                let vertices = |l: [[i32; 2]; 4]| l.map(|[x, y]| cadcraft_geom::PolyVertex::new(Vec2::new(f64::from(x), f64::from(y)))).to_vec();
-                hatch.loops = [a, b].map(|l| cadcraft_doc::HatchLoop { vertices: vertices(l), ..drawn.clone() }).to_vec();
+                let vertices = |l: [[i32; 2]; 4]| l.map(|[x, y]| snipecad_geom::PolyVertex::new(Vec2::new(f64::from(x), f64::from(y)))).to_vec();
+                hatch.loops = [a, b].map(|l| snipecad_doc::HatchLoop { vertices: vertices(l), ..drawn.clone() }).to_vec();
             })
             .unwrap();
         let r = s.execute("area", &json!({"handle": h.hex()})).unwrap();
@@ -1943,7 +1943,7 @@ fn typed_limits_default_is_shown_in_the_ucs_and_enter_resets_the_last_z() {
 fn typed_limits_keeping_both_corners_keeps_a_pending_redo() {
     // A missing or non-finite stored corner is still written when Enter keeps it.
     let mut s = Session::new();
-    s.doc_mut().unwrap().header.set("LIMMAX", cadcraft_doc::HVal::Point(cadcraft_geom::Vec3::new(f64::NAN, 9.0, 0.0)));
+    s.doc_mut().unwrap().header.set("LIMMAX", snipecad_doc::HVal::Point(snipecad_geom::Vec3::new(f64::NAN, 9.0, 0.0)));
     s.cmdline("limits").unwrap();
     s.cmdline("").unwrap();
     s.cmdline("").unwrap();
@@ -1961,7 +1961,7 @@ fn typed_limits_keeping_both_corners_keeps_a_pending_redo() {
     assert_eq!(kinds(&s), vec!["Line"], "LIMITS with both corners kept cleared the pending Redo");
     // A stored corner with a non-zero Z still keeps the pending Redo when Enter keeps both corners.
     s.execute("undo", &json!({})).unwrap();
-    s.doc_mut().unwrap().header.set("LIMMIN", cadcraft_doc::HVal::Point(cadcraft_geom::Vec3::new(0.0, 0.0, 5.0)));
+    s.doc_mut().unwrap().header.set("LIMMIN", snipecad_doc::HVal::Point(snipecad_geom::Vec3::new(0.0, 0.0, 5.0)));
     s.cmdline("limits").unwrap();
     s.cmdline("").unwrap();
     s.cmdline("").unwrap();
@@ -1990,7 +1990,7 @@ fn a_non_finite_point_never_becomes_the_last_point() {
 fn a_limits_corner_stored_as_non_finite_reads_as_the_default() {
     // A file may store $LIMMIN as a non-finite number: Enter must not keep it as the last point.
     let mut s = Session::new();
-    s.doc_mut().unwrap().header.set("LIMMIN", cadcraft_doc::HVal::Point(cadcraft_geom::Vec3::new(f64::INFINITY, 0.0, 0.0)));
+    s.doc_mut().unwrap().header.set("LIMMIN", snipecad_doc::HVal::Point(snipecad_geom::Vec3::new(f64::INFINITY, 0.0, 0.0)));
     s.cmdline("limits").unwrap();
     assert!(s.prompt_text().contains("Specify lower left corner or [ON/OFF] <0.0000,0.0000>"), "{}", s.prompt_text());
     s.cmdline("").unwrap();
@@ -2272,16 +2272,16 @@ fn a_proxy_is_drawn_but_no_selection_takes_it_in() {
 }
 
 /// A drawing with a line at y = 0 and a proxy whose picture is a line at y = 5 on layer `L5`.
-fn proxy_drawing() -> (Session, cadcraft_doc::Handle, cadcraft_doc::Handle) {
-    use cadcraft_doc::{Common, Entity, Handle, Line, Space, Unknown};
-    use cadcraft_geom::Vec3;
+fn proxy_drawing() -> (Session, snipecad_doc::Handle, snipecad_doc::Handle) {
+    use snipecad_doc::{Common, Entity, Handle, Line, Space, Unknown};
+    use snipecad_geom::Vec3;
     let mut s = Session::new();
     s.execute("line", &json!({"points": [[0, 0], [10, 0]]})).unwrap();
     let line = s.doc().unwrap().model.last().unwrap().handle;
     let mut drawn = Entity::new(Handle(0), EntityKind::Line(Line { a: Vec3::new(0.0, 5.0, 0.0), b: Vec3::new(10.0, 5.0, 0.0) }));
-    drawn.common.color = cadcraft_doc::color::Color::ByBlock;
+    drawn.common.color = snipecad_doc::color::Color::ByBlock;
     let unknown = Unknown { dxf_type: "ACAD_PROXY_ENTITY".into(), tags: Vec::new(), graphics: vec![drawn] };
-    let common = Common { layer: "0".into(), color: cadcraft_doc::color::Color::Index(4), ..Common::default() };
+    let common = Common { layer: "0".into(), color: snipecad_doc::color::Color::Index(4), ..Common::default() };
     let proxy = s.doc_mut().unwrap().add(&Space::Model, common, EntityKind::Unknown(unknown)).unwrap();
     (s, line, proxy)
 }
@@ -2334,7 +2334,7 @@ fn explode_turns_a_proxy_into_its_picture() {
     assert!(d.entity(line).is_some(), "the line stays");
     let lines: Vec<_> = d.model.iter().filter(|e| matches!(&e.kind, EntityKind::Line(l) if l.a.y == 5.0 && l.b.y == 5.0)).collect();
     assert_eq!(lines.len(), 1, "its picture is an ordinary line now");
-    assert_eq!(lines[0].common.color, cadcraft_doc::color::Color::Index(4), "ByBlock in the picture is the proxy's colour");
+    assert_eq!(lines[0].common.color, snipecad_doc::color::Color::Index(4), "ByBlock in the picture is the proxy's colour");
     // By handle, as a script does.
     let (mut s, _, proxy) = proxy_drawing();
     let r = s.execute("explode", &json!({"handles": [proxy.hex()]})).unwrap();
@@ -2386,18 +2386,18 @@ mod zoom_fit_overflow {
 
     /// A drawing holding the line, its active tile turned by `twist` (OPEN keeps that twist), and
     /// with `xref` an xref whose file is missing (the xref pass then fits the host's extents).
-    fn drawing(l: [(f64, f64); 2], twist: f64, xref: bool) -> (cadcraft_doc::Drawing, cadcraft_doc::Handle) {
-        let mut d = cadcraft_doc::Drawing::new_imperial();
-        let line = cadcraft_doc::Line { a: cadcraft_geom::Vec3::new(l[0].0, l[0].1, 0.0), b: cadcraft_geom::Vec3::new(l[1].0, l[1].1, 0.0) };
-        let h = d.add(&Space::Model, cadcraft_doc::Common::default(), EntityKind::Line(line)).unwrap();
+    fn drawing(l: [(f64, f64); 2], twist: f64, xref: bool) -> (snipecad_doc::Drawing, snipecad_doc::Handle) {
+        let mut d = snipecad_doc::Drawing::new_imperial();
+        let line = snipecad_doc::Line { a: snipecad_geom::Vec3::new(l[0].0, l[0].1, 0.0), b: snipecad_geom::Vec3::new(l[1].0, l[1].1, 0.0) };
+        let h = d.add(&Space::Model, snipecad_doc::Common::default(), EntityKind::Line(line)).unwrap();
         d.vports.retain(|c| !c.is_active());
         if twist != 0.0 {
             let tile =
-                cadcraft_doc::VportTile { min: Vec2::ZERO, max: Vec2::new(1.0, 1.0), center: START.center, height: START.height, aspect: 1.5, twist };
-            d.vports.insert(0, cadcraft_doc::VportConfig { name: cadcraft_doc::VportConfig::ACTIVE.into(), tiles: vec![tile] });
+                snipecad_doc::VportTile { min: Vec2::ZERO, max: Vec2::new(1.0, 1.0), center: START.center, height: START.height, aspect: 1.5, twist };
+            d.vports.insert(0, snipecad_doc::VportConfig { name: snipecad_doc::VportConfig::ACTIVE.into(), tiles: vec![tile] });
         }
         if xref {
-            let mut x = cadcraft_doc::Block::new("XR");
+            let mut x = snipecad_doc::Block::new("XR");
             x.xref_path = Some("zoom-fit-overflow-missing-xref.dxf".into());
             d.blocks.insert("XR".into(), std::sync::Arc::new(x));
         }
@@ -2597,7 +2597,7 @@ mod zoom_fit_overflow {
         s.execute("line", &json!({ "points": [[0, 0], [100, 50]] })).unwrap();
         s.execute("layout.set", &json!({ "name": "Layout1" })).unwrap();
         let r = s.execute("mview", &json!({ "p1": [20, 20], "p2": [220, 120] })).unwrap();
-        let h = cadcraft_doc::Handle::parse_hex(r["viewports"][0].as_str().unwrap()).unwrap();
+        let h = snipecad_doc::Handle::parse_hex(r["viewports"][0].as_str().unwrap()).unwrap();
         // 1e6 drawing units across 100 sheet units: a 1e-9 high model view is 1e-13 on the sheet.
         s.doc_mut()
             .unwrap()
@@ -2627,9 +2627,9 @@ mod zoom_fit_overflow {
     fn bedit_keeps_the_view_when_the_block_is_too_large_for_one() {
         let mut s = session();
         let (mut d, _) = drawing([(0.0, 0.0), (1.0, 0.0)], 0.0, false);
-        let mut b = cadcraft_doc::Block::new("B");
-        let line = cadcraft_doc::Line { a: cadcraft_geom::Vec3::new(WIDE[0].0, 0.0, 0.0), b: cadcraft_geom::Vec3::new(WIDE[1].0, 0.0, 0.0) };
-        b.entities.push(cadcraft_doc::Entity::new(d.new_handle(), EntityKind::Line(line)));
+        let mut b = snipecad_doc::Block::new("B");
+        let line = snipecad_doc::Line { a: snipecad_geom::Vec3::new(WIDE[0].0, 0.0, 0.0), b: snipecad_geom::Vec3::new(WIDE[1].0, 0.0, 0.0) };
+        b.entities.push(snipecad_doc::Entity::new(d.new_handle(), EntityKind::Line(line)));
         d.blocks.insert("B".into(), std::sync::Arc::new(b));
         s.open_drawing(d, "bedit.dxf", None);
         let echoed = s.log.len();
@@ -2647,9 +2647,9 @@ mod zoom_fit_overflow {
         let view_after_bedit = |len: f64| {
             let mut s = session();
             let (mut d, _) = drawing([(0.0, 0.0), (1.0, 0.0)], 0.0, false);
-            let mut b = cadcraft_doc::Block::new("B");
-            let line = cadcraft_doc::Line { a: cadcraft_geom::Vec3::new(0.0, 0.0, 0.0), b: cadcraft_geom::Vec3::new(0.0, len, 0.0) };
-            b.entities.push(cadcraft_doc::Entity::new(d.new_handle(), EntityKind::Line(line)));
+            let mut b = snipecad_doc::Block::new("B");
+            let line = snipecad_doc::Line { a: snipecad_geom::Vec3::new(0.0, 0.0, 0.0), b: snipecad_geom::Vec3::new(0.0, len, 0.0) };
+            b.entities.push(snipecad_doc::Entity::new(d.new_handle(), EntityKind::Line(line)));
             d.blocks.insert("B".into(), std::sync::Arc::new(b));
             s.open_drawing(d, "bedit.dxf", None);
             let echoed = s.log.len();

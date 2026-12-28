@@ -6,8 +6,8 @@
 //! what the other tests' saves and reads do, by test order. The rest of the command-line paste
 //! tests are in `tests/it/command_line_paste.rs`.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, Modifiers};
 use serde_json::json;
 
@@ -18,7 +18,7 @@ fn frame(app: &mut CadApp, ctx: &egui::Context, events: Vec<Event>) {
 fn frame_commands(app: &mut CadApp, ctx: &egui::Context, events: Vec<Event>) -> Vec<egui::OutputCommand> {
     let installed = egui::Id::unique("command_line_paste_headless_framework");
     if !ctx.data(|d| d.get_temp::<bool>(installed).unwrap_or(false)) {
-        cadcraft_ui_egui::framework::install_headless(ctx);
+        snipecad_ui_egui::framework::install_headless(ctx);
         ctx.data_mut(|d| d.insert_temp(installed, true));
     }
     let input =
@@ -34,15 +34,15 @@ fn frame_commands(app: &mut CadApp, ctx: &egui::Context, events: Vec<Event>) -> 
 const UNMIRRORABLE_LINE_X: f64 = -12345.0;
 
 fn install_clipboard_io() {
-    use cadcraft_doc::EntityKind;
-    use cadcraft_engine::cmd::file;
+    use snipecad_doc::EntityKind;
+    use snipecad_engine::cmd::file;
     file::set_io(file::IoHooks {
-        read: |bytes, name| cadcraft_io::read(bytes, name).map_err(|e| e.to_string()),
+        read: |bytes, name| snipecad_io::read(bytes, name).map_err(|e| e.to_string()),
         write: |drawing, name| {
             if name == "clipboard.dxf" && drawing.model.iter().any(|e| matches!(&e.kind, EntityKind::Line(line) if line.a.x == UNMIRRORABLE_LINE_X)) {
                 return Err("synthetic clipboard DXF write failure".into());
             }
-            cadcraft_io::write(drawing, name).map_err(|e| e.to_string())
+            snipecad_io::write(drawing, name).map_err(|e| e.to_string())
         },
         plot: None,
     });
@@ -50,7 +50,7 @@ fn install_clipboard_io() {
 
 #[test]
 fn drawing_paste_consumes_dxf_for_own_and_foreign_windows_including_paste_as_block() {
-    use cadcraft_engine::cmd::clipboard;
+    use snipecad_engine::cmd::clipboard;
     install_clipboard_io();
     for foreign in [false, true] {
         for as_block in [false, true] {
@@ -77,14 +77,14 @@ fn drawing_paste_consumes_dxf_for_own_and_foreign_windows_including_paste_as_blo
             assert_eq!(app.session.doc().unwrap().model.len(), before + 1);
             let handle = app.session.selection().into_iter().next().unwrap();
             let entity = app.session.doc().unwrap().model.get(handle).unwrap();
-            assert_eq!(matches!(entity.kind, cadcraft_doc::EntityKind::Insert(_)), as_block);
+            assert_eq!(matches!(entity.kind, snipecad_doc::EntityKind::Insert(_)), as_block);
         }
     }
 }
 
 #[test]
 fn failed_dxf_mirror_pastes_local_objects_without_swallowing_new_text() {
-    use cadcraft_engine::cmd::clipboard;
+    use snipecad_engine::cmd::clipboard;
     install_clipboard_io();
     let mut app = CadApp::new(Session::new(), Services::default());
     let ctx = egui::Context::default();
@@ -129,15 +129,15 @@ fn failed_dxf_mirror_pastes_local_objects_without_swallowing_new_text() {
 /// answer then brings another window's objects, the open prompt places those, not nothing.
 #[test]
 fn late_foreign_answer_gives_the_open_paste_the_newer_objects() {
-    use cadcraft_doc::EntityKind;
-    use cadcraft_engine::cmd::clipboard;
+    use snipecad_doc::EntityKind;
+    use snipecad_engine::cmd::clipboard;
     install_clipboard_io();
     let mut now = 0.0;
     let mut timed = |app: &mut CadApp, ctx: &egui::Context, events: Vec<Event>, dt: f64| {
         now += dt;
         let installed = egui::Id::unique("command_line_paste_headless_framework");
         if !ctx.data(|d| d.get_temp::<bool>(installed).unwrap_or(false)) {
-            cadcraft_ui_egui::framework::install_headless(ctx);
+            snipecad_ui_egui::framework::install_headless(ctx);
             ctx.data_mut(|d| d.insert_temp(installed, true));
         }
         let input = egui::RawInput {
@@ -189,8 +189,8 @@ fn late_foreign_answer_gives_the_open_paste_the_newer_objects() {
 /// stop the second from pasting.
 #[test]
 fn a_refused_recovery_does_not_drop_the_complete_paste_after_it() {
-    use cadcraft_doc::EntityKind;
-    use cadcraft_engine::cmd::clipboard;
+    use snipecad_doc::EntityKind;
+    use snipecad_engine::cmd::clipboard;
     install_clipboard_io();
     let mut other = CadApp::new(Session::new(), Services::default());
     other.run("circle", json!({"center": [5, 5], "radius": 2})).unwrap();
@@ -224,7 +224,7 @@ fn timed_frame(app: &mut CadApp, ctx: &egui::Context, events: Vec<Event>, now: &
     *now += dt;
     let installed = egui::Id::unique("command_line_paste_headless_framework");
     if !ctx.data(|d| d.get_temp::<bool>(installed).unwrap_or(false)) {
-        cadcraft_ui_egui::framework::install_headless(ctx);
+        snipecad_ui_egui::framework::install_headless(ctx);
         ctx.data_mut(|d| d.insert_temp(installed, true));
     }
     let input = egui::RawInput {
@@ -244,7 +244,7 @@ fn timed_frame(app: &mut CadApp, ctx: &egui::Context, events: Vec<Event>, now: &
 /// A window whose menu paste gave up waiting for the system clipboard and is open on its own copy (a
 /// line), and the text of another window's complete copy (a circle) that may still answer.
 fn paste_open_on_own_copy(now: &mut f64) -> (CadApp, egui::Context, String) {
-    use cadcraft_engine::cmd::clipboard;
+    use snipecad_engine::cmd::clipboard;
     install_clipboard_io();
     let mut other = CadApp::new(Session::new(), Services::default());
     other.run("circle", json!({"center": [5, 5], "radius": 2})).unwrap();
@@ -278,7 +278,7 @@ fn late_foreign_answer_leaves_a_command_started_before_it_in_the_frame() {
 /// A paste under a transparent command takes the late answer's objects once that command ends.
 #[test]
 fn late_foreign_answer_reaches_a_paste_suspended_under_a_transparent_command() {
-    use cadcraft_doc::EntityKind;
+    use snipecad_doc::EntityKind;
     let mut now = 0.0;
     let (mut app, ctx, foreign) = paste_open_on_own_copy(&mut now);
     app.cmdline("'zoom");
@@ -293,7 +293,7 @@ fn late_foreign_answer_reaches_a_paste_suspended_under_a_transparent_command() {
 /// An answer to a request other than the one whose wait started the open paste leaves it alone.
 #[test]
 fn an_answer_to_another_request_leaves_the_open_paste_on_its_copy() {
-    use cadcraft_doc::EntityKind;
+    use snipecad_doc::EntityKind;
     let mut now = 0.0;
     let (mut app, ctx, foreign) = paste_open_on_own_copy(&mut now);
     // The paste ended; a later one is escaped before the window answers the first request.
@@ -315,7 +315,7 @@ fn an_answer_to_another_request_leaves_the_open_paste_on_its_copy() {
 /// that started the open paste: the first one's objects are not given to that paste.
 #[test]
 fn objects_of_an_older_answer_are_not_given_to_the_paste_a_later_answer_owns() {
-    use cadcraft_doc::EntityKind;
+    use snipecad_doc::EntityKind;
     let mut now = 0.0;
     let (mut app, ctx, foreign) = paste_open_on_own_copy(&mut now);
     app.session.cancel();

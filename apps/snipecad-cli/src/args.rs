@@ -190,10 +190,10 @@ pub(crate) enum Background {
 }
 
 impl Background {
-    pub(crate) fn svg(self) -> cadcraft_io::svg::SvgBackground {
+    pub(crate) fn svg(self) -> snipecad_io::svg::SvgBackground {
         match self {
-            Self::White => cadcraft_io::svg::SvgBackground::White,
-            Self::Transparent => cadcraft_io::svg::SvgBackground::Transparent,
+            Self::White => snipecad_io::svg::SvgBackground::White,
+            Self::Transparent => snipecad_io::svg::SvgBackground::Transparent,
         }
     }
 }

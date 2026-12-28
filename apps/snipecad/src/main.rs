@@ -837,7 +837,7 @@ fn main() -> eframe::Result {
             }
             // LISP files wait for the first drawing (and the drawings being read): with none open a
             // routine is refused, and the refusal would replace the startup notices in the status line.
-            let (launch_lisp, other): (Vec<_>, Vec<_>) = files.iter().map(|f| f.as_path()).partition(|f| cadcraft_ui_egui::is_lisp_file(f));
+            let (launch_lisp, other): (Vec<_>, Vec<_>) = files.iter().map(|f| f.as_path()).partition(|f| snipecad_ui_egui::is_lisp_file(f));
             for f in other {
                 app.open_path(f);
             }
@@ -928,7 +928,7 @@ mod tests {
     /// types first, with PDF third.
     #[test]
     fn the_pdf_dialog_lists_pdf_files_first_and_open_keeps_its_types() {
-        use cadcraft_ui_egui::Pick;
+        use snipecad_ui_egui::Pick;
         let kinds = |pick: &Pick| super::filters(pick).into_iter().map(|(_, exts)| exts).collect::<Vec<_>>();
         let pdf = kinds(&Pick::Pdf);
         assert_eq!(pdf.first(), Some(&vec!["pdf"]));

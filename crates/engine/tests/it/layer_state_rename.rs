@@ -1,9 +1,9 @@
 //! A saved layer state follows a layer that is renamed, as AutoCAD's does (it holds layers by
 //! handle), and never sets a later layer that takes the old name (#4414).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::Drawing;
-use cadcraft_engine::doc::color::Color;
+use snipecad_engine::Session;
+use snipecad_engine::doc::Drawing;
+use snipecad_engine::doc::color::Color;
 use serde_json::json;
 
 const SAVED: Color = Color::Index(2);
@@ -32,9 +32,9 @@ fn color(s: &Session, layer: &str) -> Option<Color> {
 }
 
 fn reopened(d: &Drawing, name: &str) -> Session {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut s = Session::empty();
-    s.open_drawing(cadcraft_io::read(&cadcraft_io::write(d, name).unwrap(), name).unwrap(), name, None);
+    s.open_drawing(snipecad_io::read(&snipecad_io::write(d, name).unwrap(), name).unwrap(), name, None);
     s
 }
 

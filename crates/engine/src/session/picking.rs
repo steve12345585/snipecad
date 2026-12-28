@@ -240,7 +240,7 @@ impl Session {
 /// entity lists are not built in. An arc's is its centre as the drawing holds it: the writer gives
 /// one facing down as seen from below, which is not where the arc lies.
 pub(crate) fn group_10(d: &Drawing, e: &Entity) -> Option<Vec2> {
-    if let cadcraft_doc::EntityKind::Arc(a) = &e.kind {
+    if let snipecad_doc::EntityKind::Arc(a) = &e.kind {
         return Some(a.center.xy());
     }
     let Some(codec) = cmd::file::entity_codec() else { return e.kind.grips().first().copied() };

@@ -85,7 +85,7 @@ pub struct DimGeometry {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextColorRun {
     /// The colour typed in the text; `None` is the dimension text's own (DIMCLRT).
-    pub color: Option<cadcraft_fonts::MTextColor>,
+    pub color: Option<snipecad_fonts::MTextColor>,
     /// Its strokes, as indices into [`DimGeometry::text`].
     pub strokes: std::ops::Range<usize>,
     /// Its glyphs, as indices into [`DimGeometry::text_glyphs`].
@@ -94,24 +94,24 @@ pub struct TextColorRun {
 
 impl DimGeometry {
     /// Add laid out text, one colour run per piece.
-    fn add_text(&mut self, pieces: Vec<cadcraft_fonts::MTextPiece>) {
+    fn add_text(&mut self, pieces: Vec<snipecad_fonts::MTextPiece>) {
         for p in pieces {
             let (strokes, glyphs) = (self.text.len(), self.text_glyphs.len());
-            self.text_runs.extend(p.shaped.text.into_iter().map(|t| cadcraft_fonts::TextGlyph { outline: t.outline + glyphs, ..t }));
+            self.text_runs.extend(p.shaped.text.into_iter().map(|t| snipecad_fonts::TextGlyph { outline: t.outline + glyphs, ..t }));
             self.text.extend(p.shaped.strokes);
             self.text_glyphs.extend(p.shaped.glyphs);
             self.text_colors.push(TextColorRun { color: p.color, strokes: strokes..self.text.len(), glyphs: glyphs..self.text_glyphs.len() });
         }
     }
     /// The geometry of one run of [`Self::text_colors`], ready to draw.
-    pub(crate) fn shaped_run(&self, run: &TextColorRun) -> cadcraft_fonts::Shaped {
+    pub(crate) fn shaped_run(&self, run: &TextColorRun) -> snipecad_fonts::Shaped {
         let from = self.text_runs.partition_point(|t| t.outline < run.glyphs.start);
         let glyphs = self.text_runs.iter().skip(from).take_while(|t| t.outline < run.glyphs.end);
-        cadcraft_fonts::Shaped {
+        snipecad_fonts::Shaped {
             strokes: self.text.get(run.strokes.clone()).unwrap_or_default().to_vec(),
             glyphs: self.text_glyphs.get(run.glyphs.clone()).unwrap_or_default().to_vec(),
             width: 0.0,
-            text: glyphs.map(|t| cadcraft_fonts::TextGlyph { outline: t.outline - run.glyphs.start, ..t.clone() }).collect(),
+            text: glyphs.map(|t| snipecad_fonts::TextGlyph { outline: t.outline - run.glyphs.start, ..t.clone() }).collect(),
         }
     }
     /// The contents of the MTEXT that stands for the dimension's text in its `*D` block and its
@@ -519,7 +519,7 @@ pub(super) fn geometry_with_style(
         && !g.mtext.is_empty()
         && split_below(&g.mtext).1.is_none()
     {
-        let layout = cadcraft_fonts::layout_mtext_with(&g.mtext, &params(Vec2::ZERO, 0.0));
+        let layout = snipecad_fonts::layout_mtext_with(&g.mtext, &params(Vec2::ZERO, 0.0));
         linear::clear_placed_text(&config, &mut g, &mut text_mid, text_angle, placement, &layout, fill_glyphs);
     }
     // DIMINSPECT: a frame round the text, with separators between label, value and rate.
@@ -568,7 +568,7 @@ pub(super) fn geometry_with_style(
         // short dimension a tick can be longer than the line (#2513 review). Other kinds: the line
         // through its longest piece (the line may be broken round centred text), not DIMTMOVE 1's
         // leader.
-        let axis = g.dim_axis.filter(|(a, b)| a.dist(*b) > cadcraft_geom::EPS);
+        let axis = g.dim_axis.filter(|(a, b)| a.dist(*b) > snipecad_geom::EPS);
         let leader = g.text_leader;
         let on_leader = |a: Vec2, b: Vec2| {
             leader.is_some_and(|(l0, l1)| {

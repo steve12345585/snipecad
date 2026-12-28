@@ -119,7 +119,7 @@ fn a_cut_between_complete_pairs_keeps_the_lines_before_it_and_warns_once() {
         let ascii = dxf(groups);
         let binary = craft_dxf::write_binary(&craft_dxf::parse(&ascii).unwrap(), true).unwrap();
         for bytes in [ascii, binary] {
-            let d = cadcraft_io::read_dxf(&bytes).unwrap();
+            let d = snipecad_io::read_dxf(&bytes).unwrap();
             assert_eq!(d.model.iter().filter(|e| matches!(e.kind, EntityKind::Line(_))).count(), lines);
             assert!(d.skipped_records.is_empty());
             if lines == 2 {
@@ -139,7 +139,7 @@ fn a_missing_section_end_or_file_end_is_reported_even_when_the_other_is_present(
         ("0\nSECTION\n2\nOBJECTS\n0\nENDSEC\n0\nEOF\n", "ENDSEC"),
         ("0\nENDSEC  \n0\nEOF  \n", ""),
     ] {
-        let d = cadcraft_io::read_dxf(format!("0\nSECTION\n2\nENTITIES\n{tail}").as_bytes()).unwrap();
+        let d = snipecad_io::read_dxf(format!("0\nSECTION\n2\nENTITIES\n{tail}").as_bytes()).unwrap();
         if missing.is_empty() {
             assert!(d.read_notes.is_empty(), "{:?}", d.read_notes);
         } else {

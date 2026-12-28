@@ -103,7 +103,7 @@ fn an_edited_copy_of_a_text_from_a_file_refreshes_its_saved_insertion_point() {
     })
     .unwrap();
     std::sync::Arc::make_mut(&mut d.foreign).text_fits.clear();
-    let read = cadcraft_io::read_dxf(cadcraft_io::write_dxf(&d).as_bytes()).unwrap();
+    let read = snipecad_io::read_dxf(snipecad_io::write_dxf(&d).as_bytes()).unwrap();
     let original = text_of(&read, handles[0]);
     assert!(!starts_at(&read, &original, original.insert), "the stored point is not CADCraft's own");
     let copies: [&[(&str, Value)]; 2] =
@@ -119,7 +119,7 @@ fn an_edited_copy_of_a_text_from_a_file_refreshes_its_saved_insertion_point() {
         }
         let copy = Handle::parse_hex(r["handles"][0].as_str().unwrap()).unwrap();
         s.execute("textedit", &json!({ "handle": copy.hex(), "text": format!("{BEFORE}K") })).unwrap();
-        let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+        let back = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
         let now = text_of(s.doc().unwrap(), copy);
         let saved = text_of(&back, copy);
         assert!(starts_at(s.doc().unwrap(), &now, saved.insert), "{steps:?}: group 10 {:?} is not where the baseline starts", saved.insert);
@@ -145,7 +145,7 @@ fn a_pasted_copy_is_judged_by_the_records_it_was_copied_with() {
         })
         .unwrap();
         std::sync::Arc::make_mut(&mut d.foreign).text_fits.clear();
-        cadcraft_io::read_dxf(cadcraft_io::write_dxf(&d).as_bytes()).unwrap()
+        snipecad_io::read_dxf(snipecad_io::write_dxf(&d).as_bytes()).unwrap()
     };
     let source = read_with(|t| t.insert.x += 0.3);
     let other = read_with(|t| t.value = "OTHER".into());
@@ -162,12 +162,12 @@ fn a_pasted_copy_is_judged_by_the_records_it_was_copied_with() {
         s.open_drawing(other, "Other", None);
         let made = |r: Value| Handle::parse_hex(r["handles"][0].as_str().unwrap()).unwrap();
         let pasted = made(s.execute("pasteclip", &json!({ "at": [0, 80] })).unwrap());
-        let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+        let back = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
         assert!(offset(&text_of(&back, pasted)).dist(stored) < 1e-9, "an untouched paste keeps the start it was read with");
         // An edited paste gets the start of what it now shows.
         let pasted = made(s.execute("pasteclip", &json!({ "at": [0, 0] })).unwrap());
         s.execute("textedit", &json!({ "handle": pasted.hex(), "text": format!("{BEFORE}K") })).unwrap();
-        let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+        let back = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
         let now = text_of(s.doc().unwrap(), pasted);
         assert!(starts_at(s.doc().unwrap(), &now, text_of(&back, pasted).insert), "an edited paste into another drawing");
     }
@@ -204,7 +204,7 @@ fn a_text_in_a_block_pasted_into_another_drawing_is_judged_by_its_record() {
     let mut d = s.doc().unwrap().clone();
     edit_block_text(&mut d, "TB", |t| t.insert.x += 0.3);
     std::sync::Arc::make_mut(&mut d.foreign).text_fits.clear();
-    let read = cadcraft_io::read_dxf(cadcraft_io::write_dxf(&d).as_bytes()).unwrap();
+    let read = snipecad_io::read_dxf(snipecad_io::write_dxf(&d).as_bytes()).unwrap();
     let original = block_text(&read, "TB");
     assert!(!starts_at(&read, &original, original.insert), "the stored point is not CADCraft's own");
     let reference = read.model.iter().next().unwrap().handle;
@@ -215,12 +215,12 @@ fn a_text_in_a_block_pasted_into_another_drawing_is_judged_by_its_record() {
     s.execute("pasteclip", &json!({ "at": [0, 0] })).unwrap();
     // Untouched, the text of the pasted block keeps the start it was read with.
     let pasted = s.doc().unwrap().clone();
-    let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(&pasted).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(snipecad_io::write_dxf(&pasted).as_bytes()).unwrap();
     assert!(block_text(&back, "TB").insert.xy().dist(original.insert.xy()) < 1e-9, "an untouched block text");
     // With another letter it gets the start of what it now shows.
     let mut edited = pasted;
     edit_block_text(&mut edited, "TB", |t| t.value = format!("{BEFORE}K"));
-    let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(&edited).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(snipecad_io::write_dxf(&edited).as_bytes()).unwrap();
     let now = block_text(&edited, "TB");
     assert!(starts_at(&edited, &now, block_text(&back, "TB").insert), "an edited block text");
 }

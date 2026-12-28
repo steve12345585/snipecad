@@ -1,5 +1,5 @@
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::base64_encode;
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::base64_encode;
 use serde_json::json;
 
 #[test]
@@ -7,7 +7,7 @@ fn open_audit_and_recover_warn_about_a_partial_read_without_counting_it_as_a_rep
     crate::refedit_xref::hooks();
     let mut s = Session::new();
     s.execute("line", &json!({"points": [[1, 2], [3, 4]]})).unwrap();
-    let full = cadcraft_io::write_dxf(s.doc().unwrap());
+    let full = snipecad_io::write_dxf(s.doc().unwrap());
     // Cut just before the final code/value pair. The drawing itself needs no repairs.
     let cut = full.lines().take(full.lines().count() - 2).collect::<Vec<_>>().join("\n");
     let file = json!({"name": "cut.dxf", "data": base64_encode(cut.as_bytes())});
@@ -29,7 +29,7 @@ fn open_audit_and_recover_warn_about_a_partial_read_without_counting_it_as_a_rep
 
 #[test]
 fn truncated_dxf_clipboard_does_not_replace_a_complete_copy() {
-    use cadcraft_engine::cmd::clipboard;
+    use snipecad_engine::cmd::clipboard;
 
     crate::refedit_xref::hooks();
     // Original, synthetic fixture: two lines. A transport cut after the first complete
@@ -37,7 +37,7 @@ fn truncated_dxf_clipboard_does_not_replace_a_complete_copy() {
     let first = "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n10\n21\n0\n";
     let second = "0\nLINE\n8\n0\n10\n0\n20\n1\n11\n10\n21\n1\n0\nENDSEC\n0\nEOF\n";
     let full = format!("{first}{second}");
-    let recovered = cadcraft_io::read(first.as_bytes(), "partial.dxf").unwrap();
+    let recovered = snipecad_io::read(first.as_bytes(), "partial.dxf").unwrap();
     assert_eq!(recovered.model.len(), 1);
     assert!(!recovered.read_notes.is_empty());
 
@@ -58,8 +58,8 @@ fn truncated_dxf_clipboard_does_not_replace_a_complete_copy() {
 
 #[test]
 fn interactive_paste_cancels_if_the_clipboard_changes_before_placement() {
-    use cadcraft_engine::Input;
-    use cadcraft_engine::geom::Vec2;
+    use snipecad_engine::Input;
+    use snipecad_engine::geom::Vec2;
 
     for command in ["pasteclip", "pasteblock"] {
         let mut s = Session::new();

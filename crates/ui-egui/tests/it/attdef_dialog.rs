@@ -2,10 +2,10 @@
 //! definition; "Specify on-screen" starts -ATTDEF asking only for the start point; -ATTDEF keeps
 //! the command line; the Properties palette lists a definition's rows.
 
-use cadcraft_engine::doc::{Attrib, EntityKind, HAlign, VAlign};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
-use cadcraft_ui_egui::{CadApp, Services, attdefdlg, menus};
+use snipecad_engine::doc::{Attrib, EntityKind, HAlign, VAlign};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
+use snipecad_ui_egui::{CadApp, Services, attdefdlg, menus};
 use serde_json::json;
 
 fn attdefs(app: &CadApp) -> Vec<Attrib> {
@@ -52,7 +52,7 @@ fn typed_attdef_opens_the_dialog_and_ok_makes_the_definition() {
     assert!(app.attdef.on_screen && app.attdef.justification == "Left" && app.attdef.style == "Standard");
 
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     app.logic(&ctx);
     painted(&mut app, &ctx);
     let text = painted(&mut app, &ctx);
@@ -158,10 +158,10 @@ fn dash_attdef_keeps_the_command_line() {
 fn the_properties_palette_lists_a_definitions_rows() {
     let mut app = CadApp::new(Session::new(), Services::default());
     let r = app.run("attdef", json!({ "tag": "NO", "prompt": "Number", "default": "1", "at": [0, 0], "justify": "TR" })).unwrap();
-    let h = cadcraft_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
+    let h = snipecad_engine::doc::Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
     app.session.set_selection(vec![h]);
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     app.logic(&ctx);
     painted(&mut app, &ctx);
     let text = painted(&mut app, &ctx);
@@ -268,7 +268,7 @@ fn the_dialog_closes_in_another_drawing() {
     assert_eq!(app.ui.dialog.as_deref(), Some("attdef"));
     app.session.new_drawing(false);
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     app.logic(&ctx);
     painted(&mut app, &ctx);
     assert!(app.ui.dialog.is_none(), "closed");

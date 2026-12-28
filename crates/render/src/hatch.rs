@@ -386,7 +386,7 @@ const MAX_SLAB_VERTICES: usize = 256;
 fn filled_area(l: &[Vec2]) -> f64 {
     let Some(&origin) = l.first() else { return 0.0 };
     if l.len() > MAX_SLAB_VERTICES {
-        return cadcraft_geom::shoelace(l).abs();
+        return snipecad_geom::shoelace(l).abs();
     }
     let l: Vec<Vec2> = l.iter().map(|p| *p - origin).collect();
     let width = |y: f64| crossings(std::slice::from_ref(&l), y).as_chunks::<2>().0.iter().map(|[x0, x1]| x1 - x0).sum::<f64>();
@@ -1115,9 +1115,9 @@ mod tests {
         let h = Hatch { pattern: "ANSI31".into(), solid: false, background: Some(Color::Index(1)), ..discs(in_rows(3000), 0) };
         assert!(filled(&h, 0.005, &[]).1, "the background fits without it");
         let mut d = Drawing::new_metric();
-        d.add(&cadcraft_doc::Space::Model, Default::default(), cadcraft_doc::EntityKind::Hatch(h.clone())).unwrap();
+        d.add(&snipecad_doc::Space::Model, Default::default(), snipecad_doc::EntityKind::Hatch(h.clone())).unwrap();
         let opts = crate::Options { tolerance: 0.005, coarser_hatches: &[3.0, 10.0], ..Default::default() };
-        let list = crate::build(&d, &cadcraft_doc::Space::Model, &opts);
+        let list = crate::build(&d, &snipecad_doc::Space::Model, &opts);
         let area: f64 = list.tris.chunks(3).map(|t| ((t[1] - t[0]).cross(t[2] - t[0]) / 2.0).abs()).sum();
         // Flatter chords cut more off each disc.
         assert!(area > 0.0 && area < filled(&h, 0.005, &[]).0 * 0.999, "background of {area}");

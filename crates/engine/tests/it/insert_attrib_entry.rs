@@ -443,7 +443,7 @@ fn same_tag_session(attdia: bool) -> Session {
 
 /// A drawing with block `name` made of the attribute definitions `defs`, and ATTDIA as given.
 fn block_session(name: &str, defs: Vec<Attrib>, attdia: bool) -> Session {
-    let mut d = cadcraft_engine::doc::Drawing::new_imperial();
+    let mut d = snipecad_engine::doc::Drawing::new_imperial();
     let mut b = Block::new(name);
     for a in defs {
         let h = d.new_handle();

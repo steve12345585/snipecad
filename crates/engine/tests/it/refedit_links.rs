@@ -1,9 +1,9 @@
 //! REFEDIT: associative dimensions and hatches of the block follow the objects edited in place,
 //! and still do after REFCLOSE Save (#4658).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{AssocSnap, Block, Common, Dimension, EntityKind, Handle, Hatch, Insert, Space};
-use cadcraft_engine::geom::{Vec2, Vec3};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{AssocSnap, Block, Common, Dimension, EntityKind, Handle, Hatch, Insert, Space};
+use snipecad_engine::geom::{Vec2, Vec3};
 use serde_json::{Value, json};
 
 fn session() -> Session {
@@ -207,7 +207,7 @@ fn a_hatch_follows_its_boundary() {
         let h = hatch(&s);
         assert!(h.associative && h.loops.iter().flat_map(|l| &l.sources).all(|src| part(&s).entities.get(*src).is_some()), "edit {edit}: {h:?}");
         let b = part(&s).entities.iter().find(|e| matches!(e.kind, EntityKind::Hatch(_))).unwrap();
-        let low = cadcraft_engine::doc::extent_bounds(s.doc().unwrap(), b).min.y;
+        let low = snipecad_engine::doc::extent_bounds(s.doc().unwrap(), b).min.y;
         assert!((low - 5.0 * f64::from(edit)).abs() < 1e-6, "edit {edit}: {low}");
     }
 }

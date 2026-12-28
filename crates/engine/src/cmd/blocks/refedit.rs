@@ -1339,13 +1339,13 @@ fn replace_file(file: &std::path::Path, real: &std::path::Path, bytes: &[u8]) ->
 /// A locked image the edit left where the reference showed it must map back to exactly the
 /// block's own placement (the inverse of `to_world`) and keep its lock. A deliberate edit
 /// (unlock, move, lock again) is not compared to the reference: it is what the drafter chose.
-fn check_committed_images(blk: &cadcraft_doc::Block, r: &RefEdit, nd: &Drawing, ents: &[Entity]) -> Result<()> {
-    for e in blk.entities.iter().filter(|e| matches!(e.kind, cadcraft_doc::EntityKind::Image(_))) {
+fn check_committed_images(blk: &snipecad_doc::Block, r: &RefEdit, nd: &Drawing, ents: &[Entity]) -> Result<()> {
+    for e in blk.entities.iter().filter(|e| matches!(e.kind, snipecad_doc::EntityKind::Image(_))) {
         let Some(item) = r.items.iter().find(|i| i.source == Some(e.handle)) else { continue };
         let Some(copy) = nd.entity(item.copy) else { continue };
         // The working copy is what the block gets: a writer that rebuilt the object would drop
         // the lock here while the copy still has it.
-        if let (cadcraft_doc::EntityKind::Image(_), Some(now)) = (&copy.kind, ents.iter().find(|x| x.handle == e.handle))
+        if let (snipecad_doc::EntityKind::Image(_), Some(now)) = (&copy.kind, ents.iter().find(|x| x.handle == e.handle))
             && copy.common.image_position_locked()
             && !now.common.image_position_locked()
         {

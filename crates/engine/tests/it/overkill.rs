@@ -321,8 +321,8 @@ fn within_the_tolerance_does_not_chain() {
 /// only copy of a record would lose it, whichever of the lines comes first (#4425).
 #[test]
 fn lines_with_different_data_of_their_own_are_both_kept() {
-    use cadcraft_engine::doc::RawTag;
-    use cadcraft_engine::doc::foreign::{ForeignExtra, ForeignObject};
+    use snipecad_engine::doc::RawTag;
+    use snipecad_engine::doc::foreign::{ForeignExtra, ForeignObject};
     let raw = |code: i32, value: String| RawTag { code, value };
     // The lines left of two, the second `end` long, carrying `notes`.
     let left = |notes: [Option<&str>; 2], end: f64| {
@@ -359,8 +359,8 @@ fn lines_with_different_data_of_their_own_are_both_kept() {
 
 /// Two coincident lines whose extension dictionaries are built by `make(line, dict, record_base)`:
 /// how many are left.
-fn lines_left_with(make: impl Fn(Handle, Handle, u64) -> Vec<cadcraft_engine::doc::foreign::ForeignObject>) -> usize {
-    use cadcraft_engine::doc::foreign::ForeignExtra;
+fn lines_left_with(make: impl Fn(Handle, Handle, u64) -> Vec<snipecad_engine::doc::foreign::ForeignObject>) -> usize {
+    use snipecad_engine::doc::foreign::ForeignExtra;
     let mut s = Session::new();
     let lines = [line(&mut s, [0.0, 0.0], [10.0, 0.0]), line(&mut s, [0.0, 0.0], [10.0, 0.0])];
     let f = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().foreign);
@@ -375,8 +375,8 @@ fn lines_left_with(make: impl Fn(Handle, Handle, u64) -> Vec<cadcraft_engine::do
 
 #[test]
 fn dictionary_entries_compare_in_any_order_and_raw_text_stays_text() {
-    use cadcraft_engine::doc::RawTag;
-    use cadcraft_engine::doc::foreign::ForeignObject;
+    use snipecad_engine::doc::RawTag;
+    use snipecad_engine::doc::foreign::ForeignObject;
     let raw = |code: i32, value: String| RawTag { code, value };
     let obj = |h: Handle, kind: &str, tags: Vec<RawTag>| ForeignObject { handle: h, kind: kind.into(), tags };
     // The same two entries, listed in opposite orders: still equal.
@@ -431,8 +431,8 @@ fn dictionary_entries_compare_in_any_order_and_raw_text_stays_text() {
 
 #[test]
 fn application_groups_other_roots_and_unlisted_records_in_any_handle_order() {
-    use cadcraft_engine::doc::RawTag;
-    use cadcraft_engine::doc::foreign::ForeignObject;
+    use snipecad_engine::doc::RawTag;
+    use snipecad_engine::doc::foreign::ForeignObject;
     let raw = |code: i32, value: String| RawTag { code, value };
     let obj = |h: Handle, kind: &str, tags: Vec<RawTag>| ForeignObject { handle: h, kind: kind.into(), tags };
     // Groups inside an application's `102` group are payload: their order is not sorted away.
@@ -488,8 +488,8 @@ fn application_groups_other_roots_and_unlisted_records_in_any_handle_order() {
 
 #[test]
 fn entries_pointing_at_records_owned_elsewhere_compare_by_handle() {
-    use cadcraft_engine::doc::RawTag;
-    use cadcraft_engine::doc::foreign::ForeignObject;
+    use snipecad_engine::doc::RawTag;
+    use snipecad_engine::doc::foreign::ForeignObject;
     let raw = |code: i32, value: String| RawTag { code, value };
     let obj = |h: Handle, kind: &str, tags: Vec<RawTag>| ForeignObject { handle: h, kind: kind.into(), tags };
     // Two records of the same content, owned by the drawing's own dictionary, not by the lines'.

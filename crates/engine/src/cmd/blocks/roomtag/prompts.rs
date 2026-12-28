@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use cadcraft_doc::{Block, EntityKind, Handle};
-use cadcraft_geom::Vec2;
+use snipecad_doc::{Block, EntityKind, Handle};
+use snipecad_geom::Vec2;
 use serde_json::json;
 
 use super::super::{Accept, AttAsk, Input, InsStage, InsertM, Interactive, Prompt, Step, attribs, nonzero};

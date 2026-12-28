@@ -1,7 +1,7 @@
 //! TEXTFIT: stretch or shrink a single-line text between two points, its height kept.
 
-use cadcraft_doc::{Drawing, EntityKind, HAlign, Handle, Text, VAlign};
-use cadcraft_geom::Vec2;
+use snipecad_doc::{Drawing, EntityKind, HAlign, Handle, Text, VAlign};
+use snipecad_geom::Vec2;
 use serde_json::{Value, json};
 
 use super::{Frame, frame, runs_down, two_points};
@@ -107,7 +107,7 @@ fn text_of(kind: &mut EntityKind) -> Option<&mut Text> {
 /// Whether the letters of `t` stand below each other: the width factor doesn't change how far such
 /// a text runs.
 fn is_column(d: &Drawing, t: &Text) -> bool {
-    d.text_style(&t.style).is_some_and(|ts| runs_down(&cadcraft_render::style_font(ts)))
+    d.text_style(&t.style).is_some_and(|ts| runs_down(&snipecad_render::style_font(ts)))
 }
 
 fn apply(s: &mut Session, hs: Vec<Handle>, start: Option<Vec2>, reach: Reach) -> Result<Value> {

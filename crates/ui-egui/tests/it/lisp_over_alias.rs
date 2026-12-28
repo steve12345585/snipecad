@@ -2,10 +2,10 @@
 //! the alias of LINETYPE, which opens the Linetype manager, but a routine's `c:lt` runs when one
 //! is defined. A built-in command's own name keeps the interface's behaviour.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
-use cadcraft_ui_egui::menus::Entry;
-use cadcraft_ui_egui::{CadApp, Services, context_menu};
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
+use snipecad_ui_egui::menus::Entry;
+use snipecad_ui_egui::{CadApp, Services, context_menu};
 
 fn circles(app: &CadApp) -> usize {
     app.session.doc().unwrap().model.iter().filter(|e| matches!(e.kind, EntityKind::Circle(_))).count()
@@ -167,7 +167,7 @@ fn a_paste_accepted_while_a_routine_runs_is_still_the_paste_when_the_clipboard_a
     let _one = crate::alias_dialog::ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let mut app = CadApp::new(Session::new(), Services::default());
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     let frame = |app: &mut CadApp, events: Vec<egui::Event>| {
         let input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0))),

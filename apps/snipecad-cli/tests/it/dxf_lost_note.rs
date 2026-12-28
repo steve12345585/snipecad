@@ -13,7 +13,7 @@ fn convert_to_dxf_says_what_the_file_leaves_out() {
         let entities =
             "0\nSECTION\n2\nENTITIES\n0\nREGION\n5\n1F0\n100\nAcDbEntity\n8\n0\n100\nAcDbModelerGeometry\n70\n1\n1\n400 1 1 0\n0\nENDSEC\n0\nEOF\n";
         std::fs::write(&source, header + entities).unwrap();
-        let out = Command::new(env!("CARGO_BIN_EXE_cadcraft-cli")).arg("convert").arg(&source).arg(dir.join("copy.dxf")).output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_snipecad-cli")).arg("convert").arg(&source).arg(dir.join("copy.dxf")).output().unwrap();
         let err = String::from_utf8_lossy(&out.stderr);
         assert!(out.status.success(), "{err}");
         assert_eq!(err.lines().any(|l| l.contains("Not saved in the DXF file") && l.contains("1 REGION")), says, "{version}: {err}");

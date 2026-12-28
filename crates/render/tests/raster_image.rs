@@ -643,7 +643,7 @@ fn brightness_and_contrast_change_the_pixels() {
 fn every_tone_keeps_light_lighter_than_dark() {
     for brightness in [0, 1, 49, 50, 51, 99, 100, 255] {
         for contrast in [0, 1, 49, 50, 51, 99, 100, 255] {
-            let Some(t) = (cadcraft_render::Tone { brightness, contrast }).table() else { continue };
+            let Some(t) = (snipecad_render::Tone { brightness, contrast }).table() else { continue };
             assert!(t.is_sorted(), "{brightness} {contrast}");
         }
     }

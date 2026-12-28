@@ -1,8 +1,8 @@
 //! `execute point` and `execute line` keep the third number of a point (#4679). The JSON parameters
 //! used to drop it and draw at Z 0 without a message.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
 use serde_json::{Value, json};
 
 fn session() -> Session {
@@ -18,7 +18,7 @@ fn session() -> Session {
 
 /// The vertices of every point and line in model space, in the order drawn.
 fn drawn(s: &Session) -> Vec<Vec<[f64; 3]>> {
-    let v = |p: cadcraft_engine::geom::Vec3| [p.x, p.y, p.z];
+    let v = |p: snipecad_engine::geom::Vec3| [p.x, p.y, p.z];
     s.doc()
         .unwrap()
         .model

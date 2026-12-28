@@ -76,14 +76,14 @@ pub(crate) fn expand(s: &Session, hs: Vec<Handle>) -> Vec<Handle> {
         let seeds_hatch: Vec<Handle> = hs
             .iter()
             .copied()
-            .filter(|h| store.get(*h).is_some_and(|e| matches!(&e.kind, cadcraft_doc::EntityKind::Hatch(hatch) if hatch.associative)))
+            .filter(|h| store.get(*h).is_some_and(|e| matches!(&e.kind, snipecad_doc::EntityKind::Hatch(hatch) if hatch.associative)))
             .collect();
         for hh in seeds_hatch {
             // Read this hatch's sources directly, in loop order: no walk of
             // the whole space is needed to expand a picked hatch.
             let mut related = vec![hh];
             if let Some(e) = store.get(hh)
-                && let cadcraft_doc::EntityKind::Hatch(hatch) = &e.kind
+                && let snipecad_doc::EntityKind::Hatch(hatch) = &e.kind
             {
                 let mut seen_src: HashSet<Handle> = HashSet::new();
                 for l in &hatch.loops {

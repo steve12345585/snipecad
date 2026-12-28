@@ -764,12 +764,12 @@ pub(crate) fn detach(d: &mut Drawing, key: &str) -> usize {
     let pictures = crate::cmd::image::loaded_in(d, std::slice::from_ref(&key.to_string()));
     clear(d, key);
     // Found while the definition is there: a block of its name in another case has its own references.
-    let refs = |st: &EntityStore| -> Vec<cadcraft_doc::Handle> {
+    let refs = |st: &EntityStore| -> Vec<snipecad_doc::Handle> {
         st.iter().filter(|e| matches!(&e.kind, EntityKind::Insert(i) if super::refers_to(d, &i.block, key))).map(|e| e.handle).collect()
     };
     let mut hs = refs(&d.model);
     hs.extend(d.layouts.iter().flat_map(|l| refs(&l.entities)));
-    let nested: Vec<(String, Vec<cadcraft_doc::Handle>)> =
+    let nested: Vec<(String, Vec<snipecad_doc::Handle>)> =
         d.blocks.iter().map(|(name, b)| (name.clone(), refs(&b.entities))).filter(|(name, hs)| name != key && !hs.is_empty()).collect();
     d.blocks.remove(key);
     crate::cmd::image::let_go(d, pictures);
@@ -940,7 +940,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn a_folder_is_searched_only_while_searches_last() {
-        let dir = std::env::temp_dir().join(format!("cadcraft-find-within-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-find-within-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("Seal.png"), "").unwrap();
         let host = dir.join("job.dxf").to_string_lossy().into_owned();

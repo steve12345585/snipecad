@@ -3,9 +3,9 @@
 //! command, and a leading `.` names it. The user's aliases are process-wide, so these tests take
 //! the one lock.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::resolve_alias;
-use cadcraft_engine::doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_engine::cmd::resolve_alias;
+use snipecad_engine::doc::EntityKind;
 use serde_json::json;
 
 use crate::ONE_AT_A_TIME;
@@ -178,7 +178,7 @@ fn a_waiting_routine_does_not_take_repeat_from_a_command_started_meanwhile() {
     let routine_prompt = s.prompt_text();
     // The routine takes the next point and ends, leaving LINE's prompt: Repeat stays with the
     // newer command.
-    s.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
+    s.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
     assert_ne!(s.prompt_text(), routine_prompt, "the routine took the point and ended");
     assert!(s.prompt_text().contains("LINE"), "{}", s.prompt_text());
     assert_eq!(s.last_command.as_deref(), Some("line"));
@@ -191,7 +191,7 @@ fn a_transparent_command_at_a_routines_prompt_leaves_repeat_with_the_routine() {
     s.cmdline("(defun c:ls () (getpoint \"Point: \") (princ))").unwrap();
     s.cmdline("ls").unwrap();
     s.start("'zoom").unwrap();
-    s.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
+    s.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
     assert_eq!(s.last_command.as_deref(), Some("ls"));
 }
 
@@ -209,7 +209,7 @@ fn a_transparent_spec_command_started_while_a_routine_waits_leaves_repeat_with_t
     // A toolbar's Zoom Extents starts the command without an apostrophe.
     s.start("zoom.extents").unwrap();
     assert_eq!(s.last_command.as_deref(), Some("zoom.extents"));
-    s.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
+    s.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
     assert_eq!(circles(&s), 1, "the routine ran its own CIRCLE");
     assert_eq!(s.last_command.as_deref(), Some("ls"), "not the CIRCLE the routine ran");
 }
@@ -222,7 +222,7 @@ fn a_newer_command_stays_the_repeat_after_the_routine_runs_commands_of_its_own()
     s.cmdline("ls").unwrap();
     // A command with no prompt ends at once: the routine's own CIRCLE then starts and ends after it.
     s.start("selectall").unwrap();
-    s.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
+    s.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
     assert_eq!(circles(&s), 1, "the routine ran its own CIRCLE");
     assert_eq!(s.last_command.as_deref(), Some("selectall"), "the command the person started, not the routine's CIRCLE");
 }
@@ -246,7 +246,7 @@ fn a_command_that_refuses_to_start_does_not_take_repeat_from_a_waiting_routine()
     s.cmdline("ls").unwrap();
     // Nothing is selected, so VERTEXEDIT does not start.
     assert!(s.start("vertexedit").is_err());
-    s.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
+    s.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(1.0, 1.0))).unwrap();
     assert_eq!(circles(&s), 1, "the routine ran its own CIRCLE");
     assert_eq!(s.last_command.as_deref(), Some("ls"));
 }
@@ -276,7 +276,7 @@ fn repeat_is_declined_while_a_routine_runs_between_frames() {
     let line = s.doc().unwrap().model.handles()[0];
     s.set_selection(vec![line]);
     assert_eq!(s.repeat_command(), None);
-    s.input(cadcraft_engine::Input::Enter).unwrap();
+    s.input(snipecad_engine::Input::Enter).unwrap();
     assert_eq!(lines(&s), 1, "Enter did not run ERASE");
     s.lisp_run_until_input();
     assert_eq!(s.repeat_command(), Some("e"));
@@ -293,7 +293,7 @@ fn a_routines_own_command_is_not_offered_while_it_runs_between_frames() {
         s.cmdline(&run).unwrap();
         assert!(s.lisp_busy(), "the run gave the interface a frame");
         assert_eq!(s.repeat_command(), None, "{run}");
-        s.input(cadcraft_engine::Input::Enter).unwrap();
+        s.input(snipecad_engine::Input::Enter).unwrap();
         assert!(s.running.is_none(), "Enter started nothing: {}", s.prompt_text());
         s.lisp_run_until_input();
         assert_eq!(s.repeat_command(), Some(after), "{run}");
@@ -328,7 +328,7 @@ fn a_prefix_on_a_greek_word_still_asks_for_the_command_not_the_routine() {
 #[test]
 fn an_empty_line_of_a_script_a_routine_starts_still_repeats() {
     let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-    let file = std::env::temp_dir().join(format!("cadcraft-repeat-{}.scr", std::process::id()));
+    let file = std::env::temp_dir().join(format!("snipecad-repeat-{}.scr", std::process::id()));
     std::fs::write(&file, "circle 0,0 5\n\n20,0 5\n").unwrap();
     let path = file.to_string_lossy().replace('\\', "/");
     let mut s = Session::new();

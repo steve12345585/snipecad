@@ -90,7 +90,7 @@ fn drawn_and_exploded_below(text: &str) -> (String, String) {
     let r = s.execute("dimlinear", &p).unwrap();
     let h = Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
     let drawn = match &s.doc().unwrap().entity(h).unwrap().kind {
-        EntityKind::Dimension(dm) => cadcraft_engine::render::dimension_in(s.doc().unwrap(), dm),
+        EntityKind::Dimension(dm) => snipecad_engine::render::dimension_in(s.doc().unwrap(), dm),
         k => panic!("not a dimension: {k:?}"),
     };
     let (below, _) = drawn.below.expect("the dimension has text below its line");
@@ -108,7 +108,7 @@ fn drawn_and_exploded_below(text: &str) -> (String, String) {
 fn exploded_text_below_the_line_keeps_its_braces_and_backslashes() {
     let (below, exploded) = drawn_and_exploded_below("<>\\X\\{REF\\} A\\\\B\\PC");
     assert!(below.contains('{') && below.contains('}') && below.contains('\\') && below.contains('\n'), "drawn below the line: {below:?}");
-    assert_eq!(cadcraft_engine::fonts::plain_mtext(&exploded), below, "the MTEXT {exploded:?}");
+    assert_eq!(snipecad_engine::fonts::plain_mtext(&exploded), below, "the MTEXT {exploded:?}");
 }
 
 /// Percent signs drawn below the line are text too: the MTEXT, drawn with its `%%` codes
@@ -117,7 +117,7 @@ fn exploded_text_below_the_line_keeps_its_braces_and_backslashes() {
 fn exploded_text_below_the_line_keeps_its_percent_signs() {
     let (below, exploded) = drawn_and_exploded_below("<>\\X%%%%%%c6");
     assert!(below.contains("%%c"), "drawn below the line: {below:?}");
-    let plain = cadcraft_engine::fonts::plain_mtext(&exploded);
-    let drawn: String = cadcraft_engine::fonts::decode_controls(&plain).into_iter().map(|(c, ..)| c).collect();
+    let plain = snipecad_engine::fonts::plain_mtext(&exploded);
+    let drawn: String = snipecad_engine::fonts::decode_controls(&plain).into_iter().map(|(c, ..)| c).collect();
     assert_eq!(drawn, below, "the MTEXT {exploded:?}");
 }

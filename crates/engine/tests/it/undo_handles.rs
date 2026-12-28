@@ -1,8 +1,8 @@
 //! Handles across undo and redo (#4010): an undone object's handle is not given to a new one,
 //! redo brings objects back with their own handles, and a separate drawing keeps its own count.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::Handle;
+use snipecad_engine::Session;
+use snipecad_engine::doc::Handle;
 use serde_json::json;
 
 fn handles(s: &Session) -> Vec<Handle> {
@@ -68,8 +68,8 @@ fn a_drawing_saved_after_an_undo_keeps_its_seed_above_every_handle() {
     line(&mut s, 1.0);
     s.execute("u", &json!({})).unwrap();
     line(&mut s, 2.0);
-    let bytes = cadcraft_io::write(s.doc().unwrap(), "undo.dxf").unwrap();
-    let back = cadcraft_io::read(&bytes, "undo.dxf").unwrap();
+    let bytes = snipecad_io::write(s.doc().unwrap(), "undo.dxf").unwrap();
+    let back = snipecad_io::read(&bytes, "undo.dxf").unwrap();
     let highest = back.model.iter().map(|e| e.handle.0).max().unwrap();
     assert!(back.handseed > highest, "seed {:X} at or below {highest:X}", back.handseed);
     assert!(back.entity(back.next_handle()).is_none());

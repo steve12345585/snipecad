@@ -1271,7 +1271,7 @@ fn hatched_file(dir: &Path, name: &str) -> PathBuf {
 
 /// Each hatch of `d`'s model: whether it is associative, its lowest Y, and that of its boundary objects.
 fn hatches(d: &Drawing) -> Vec<(bool, f64, Vec<f64>)> {
-    let low = |e: &Entity| cadcraft_engine::doc::extent_bounds(d, e).min.y;
+    let low = |e: &Entity| snipecad_engine::doc::extent_bounds(d, e).min.y;
     let one = |e: &Arc<Entity>| match &e.kind {
         EntityKind::Hatch(h) => {
             let sources = h.loops.iter().flat_map(|l| &l.sources).map(|s| low(d.entity(*s).expect("a boundary object of the file"))).collect();

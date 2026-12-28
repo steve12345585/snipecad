@@ -481,7 +481,7 @@ impl PlotM {
         if self.form == Form::PageSetup {
             // The stored placement is edited whatever device the page is set for.
             return self.page(s).is_some_and(|p| {
-                let saved = cadcraft_render::paper::saved_plot(&p);
+                let saved = snipecad_render::paper::saved_plot(&p);
                 saved.window.is_some() || saved.extents
             });
         }

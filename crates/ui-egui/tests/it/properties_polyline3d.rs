@@ -1,10 +1,10 @@
 //! The Properties palette on 3D polylines (#4005): a vertex to look at, its coordinates, the
 //! length and whether it is closed.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle, Polyline3d};
-use cadcraft_engine::geom::Vec3;
-use cadcraft_ui_egui::{CadApp, Services, theme};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle, Polyline3d};
+use snipecad_engine::geom::Vec3;
+use snipecad_ui_egui::{CadApp, Services, theme};
 use egui::accesskit::Role;
 use egui::{Key, vec2};
 use egui_kittest::Harness;
@@ -25,7 +25,7 @@ fn palettes(polys: &[(&[[f64; 3]], bool)]) -> (Harness<'static, CadApp>, Vec<Han
     let mut h = Harness::builder().with_size(vec2(400.0, 1400.0)).with_context_setup(|ctx| theme::install_fonts(ctx, "en")).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
-            cadcraft_ui_egui::palettes::right_palettes(app, ui);
+            snipecad_ui_egui::palettes::right_palettes(app, ui);
         },
         app,
     );

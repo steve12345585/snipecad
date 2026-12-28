@@ -6,8 +6,8 @@
 //! -ATTDEF does; beyond that the dialog itself never changes the drawing, and nothing when the
 //! definition can't be made.
 
-use cadcraft_engine::doc::EntityKind;
-use cadcraft_engine::geom::Vec2;
+use snipecad_engine::doc::EntityKind;
+use snipecad_engine::geom::Vec2;
 use egui::RichText;
 use serde_json::{Value, json};
 
@@ -278,7 +278,7 @@ pub fn confirm(app: &mut CadApp) -> bool {
         let fixed = app.session.doc().ok().and_then(|d| d.text_style(&st.style)).is_some_and(|s| s.height > 0.0);
         let mut error = None;
         if !fixed {
-            match cadcraft_engine::units::parse_distance(st.height.trim()) {
+            match snipecad_engine::units::parse_distance(st.height.trim()) {
                 Some(h) if h > 0.0 => p["height"] = json!(h),
                 _ => error = Some(crate::tf!("Not a positive height: {text}", text = st.height.trim())),
             }
@@ -288,7 +288,7 @@ pub fn confirm(app: &mut CadApp) -> bool {
             None => error = error.or_else(|| Some(crate::tf!("Not an angle: {text}", text = st.rotation.trim()))),
         }
         if !on_screen {
-            match (cadcraft_engine::units::parse_distance(st.x.trim()), cadcraft_engine::units::parse_distance(st.y.trim())) {
+            match (snipecad_engine::units::parse_distance(st.x.trim()), snipecad_engine::units::parse_distance(st.y.trim())) {
                 // Typed in the current UCS, as -ATTDEF's point prompt takes them; `at` is in world.
                 (Some(x), Some(y)) => {
                     let w = app.session.input_ucs().to_wcs(Vec2::new(x, y));

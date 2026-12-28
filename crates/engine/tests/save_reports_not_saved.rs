@@ -220,7 +220,7 @@ fn saving_sat_text_solids_as_dxf_2013_reports_them() {
 #[test]
 fn a_layout_saved_as_a_dxf_reports_what_it_leaves_out() {
     set_io(IoHooks { read: |_, _| Err("no reader in this test".into()), write: |_, _| Ok(b"0\nEOF\n".to_vec()), plot: None });
-    let path = std::env::temp_dir().join(format!("cadcraft-layout-note-{}.dxf", std::process::id()));
+    let path = std::env::temp_dir().join(format!("snipecad-layout-note-{}.dxf", std::process::id()));
     for (version, lost) in [("AC1032", Some(json!({ "REGION": 1 }))), ("AC1024", None)] {
         let mut d = Drawing::new_imperial();
         d.header.set_str("ACADVER", version);
@@ -297,11 +297,11 @@ fn the_note_counts_the_host_drawing_while_a_block_is_edited() {
 /// export while it is open lists the block's object once.
 #[test]
 fn an_export_during_refedit_does_not_count_the_working_copies() {
-    use cadcraft_engine::cmd::file::left_out_message;
+    use snipecad_engine::cmd::file::left_out_message;
     let mut d = Drawing::new_imperial();
     let mut b = Block::new("Part");
     let h = d.new_handle();
-    b.entities.push(cadcraft_engine::doc::Entity { handle: h, common: Common::default(), kind: unknown("MLINE") });
+    b.entities.push(snipecad_engine::doc::Entity { handle: h, common: Common::default(), kind: unknown("MLINE") });
     d.blocks.insert("Part".into(), std::sync::Arc::new(b));
     let mut s = Session::empty();
     s.open_drawing(d, "part.dwg", None);
@@ -314,7 +314,7 @@ fn an_export_during_refedit_does_not_count_the_working_copies() {
 
     set_io(IoHooks { read: |_, _| Err("no reader in this test".into()), write: |_, _| Ok(b"x".to_vec()), plot: None });
     set_write_as(|_, _, _: &SaveAs| Ok(b"x".to_vec()));
-    let path = std::env::temp_dir().join(format!("cadcraft-refedit-export-{}.dwg", std::process::id()));
+    let path = std::env::temp_dir().join(format!("snipecad-refedit-export-{}.dwg", std::process::id()));
     let r = s.execute("export", &json!({ "path": path.to_string_lossy() }));
     let _ = std::fs::remove_file(&path);
     assert_eq!(r.unwrap()["notSaved"], json!({ "MLINE": 1 }));
@@ -347,7 +347,7 @@ fn a_dwg_keeps_sat_text_solids_only_before_2013() {
 /// the save's note and `document.bytes` list what the host loses, and nothing of the open block.
 #[test]
 fn a_dwg_lists_what_the_host_drawing_loses_while_a_block_is_edited() {
-    use cadcraft_engine::cmd::file::loss_on_save;
+    use snipecad_engine::cmd::file::loss_on_save;
     set_io(IoHooks { read: |_, _| Err("no reader in this test".into()), write: |_, _| Ok(b"x".to_vec()), plot: None });
     set_write_as(|_, _, _: &SaveAs| Ok(b"x".to_vec()));
     let mut d = Drawing::new_imperial();
@@ -363,7 +363,7 @@ fn a_dwg_lists_what_the_host_drawing_loses_while_a_block_is_edited() {
     assert_eq!(loss_on_save(&s, "host.dwg"), host, "the question");
     let bytes = s.execute("document.bytes", &json!({ "format": "dwg" })).unwrap();
     assert_eq!(bytes["notSaved"], json!(host), "document.bytes");
-    let path = std::env::temp_dir().join(format!("cadcraft-bedit-loss-{}.dwg", std::process::id()));
+    let path = std::env::temp_dir().join(format!("snipecad-bedit-loss-{}.dwg", std::process::id()));
     let r = s.execute("saveas", &json!({ "path": path.to_string_lossy() }));
     let _ = std::fs::remove_file(&path);
     assert_eq!(r.unwrap()["notSaved"], json!(host), "the save");
@@ -394,8 +394,8 @@ fn ole_objects_are_not_reported() {
 /// DWG read back holds agree.
 #[test]
 fn arc_aligned_text_is_reported_only_if_the_dwg_loses_it() {
-    use cadcraft_engine::cmd::file::{Version, not_saved_as};
-    cadcraft_io::dwg_worker::allow_in_process();
+    use snipecad_engine::cmd::file::{Version, not_saved_as};
+    snipecad_io::dwg_worker::allow_in_process();
     let text = |handle: &str, words: &str| {
         format!(
             "0\nARCALIGNEDTEXT\n5\n{handle}\n100\nAcDbEntity\n8\n0\n100\nAcDbArcAlignedText\n1\n{words}\n2\ntxt.shx\n7\nStandard\n\
@@ -409,12 +409,12 @@ fn arc_aligned_text_is_reported_only_if_the_dwg_loses_it() {
         text("2A", "Arc text"),
         text("2B", "More text")
     );
-    let d = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
     let arc_texts = |d: &Drawing| d.model.iter().filter(|e| matches!(&e.kind, EntityKind::Unknown(u) if u.dxf_type == "ARCALIGNEDTEXT")).count();
     assert_eq!(arc_texts(&d), 2);
     for v in [Version::R2000, Version::R2010, Version::R2018] {
-        let dwg = cadcraft_io::write_with(&d, "x.dwg", &cadcraft_io::SaveOptions { version: Some(v), binary: false }).unwrap();
-        let back = cadcraft_io::read(&dwg, "x.dwg").unwrap();
+        let dwg = snipecad_io::write_with(&d, "x.dwg", &snipecad_io::SaveOptions { version: Some(v), binary: false }).unwrap();
+        let back = snipecad_io::read(&dwg, "x.dwg").unwrap();
         let reported = not_saved_as(&d, v).get("ARCALIGNEDTEXT").copied().unwrap_or(0);
         assert_eq!(arc_texts(&d) - arc_texts(&back), reported, "{v:?}: kept {} of {}", arc_texts(&back), arc_texts(&d));
     }

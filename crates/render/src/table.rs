@@ -566,7 +566,7 @@ mod budget_tests {
         let t = single_cell_table(word, 2.1);
         let g = table_geometry(&d, &t);
         let tx = &g.texts[0];
-        let glyph_width = cadcraft_fonts::line_width("W", tx.height, 1.0);
+        let glyph_width = snipecad_fonts::line_width("W", tx.height, 1.0);
         assert!(tx.wrap_width > 0.0 && tx.wrap_width < glyph_width, "the wrap width must be positive and narrower than a glyph");
 
         let laid = layout_table_text(&d, tx);

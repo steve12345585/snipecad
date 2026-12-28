@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use cadcraft_fonts::ttf::{self, Face};
+use snipecad_fonts::ttf::{self, Face};
 
 #[path = "support/sfnt.rs"]
 mod sfnt;

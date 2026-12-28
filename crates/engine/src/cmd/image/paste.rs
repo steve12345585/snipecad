@@ -3,7 +3,7 @@
 //! pasted in other CAD programs is kept. The picture is inside the drawing file, so a DWG sent to
 //! someone else still shows it, and the drawing need not be saved first.
 
-use cadcraft_geom::Vec2;
+use snipecad_geom::Vec2;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -12,7 +12,7 @@ use crate::cmd::file::{base64_decode, base64_encode};
 use crate::cmd::helpers::line;
 use crate::cmd::{bad, point_value, str_param};
 use crate::{Accept, Input, Interactive, Prompt, Result, Session, Step};
-use cadcraft_doc::{EntityKind, Raster, RawTag, Unknown};
+use snipecad_doc::{EntityKind, Raster, RawTag, Unknown};
 
 const ID: &str = "pasteimage";
 
@@ -81,9 +81,9 @@ fn frame_data(r: &Raster, corners: [(f64, f64); 4]) -> Result<Vec<u8>> {
     loop {
         // The size is checked before the bitmap is built: one the reader would refuse is made smaller first, so its
         // bitmap (three bytes a pixel, next to the picture's four) is never allocated.
-        if cadcraft_doc::dib_fits(r.width(), r.height()) {
-            let dib = cadcraft_doc::dib_of_rgba(r.width(), r.height(), r.rgba()).ok_or_else(|| bad(ID, "the picture can't be stored"))?;
-            if let Some(data) = cadcraft_doc::ole_frame_data(corners, &dib) {
+        if snipecad_doc::dib_fits(r.width(), r.height()) {
+            let dib = snipecad_doc::dib_of_rgba(r.width(), r.height(), r.rgba()).ok_or_else(|| bad(ID, "the picture can't be stored"))?;
+            if let Some(data) = snipecad_doc::ole_frame_data(corners, &dib) {
                 return Ok(data);
             }
         }
@@ -143,10 +143,10 @@ fn run_pasteimage(s: &mut Session, p: &Value) -> Result<Value> {
     let corners = [(ul.x, ul.y), (lr.x, ul.y), (lr.x, lr.y), (ul.x, lr.y)];
     let data = frame_data(&r, corners)?;
     let tags = frame_tags(ul, lr, &data);
-    let key = cadcraft_doc::ole_key(&tags);
+    let key = snipecad_doc::ole_key(&tags);
     // Shown at once, as the object stores it (made smaller, laid over white): the picture a drawing opened later
     // reads from the object, so what is shown does not change on reopening.
-    let shown = match (key, cadcraft_doc::ole_bitmap_file(&data).and_then(|f| decode(&f).ok())) {
+    let shown = match (key, snipecad_doc::ole_bitmap_file(&data).and_then(|f| decode(&f).ok())) {
         (Some(key), Some(stored)) => Some((key, stored)),
         _ => None,
     };
@@ -184,7 +184,7 @@ impl Interactive for PasteImageM {
             Input::Cancel | Input::Enter => Ok(Step::Cancel),
             Input::Point(p) => {
                 let done = run_pasteimage(s, &json!({ "data": self.data, "at": [p.x, p.y] }))?;
-                if let Some(h) = done["handle"].as_str().and_then(cadcraft_doc::Handle::parse_hex) {
+                if let Some(h) = done["handle"].as_str().and_then(snipecad_doc::Handle::parse_hex) {
                     s.set_selection(vec![h]);
                 }
                 s.echo("Pasted picture.".to_string());
@@ -193,7 +193,7 @@ impl Interactive for PasteImageM {
             _ => Ok(Step::Continue),
         }
     }
-    fn preview(&self, s: &Session, c: Vec2) -> Vec<cadcraft_doc::EntityKind> {
+    fn preview(&self, s: &Session, c: Vec2) -> Vec<snipecad_doc::EntityKind> {
         let w = default_width(s, self.pixels);
         let h = w * self.pixels.1 / self.pixels.0.max(1.0);
         let (a, b, d, e) = (c, c + Vec2::new(w, 0.0), c + Vec2::new(w, h), c + Vec2::new(0.0, h));

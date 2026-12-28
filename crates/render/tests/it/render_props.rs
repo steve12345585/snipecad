@@ -259,7 +259,7 @@ fn modify_reference(d: &mut Drawing, f: impl FnOnce(&mut Entity)) {
 
 /// What a plot of model space draws between x0 and x0 + 5: the layers (indices) it is on.
 fn plotted_at(d: &Drawing, x0: f64) -> Vec<u32> {
-    let l = cadcraft_render::build_plot(d, &Space::Model, &Options::default());
+    let l = snipecad_render::build_plot(d, &Space::Model, &Options::default());
     let mut v: Vec<u32> =
         (0..l.prims.len()).filter(|&i| l.points(&l.prims[i]).iter().all(|q| q.x >= x0 - 0.5 && q.x < x0 + 5.0)).map(|i| l.prim_layers[i]).collect();
     v.dedup();
@@ -359,11 +359,11 @@ fn the_clip_frame_of_a_block_reference_on_a_layer_that_is_off_is_not_plotted() {
     d.header.set_i64("XCLIPFRAME", 1);
     modify_reference(&mut d, |e| {
         if let EntityKind::Insert(ins) = &mut e.kind {
-            ins.clip = Some(cadcraft_doc::ClipBoundary::new(vec![Vec2::new(-2.0, -3.0), Vec2::new(40.0, 3.0)]));
+            ins.clip = Some(snipecad_doc::ClipBoundary::new(vec![Vec2::new(-2.0, -3.0), Vec2::new(40.0, 3.0)]));
         }
     });
     let frame = |d: &Drawing| {
-        let l = cadcraft_render::build_plot(d, &Space::Model, &Options::default());
+        let l = snipecad_render::build_plot(d, &Space::Model, &Options::default());
         l.prims.iter().any(|p| {
             let b = Bounds2::from_points(l.points(p).to_vec());
             b.min.x < -1.0 && b.max.x > 39.0
@@ -371,7 +371,7 @@ fn the_clip_frame_of_a_block_reference_on_a_layer_that_is_off_is_not_plotted() {
     };
     assert!(frame(&d), "layer on: the frame is plotted");
     // On the reference's PDF layer, also with the attributes (drawn and clipped after it) plotted.
-    let l = cadcraft_render::build_plot(&d, &Space::Model, &Options::default());
+    let l = snipecad_render::build_plot(&d, &Space::Model, &Options::default());
     let frame_layers: Vec<u32> = (0..l.prims.len())
         .filter(|&i| {
             let b = Bounds2::from_points(l.points(&l.prims[i]).to_vec());

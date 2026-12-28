@@ -5,10 +5,10 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Block, Common, Drawing, Entity, EntityKind, Handle, Line, Raster, RawTag, Space, Unknown, ole_key};
-use cadcraft_engine::geom::{Vec2, Vec3};
-use cadcraft_engine::{select, spatial};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Block, Common, Drawing, Entity, EntityKind, Handle, Line, Raster, RawTag, Space, Unknown, ole_key};
+use snipecad_engine::geom::{Vec2, Vec3};
+use snipecad_engine::{select, spatial};
 
 /// A drawing of `n` short lines in a row.
 fn lines(n: usize) -> Drawing {

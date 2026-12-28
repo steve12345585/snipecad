@@ -244,7 +244,7 @@ fn placed_number_clears_a_stub_along_a_stroke_but_leaves_a_parallel_one_alone() 
     st.text_fill = 1;
     let masked = dimension_geometry(&d, &st, 1.0);
     let stub = masked.lines_of(LineRole::Dim).next().unwrap();
-    let bar = cadcraft_geom::Line::new(masked.text[1][0], masked.text[1][1]);
+    let bar = snipecad_geom::Line::new(masked.text[1][0], masked.text[1][1]);
     assert!(stub.iter().all(|p| bar.dist(*p) < 1e-9));
     st.text_fill = 0;
     assert!(dimension_geometry(&d, &st, 1.0).lines_of(LineRole::Dim).next().is_none());
@@ -263,7 +263,7 @@ fn placed_number_clears_ink_inside_a_duplicated_contour() {
 
 #[test]
 fn placed_number_clears_only_the_drawn_parts_of_an_outlined_zero() {
-    use cadcraft_doc::{Drawing, Entity, EntityKind, Handle, TextStyle};
+    use snipecad_doc::{Drawing, Entity, EntityKind, Handle, TextStyle};
     let mut doc = Drawing::new_metric();
     let (mut d, mut st) = short_dimension("0", -0.85, 10.0);
     d.style = "Stub".into();
@@ -303,8 +303,8 @@ fn placed_number_clears_a_stub_inside_filled_ink_unless_masked() {
     let zero = &masked.text_glyphs[0];
     assert_eq!(zero.len(), 2);
     for p in stub {
-        assert!(cadcraft_geom::point_in_polygon(&zero[0], *p));
-        assert!(!cadcraft_geom::point_in_polygon(&zero[1], *p));
+        assert!(snipecad_geom::point_in_polygon(&zero[0], *p));
+        assert!(!snipecad_geom::point_in_polygon(&zero[1], *p));
     }
     let visible = short_zero(-0.85, font, 0);
     assert!(visible.lines_of(LineRole::Dim).next().is_none());
@@ -342,7 +342,7 @@ fn placed_number_over_a_missing_piece_of_line_stays_put() {
     let st = DimStyle::iso25();
     let half = dimension_geometry(&d, &DimStyle { suppress_dim1: true, ..st.clone() }, 1.0);
     assert_eq!(half.text_pos, d.text_mid.xy());
-    d.marks.breaks.push(cadcraft_doc::DimBreak { at: d.text_mid, size: 12.0, ..Default::default() });
+    d.marks.breaks.push(snipecad_doc::DimBreak { at: d.text_mid, size: 12.0, ..Default::default() });
     assert_eq!(dimension_geometry(&d, &st, 1.0).text_pos, d.text_mid.xy());
 }
 
@@ -809,13 +809,13 @@ fn an_inspection_frame_takes_the_place_of_the_dimgap_frame() {
 
 #[test]
 fn fence_keeps_angular_inspection_edges_but_omits_rounded_chords() {
-    let drawing = cadcraft_doc::Drawing::new_metric();
+    let drawing = snipecad_doc::Drawing::new_metric();
     for (shape, straight) in [(0, false), (1, true)] {
         let mut dim = lin((0.0, 0.0), (10.0, 0.0), (0.0, 5.0), 0.0);
-        dim.marks.inspect = Some(cadcraft_doc::Inspection { shape, label: "A".into(), rate: "50%".into() });
+        dim.marks.inspect = Some(snipecad_doc::Inspection { shape, label: "A".into(), rate: "50%".into() });
         let geometry = crate::dimension_in(&drawing, &dim);
         let [.., left, right] = geometry.text_marks.as_slice() else { panic!("inspection frame must have two ends") };
-        let entity = cadcraft_doc::Entity::new(cadcraft_doc::Handle(1), cadcraft_doc::EntityKind::Dimension(dim));
+        let entity = snipecad_doc::Entity::new(snipecad_doc::Handle(1), snipecad_doc::EntityKind::Dimension(dim));
         let opts = crate::Options { fill: false, text: false, ..Default::default() };
         let drawn = crate::build_entities_in_viewport(&drawing, [&entity], &opts, &[]);
         let edges = crate::build_straight_entities_in_viewport(&drawing, [&entity], &opts, &[]);
@@ -1347,7 +1347,7 @@ fn jogged_radius_with_nan_radius_draws_no_lines() {
 #[test]
 fn mtext_contents_keep_the_formatting_and_write_the_diameter_sign_as_a_code() {
     let with = |m: &str| DimGeometry { mtext: m.into(), ..DimGeometry::default() };
-    let shown = |m: &str| decode_value(&cadcraft_fonts::plain_mtext(m));
+    let shown = |m: &str| decode_value(&snipecad_fonts::plain_mtext(m));
     for (mtext, contents) in [
         ("⌀60", "%%c60"),
         ("%%c60", "%%c60"),
@@ -1386,7 +1386,7 @@ fn mtext_contents_keep_the_formatting_and_write_the_diameter_sign_as_a_code() {
 #[test]
 fn mtext_contents_reads_stacks_unknown_codes_and_hidden_arguments_as_the_tokenizer_does() {
     let with = |m: &str| DimGeometry { mtext: m.into(), ..DimGeometry::default() };
-    let shown = |m: &str| decode_value(&cadcraft_fonts::plain_mtext(m));
+    let shown = |m: &str| decode_value(&snipecad_fonts::plain_mtext(m));
     // `\H⌀2x;` hides its argument, so the sign in it is not shown and is kept as typed; only the
     // shown sign is written as `%%c`. The exact contents below pin that, so no sign-free check is
     // needed for it.
@@ -1412,7 +1412,7 @@ fn mtext_contents_reads_stacks_unknown_codes_and_hidden_arguments_as_the_tokeniz
 #[test]
 fn a_unicode_escaped_sign_in_a_stack_is_written_as_a_code() {
     let with = |m: &str| DimGeometry { mtext: m.into(), ..DimGeometry::default() };
-    let shown = |m: &str| decode_value(&cadcraft_fonts::plain_mtext(m));
+    let shown = |m: &str| decode_value(&snipecad_fonts::plain_mtext(m));
     for (mtext, contents) in [
         (r"\U+2300", "%%c"),
         (r"%\U+2300", "%%%%%c"),
@@ -1433,7 +1433,7 @@ fn plain_mtext_code_reads_back_as_the_same_plain_text() {
     for plain in ["%%c6", "%%p", "%%%%%%p", "%%d", "⌀6", "%%⌀6", "5%⌀6", "50%%", "100%", ""] {
         let written = DimGeometry::plain_mtext_code(plain);
         assert!(!written.contains('⌀'), "{plain:?}: {written:?}");
-        assert_eq!(decode_value(&cadcraft_fonts::plain_mtext(&written)), plain, "{plain:?} written as {written:?}");
+        assert_eq!(decode_value(&snipecad_fonts::plain_mtext(&written)), plain, "{plain:?} written as {written:?}");
     }
     assert_eq!(DimGeometry::plain_mtext_code("%%c6"), "%%%%c6");
 }

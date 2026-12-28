@@ -214,7 +214,7 @@ fn suggestions(prefix: &str, is_own_command: &dyn Fn(&str) -> bool) -> Vec<Sugge
             continue;
         }
         let matching_alias =
-            c.aliases.iter().copied().filter(|a| a.starts_with(&p) && cadcraft_engine::cmd::resolve_alias(a) == c.id).min_by_key(|a| (a.len(), *a));
+            c.aliases.iter().copied().filter(|a| a.starts_with(&p) && snipecad_engine::cmd::resolve_alias(a) == c.id).min_by_key(|a| (a.len(), *a));
         if let Some(alias) = matching_alias {
             alias_matches.push((alias.to_string(), c, false));
         }
@@ -1421,7 +1421,7 @@ mod tests {
 
     #[test]
     fn the_keypad_comma_is_a_point_at_the_command_line_but_not_in_a_text_prompt() {
-        use cadcraft_engine::geom::Vec2;
+        use snipecad_engine::geom::Vec2;
         // The keypad's decimal key under a German layout on the desktop: no physical key, a comma typed.
         let keypad = || {
             vec![
@@ -1459,7 +1459,7 @@ mod tests {
 
     #[test]
     fn the_keypad_comma_follows_the_prompt_in_force_when_it_is_typed() {
-        use cadcraft_engine::geom::Vec2;
+        use snipecad_engine::geom::Vec2;
         let enter = |pressed| Event::Key { key: Key::Enter, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
         let keypad = Event::Key { key: Key::Comma, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
         let ctx = egui::Context::default();
@@ -1477,7 +1477,7 @@ mod tests {
 
     #[test]
     fn the_keypad_comma_is_a_point_at_a_prompt_that_takes_no_text() {
-        use cadcraft_engine::geom::Vec2;
+        use snipecad_engine::geom::Vec2;
         let keypad = Event::Key { key: Key::Comma, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);

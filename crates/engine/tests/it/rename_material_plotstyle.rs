@@ -10,11 +10,11 @@
 //! plot style or plot styles in a colour-dependent table (GUID-79BA202E). The messages for those
 //! are the siblings' (layer 0, linetypes ByLayer/ByBlock), not measured for these types.
 
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use std::sync::Arc;
 
-use cadcraft_engine::doc::foreign::{Foreign, ForeignObject};
-use cadcraft_engine::doc::{Drawing, EntityKind, Handle, LayerState, RawTag};
+use snipecad_engine::doc::foreign::{Foreign, ForeignObject};
+use snipecad_engine::doc::{Drawing, EntityKind, Handle, LayerState, RawTag};
 use serde_json::json;
 
 /// DXF groups as (code, value), from text with one group per two lines.
@@ -44,7 +44,7 @@ fn with_materials() -> Session {
 fn with_materials_named(names: &[(&str, &str)]) -> Session {
     let mut s = Session::new();
     s.execute("line", &json!({ "points": [[0, 0], [5, 0]] })).unwrap();
-    let mut g = groups(&cadcraft_io::write_dxf(s.doc().unwrap()));
+    let mut g = groups(&snipecad_io::write_dxf(s.doc().unwrap()));
     let g2 = |c: &str, v: &str| (c.to_string(), v.to_string());
     // The class, first in CLASSES.
     let classes = at(&g, 0, "2", "CLASSES") + 1;
@@ -87,7 +87,7 @@ fn with_materials_named(names: &[(&str, &str)]) -> Session {
     }
     let end = at(&g, objects, "0", "ENDSEC");
     g.splice(end..end, objs);
-    let d = cadcraft_io::read_dxf(text(&g).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(text(&g).as_bytes()).unwrap();
     let mut s = Session::empty();
     s.open_drawing(d, "materials", None);
     s
@@ -129,7 +129,7 @@ fn a_material_renames_in_its_dictionary_and_object_and_survives_a_save() {
     assert_eq!(material_names(d), ["ByBlock", "ByLayer", "Global", "Iron", "Glass"]);
     assert_eq!(line_material(d), "Iron", "the line still names the renamed material");
     // DXF: the renamed dictionary key and MATERIAL name are written; the line still points at it.
-    let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(d).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(snipecad_io::write_dxf(d).as_bytes()).unwrap();
     assert_eq!(material_names(&back), ["ByBlock", "ByLayer", "Global", "Iron", "Glass"]);
     assert_eq!(line_material(&back), "Iron");
     // UNDO takes the whole rename back.
@@ -142,10 +142,10 @@ fn a_material_renames_in_its_dictionary_and_object_and_survives_a_save() {
 fn a_dwg_save_drops_materials_whether_renamed_or_not() {
     // The DWG writer drops other programs' class objects, MATERIAL among them (gaps FF1), on main
     // as well: a renamed material fares as an unrenamed one, and nothing fails.
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let through_dwg = |s: &Session| {
-        let bytes = cadcraft_io::write(s.doc().unwrap(), "materials.dwg").unwrap();
-        material_names(&cadcraft_io::read(&bytes, "materials.dwg").unwrap())
+        let bytes = snipecad_io::write(s.doc().unwrap(), "materials.dwg").unwrap();
+        material_names(&snipecad_io::read(&bytes, "materials.dwg").unwrap())
     };
     let mut s = with_materials();
     let plain = through_dwg(&s);
@@ -332,7 +332,7 @@ fn a_plot_style_renames_everywhere_the_drawing_names_it() {
     assert_eq!(plot_styles(s.doc().unwrap()), ["layer Ink", "model Ink", "model Pen2", "block Ink", "state Ink", "current Ink"]);
     // DXF keeps the renamed names (the plot style dictionary is written from them).
     // CPLOTSTYLE is not written to DXF (on main before this change too), so it is left out here.
-    let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
     let mut got: Vec<String> = plot_styles(&back).into_iter().filter(|p| !p.starts_with("current")).collect();
     got.sort();
     assert_eq!(got, ["block Ink", "layer Ink", "model Ink", "model Pen2", "state Ink"]);
@@ -342,11 +342,11 @@ fn a_plot_style_renames_everywhere_the_drawing_names_it() {
 
 #[test]
 fn a_renamed_plot_style_survives_a_dwg_save() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut s = with_plot_styles();
     said(&mut s, "-RENAME P Pen2 Thin\n");
-    let bytes = cadcraft_io::write(s.doc().unwrap(), "styles.dwg").unwrap();
-    let back = cadcraft_io::read(&bytes, "styles.dwg").unwrap();
+    let bytes = snipecad_io::write(s.doc().unwrap(), "styles.dwg").unwrap();
+    let back = snipecad_io::read(&bytes, "styles.dwg").unwrap();
     let styles: Vec<&str> = back.model.iter().map(|e| e.common.plot_style.as_str()).collect();
     assert!(styles.contains(&"Thin") && !styles.contains(&"Pen2"), "{styles:?}");
     assert_eq!(back.layer("Walls").unwrap().plot_style, "Pen1");
@@ -356,7 +356,7 @@ fn a_renamed_plot_style_survives_a_dwg_save() {
 /// FFB0) that names plot style Pen1 by its dictionary entry's handle (group 390), as read from a file.
 fn with_kept_widget() -> Session {
     let s = with_plot_styles();
-    let mut g = groups(&cadcraft_io::write_dxf(s.doc().unwrap()));
+    let mut g = groups(&snipecad_io::write_dxf(s.doc().unwrap()));
     let g2 = |c: &str, v: &str| (c.to_string(), v.to_string());
     let classes = at(&g, 0, "2", "CLASSES") + 1;
     let class = [g2("0", "CLASS"), g2("1", "ACME_WIDGET"), g2("2", "AcmeWidget"), g2("3", "ACME"), g2("90", "0"), g2("280", "0"), g2("281", "1")];
@@ -380,7 +380,7 @@ fn with_kept_widget() -> Session {
     ];
     let next = line + 1 + g[line + 1..].iter().position(|(c, _)| c == "0").unwrap();
     g.splice(next..next, widget);
-    let mut d = cadcraft_io::read_dxf(text(&g).as_bytes()).unwrap();
+    let mut d = snipecad_io::read_dxf(text(&g).as_bytes()).unwrap();
     d.header.set_i64("PSTYLEMODE", 0);
     let mut s2 = Session::empty();
     s2.open_drawing(d, "widget", None);
@@ -399,7 +399,7 @@ fn an_object_kept_as_read_keeps_its_renamed_plot_style() {
     assert_eq!(widget_style(s2.doc().unwrap()).as_deref(), Some("Pen1"));
     said(&mut s2, "-RENAME P Pen1 Ink\n");
     assert_eq!(widget_style(s2.doc().unwrap()).as_deref(), Some("Ink"));
-    let back = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s2.doc().unwrap()).as_bytes()).unwrap();
+    let back = snipecad_io::read_dxf(snipecad_io::write_dxf(s2.doc().unwrap()).as_bytes()).unwrap();
     assert_eq!(widget_style(&back).as_deref(), Some("Ink"), "saved with the renamed entry");
 }
 
@@ -693,7 +693,7 @@ fn make_blk_an_xref(s: &mut Session, style: &str) {
     let blk = Arc::make_mut(d.blocks.get_mut("Blk").unwrap());
     blk.xref_path = Some("x.dxf".into());
     let h = blk.entities.iter().next().unwrap().handle;
-    blk.entities.modify(h, |e: &mut cadcraft_engine::doc::Entity| e.common.plot_style = style.to_string());
+    blk.entities.modify(h, |e: &mut snipecad_engine::doc::Entity| e.common.plot_style = style.to_string());
 }
 
 /// An xref layer (`X|Name`, what loading an xref makes) holding plot style `style`.
@@ -736,7 +736,7 @@ fn an_xref_layers_plot_style_renames_as_the_layer_is_saved_with_it() {
     add_xref_layer(&mut s, "XLayer");
     s.execute("rename", &json!({ "table": "plotstyle", "from": "XLayer", "to": "Free" })).unwrap();
     assert_eq!(s.doc().unwrap().layer("X|Walls").unwrap().plot_style, "Free");
-    let saved = groups(&cadcraft_io::write_dxf(s.doc().unwrap()));
+    let saved = groups(&snipecad_io::write_dxf(s.doc().unwrap()));
     assert!(saved.iter().any(|(c, v)| c == "3" && v == "Free"), "the plot style dictionary has the new name");
     assert!(!saved.iter().any(|(c, v)| c == "3" && v == "XLayer"), "and not the old");
 }

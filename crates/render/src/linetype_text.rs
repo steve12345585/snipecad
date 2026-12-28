@@ -100,7 +100,7 @@ pub fn texts_within(d: &Drawing, pts: &[Vec2], lt: &Linetype, scale: f64, min_pa
                 if how == Layout::Open {
                     // The phase of an open run may put an anchor from the preceding period
                     // inside the first dash. Its shape would start outside the entity.
-                    let pad = gap * cadcraft_doc::library::SOFT_INSULATION_END_PAD_RATIO;
+                    let pad = gap * snipecad_doc::library::SOFT_INSULATION_END_PAD_RATIO;
                     let eps = (gap * 1e-9).max(1e-9);
                     if start - pad < -eps || s + pad > len + eps || !wanted(start - pad, s + pad) {
                         continue;
@@ -198,8 +198,8 @@ fn elements(d: &Drawing, lt: &Linetype, scale: f64) -> Vec<Element> {
             && let Some(local) = shape(d, el, scale)
         {
             let gap = -el.length * scale;
-            let gap = (cadcraft_doc::library::is_soft_insulation(lt)
-                && cadcraft_doc::library::is_soft_insulation_gap(el)
+            let gap = (snipecad_doc::library::is_soft_insulation(lt)
+                && snipecad_doc::library::is_soft_insulation_gap(el)
                 && (local.width - gap).abs() <= gap * 1e-9)
                 .then_some(gap);
             out.push(Element {
@@ -338,7 +338,7 @@ mod tests {
     #[test]
     fn soft_insulation_cells_join_on_open_and_closed_curves() {
         let d = Drawing::new_metric();
-        let lt = cadcraft_doc::library::standard_linetypes_for(&d).into_iter().find(cadcraft_doc::library::is_soft_insulation).unwrap();
+        let lt = snipecad_doc::library::standard_linetypes_for(&d).into_iter().find(snipecad_doc::library::is_soft_insulation).unwrap();
         for (sweep, how) in [(std::f64::consts::FRAC_PI_2, Layout::Open), (std::f64::consts::TAU, Layout::Closed { anchor: 10.0 })] {
             let mut pts: Vec<_> = (0..=128)
                 .map(|i| {
@@ -395,14 +395,14 @@ mod tests {
     #[test]
     fn soft_insulation_fills_only_complete_gaps_at_every_scale() {
         let d = Drawing::new_metric();
-        let lt = cadcraft_doc::library::standard_linetypes_for(&d).into_iter().find(|l| l.name == "SOFT_INSULATION_100").unwrap();
+        let lt = snipecad_doc::library::standard_linetypes_for(&d).into_iter().find(|l| l.name == "SOFT_INSULATION_100").unwrap();
         for scale in [0.5, 1.0, 1.4, 2.0] {
             let period = lt.pattern_length() * scale;
             for repeats in [1.0, 1.25, 1.9, 2.0, 20.7, 100.4] {
                 let len = period * repeats;
                 let end = Vec2::new(len, 0.0);
                 let shapes = texts(&d, &[Vec2::ZERO, end], &lt, scale, 0.0, Layout::Open);
-                let expected = (repeats - 2.0 * cadcraft_doc::library::SOFT_INSULATION_END_PAD_RATIO + 1e-9).floor().max(0.0) as usize;
+                let expected = (repeats - 2.0 * snipecad_doc::library::SOFT_INSULATION_END_PAD_RATIO + 1e-9).floor().max(0.0) as usize;
                 assert_eq!(shapes.len(), expected, "scale {scale}, repeats {repeats}");
                 for pair in shapes.windows(2) {
                     let end = pair[0].strokes[0].last().unwrap();
@@ -410,10 +410,10 @@ mod tests {
                     assert!((*end - start).len() < 1e-7, "a seam between cells");
                 }
                 for sh in &shapes {
-                    let b = cadcraft_geom::Bounds2::from_points(sh.strokes.iter().flatten().copied());
+                    let b = snipecad_geom::Bounds2::from_points(sh.strokes.iter().flatten().copied());
                     assert!(b.min.x >= -1e-7 && b.max.x <= len + 1e-7, "{b:?}");
                     assert!((b.height() - 100.0 * scale).abs() < 1e-7, "{b:?}");
-                    let expected_width = -lt.pattern[1].length * scale * (1.0 + 2.0 * cadcraft_doc::library::SOFT_INSULATION_END_PAD_RATIO);
+                    let expected_width = -lt.pattern[1].length * scale * (1.0 + 2.0 * snipecad_doc::library::SOFT_INSULATION_END_PAD_RATIO);
                     assert!((b.width() - expected_width).abs() < 1e-7, "{b:?}");
                 }
             }
@@ -424,7 +424,7 @@ mod tests {
         let shapes = texts(&d, &[end, start], &lt, 1.0, 0.0, Layout::Open);
         assert_eq!(shapes.len(), 7);
         for sh in &shapes {
-            let b = cadcraft_geom::Bounds2::from_points(sh.strokes.iter().flatten().copied());
+            let b = snipecad_geom::Bounds2::from_points(sh.strokes.iter().flatten().copied());
             assert!(b.min.y >= -1e-7 && b.max.y <= end.y + 1e-7);
             assert!((b.width() - 100.0).abs() < 1e-7);
         }

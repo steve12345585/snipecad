@@ -1,8 +1,8 @@
 //! The Layers palette's layer state dropdown (#4361): it lists the drawing's saved layer states and
 //! picking one restores it, as the Layer Properties Manager's state list does.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::{Key, Modifiers, vec2};
 use egui_kittest::Harness;
@@ -21,7 +21,7 @@ fn picking_a_saved_state_in_the_palette_restores_it() {
     app.run("layer.new", json!({ "name": "Walls" })).unwrap();
     app.run("layerstate.save", json!({ "name": "Plan view" })).unwrap();
     app.run("layer.set", json!({ "name": "Walls", "on": false })).unwrap();
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
@@ -47,7 +47,7 @@ fn a_state_covering_only_some_properties_is_shown_once_restored() {
     app.run("layer.new", json!({ "name": "Walls", "color": 1 })).unwrap();
     app.run("layerstate.save", json!({ "name": "On only", "mask": 1 })).unwrap();
     app.run("layer.set", json!({ "name": "Walls", "on": false, "color": 3 })).unwrap();
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
@@ -66,7 +66,7 @@ fn a_state_covering_only_some_properties_is_shown_once_restored() {
 #[test]
 fn the_dropdown_says_so_when_there_are_no_saved_states() {
     let app = CadApp::new(Session::default(), Services::default());
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
@@ -93,7 +93,7 @@ fn a_long_state_name_stays_inside_the_dropdown_and_is_shown_whole_on_hover() {
     let name = "Plan view with the furniture and ceiling grid and every annotation layer switched on for review";
     let mut app = CadApp::new(Session::default(), Services::default());
     app.run("layerstate.save", json!({ "name": name })).unwrap();
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
@@ -122,7 +122,7 @@ fn the_box_names_the_state_just_picked_when_several_match() {
     app.run("layerstate.save", json!({ "name": "On only", "mask": 1 })).unwrap();
     app.run("layerstate.save", json!({ "name": "Plan" })).unwrap();
     app.run("layer.set", json!({ "name": "Walls", "on": false })).unwrap();
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
@@ -151,7 +151,7 @@ fn two_matching_states() -> Harness<'static, CadApp> {
     app.run("layer.new", json!({ "name": "Walls", "color": 1 })).unwrap();
     app.run("layerstate.save", json!({ "name": "On only", "mask": 1 })).unwrap();
     app.run("layerstate.save", json!({ "name": "Plan" })).unwrap();
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
@@ -234,7 +234,7 @@ fn arrow_keys_move_through_the_state_list() {
         app.run("layer.set", json!({ "name": "Walls", "on": true })).unwrap();
     }
     app.run("layer.set", json!({ "name": "Walls", "color": 3 })).unwrap();
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(SCREEN).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);

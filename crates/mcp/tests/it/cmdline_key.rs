@@ -79,7 +79,7 @@ fn an_accepted_line_does_not_report_another_refusal() {
 /// Escape succeeds whatever the `*error*` of the routine it ends goes on to do.
 #[test]
 fn escape_does_not_report_what_an_error_handler_was_refused() {
-    let dir = std::env::temp_dir().join(format!("cadcraft-escape-refusal-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-escape-refusal-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let script = dir.join("cleanup.scr");
     std::fs::write(&script, "circle 0,0 0 5\n").unwrap();

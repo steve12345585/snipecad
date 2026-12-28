@@ -32,7 +32,7 @@ prove it is the app, before it sends anything else on the connection:
 ```
 
 `hello` needs no token and doesn't count as showing it. The proof is HMAC-SHA-256 keyed with the
-session token, over the bytes `cadcraft control server proof v1` and a newline followed by the
+session token, over the bytes `snipecad control server proof v1` and a newline followed by the
 nonce, in lowercase hexadecimal. A client that computes the same value from the token file knows the
 server holds the token; use a fresh random nonce each time. A `hello` without a valid nonce gets an
 error and the connection is closed. On the `--control` server the MCP bridge sends a `hello` on every
@@ -187,7 +187,7 @@ other dimension properties). On a leader the `DSTYLE` list of its `ACAD` run (a 
 group followed by `1002 {`) holds its dimension-style overrides in the same way: `ACAD` data
 with such a list is refused and nothing changes, while the rest of a leader's `ACAD` data can
 be set and is kept beside the overrides. `ACAD` data on any other object is kept as it is. On a
-hatch, `CADCRAFT_HATCH_FROZEN` (the frozen layers it is traced without) may only be given back as
+hatch, `SNIPECAD_HATCH_FROZEN` (the frozen layers it is traced without) may only be given back as
 it is: a call that would add, change or remove it is refused. The change is
 one undo step, like any other property edit. In AutoLISP the same data is the `-3` group of `entget`, `entmod` and `entmake`
 (see [autolisp.md](autolisp.md)).

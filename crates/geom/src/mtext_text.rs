@@ -40,7 +40,7 @@ pub fn plain_mtext(s: &str) -> String {
 }
 
 /// Approximate the unwrapped `(width, height)` of the text an MTEXT shows, following the rules
-/// `cadcraft_fonts::layout_mtext_with` lays it out by. `width_factor` and `oblique` (radians) are the
+/// `snipecad_fonts::layout_mtext_with` lays it out by. `width_factor` and `oblique` (radians) are the
 /// text style's. Every drawn character advances `advance` text heights at its own height, width
 /// factor and tracking, so inline `\H`, `\W` and `\T` codes (absolute or relative, nested groups
 /// restored at their closing brace) scale the run that follows them; tracking that draws characters
@@ -86,7 +86,7 @@ pub struct MTextSize {
 }
 
 /// How far the deepest stroke-font descender reaches below the baseline, in text heights: 2 grid
-/// units under a cap height of 6 (`stroke.rs` in `cadcraft-fonts`, whose `CAP` is 6). It is a copy
+/// units under a cap height of 6 (`stroke.rs` in `snipecad-fonts`, whose `CAP` is 6). It is a copy
 /// because `geom` sits below `fonts`. An underline is drawn at 0.2 heights below the baseline
 /// (`seg_shape` in `fonts/src/mtext.rs`), so the descent covers it.
 const DESCENT: f64 = 2.0 / 6.0;

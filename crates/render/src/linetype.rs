@@ -203,13 +203,13 @@ fn scaled(lt: &Linetype, scale: f64, min_pattern: f64) -> Option<Vec<f64>> {
 /// Avoid drawing only the first part of a very long insulation run when the complex-shape
 /// placement limit would be reached. The whole run falls back to its centre line instead.
 fn insulation_limit(lt: &Linetype, pattern: &[f64], len: f64) -> bool {
-    cadcraft_doc::library::is_soft_insulation(lt) && len / pattern.iter().map(|x| x.abs()).sum::<f64>() + 2.0 > crate::linetype_text::MAX_TEXTS as f64
+    snipecad_doc::library::is_soft_insulation(lt) && len / pattern.iter().map(|x| x.abs()).sum::<f64>() + 2.0 > crate::linetype_text::MAX_TEXTS as f64
 }
 
 /// Centre complete cells inside an open run, including clearance for the first and last
 /// rounded lobes that project past the shape's advance. Returns the end margin.
 fn insulation_margin(len: f64, period: f64) -> Option<f64> {
-    let pad = period * cadcraft_doc::library::SOFT_INSULATION_END_PAD_RATIO;
+    let pad = period * snipecad_doc::library::SOFT_INSULATION_END_PAD_RATIO;
     let count = ((len - 2.0 * pad) / period + 1e-9).floor();
     let margin = (len - count * period) * 0.5;
     // Do not accept a cell that texts_within would then reject for extending outside the run.
@@ -288,7 +288,7 @@ pub(crate) fn apply_as(pts: &[Vec2], lt: &Linetype, scale: f64, min_pattern: f64
         budget.refused();
         return None;
     }
-    if cadcraft_doc::library::is_soft_insulation(lt) {
+    if snipecad_doc::library::is_soft_insulation(lt) {
         let elements = visits(len, &pattern, min_pattern)?;
         if elements > MAX_ELEMENTS {
             budget.refused();
@@ -322,7 +322,7 @@ pub(crate) fn ranges(len: f64, lt: &Linetype, scale: f64, min_pattern: f64, how:
         return Some(Vec::new());
     }
     // A filled wide polyline cannot carry this stroke-only profile; keep its band visible.
-    if !len.is_finite() || len <= 0.0 || cadcraft_doc::library::is_soft_insulation(lt) {
+    if !len.is_finite() || len <= 0.0 || snipecad_doc::library::is_soft_insulation(lt) {
         return None;
     }
     let pattern = scaled(lt, scale, min_pattern)?;
@@ -340,7 +340,7 @@ pub fn phase(len: f64, lt: &Linetype, scale: f64, min_pattern: f64, how: Layout)
         return None;
     }
     visits(len, &pattern, min_pattern).filter(|v| *v <= MAX_ELEMENTS)?;
-    if how == Layout::Open && cadcraft_doc::library::is_soft_insulation(lt) {
+    if how == Layout::Open && snipecad_doc::library::is_soft_insulation(lt) {
         return insulation_margin(len, period).map(|margin| (margin, 1.0));
     }
     let first = pattern.first().copied().unwrap_or(0.0);
@@ -571,7 +571,7 @@ mod tests {
 
     #[test]
     fn soft_insulation_reports_a_refused_shared_dash_budget() {
-        let lt = cadcraft_doc::library::standard_linetypes().into_iter().find(cadcraft_doc::library::is_soft_insulation).unwrap();
+        let lt = snipecad_doc::library::standard_linetypes().into_iter().find(snipecad_doc::library::is_soft_insulation).unwrap();
         let pts = [Vec2::ZERO, Vec2::new(100.0 * lt.pattern_length(), 0.0)];
         let mut b = Left { left: 0, refused: 0 };
         for how in [Layout::Open, Layout::Closed { anchor: 0.0 }] {

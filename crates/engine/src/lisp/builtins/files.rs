@@ -242,7 +242,7 @@ mod tests {
     #[test]
     fn write_does_not_follow_a_symlink() {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let dir = std::env::temp_dir().join(format!("cadcraft-lispsym-{}-{nanos}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-lispsym-{}-{nanos}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         let target = dir.join("target.txt");
         std::fs::write(&target, "precious").unwrap();

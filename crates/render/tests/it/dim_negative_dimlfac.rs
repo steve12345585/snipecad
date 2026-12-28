@@ -1,9 +1,9 @@
 //! What is drawn for a dimension with a negative DIMLFAC (#4148): on a layout its number is scaled
 //! by the absolute value; in model space, and so in a layout's viewport, it is not scaled.
 
-use cadcraft_doc::{Common, DimKind, DimStyle, Dimension, Drawing, EntityKind, Space, Viewport};
-use cadcraft_geom::{Vec2, Vec3};
-use cadcraft_render::{Options, VIEWPORT_CONTENT, build, build_plot};
+use snipecad_doc::{Common, DimKind, DimStyle, Dimension, Drawing, EntityKind, Space, Viewport};
+use snipecad_geom::{Vec2, Vec3};
+use snipecad_render::{Options, VIEWPORT_CONTENT, build, build_plot};
 
 fn layout() -> Space {
     Space::Paper("Layout1".into())

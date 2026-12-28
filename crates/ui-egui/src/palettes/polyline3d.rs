@@ -1,7 +1,7 @@
 //! The Properties rows of one 3D polyline (#4005): a vertex to look at, its coordinates, and the
 //! polyline's length and whether it is closed.
 
-use cadcraft_doc::{EntityKind, Polyline3d};
+use snipecad_doc::{EntityKind, Polyline3d};
 use egui::vec2;
 use serde_json::{Value, json};
 

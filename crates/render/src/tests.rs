@@ -35,21 +35,21 @@ fn unresolved_xref_insert_draws_its_path_as_text() {
     // AutoCAD shows the stored path at the insertion point of an xref block it
     // cannot find; an ordinary empty block draws nothing.
     let mut d = Drawing::new_metric();
-    let mut blk = cadcraft_doc::Block::new("MYXREF");
+    let mut blk = snipecad_doc::Block::new("MYXREF");
     blk.xref_path = Some("..\\xsections\\myxref.dwg".into());
-    blk.xref_status = cadcraft_doc::XrefStatus::NotFound;
+    blk.xref_status = snipecad_doc::XrefStatus::NotFound;
     d.blocks.insert("MYXREF".into(), std::sync::Arc::new(blk));
-    d.blocks.insert("EMPTY".into(), std::sync::Arc::new(cadcraft_doc::Block::new("EMPTY")));
+    d.blocks.insert("EMPTY".into(), std::sync::Arc::new(snipecad_doc::Block::new("EMPTY")));
     d.add(
         &Space::Model,
         Common::default(),
-        EntityKind::Insert(cadcraft_doc::Insert { block: "MYXREF".into(), insert: Vec3::new(10.0, 20.0, 0.0), ..Default::default() }),
+        EntityKind::Insert(snipecad_doc::Insert { block: "MYXREF".into(), insert: Vec3::new(10.0, 20.0, 0.0), ..Default::default() }),
     )
     .unwrap();
     d.add(
         &Space::Model,
         Common::default(),
-        EntityKind::Insert(cadcraft_doc::Insert { block: "EMPTY".into(), insert: Vec3::new(10.0, 60.0, 0.0), ..Default::default() }),
+        EntityKind::Insert(snipecad_doc::Insert { block: "EMPTY".into(), insert: Vec3::new(10.0, 60.0, 0.0), ..Default::default() }),
     )
     .unwrap();
     let l = build(&d, &Space::Model, &Options::default());
@@ -70,7 +70,7 @@ fn unresolved_xref_insert_draws_its_path_as_text() {
     // Unloaded: kept, but no label (and nothing else to draw).
     {
         let blk = std::sync::Arc::make_mut(d.blocks.get_mut("MYXREF").unwrap());
-        blk.xref_status = cadcraft_doc::XrefStatus::Unloaded;
+        blk.xref_status = snipecad_doc::XrefStatus::Unloaded;
     }
     let l = build(&d, &Space::Model, &Options::default());
     assert!(l.prims.is_empty(), "unloaded xref draws no label: {} prims", l.prims.len());
@@ -589,7 +589,7 @@ fn layout_viewport_frozen_layer_and_id1() {
 fn dynamic_constraints_are_drawn_on_screen_and_not_plotted() {
     let mut d = Drawing::new_imperial();
     d.ensure_layer("*LayerNameForDynamicConstraint");
-    let line = |a: f64| EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(0.0, a, 0.0), b: Vec3::new(10.0, a, 0.0) });
+    let line = |a: f64| EntityKind::Line(snipecad_doc::Line { a: Vec3::new(0.0, a, 0.0), b: Vec3::new(10.0, a, 0.0) });
     d.add(&Space::Model, Common::default(), line(0.0)).unwrap();
     let on = Common { layer: "*LayerNameForDynamicConstraint".into(), ..Default::default() };
     let c = d.add(&Space::Model, on, line(5.0)).unwrap();
@@ -629,7 +629,7 @@ fn plotted_paper_space_point_width(pdsize: f64, upper_y: f64) -> f64 {
     let paper = Space::Paper("Layout1".into());
     d.header.set_i64("PDMODE", 65); // Square without the centre dot.
     d.header.set_f64("PDSIZE", pdsize);
-    let point = EntityKind::Point(cadcraft_doc::Point { p: Vec3::new(25.0, 75.0, 0.0), angle: 0.0 });
+    let point = EntityKind::Point(snipecad_doc::Point { p: Vec3::new(25.0, 75.0, 0.0), angle: 0.0 });
     let handle = d.add(&paper, Common::default(), point).unwrap();
     for (id, y) in [(2, 75.0), (3, upper_y)] {
         let viewport = vp(Vec2::new(100.0, y), 120.0, 60.0, Vec2::ZERO, 60.0, id);
@@ -667,7 +667,7 @@ fn plotted_lower_viewport_point_diameter(pdsize: f64, upper_y: f64, lower_view_h
     let paper = Space::Paper("Layout1".into());
     d.header.set_i64("PDMODE", 32);
     d.header.set_f64("PDSIZE", pdsize);
-    d.add(&Space::Model, Common::default(), EntityKind::Point(cadcraft_doc::Point { p: Vec3::ZERO, angle: 0.0 })).unwrap();
+    d.add(&Space::Model, Common::default(), EntityKind::Point(snipecad_doc::Point { p: Vec3::ZERO, angle: 0.0 })).unwrap();
     for (id, y) in [(2, 75.0), (3, upper_y)] {
         let view_height = if id == 2 { lower_view_height } else { 60.0 };
         let viewport = vp(Vec2::new(100.0, y), 120.0, 60.0, Vec2::ZERO, view_height, id);
@@ -770,13 +770,13 @@ fn hostile_viewports_do_not_panic() {
 }
 
 /// A block line from `a` to `b` (z = 0) with handle `handle`.
-fn block_line(handle: u64, a: Vec2, b: Vec2) -> cadcraft_doc::Entity {
-    block_entity(handle, Common::default(), EntityKind::Line(cadcraft_doc::Line { a: a.to3(0.0), b: b.to3(0.0) }))
+fn block_line(handle: u64, a: Vec2, b: Vec2) -> snipecad_doc::Entity {
+    block_entity(handle, Common::default(), EntityKind::Line(snipecad_doc::Line { a: a.to3(0.0), b: b.to3(0.0) }))
 }
 
 /// A block `name` of `n` lines a unit long, 10 units apart along x, at height `y`.
-fn spread_block(name: &str, n: u64, y: f64) -> cadcraft_doc::Block {
-    let mut blk = cadcraft_doc::Block::new(name);
+fn spread_block(name: &str, n: u64, y: f64) -> snipecad_doc::Block {
+    let mut blk = snipecad_doc::Block::new(name);
     for i in 0..n {
         let x = i as f64 * 10.0;
         blk.entities.push(block_line(i + 1, Vec2::new(x, y), Vec2::new(x + 1.0, y)));
@@ -828,10 +828,10 @@ fn a_block_seen_through_a_small_viewport_builds_only_what_reaches_it() {
 #[test]
 fn splines_in_a_block_are_culled_by_their_control_points() {
     let mut d = Drawing::new_imperial();
-    let mut blk = cadcraft_doc::Block::new("SPL");
+    let mut blk = snipecad_doc::Block::new("SPL");
     for i in 0..1_000u64 {
         let x = i as f64 * 10.0;
-        let s = cadcraft_geom::Spline::from_control(vec![Vec2::new(x, 0.0), Vec2::new(x + 1.0, 3.0), Vec2::new(x + 2.0, 0.0)], 2);
+        let s = snipecad_geom::Spline::from_control(vec![Vec2::new(x, 0.0), Vec2::new(x + 1.0, 3.0), Vec2::new(x + 2.0, 0.0)], 2);
         blk.entities.push(block_entity(i + 1, Common::default(), EntityKind::Spline(s)));
     }
     d.blocks.insert("SPL".into(), std::sync::Arc::new(blk));
@@ -849,7 +849,7 @@ fn splines_in_a_block_are_culled_by_their_control_points() {
 fn a_rounded_spline_sample_can_reach_beyond_its_control_box() {
     let d = Drawing::new_metric();
     let x = 1.1e16;
-    let s = cadcraft_geom::Spline::from_control(vec![Vec2::new(x, 0.0), Vec2::new(x, 1.0)], 1);
+    let s = snipecad_geom::Spline::from_control(vec![Vec2::new(x, 0.0), Vec2::new(x, 1.0)], 1);
     let xf = Mat3 { e: -x, ..Mat3::IDENTITY };
     let sample = xf.apply(s.eval(9.0 / 63.0));
     let win = Bounds2::new(Vec2::new(1.5, 0.0), Vec2::new(2.5, 1.0));
@@ -865,11 +865,11 @@ fn a_layout_viewport_keeps_a_spline_near_a_rounded_block_origin() {
     let point_count = |include_spline: bool| {
         let mut d = Drawing::new_metric();
         let x = 1.1e16;
-        let mut blk = cadcraft_doc::Block::new("LOCAL");
+        let mut blk = snipecad_doc::Block::new("LOCAL");
         blk.base = Vec3::new(x, 0.0, 0.0);
         blk.entities.push(block_line(1, Vec2::new(x + 2.0, 0.25), Vec2::new(x + 2.0, 0.75)));
         if include_spline {
-            let spline = cadcraft_geom::Spline::from_control(vec![Vec2::new(x, 0.0), Vec2::new(x, 1.0)], 1);
+            let spline = snipecad_geom::Spline::from_control(vec![Vec2::new(x, 0.0), Vec2::new(x, 1.0)], 1);
             blk.entities.push(block_entity(2, Common::default(), EntityKind::Spline(spline)));
         }
         d.blocks.insert("LOCAL".into(), std::sync::Arc::new(blk));
@@ -905,7 +905,7 @@ fn minsert_copies_outside_a_viewport_are_not_built() {
 #[test]
 fn a_turned_scaled_reference_is_culled_where_it_draws() {
     let mut d = Drawing::new_imperial();
-    let mut blk = cadcraft_doc::Block::new("B");
+    let mut blk = snipecad_doc::Block::new("B");
     // Block (50, 0)-(60, 0), turned 90 degrees and scaled 0.1: model (0, 5)-(0, 6).
     blk.entities.push(block_line(1, Vec2::new(50.0, 0.0), Vec2::new(60.0, 0.0)));
     // Block (0, -2)-(0, 2), in the window as it stands: model (0.2, 0)-(-0.2, 0).
@@ -930,7 +930,7 @@ fn a_turned_scaled_reference_is_culled_where_it_draws() {
 fn culling_hostile_reference_transforms_draws_rather_than_skips() {
     for scale in [Vec3::new(f64::NAN, 1.0, 1.0), Vec3::new(1e308, 1e308, 1.0), Vec3::new(0.0, 0.0, 1.0)] {
         let mut d = Drawing::new_imperial();
-        let mut blk = cadcraft_doc::Block::new("B");
+        let mut blk = snipecad_doc::Block::new("B");
         blk.entities.push(block_line(1, Vec2::new(-1.0, -1.0), Vec2::new(1.0, 1.0)));
         d.blocks.insert("B".into(), std::sync::Arc::new(blk));
         let EntityKind::Insert(mut ins) = insert_of("B") else { panic!("an insert") };
@@ -940,14 +940,14 @@ fn culling_hostile_reference_transforms_draws_rather_than_skips() {
         let _ = plot_within(&d, &paper, MAX_DISPLAY_POINTS);
     }
     let mut d = Drawing::new_imperial();
-    let mut tall = cadcraft_doc::Block::new("TALL");
+    let mut tall = snipecad_doc::Block::new("TALL");
     let red = Common { color: Color::Index(1), ..Common::default() };
-    tall.entities.push(block_entity(1, red, EntityKind::Circle(cadcraft_doc::Circle { center: Vec3::ZERO, radius: 2.0 })));
+    tall.entities.push(block_entity(1, red, EntityKind::Circle(snipecad_doc::Circle { center: Vec3::ZERO, radius: 2.0 })));
     d.blocks.insert("TALL".into(), std::sync::Arc::new(tall));
     let EntityKind::Insert(mut ins) = insert_of("TALL") else { panic!("an insert") };
     ins.scale = Vec3::new(1.0, 1e308, 1.0);
     // Nested, under a reference that reaches the window with a line of its own.
-    let mut outer = cadcraft_doc::Block::new("OUTER");
+    let mut outer = snipecad_doc::Block::new("OUTER");
     outer.entities.push(block_line(1, Vec2::new(-1.0, -5.0), Vec2::new(1.0, -5.0)));
     outer.entities.push(block_entity(2, Common::default(), EntityKind::Insert(ins)));
     d.blocks.insert("OUTER".into(), std::sync::Arc::new(outer));
@@ -962,7 +962,7 @@ fn culling_hostile_reference_transforms_draws_rather_than_skips() {
 #[test]
 fn a_viewport_window_overflowing_on_paper_culls_nothing() {
     let mut d = Drawing::new_imperial();
-    let mut blk = cadcraft_doc::Block::new("B");
+    let mut blk = snipecad_doc::Block::new("B");
     blk.entities.push(block_line(1, Vec2::new(0.0, 0.0), Vec2::new(1.0, 1.0)));
     d.blocks.insert("B".into(), std::sync::Arc::new(blk));
     d.add(&Space::Model, Common::default(), insert_of("B")).unwrap();
@@ -984,12 +984,12 @@ fn a_viewport_window_overflowing_on_paper_culls_nothing() {
 #[test]
 fn a_nested_block_is_not_culled_by_its_box() {
     let mut d = Drawing::new_imperial();
-    let mut inner = cadcraft_doc::Block::new("INNER");
+    let mut inner = snipecad_doc::Block::new("INNER");
     inner.entities.push(block_line(1, Vec2::new(1e6, 0.0), Vec2::new(1e6 + 1.0, 0.0)));
-    let xline = cadcraft_doc::RayLine { base: Vec3::ZERO, dir: Vec3::new(1.0, 1.0, 0.0) };
+    let xline = snipecad_doc::RayLine { base: Vec3::ZERO, dir: Vec3::new(1.0, 1.0, 0.0) };
     inner.entities.push(block_entity(2, Common { color: Color::Index(1), ..Common::default() }, EntityKind::XLine(xline)));
     d.blocks.insert("INNER".into(), std::sync::Arc::new(inner));
-    let mut outer = cadcraft_doc::Block::new("OUTER");
+    let mut outer = snipecad_doc::Block::new("OUTER");
     outer.entities.push(block_line(1, Vec2::new(-1.0, -5.0), Vec2::new(1.0, -5.0)));
     outer.entities.push(block_entity(2, Common::default(), insert_of("INNER")));
     d.blocks.insert("OUTER".into(), std::sync::Arc::new(outer));
@@ -1007,11 +1007,11 @@ fn a_wide_polyline_in_a_block_is_not_culled_by_its_box() {
     // The width for the whole polyline, or each segment's own.
     for (const_width, own) in [(20.0, 0.0), (0.0, 20.0)] {
         let mut d = Drawing::new_imperial();
-        let mut blk = cadcraft_doc::Block::new("B");
+        let mut blk = snipecad_doc::Block::new("B");
         let vertices = [(0.0, 0.0), (100.0, 0.0), (0.0, 60.0)]
             .map(|(x, y)| PolyVertex { start_width: own, end_width: own, ..PolyVertex::new(Vec2::new(x, y)) })
             .to_vec();
-        let wide = cadcraft_doc::LwPolyline { vertices, closed: false, const_width, elevation: 0.0, plinegen: false };
+        let wide = snipecad_doc::LwPolyline { vertices, closed: false, const_width, elevation: 0.0, plinegen: false };
         blk.entities.push(block_entity(1, Common { color: Color::Index(1), ..Common::default() }, EntityKind::LwPolyline(wide)));
         // Something of the block in the window, so the reference itself is drawn.
         blk.entities.push(block_line(2, Vec2::new(120.0, -12.0), Vec2::new(121.0, -12.0)));
@@ -1029,8 +1029,8 @@ fn a_wide_polyline_in_a_block_is_not_culled_by_its_box() {
 #[test]
 fn a_reference_without_a_box_is_drawn_through_a_viewport() {
     let mut d = Drawing::new_imperial();
-    let mut blk = cadcraft_doc::Block::new("X");
-    let xline = cadcraft_doc::RayLine { base: Vec3::ZERO, dir: Vec3::new(1.0, 1.0, 0.0) };
+    let mut blk = snipecad_doc::Block::new("X");
+    let xline = snipecad_doc::RayLine { base: Vec3::ZERO, dir: Vec3::new(1.0, 1.0, 0.0) };
     blk.entities.push(block_entity(1, Common::default(), EntityKind::XLine(xline)));
     d.blocks.insert("X".into(), std::sync::Arc::new(blk));
     d.add(&Space::Model, Common::default(), insert_of("X")).unwrap();
@@ -1039,24 +1039,24 @@ fn a_reference_without_a_box_is_drawn_through_a_viewport() {
 }
 
 /// A linetype whose text, "GAS" five units high, stands above the line it decorates.
-fn gas_text_linetype() -> cadcraft_doc::Linetype {
-    use cadcraft_doc::DashElement;
+fn gas_text_linetype() -> snipecad_doc::Linetype {
+    use snipecad_doc::DashElement;
     let text = DashElement { text: Some("GAS".into()), style: Some("Standard".into()), scale: 5.0, ..DashElement::dash(-12.0) };
-    cadcraft_doc::Linetype { name: "GAS".into(), description: String::new(), pattern: vec![DashElement::dash(5.0), text, DashElement::dash(-2.0)] }
+    snipecad_doc::Linetype { name: "GAS".into(), description: String::new(), pattern: vec![DashElement::dash(5.0), text, DashElement::dash(-2.0)] }
 }
 
 /// A linetype whose shape element, a 2 x 2 box scaled to 10 units, stands above the line it decorates.
-fn fence_shape_linetype() -> cadcraft_doc::Linetype {
-    use cadcraft_doc::DashElement;
+fn fence_shape_linetype() -> snipecad_doc::Linetype {
+    use snipecad_doc::DashElement;
     static REGISTERED: std::sync::Once = std::sync::Once::new();
     REGISTERED.call_once(|| {
         let src = "*130,7,BOX
 1,020,024,028,02C,2,020,0
 ";
-        cadcraft_fonts::shx::register("cadcraft-render-cull.shx", &cadcraft_fonts::shx::compile(src).unwrap()).unwrap();
+        snipecad_fonts::shx::register("snipecad-render-cull.shx", &snipecad_fonts::shx::compile(src).unwrap()).unwrap();
     });
-    let shape = DashElement { shape: Some(130), style: Some("cadcraft-render-cull.shx".into()), scale: 5.0, ..DashElement::dash(-12.0) };
-    cadcraft_doc::Linetype { name: "FENCE".into(), description: String::new(), pattern: vec![DashElement::dash(5.0), shape, DashElement::dash(-2.0)] }
+    let shape = DashElement { shape: Some(130), style: Some("snipecad-render-cull.shx".into()), scale: 5.0, ..DashElement::dash(-12.0) };
+    snipecad_doc::Linetype { name: "FENCE".into(), description: String::new(), pattern: vec![DashElement::dash(5.0), shape, DashElement::dash(-2.0)] }
 }
 
 /// Points drawn through the one viewport of `paper`.
@@ -1072,12 +1072,12 @@ fn nested_subject(subject: Option<(Common, EntityKind)>, inner: Common, width: f
     let mut d = Drawing::new_metric();
     d.header.set_i64("PSLTSCALE", 0);
     prepare(&mut d);
-    let mut inner_blk = cadcraft_doc::Block::new("INNER");
+    let mut inner_blk = snipecad_doc::Block::new("INNER");
     if let Some((c, k)) = subject {
         inner_blk.entities.push(block_entity(1, c, k));
     }
     d.blocks.insert("INNER".into(), std::sync::Arc::new(inner_blk));
-    let mut outer = cadcraft_doc::Block::new("OUTER");
+    let mut outer = snipecad_doc::Block::new("OUTER");
     outer.entities.push(block_line(2, Vec2::new(10.0, 10.0), Vec2::new(11.0, 10.0)));
     outer.entities.push(block_entity(3, inner, insert_of("INNER")));
     d.blocks.insert("OUTER".into(), std::sync::Arc::new(outer));
@@ -1094,21 +1094,21 @@ fn nested_subject(subject: Option<(Common, EntityKind)>, inner: Common, width: f
 /// the line's (by colour or by name). The same line drawn continuous is still culled.
 #[test]
 fn a_decorated_linetype_in_a_nested_block_draws_where_only_its_text_shows() {
-    let line = || EntityKind::Line(cadcraft_doc::Line { a: Vec3::ZERO, b: Vec3::new(20.0, 0.0, 0.0) });
+    let line = || EntityKind::Line(snipecad_doc::Line { a: Vec3::ZERO, b: Vec3::new(20.0, 0.0, 0.0) });
     let gas_layers = |d: &mut Drawing| {
         d.linetypes.push(gas_text_linetype());
         d.linetypes.push(fence_shape_linetype());
-        d.layers.push(cadcraft_doc::Layer { name: "PIPES".into(), linetype: "GAS".into(), ..Default::default() });
+        d.layers.push(snipecad_doc::Layer { name: "PIPES".into(), linetype: "GAS".into(), ..Default::default() });
     };
     let lt = |name: &str| Common { linetype: name.into(), ..Default::default() };
-    let gas_style = cadcraft_doc::PlotStyleTable::color_dependent("gas.ctb", "", |i| {
-        (i == 1).then(|| cadcraft_doc::PlotStyle { linetype: Some("GAS".into()), ..Default::default() })
+    let gas_style = snipecad_doc::PlotStyleTable::color_dependent("gas.ctb", "", |i| {
+        (i == 1).then(|| snipecad_doc::PlotStyle { linetype: Some("GAS".into()), ..Default::default() })
     });
     let styled = Options { plot_style_table: Some(std::sync::Arc::new(gas_style)), ..Default::default() };
-    let gas_named = cadcraft_doc::PlotStyleTable::named(
+    let gas_named = snipecad_doc::PlotStyleTable::named(
         "gas.stb",
         "",
-        vec![cadcraft_doc::PlotStyle { linetype: Some("GAS".into()), ..cadcraft_doc::PlotStyle::object("Gas") }],
+        vec![snipecad_doc::PlotStyle { linetype: Some("GAS".into()), ..snipecad_doc::PlotStyle::object("Gas") }],
     );
     let named = Options { plot_style_table: Some(std::sync::Arc::new(gas_named)), ..Default::default() };
     let plain = Options::default();
@@ -1143,8 +1143,8 @@ fn a_decorated_linetype_in_a_nested_block_draws_where_only_its_text_shows() {
 /// drawing has no decorated linetype of its own, so only the style can tell.
 #[test]
 fn a_plot_style_linetype_from_the_library_keeps_its_text_inside_a_viewport() {
-    let fence = cadcraft_doc::PlotStyleTable::color_dependent("fence.ctb", "", |i| {
-        (i == 1).then(|| cadcraft_doc::PlotStyle { linetype: Some("FENCELINE1".into()), ..Default::default() })
+    let fence = snipecad_doc::PlotStyleTable::color_dependent("fence.ctb", "", |i| {
+        (i == 1).then(|| snipecad_doc::PlotStyle { linetype: Some("FENCELINE1".into()), ..Default::default() })
     });
     let opts = Options { plot_style_table: Some(std::sync::Arc::new(fence)), ..Default::default() };
     // The window is x 5..15, y 2..12 and the build culls to it with a margin of 5% of its size, 0.5,
@@ -1154,7 +1154,7 @@ fn a_plot_style_linetype_from_the_library_keeps_its_text_inside_a_viewport() {
     // the window. The pattern repeats every 48 and the line starts at x = -4 so that a circle falls
     // between x 5 and 15 (found by scanning the start; a start that puts every circle outside the
     // window draws nothing). A window much larger than this one would keep the line in its margin.
-    let line = EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(-4.0, 1.2, 0.0), b: Vec3::new(196.0, 1.2, 0.0) });
+    let line = EntityKind::Line(snipecad_doc::Line { a: Vec3::new(-4.0, 1.2, 0.0), b: Vec3::new(196.0, 1.2, 0.0) });
     for plotting in [false, true] {
         let points = |subject: Option<Common>| {
             let (d, paper) = nested_subject(subject.map(|c| (c, line.clone())), Common::default(), 10.0, |d| d.header.set_f64("LTSCALE", 2.0));
@@ -1180,7 +1180,7 @@ fn a_plot_style_linetype_from_the_library_keeps_its_text_inside_a_viewport() {
 fn a_viewport_window_that_rounds_to_nothing_culls_nothing() {
     let points = |with_line: bool| {
         let mut d = Drawing::new_metric();
-        let mut blk = cadcraft_doc::Block::new("B");
+        let mut blk = snipecad_doc::Block::new("B");
         if with_line {
             blk.entities.push(block_line(1, Vec2::new(0.25, 0.0), Vec2::new(0.5, 0.0)));
         }
@@ -1202,10 +1202,10 @@ fn a_viewport_window_that_rounds_to_nothing_culls_nothing() {
 fn a_spline_with_tiny_weights_is_not_culled_by_its_control_box() {
     let points = |tiny: bool| {
         let mut d = Drawing::new_metric();
-        let mut blk = cadcraft_doc::Block::new("B");
+        let mut blk = snipecad_doc::Block::new("B");
         blk.entities.push(block_line(1, Vec2::new(1.0, 0.0), Vec2::new(1.1, 0.0)));
         if tiny {
-            let mut s = cadcraft_geom::Spline::from_control(vec![Vec2::new(1e301, 0.0), Vec2::new(2e301, 0.0)], 1);
+            let mut s = snipecad_geom::Spline::from_control(vec![Vec2::new(1e301, 0.0), Vec2::new(2e301, 0.0)], 1);
             s.weights = vec![1e-301, 1e-301];
             blk.entities.push(block_entity(2, Common::default(), EntityKind::Spline(s)));
         }
@@ -1225,12 +1225,12 @@ fn a_spline_with_a_knot_span_just_over_the_evaluators_limit_is_not_culled_by_its
     let (a, b) = (-5.635893413755334e-301, 4.364106586244667e-301);
     let points = |with_spline: bool| {
         let mut d = Drawing::new_metric();
-        let mut blk = cadcraft_doc::Block::new("B");
+        let mut blk = snipecad_doc::Block::new("B");
         // A line near the origin puts the reference through the top-level filter, which measures
         // the spline by sampling.
         blk.entities.push(block_line(2, Vec2::new(1.0, 0.0), Vec2::new(1.1, 0.0)));
         if with_spline {
-            let s = cadcraft_geom::Spline {
+            let s = snipecad_geom::Spline {
                 degree: 1,
                 knots: vec![a, a, b, b],
                 control: vec![Vec2::new(1000.0, 0.0), Vec2::new(2000.0, 0.0)],
@@ -1256,10 +1256,10 @@ fn a_spline_with_a_knot_span_just_over_the_evaluators_limit_is_not_culled_by_its
 fn a_spline_with_huge_weights_is_not_culled_by_its_control_box() {
     let points = |with_spline: bool| {
         let mut d = Drawing::new_metric();
-        let mut blk = cadcraft_doc::Block::new("B");
+        let mut blk = snipecad_doc::Block::new("B");
         if with_spline {
             let control = vec![Vec2::new(0.1, 0.1), Vec2::new(0.3, 0.5), Vec2::new(0.5, 0.1)];
-            let s = cadcraft_geom::Spline {
+            let s = snipecad_geom::Spline {
                 degree: 2,
                 knots: vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0],
                 control,
@@ -1329,12 +1329,12 @@ fn spline_stroke_points(with_spline: bool, knots: &[f64]) -> usize {
 
 fn spline_stroke_points_at(with_spline: bool, knots: &[f64], center: Vec2) -> usize {
     let mut d = Drawing::new_metric();
-    let mut blk = cadcraft_doc::Block::new("B");
+    let mut blk = snipecad_doc::Block::new("B");
     // Keep the block visible to the outer filter when the spline's bounds miss the origin.
     blk.entities.push(block_line(2, Vec2::new(1.0, 0.0), Vec2::new(1.1, 0.0)));
     if with_spline {
         let controls = [(100.0, 100.0), (101.0, 101.0), (102.0, 100.0), (103.0, 100.0), (104.0, 100.0)].map(|(x, y)| Vec2::new(x, y));
-        let s = cadcraft_geom::Spline { degree: 2, knots: knots.to_vec(), control: controls[..knots.len() - 3].to_vec(), ..Default::default() };
+        let s = snipecad_geom::Spline { degree: 2, knots: knots.to_vec(), control: controls[..knots.len() - 3].to_vec(), ..Default::default() };
         assert!(s.is_valid(), "the knot vector is accepted");
         blk.entities.push(block_entity(1, Common::default(), EntityKind::Spline(s)));
     }
@@ -1348,9 +1348,9 @@ fn spline_stroke_points_at(with_spline: bool, knots: &[f64], center: Vec2) -> us
 /// lines lie at `y` (100: outside the 0..10 window the cull uses, 5: inside it), `clipped` gives
 /// the reference an XCLIP boundary (so each copy has a clip region and a frame) and `attribute`
 /// an attribute.
-fn fifty_copies(objects: u64, y: f64, clipped: bool, attribute: bool) -> (Drawing, Entity, cadcraft_doc::Insert) {
+fn fifty_copies(objects: u64, y: f64, clipped: bool, attribute: bool) -> (Drawing, Entity, snipecad_doc::Insert) {
     let mut d = Drawing::new_imperial();
-    let mut blk = cadcraft_doc::Block::new("B");
+    let mut blk = snipecad_doc::Block::new("B");
     for i in 0..objects {
         blk.entities.push(block_line(i + 1, Vec2::new(1.0 + i as f64 * 0.1, y), Vec2::new(1.05 + i as f64 * 0.1, y)));
     }
@@ -1361,7 +1361,7 @@ fn fifty_copies(objects: u64, y: f64, clipped: bool, attribute: bool) -> (Drawin
         ins.attribs.push(attrib("TAG"));
     }
     if clipped {
-        ins.clip = Some(cadcraft_doc::ClipBoundary::new(vec![Vec2::new(-1.0, -1.0), Vec2::new(10.0, 10.0)]));
+        ins.clip = Some(snipecad_doc::ClipBoundary::new(vec![Vec2::new(-1.0, -1.0), Vec2::new(10.0, 10.0)]));
     }
     let e = block_entity(99, Common::default(), EntityKind::Insert(ins.clone()));
     (d, e, ins)
@@ -1374,7 +1374,7 @@ fn fifty_copies(objects: u64, y: f64, clipped: bool, attribute: bool) -> (Drawin
 fn insert_built(
     d: &Drawing,
     e: &Entity,
-    ins: &cadcraft_doc::Insert,
+    ins: &snipecad_doc::Insert,
     opts: &Options,
     max_prims: usize,
     on_reach: Option<Box<dyn Fn(&Entity)>>,
@@ -1387,7 +1387,7 @@ fn insert_built(
 fn insert_built_within(
     d: &Drawing,
     e: &Entity,
-    ins: &cadcraft_doc::Insert,
+    ins: &snipecad_doc::Insert,
     opts: &Options,
     max_prims: usize,
     on_reach: Option<Box<dyn Fn(&Entity)>>,
@@ -1419,8 +1419,8 @@ fn insert_built_within(
     let window = Bounds2::from_points([Vec2::new(0.0, 0.0), Vec2::new(10.0, 10.0)]);
     let mut cull = Cull::new(d, window, &Mat3::IDENTITY);
     cull.reach_hook = on_reach;
-    let ctx = Ctx { cull: Some(&cull), ..crate::pipeline::top_ctx(d, Mat3::IDENTITY, cadcraft_doc::Handle(99), &[], &[]) };
-    let ink = Ink { rgb: cadcraft_color::Rgb(255, 255, 255), aci7: true, aci: 7 };
+    let ctx = Ctx { cull: Some(&cull), ..crate::pipeline::top_ctx(d, Mat3::IDENTITY, snipecad_doc::Handle(99), &[], &[]) };
+    let ink = Ink { rgb: snipecad_color::Rgb(255, 255, 255), aci7: true, aci: 7 };
     crate::blocks::insert(&mut b, &ctx, e, ins, ink, 0, true);
     (b.list.expanded, b.list.prims.len() + b.list.verts.len() + b.list.texts.len(), b.list.truncated)
 }
@@ -1436,7 +1436,7 @@ fn cancel_flag(set: bool) -> Options {
 #[test]
 fn a_cancelled_build_stops_visiting_a_block_before_it_culls() {
     let built =
-        |d: &Drawing, e: &Entity, ins: &cadcraft_doc::Insert, cancelled| insert_built(d, e, ins, &cancel_flag(cancelled), MAX_DISPLAY_PRIMS, None);
+        |d: &Drawing, e: &Entity, ins: &snipecad_doc::Insert, cancelled| insert_built(d, e, ins, &cancel_flag(cancelled), MAX_DISPLAY_PRIMS, None);
     // A build that goes on charges every copy and object, and draws each copy's XCLIP frame and
     // the attribute.
     let (d, e, ins) = fifty_copies(10, 100.0, false, false);
@@ -1540,7 +1540,7 @@ fn a_build_cancelled_inside_a_last_nested_reference_finishes_no_copy() {
         let mut outer = (*d.blocks["B"]).clone();
         outer.entities.push(block_entity(4, Common::default(), insert_of("N")));
         d.blocks.insert("B".into(), std::sync::Arc::new(outer));
-        let mut inner = cadcraft_doc::Block::new("N");
+        let mut inner = snipecad_doc::Block::new("N");
         inner.entities.push(block_line(100, Vec2::new(2.0, 5.0), Vec2::new(2.5, 5.0)));
         d.blocks.insert("N".into(), std::sync::Arc::new(inner));
         let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -1569,10 +1569,10 @@ fn a_build_cancelled_inside_a_last_nested_reference_finishes_no_copy() {
 /// draws the viewport whole.
 #[test]
 fn decorated_block_lines_are_culled_when_the_build_draws_no_linetype_text() {
-    let mut site = cadcraft_doc::Block::new("SITE");
+    let mut site = snipecad_doc::Block::new("SITE");
     for i in 0..10_000u64 {
         let x = i as f64 * 10.0 + 20.0;
-        let line = EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 1.0, 0.0) });
+        let line = EntityKind::Line(snipecad_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 1.0, 0.0) });
         site.entities.push(block_entity(i + 1, Common { linetype: "GAS".into(), ..Default::default() }, line));
     }
     site.entities.push(block_line(20_000, Vec2::new(10.0, 10.0), Vec2::new(11.0, 10.0)));
@@ -1599,17 +1599,17 @@ fn decorated_block_lines_are_culled_when_the_build_draws_no_linetype_text() {
 /// from the window.
 #[test]
 fn a_wide_plot_style_line_in_a_block_shows_its_strip_inside_a_viewport() {
-    let table = cadcraft_doc::PlotStyleTable::color_dependent("sq.ctb", "", |i| {
+    let table = snipecad_doc::PlotStyleTable::color_dependent("sq.ctb", "", |i| {
         // Colour 1: a 2.11 mm line with square ends; 3: as wide, no line ends; 5: square ends on
         // the object's own width; 7: square ends on a 0.25 mm line.
         let (width, end) = match i {
-            1 => (Some(211), cadcraft_doc::EndStyle::Square),
-            3 => (Some(211), cadcraft_doc::EndStyle::Object),
-            5 => (None, cadcraft_doc::EndStyle::Square),
-            7 => (Some(25), cadcraft_doc::EndStyle::Square),
+            1 => (Some(211), snipecad_doc::EndStyle::Square),
+            3 => (Some(211), snipecad_doc::EndStyle::Object),
+            5 => (None, snipecad_doc::EndStyle::Square),
+            7 => (Some(25), snipecad_doc::EndStyle::Square),
             _ => return None,
         };
-        Some(cadcraft_doc::PlotStyle { lineweight: width, end, ..Default::default() })
+        Some(snipecad_doc::PlotStyle { lineweight: width, end, ..Default::default() })
     });
     let opts = Options { plot_style_table: Some(std::sync::Arc::new(table)), lineweights: true, ..Default::default() };
     // The window x 0.6..10.6, y 30..40 (with its slack, from x 0.1): a line at x = 0 is outside it,
@@ -1617,17 +1617,17 @@ fn a_wide_plot_style_line_in_a_block_shows_its_strip_inside_a_viewport() {
     let wide = |x: f64| {
         (
             Common { color: Color::Index(1), ..Default::default() },
-            EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 100.0, 0.0) }),
+            EntityKind::Line(snipecad_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 100.0, 0.0) }),
         )
     };
     // A wide line whose style sets no line ends is drawn as it is, without an outline. Its centreline
     // is outside the clip area either way, so only the many lines of the loop below show the cull.
     let object_ends = |x: f64| (Common { color: Color::Index(3), ..Default::default() }, wide(x).1);
     // The object's own 2.11 mm width, with square ends from its style: the strip shows.
-    let own_width = |x: f64| (Common { color: Color::Index(5), lineweight: cadcraft_doc::Lineweight::Mm100(211), ..Default::default() }, wide(x).1);
+    let own_width = |x: f64| (Common { color: Color::Index(5), lineweight: snipecad_doc::Lineweight::Mm100(211), ..Default::default() }, wide(x).1);
     let points = |subject: Option<(Common, EntityKind)>, plotting: bool| {
         let mut d = Drawing::new_metric();
-        let mut blk = cadcraft_doc::Block::new("B");
+        let mut blk = snipecad_doc::Block::new("B");
         blk.entities.push(block_line(1, Vec2::new(5.0, 35.0), Vec2::new(6.0, 35.0)));
         if let Some((c, k)) = subject {
             blk.entities.push(block_entity(2, c, k));
@@ -1649,10 +1649,10 @@ fn a_wide_plot_style_line_in_a_block_shows_its_strip_inside_a_viewport() {
     // as wide lines without line ends (colour 3): both are culled, and a build with room for 500
     // points draws the viewport whole.
     for colour in [7, 3] {
-        let mut site = cadcraft_doc::Block::new("SITE");
+        let mut site = snipecad_doc::Block::new("SITE");
         for i in 0..10_000u64 {
             let x = i as f64 * 10.0 + 20.0;
-            let line = EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 1.0, 0.0) });
+            let line = EntityKind::Line(snipecad_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 1.0, 0.0) });
             site.entities.push(block_entity(i + 1, Common { color: Color::Index(colour), ..Default::default() }, line));
         }
         site.entities.push(block_line(20_000, Vec2::new(5.0, 35.0), Vec2::new(6.0, 35.0)));
@@ -1681,7 +1681,7 @@ fn viewport_block_culling_on_all_cores_matches_one_thread() {
     // Enough model objects for the parallel path (screen builds), all outside the window.
     for i in 0..(2 * crate::pipeline::PARALLEL_CHUNK) {
         let x = 1000.0 + i as f64;
-        d.add(&Space::Model, Common::default(), EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 1.0, 0.0) }))
+        d.add(&Space::Model, Common::default(), EntityKind::Line(snipecad_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 1.0, 0.0) }))
             .unwrap();
     }
     let paper = small_viewport(&mut d, Vec2::new(-4.0, 0.0));
@@ -1697,14 +1697,14 @@ fn viewport_block_culling_on_all_cores_matches_one_thread() {
 #[test]
 fn viewport_decorated_linetypes_on_all_cores_match_one_thread() {
     let points = |subject: bool, plotting: bool| {
-        let line = EntityKind::Line(cadcraft_doc::Line { a: Vec3::ZERO, b: Vec3::new(20.0, 0.0, 0.0) });
+        let line = EntityKind::Line(snipecad_doc::Line { a: Vec3::ZERO, b: Vec3::new(20.0, 0.0, 0.0) });
         let own = Common { linetype: "GAS".into(), ..Default::default() };
         let (mut d, paper) =
             nested_subject(subject.then_some((own, line)), Common::default(), 12.0, |d: &mut Drawing| d.linetypes.push(gas_text_linetype()));
         // Enough model objects for the parallel path (screen builds), all outside the window.
         for i in 0..(2 * crate::pipeline::PARALLEL_CHUNK) {
             let x = 1000.0 + i as f64;
-            d.add(&Space::Model, Common::default(), EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 1.0, 0.0) }))
+            d.add(&Space::Model, Common::default(), EntityKind::Line(snipecad_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 1.0, 0.0) }))
                 .unwrap();
         }
         viewport_point_count(&d, &paper, &Options::default(), plotting)
@@ -2113,7 +2113,7 @@ fn a_view_of_no_width_keeps_the_stroke_through_it() {
     for pattern in ["ANSI31", "ANSI33"] {
         let h = pattern_hatch(pattern, 1.0, (0.0, 0.0, 6.0, 4.0));
         let loops = loops_of(&h);
-        let d = cadcraft_doc::Drawing::new_imperial();
+        let d = snipecad_doc::Drawing::new_imperial();
         let full = crate::hatch::pattern_lines(&d, &h, &loops, 0.0, None);
         let strokes: Vec<&Vec<Vec2>> = full.iter().filter(|r| r.len() == 2 && (r[1] - r[0]).len() > 0.05).collect();
         assert!(strokes.len() > 3, "{pattern}");
@@ -2160,14 +2160,14 @@ fn hatch_pattern_only_inside_the_view() {
     assert!(a > 1.0 && (a - b).abs() < 1e-9, "{a} vs {b}");
     // A view too large to be mapped back into a block at half size still shows the pattern.
     let d = {
-        let mut d = cadcraft_doc::Drawing::new_imperial();
-        let mut b = cadcraft_doc::Block::new("B");
-        b.entities.push(cadcraft_doc::Entity::new(
-            cadcraft_doc::Handle(1_000_000),
+        let mut d = snipecad_doc::Drawing::new_imperial();
+        let mut b = snipecad_doc::Block::new("B");
+        b.entities.push(snipecad_doc::Entity::new(
+            snipecad_doc::Handle(1_000_000),
             EntityKind::Hatch(pattern_hatch("ANSI31", 1.0, (0.0, 0.0, 40.0, 40.0))),
         ));
         d.blocks.insert("B".into(), std::sync::Arc::new(b));
-        let half = cadcraft_doc::Insert { block: "B".into(), scale: cadcraft_geom::Vec3::new(0.5, 0.5, 0.5), ..Default::default() };
+        let half = snipecad_doc::Insert { block: "B".into(), scale: snipecad_geom::Vec3::new(0.5, 0.5, 0.5), ..Default::default() };
         d.add(&Space::Model, Default::default(), EntityKind::Insert(half)).unwrap();
         d
     };
@@ -2182,12 +2182,12 @@ fn hatch_pattern_only_inside_the_view() {
 fn a_fine_hatch_pattern_shows_in_a_very_distorted_block() {
     let mut d = Drawing::new_imperial();
     let mut block = |name: &str, handle: u64, kind: EntityKind| {
-        let mut b = cadcraft_doc::Block::new(name);
-        b.entities.push(cadcraft_doc::Entity::new(Handle(handle), kind));
+        let mut b = snipecad_doc::Block::new(name);
+        b.entities.push(snipecad_doc::Entity::new(Handle(handle), kind));
         d.blocks.insert(name.into(), std::sync::Arc::new(b));
     };
     let turned =
-        |block: &str, scale: Vec3| cadcraft_doc::Insert { block: block.into(), scale, rotation: std::f64::consts::FRAC_PI_4, ..Default::default() };
+        |block: &str, scale: Vec3| snipecad_doc::Insert { block: block.into(), scale, rotation: std::f64::consts::FRAC_PI_4, ..Default::default() };
     block("FINE", 1_000_000, EntityKind::Hatch(pattern_hatch("ANSI31", 0.008, (-50.0, -50.0, 50.0, 50.0))));
     block("TURNED", 1_000_001, EntityKind::Insert(turned("FINE", Vec3::new(1.0, 1.0, 1.0))));
     let mut stretched = turned("TURNED", Vec3::new(1e4, 1e-4, 1.0));
@@ -2870,7 +2870,7 @@ fn wide_polyline_zero_width_segment_is_plotted() {
     wide.start_width = 0.5;
     wide.end_width = 0.5;
     let vertices = vec![wide, PolyVertex::new(Vec2::new(3.0, 0.0)), PolyVertex::new(Vec2::new(3.0, 3.0))];
-    let p = cadcraft_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: 0.0, plinegen: false };
+    let p = snipecad_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: 0.0, plinegen: false };
     d.add(&Space::Model, Common::default(), EntityKind::LwPolyline(p)).unwrap();
     let opts = Options { lineweights: true, ..screen(0.01, None) };
     for l in [build_plot(&d, &Space::Model, &opts), build(&d, &Space::Model, &Options { min_dash: 0.0, ..opts.clone() })] {
@@ -2899,12 +2899,12 @@ fn plot_and_export_filled_and_outlined(d: &mut Drawing, opts: &Options) -> Vec<D
 #[test]
 fn wide_polyline_zero_width_segment_dots_are_drawn_once() {
     let mut d = Drawing::new_imperial();
-    d.linetypes.extend(cadcraft_doc::library::standard_linetypes().into_iter().filter(|l| l.name == "DOT"));
+    d.linetypes.extend(snipecad_doc::library::standard_linetypes().into_iter().filter(|l| l.name == "DOT"));
     let mut wide = PolyVertex::new(Vec2::new(0.0, 0.0));
     wide.start_width = 0.5;
     wide.end_width = 0.5;
     let vertices = vec![wide, PolyVertex::new(Vec2::new(3.0, 0.0)), PolyVertex::new(Vec2::new(3.0, 3.0))];
-    let p = cadcraft_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: 0.0, plinegen: false };
+    let p = snipecad_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: 0.0, plinegen: false };
     let common = Common { linetype: "DOT".into(), ..Default::default() };
     d.add(&Space::Model, common, EntityKind::LwPolyline(p)).unwrap();
     let opts = Options { lineweights: true, ..screen(0.01, None) };
@@ -2922,12 +2922,12 @@ fn wide_polyline_zero_width_segment_dots_are_drawn_once() {
 #[test]
 fn wide_polyline_zero_width_segment_follows_plinegen_pattern() {
     let mut d = Drawing::new_imperial();
-    d.linetypes.extend(cadcraft_doc::library::standard_linetypes().into_iter().filter(|l| l.name == "DASHDOT"));
+    d.linetypes.extend(snipecad_doc::library::standard_linetypes().into_iter().filter(|l| l.name == "DASHDOT"));
     let mut wide = PolyVertex::new(Vec2::new(0.0, 0.0));
     wide.start_width = 0.5;
     wide.end_width = 0.5;
     let vertices = vec![wide, PolyVertex::new(Vec2::new(10.5, 0.0)), PolyVertex::new(Vec2::new(10.5, 10.0))];
-    let p = cadcraft_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: 0.0, plinegen: true };
+    let p = snipecad_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: 0.0, plinegen: true };
     let common = Common { linetype: "DASHDOT".into(), ..Default::default() };
     d.add(&Space::Model, common, EntityKind::LwPolyline(p)).unwrap();
     let opts = Options { lineweights: true, ..screen(0.01, None) };
@@ -2959,7 +2959,7 @@ fn wide_polyline_zero_width_segment_keeps_plinegen_linetype_text() {
         first.start_width = width;
         first.end_width = width;
         let vertices = vec![first, PolyVertex::new(Vec2::new(40.0, 0.0)), PolyVertex::new(Vec2::new(40.0, 100.0))];
-        let p = cadcraft_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: 0.0, plinegen: true };
+        let p = snipecad_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: 0.0, plinegen: true };
         let common = Common { linetype: "GAS".into(), ..Default::default() };
         d.add(&Space::Model, common, EntityKind::LwPolyline(p)).unwrap();
         d
@@ -2981,13 +2981,13 @@ fn wide_polyline_zero_width_segment_keeps_plinegen_linetype_text() {
 #[test]
 fn wide_polyline_zero_width_segment_keeps_a_dash_ending_at_the_wide_one() {
     let mut d = Drawing::new_imperial();
-    d.linetypes.push(cadcraft_doc::Linetype::simple("LONGDASH", "", &[2.0, -1.0]));
+    d.linetypes.push(snipecad_doc::Linetype::simple("LONGDASH", "", &[2.0, -1.0]));
     let mut wide = PolyVertex::new(Vec2::new(0.0, 1.0));
     wide.start_width = 0.5;
     wide.end_width = 0.5;
     // 6 long, so the pattern's first dash is the piece from 0 to 1: the segment without width.
     let vertices = vec![PolyVertex::new(Vec2::new(0.0, 0.0)), wide, PolyVertex::new(Vec2::new(5.0, 1.0))];
-    let p = cadcraft_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: 0.0, plinegen: true };
+    let p = snipecad_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: 0.0, plinegen: true };
     let common = Common { linetype: "LONGDASH".into(), ..Default::default() };
     d.add(&Space::Model, common, EntityKind::LwPolyline(p)).unwrap();
     let opts = Options { lineweights: true, ..screen(0.01, None) };
@@ -3009,10 +3009,10 @@ fn wide_polyline_zero_width_segment_keeps_a_dash_ending_at_the_wide_one() {
 fn wide_polyline_zero_width_segment_after_a_repeated_vertex_is_drawn() {
     for lt in ["Continuous", "SHORTDASH"] {
         let mut d = Drawing::new_imperial();
-        d.linetypes.push(cadcraft_doc::Linetype::simple("SHORTDASH", "", &[0.2, -0.1]));
+        d.linetypes.push(snipecad_doc::Linetype::simple("SHORTDASH", "", &[0.2, -0.1]));
         let vertex = |(x, width): (f64, f64)| PolyVertex { start_width: width, end_width: width, ..PolyVertex::new(Vec2::new(x, 0.0)) };
         let vertices = [(0.0, 0.5), (1.0, 0.0), (1.0, 0.5), (2.0, 0.0), (3.0, 0.0)].map(vertex).to_vec();
-        let p = cadcraft_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: 0.0, plinegen: true };
+        let p = snipecad_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: 0.0, plinegen: true };
         let common = Common { linetype: lt.into(), ..Default::default() };
         d.add(&Space::Model, common, EntityKind::LwPolyline(p)).unwrap();
         let opts = Options { lineweights: true, ..screen(0.01, None) };
@@ -4518,12 +4518,12 @@ fn leader_line_colour_override_colours_the_line_and_arrowhead() {
 /// screen, a wipeout on a locked layer still hides what is under it.
 #[test]
 fn masks_on_locked_layers_keep_their_own_transparency() {
-    use cadcraft_doc::Transparency::{ByLayer, Percent};
+    use snipecad_doc::Transparency::{ByLayer, Percent};
     let wipeout_on_locked = |own| {
         let mut d = Drawing::new_imperial();
-        d.layers.push(cadcraft_doc::Layer { name: "Locked".into(), locked: true, ..Default::default() });
+        d.layers.push(snipecad_doc::Layer { name: "Locked".into(), locked: true, ..Default::default() });
         let common = Common { layer: "Locked".into(), transparency: own, ..Default::default() };
-        d.add(&Space::Model, common, EntityKind::Wipeout(cadcraft_doc::Wipeout { boundary: star(5) })).unwrap();
+        d.add(&Space::Model, common, EntityKind::Wipeout(snipecad_doc::Wipeout { boundary: star(5) })).unwrap();
         d
     };
     let mask = |l: &DisplayList| l.prims.iter().find(|p| p.kind == Kind::Mask).expect("a mask").transparency;
@@ -4545,11 +4545,11 @@ fn masks_on_locked_layers_keep_their_own_transparency() {
 #[test]
 fn mtext_background_mask_takes_the_text_transparency() {
     let mut d = Drawing::new_metric();
-    let common = Common { transparency: cadcraft_doc::Transparency::Percent(50), ..Default::default() };
+    let common = Common { transparency: snipecad_doc::Transparency::Percent(50), ..Default::default() };
     d.add(
         &Space::Model,
         common,
-        EntityKind::MText(cadcraft_doc::MText {
+        EntityKind::MText(snipecad_doc::MText {
             insert: Vec3::ZERO,
             height: 2.0,
             width: 0.0,
@@ -4560,7 +4560,7 @@ fn mtext_background_mask_takes_the_text_transparency() {
             line_spacing: 1.0,
             line_spacing_exact: false,
             columns: None,
-            background: Some(cadcraft_doc::MTextBackground { mask: 2, color: None, scale: 1.5 }),
+            background: Some(snipecad_doc::MTextBackground { mask: 2, color: None, scale: 1.5 }),
         }),
     )
     .unwrap();
@@ -4572,12 +4572,12 @@ fn mtext_background_mask_takes_the_text_transparency() {
 /// A block of `objects` placed by a reference at the origin, and that reference.
 fn block_drawing(objects: Vec<EntityKind>) -> (Drawing, Entity) {
     let mut d = Drawing::new_metric();
-    let mut blk = cadcraft_doc::Block::new("NEAR");
+    let mut blk = snipecad_doc::Block::new("NEAR");
     for (i, kind) in objects.into_iter().enumerate() {
-        blk.entities.push(Entity::new(cadcraft_doc::Handle(1_000 + i as u64), kind));
+        blk.entities.push(Entity::new(snipecad_doc::Handle(1_000 + i as u64), kind));
     }
     d.blocks.insert("NEAR".into(), std::sync::Arc::new(blk));
-    let h = d.add(&Space::Model, Common::default(), EntityKind::Insert(cadcraft_doc::Insert { block: "NEAR".into(), ..Default::default() })).unwrap();
+    let h = d.add(&Space::Model, Common::default(), EntityKind::Insert(snipecad_doc::Insert { block: "NEAR".into(), ..Default::default() })).unwrap();
     let e = d.model.get(h).unwrap().as_ref().clone();
     (d, e)
 }
@@ -4601,7 +4601,7 @@ fn a_build_near_a_point_culls_wide_polylines_by_their_mitred_corners() {
     let vertices = [Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0 - 10.0 * turn.cos(), 10.0 * turn.sin())]
         .map(|p| PolyVertex { p, ..Default::default() })
         .to_vec();
-    let wide = EntityKind::LwPolyline(cadcraft_doc::LwPolyline { vertices, closed: false, const_width: 1.0, elevation: 0.0, plinegen: false });
+    let wide = EntityKind::LwPolyline(snipecad_doc::LwPolyline { vertices, closed: false, const_width: 1.0, elevation: 0.0, plinegen: false });
     let (d, e) = block_drawing(vec![wide]);
     let whole = build_entities_in_viewport(&d, std::iter::once(&e), &Options { linetypes: false, ..Default::default() }, &[]);
     let tip = drawn_points(&whole).into_iter().max_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
@@ -4618,7 +4618,7 @@ fn a_build_near_a_point_culls_wide_polylines_by_their_mitred_corners() {
 /// by drawing it, and kept ([`BlockBoxes`]).
 #[test]
 fn a_build_near_a_point_culls_text_in_a_block_by_what_it_draws() {
-    let text = EntityKind::Text(cadcraft_doc::Text {
+    let text = EntityKind::Text(snipecad_doc::Text {
         insert: Vec3::new(100.0, 100.0, 0.0),
         align_pt: None,
         height: 5.0,
@@ -4627,12 +4627,12 @@ fn a_build_near_a_point_culls_text_in_a_block_by_what_it_draws() {
         width_factor: 1.0,
         oblique: 0.0,
         style: "Standard".into(),
-        halign: cadcraft_doc::HAlign::Left,
-        valign: cadcraft_doc::VAlign::Baseline,
+        halign: snipecad_doc::HAlign::Left,
+        valign: snipecad_doc::VAlign::Baseline,
         backwards: false,
         upside_down: false,
     });
-    let line = EntityKind::Line(cadcraft_doc::Line { a: Vec3::ZERO, b: Vec3::new(10.0, 0.0, 0.0) });
+    let line = EntityKind::Line(snipecad_doc::Line { a: Vec3::ZERO, b: Vec3::new(10.0, 0.0, 0.0) });
     let (d, e) = block_drawing(vec![line, text]);
     let mut kept = BlockBoxes::default();
     let at_line = Bounds2::new(Vec2::new(5.0, 0.0), Vec2::new(5.0, 0.0)).expand(1.0);
@@ -4667,12 +4667,12 @@ fn a_build_near_a_point_keeps_the_letters_of_underlined_truetype_text() {
 #[test]
 fn fill_boundary_near_a_window_is_the_whole_boundary_there() {
     let vertices = (0..400).map(|i| PolyVertex { p: Vec2::new(i as f64, if i % 2 == 0 { 0.0 } else { 3.0 }), ..Default::default() }).collect();
-    let wide = EntityKind::LwPolyline(cadcraft_doc::LwPolyline { vertices, closed: false, const_width: 0.8, elevation: 0.0, plinegen: false });
+    let wide = EntityKind::LwPolyline(snipecad_doc::LwPolyline { vertices, closed: false, const_width: 0.8, elevation: 0.0, plinegen: false });
     let (d, e) = block_drawing(vec![wide]);
     let list = build_entities_in_viewport(&d, std::iter::once(&e), &Options { linetypes: false, ..Default::default() }, &[]);
     let fill = list.prims.iter().find(|p| p.kind == Kind::Tris).expect("a fill");
     let dist = |outlines: &[Vec<Vec2>], p: Vec2| {
-        outlines.iter().flat_map(|o| o.windows(2).map(move |w| cadcraft_geom::Line::new(w[0], w[1]).dist(p))).fold(f64::INFINITY, f64::min)
+        outlines.iter().flat_map(|o| o.windows(2).map(move |w| snipecad_geom::Line::new(w[0], w[1]).dist(p))).fold(f64::INFINITY, f64::min)
     };
     let whole = list.fill_boundary(fill);
     let reach = 0.75;
@@ -4694,10 +4694,10 @@ fn fill_boundary_near_a_window_is_the_whole_boundary_there() {
 /// when the build lays linetypes out: such a build doesn't leave objects out by their boxes alone.
 #[test]
 fn a_build_near_a_point_keeps_a_line_whose_linetype_text_reaches_it() {
-    let line = EntityKind::Line(cadcraft_doc::Line { a: Vec3::ZERO, b: Vec3::new(100.0, 0.0, 0.0) });
+    let line = EntityKind::Line(snipecad_doc::Line { a: Vec3::ZERO, b: Vec3::new(100.0, 0.0, 0.0) });
     let (mut d, e) = block_drawing(Vec::new());
     d.linetypes.push(gas_text_linetype());
-    let mut blk = cadcraft_doc::Block::new("NEAR");
+    let mut blk = snipecad_doc::Block::new("NEAR");
     blk.entities.push(block_entity(1_000, Common { linetype: "GAS".into(), ..Default::default() }, line));
     d.blocks.insert("NEAR".into(), std::sync::Arc::new(blk));
     let opts = Options::default();
@@ -4716,11 +4716,11 @@ fn a_build_near_a_point_keeps_a_line_whose_linetype_text_reaches_it() {
 #[test]
 fn a_build_near_a_point_allows_for_rounding_far_from_the_origin() {
     let at = |i: usize| 1e15 + i as f64 * 0.125;
-    let lines = (0..64).map(|i| EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(at(i), 0.0, 0.0), b: Vec3::new(at(i), 1.0, 0.0) })).collect();
+    let lines = (0..64).map(|i| EntityKind::Line(snipecad_doc::Line { a: Vec3::new(at(i), 0.0, 0.0), b: Vec3::new(at(i), 1.0, 0.0) })).collect();
     let (d, mut e) = block_drawing(lines);
     for (scale, rotation) in [(Vec3::new(0.3, 0.3, 1.0), 0.0), (Vec3::new(0.3, 0.7, 1.0), 0.0), (Vec3::new(0.3, 0.7, 1.0), 0.4)] {
         let back = Vec2::new(-1e15 * scale.x, 0.0).rotate(rotation);
-        e.kind = EntityKind::Insert(cadcraft_doc::Insert {
+        e.kind = EntityKind::Insert(snipecad_doc::Insert {
             block: "NEAR".into(),
             insert: Vec3::new(back.x, back.y, 0.0),
             scale,
@@ -4742,7 +4742,7 @@ fn a_build_near_a_point_allows_for_rounding_far_from_the_origin() {
 /// of it to draw a block of millions. A cancelled build measures nothing.
 #[test]
 fn a_build_near_a_point_visits_only_the_objects_there() {
-    let line = |x: f64| EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 1.0, 0.0) });
+    let line = |x: f64| EntityKind::Line(snipecad_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 1.0, 0.0) });
     let (d, mut e) = block_drawing((0..5_000).map(|i| line(i as f64)).collect());
     let EntityKind::Insert(ins) = &mut e.kind else { panic!("a reference") };
     (ins.rows, ins.row_spacing) = (20, 10.0);
@@ -4767,11 +4767,11 @@ fn block_refs(count: usize) -> (Drawing, Vec<Entity>) {
     let mut refs = Vec::new();
     for b in 0..count {
         let name = format!("B{b}");
-        let mut blk = cadcraft_doc::Block::new(&name);
+        let mut blk = snipecad_doc::Block::new(&name);
         for i in 0..1_000 {
             let (h, x) = (10_000 * (b as u64 + 1) + i, i as f64);
-            let line = EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 1.0, 0.0) });
-            blk.entities.push(Entity::new(cadcraft_doc::Handle(h), line));
+            let line = EntityKind::Line(snipecad_doc::Line { a: Vec3::new(x, 0.0, 0.0), b: Vec3::new(x, 1.0, 0.0) });
+            blk.entities.push(Entity::new(snipecad_doc::Handle(h), line));
         }
         d.blocks.insert(name.clone(), std::sync::Arc::new(blk));
         let h = d.add(&Space::Model, Common::default(), insert_of(&name)).unwrap();

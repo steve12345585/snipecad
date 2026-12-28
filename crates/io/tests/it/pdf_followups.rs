@@ -158,7 +158,7 @@ fn pe_url_links_to_files_and_shares_are_left_out() {
 fn a_small_circle_plots_without_flats() {
     let mut d = Drawing::new_metric();
     let r = 3.0;
-    let k = EntityKind::Circle(cadcraft_doc::Circle { center: Vec3::ZERO, radius: r });
+    let k = EntityKind::Circle(snipecad_doc::Circle { center: Vec3::ZERO, radius: r });
     d.add(&Space::Model, Common::default(), k).unwrap();
     let doc = pdf_doc(&d, json!({"fit": false, "scale": 1.0}));
     let mm = 72.0 / 25.4;

@@ -3,9 +3,9 @@
 //! the middle of the whole spline, so an arc sweeping more than 180 degrees, a curving spline or
 //! a sharp corner could send the copy to the other side.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::geom::{Spline, Vec2};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::geom::{Spline, Vec2};
 use serde_json::{Value, json};
 
 fn handle(r: &Value) -> Handle {

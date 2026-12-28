@@ -11,7 +11,7 @@ pub const MAX_BLOCK_DEPTH: usize = 16;
 
 /// The stroke font table's smallest and largest glyph advances, in stroke units (cap
 /// height 6): the bounds a line of stroke glyphs can be measured between. Pinned
-/// against the table by `stroke_bounds` in cadcraft-fonts' tests.
+/// against the table by `stroke_bounds` in snipecad-fonts' tests.
 pub const STROKE_ADV_MIN: f64 = 1.4;
 pub const STROKE_ADV_MAX: f64 = 6.0;
 
@@ -408,7 +408,7 @@ fn drawn_text(value: &str) -> Drawn {
     let mut last_over = 0.0f64;
     let mut note = |ch: char| {
         // Room past the advance, per glyph; `no_glyph_inks_past_its_advance` in
-        // cadcraft-fonts checks that no other glyph needs any.
+        // snipecad-fonts checks that no other glyph needs any.
         last_over = match ch {
             '\\' => 0.2,
             _ => 0.0,
@@ -515,7 +515,7 @@ fn text_box(d: &Drawing, t: &crate::Text, drawn: Drawn) -> Bounds2 {
     let no_width = shaped <= 1e-12;
     // The line's advance in stroke units (cap height 6, 1.6 between characters): between
     // the stroke table's smallest and largest advances a character ([`STROKE_ADV_MIN`],
-    // [`STROKE_ADV_MAX`], pinned against the table in cadcraft-fonts).
+    // [`STROKE_ADV_MAX`], pinned against the table in snipecad-fonts).
     let len_u = drawn.chars as f64;
     let adv_hi = STROKE_ADV_MAX * len_u + 1.6 * (len_u - 1.0).max(0.0);
     let adv_lo = STROKE_ADV_MIN * len_u + 1.6 * (len_u - 1.0).max(0.0);
@@ -779,7 +779,7 @@ fn mtext_box(d: &Drawing, t: &crate::MText) -> Bounds2 {
     };
     // Measure the text the MTEXT shows: inline codes (`{\fArial|b0;...}`, `\H0.8x;`) draw nothing, and a text
     // with nothing to show takes no room, wherever the MTEXT comes from (entity, attribute, leader).
-    if cadcraft_geom::is_blank_mtext(&t.contents) {
+    if snipecad_geom::is_blank_mtext(&t.contents) {
         return Bounds2::EMPTY;
     }
     // Per shown character: the widest glyph's footprint, its advance plus the 1.6 gap, in cap
@@ -787,14 +787,14 @@ fn mtext_box(d: &Drawing, t: &crate::MText) -> Bounds2 {
     // the widest stroke glyph ('m') plus its gap is over one cap-height, so anything less cuts the
     // widest glyphs out of the box, and spatial picking then rejects points on those strokes
     // before testing glyph geometry. The style's width factor and inline codes scale the runs, as the
-    // layout does. East Asian wide characters take more ([`cadcraft_geom::mtext_size`]).
+    // layout does. East Asian wide characters take more ([`snipecad_geom::mtext_size`]).
     let (width_factor, oblique) = d.text_style(&t.style).map_or((1.0, 0.0), |s| (s.width_factor, s.oblique));
-    let cadcraft_geom::MTextSize { width: estimate, word, height: mut h, mut rise, mut fall, offset, lean_left, lean_right, attached, placed } =
-        cadcraft_geom::mtext_size(&t.contents, t.height, (STROKE_ADV_MAX + 1.6) / 6.0, t.line_spacing, t.line_spacing_exact, width_factor, oblique);
+    let snipecad_geom::MTextSize { width: estimate, word, height: mut h, mut rise, mut fall, offset, lean_left, lean_right, attached, placed } =
+        snipecad_geom::mtext_size(&t.contents, t.height, (STROKE_ADV_MAX + 1.6) / 6.0, t.line_spacing, t.line_spacing_exact, width_factor, oblique);
     if t.width > 0.0 {
         // The estimate does not wrap, so a wrapped text is never boxed shorter than one plain-height
         // line per shown line, whatever heights its inline codes set.
-        let lines = cadcraft_geom::plain_mtext(&t.contents).split('\n').count().max(1);
+        let lines = snipecad_geom::plain_mtext(&t.contents).split('\n').count().max(1);
         h = h.max(t.height * 1.66 * lines as f64);
     }
     // The wrap width only narrows the box: a garbage width must not stretch the drawing extents (#2465).
@@ -1102,7 +1102,7 @@ fn bounds_in<'a>(
     match &e.kind {
         EntityKind::Table(t) if t.is_broken() => t.bounds(),
         EntityKind::Text(t) if blank(&t.value) => Bounds2::EMPTY,
-        EntityKind::MText(t) if cadcraft_geom::is_blank_mtext(&t.contents) => Bounds2::EMPTY,
+        EntityKind::MText(t) if snipecad_geom::is_blank_mtext(&t.contents) => Bounds2::EMPTY,
         // Text that matches the layout's orientation is drawn upright (#2498).
         EntityKind::Text(t) if e.common.matches_layout_orientation() => {
             text_box(d, &crate::Text { rotation: 0.0, ..t.clone() }, drawn_text(&t.value))
@@ -1155,7 +1155,7 @@ fn bounds_in<'a>(
             let mut b = Bounds2::from_points(m.leaders.iter().flatten().map(|v| v.xy()).chain(std::iter::once(m.landing.xy())));
             if let Some(t) = &m.text {
                 b.add(t.insert.xy());
-                if !cadcraft_geom::is_blank_mtext(&t.contents) {
+                if !snipecad_geom::is_blank_mtext(&t.contents) {
                     b = b.union(&mtext_box(d, t));
                 }
             }
@@ -1210,8 +1210,8 @@ fn tolerance_box(d: &Drawing, t: &crate::Tolerance) -> Bounds2 {
     let style = d.dim_style(&t.style).map_or("Standard", |s| s.text_style.as_str());
     let factor = d.text_style(style).map(|s| s.width_factor.abs()).filter(|w| w.is_finite() && *w > 1e-6).unwrap_or(1.0);
     let room = (STROKE_ADV_MAX + 1.6) / 6.0;
-    // An East Asian wide character takes at least 1.6, as in an MTEXT ([`cadcraft_geom::mtext_size`]).
-    let advance = |c: char| if cadcraft_geom::is_wide(c) { room.max(1.6) } else { room };
+    // An East Asian wide character takes at least 1.6, as in an MTEXT ([`snipecad_geom::mtext_size`]).
+    let advance = |c: char| if snipecad_geom::is_wide(c) { room.max(1.6) } else { room };
     t.layout(d, &|s, h| h * factor * s.chars().map(advance).sum::<f64>()).bounds
 }
 

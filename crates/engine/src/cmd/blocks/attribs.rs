@@ -238,8 +238,8 @@ fn conflicting_tags(defs: &[&Attrib], ins: &Insert) -> Vec<String> {
 
 /// The references of block `name` (in model space, layouts and other blocks) that lose values in
 /// a sync with `defs`, as `{reference, tags}`: see [`conflicting_tags`]. The key isn't `handle`, which
-/// marks what a command returns to act on next (`{last}` in `cadcraft-cli run`).
-fn conflicts(d: &cadcraft_doc::Drawing, name: &str, defs: &[&Attrib]) -> Vec<Value> {
+/// marks what a command returns to act on next (`{last}` in `snipecad-cli run`).
+fn conflicts(d: &snipecad_doc::Drawing, name: &str, defs: &[&Attrib]) -> Vec<Value> {
     let spaces = std::iter::once(&d.model).chain(d.layouts.iter().map(|l| &l.entities));
     spaces
         .chain(d.blocks.iter().filter(|(k, _)| k.as_str() != name).map(|(_, b)| &b.entities))

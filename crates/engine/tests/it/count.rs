@@ -156,11 +156,11 @@ fn assert_counttable_fits(case: &str, drawing: Drawing, name: &str) {
     let h = Handle::parse_hex(r["handle"].as_str().unwrap()).unwrap();
     let d = s.doc().unwrap();
     let EntityKind::Table(t) = &d.entity(h).unwrap().kind else { panic!("not a table") };
-    let texts = cadcraft_render::table_geometry(d, t).texts;
+    let texts = snipecad_render::table_geometry(d, t).texts;
     assert_eq!(texts.len(), 5, "the title, two headers, a name and its count: {texts:?}");
     for mut tx in texts {
         let room = std::mem::take(&mut tx.wrap_width);
-        let b = cadcraft_render::layout_table_text(d, &tx).bounds;
+        let b = snipecad_render::layout_table_text(d, &tx).bounds;
         let width = b.max.x - b.min.x;
         assert!(width > 0.0 && width <= room, "{case}: {:?} is {width} wide in a cell with room for {room}", tx.text);
         let (row, two_lines) = (t.row_heights[tx.row], 2.0 * tx.height * 5.0 / 3.0);

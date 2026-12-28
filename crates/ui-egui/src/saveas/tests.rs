@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use serde_json::json;
 
 use super::*;
@@ -35,7 +35,7 @@ fn save_as_opens_the_dialog_with_the_default_format_and_version() {
     // A drawing opened as a 2000 DWG, with DWG 2004 as the default save format.
     app.ui.save_format = crate::SaveFormat::Dwg;
     app.ui.save_version = "2004".into();
-    let mut d = cadcraft_doc::Drawing::new_metric();
+    let mut d = snipecad_doc::Drawing::new_metric();
     d.header.set_str("ACADVER", "AC1015");
     app.session.open_drawing(d, "plan.dwg", Some("/tmp/plan.dwg".into()));
     open(&mut app);
@@ -51,7 +51,7 @@ fn save_as_opens_the_dialog_with_the_default_format_and_version() {
     let st = app.saveas.clone().unwrap();
     assert_eq!((st.file_type, st.version), (FileType::Dxf, SaveVersion::R2004));
     // A template from a file is offered in the default format too, as upstream's Save As does.
-    app.session.open_drawing(cadcraft_doc::Drawing::new_metric(), "base.dwt", Some("/tmp/base.dwt".into()));
+    app.session.open_drawing(snipecad_doc::Drawing::new_metric(), "base.dwt", Some("/tmp/base.dwt".into()));
     open(&mut app);
     assert_eq!(app.saveas.as_ref().map(|s| s.file_type), Some(FileType::Dxf));
 }
@@ -85,7 +85,7 @@ fn choices_settle_and_become_saveas_parameters() {
 /// and leaves it untouched; the picked file itself, or a new name, saves.
 #[test]
 fn an_existing_file_the_picker_did_not_confirm_is_not_replaced() {
-    let dir = std::env::temp_dir().join(format!("cadcraft-saveas-dest-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-saveas-dest-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let picked = dir.join("plan.dwg").to_string_lossy().to_string();
     let other = dir.join("plan.dwg.pdf");
@@ -137,7 +137,7 @@ fn qsave_of_an_untitled_drawing_goes_straight_to_the_picker() {
 fn save_as_choices_are_not_applied_to_another_drawing() {
     let (mut app, asked) = app_with_picker(None);
     open(&mut app);
-    app.session.open_drawing(cadcraft_doc::Drawing::new_metric(), "other.dxf", None);
+    app.session.open_drawing(snipecad_doc::Drawing::new_metric(), "other.dxf", None);
     assert_eq!(save(&mut app), Some(false));
     assert!(asked.borrow().is_empty(), "do not bind the picker to the other drawing");
     let ctx = egui::Context::default();

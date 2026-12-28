@@ -30,7 +30,7 @@ fn a_dxf_template_reads_under_either_name() {
 
 #[test]
 fn dwt_write_with_honours_explicit_version_and_keeps_default() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let d = office();
     let explicit = write_with(&d, "x.dwt", &SaveOptions { version: Some(Version::R2010), binary: false }).unwrap();
     assert_eq!(explicit.get(..6), Some(Version::R2010.code().as_bytes()), "explicit version must reach .dwt output");

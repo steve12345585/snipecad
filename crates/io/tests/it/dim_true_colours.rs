@@ -1,10 +1,10 @@
 //! The true colours of a dimension style, and of the overrides of a dimension and a leader, survive
 //! a save: their groups only hold the nearest index, so CADCraft xdata holds the colour.
 
-use cadcraft_color::{Color, Rgb};
-use cadcraft_doc::{Common, DimKind, DimStyle, Dimension, Drawing, EntityKind, Leader, Space};
-use cadcraft_geom::Vec3;
-use cadcraft_io::{SaveOptions, Version, read, read_dxf, write_dxf, write_with};
+use snipecad_color::{Color, Rgb};
+use snipecad_doc::{Common, DimKind, DimStyle, Dimension, Drawing, EntityKind, Leader, Space};
+use snipecad_geom::Vec3;
+use snipecad_io::{SaveOptions, Version, read, read_dxf, write_dxf, write_with};
 
 const LINE: Color = Color::True(Rgb(12, 34, 56));
 const FILL: Color = Color::True(Rgb(200, 210, 190));
@@ -65,7 +65,7 @@ fn overrides(d: &Drawing) -> Vec<serde_json::Map<String, serde_json::Value>> {
 
 /// The files to try. The DWG bridge is unavailable on wasm and FreeBSD ARM64 (#2526).
 fn files() -> Vec<(&'static str, Version)> {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut files = vec![("t.dxf", Version::R2000), ("t.dxf", Version::R2018)];
     if cfg!(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64")))) {
         files.extend([("t.dwg", Version::R2000), ("t.dwg", Version::R2018)]);

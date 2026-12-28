@@ -1,8 +1,8 @@
 //! File ▸ Page Setup Manager: a sheet of the user's own size (#4080), for a road or railway strip
 //! printed on paper cut to length, typed by keyboard in the layout's paper units.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -10,7 +10,7 @@ use serde_json::json;
 
 fn harness(app: CadApp) -> Harness<'static, CadApp> {
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         // The dialog's other combo boxes have no accessible name yet; not this test's subject.
         .with_accessibility_check(false)
@@ -36,7 +36,7 @@ fn type_in(h: &mut Harness<'static, CadApp>, label: &str, text: &str) {
     h.run_steps(5);
 }
 
-fn page(h: &Harness<'static, CadApp>) -> cadcraft_doc::PageSetup {
+fn page(h: &Harness<'static, CadApp>) -> snipecad_doc::PageSetup {
     h.state().session.doc().unwrap().layout("Layout1").unwrap().page.clone()
 }
 

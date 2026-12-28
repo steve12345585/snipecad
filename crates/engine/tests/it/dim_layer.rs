@@ -1,8 +1,8 @@
 //! DIMLAYER: the layer new dimensions go on, whatever layer is current. It is a profile setting,
 //! so a user sets it once and every drawing, including ones made from a template, follows it.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
 use serde_json::{Value, json};
 
 fn set(s: &mut Session, name: &str, value: Value) {
@@ -146,11 +146,11 @@ fn a_dimlayer_name_is_kept_as_typed_like_the_layer_it_names() {
 fn dimlayer_is_kept_in_the_saved_profile_and_follows_the_user_to_new_drawings() {
     let mut a = session_with_layers();
     a.execute("options", &json!({ "DIMLAYER": "QUOTE" })).unwrap();
-    let saved = cadcraft_engine::cmd::options::profile(&a);
+    let saved = snipecad_engine::cmd::options::profile(&a);
     assert_eq!(saved["DIMLAYER"], json!("QUOTE"));
 
     let mut b = Session::new();
-    cadcraft_engine::cmd::options::restore(&mut b, &saved);
+    snipecad_engine::cmd::options::restore(&mut b, &saved);
     b.execute("new", &json!({ "metric": true })).unwrap();
     let r = b.execute("dimlinear", &json!({ "p1": [0, 0], "p2": [10, 0], "at": [5, 5] })).unwrap();
     assert_eq!(layer_of(&b, &r), "QUOTE", "a new drawing in a later run");

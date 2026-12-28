@@ -1,10 +1,10 @@
 //! The Adjust Image window over the running IMAGEADJUST command: how it opens, that it works by
 //! keyboard and shows its values on the canvas at once, and what OK, Cancel, Esc and X leave.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Common, EntityKind, Handle, Image, Raster, Space};
-use cadcraft_engine::geom::{Vec2, Vec3};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Common, EntityKind, Handle, Image, Raster, Space};
+use snipecad_engine::geom::{Vec2, Vec3};
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -32,7 +32,7 @@ fn harness() -> (Harness<'static, CadApp>, [Handle; 2]) {
     app.canvas.zoom_pending = false;
     // 60 frames a second: the default step (0.25 s) spreads two clicks past the double-click delay.
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(
@@ -202,7 +202,7 @@ fn the_window_closes_with_its_command() {
             h.state_mut().session.cmdline(t).unwrap();
         }
         match end {
-            "" => h.state_mut().session.input(cadcraft_engine::Input::Enter).unwrap(),
+            "" => h.state_mut().session.input(snipecad_engine::Input::Enter).unwrap(),
             other => h.state_mut().session.start(other).unwrap(),
         };
         h.run_steps(4);
@@ -215,7 +215,7 @@ fn the_window_closes_with_its_command() {
 /// Enter sent through the control channel does the same.
 #[test]
 fn enter_repeats_the_form_that_was_used() {
-    use cadcraft_ui_egui::control::{ControlRequest, handle};
+    use snipecad_ui_egui::control::{ControlRequest, handle};
     for by_control in [false, true] {
         let (mut h, [a, _]) = harness();
         h.state_mut().session.set_selection(vec![a]);
@@ -271,7 +271,7 @@ fn a_routine_that_ends_later_does_not_take_the_window_from_the_repeat() {
     assert!(shown(&h));
     assert!(h.state_mut().session.commit_image_adjust().unwrap());
     h.run_steps(3);
-    h.state_mut().session.input(cadcraft_engine::Input::Point(Vec2::ZERO)).unwrap();
+    h.state_mut().session.input(snipecad_engine::Input::Point(Vec2::ZERO)).unwrap();
     h.run_steps(3);
     let app = h.state_mut();
     assert_eq!((app.session.prompting(), app.session.doc().unwrap().model.len()), (false, 3), "the routine drew its circle and ended");

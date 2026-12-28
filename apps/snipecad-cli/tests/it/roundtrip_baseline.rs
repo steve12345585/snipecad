@@ -10,9 +10,9 @@ struct Run {
 
 fn invoke(args: &[&str]) -> Run {
     // The files here are the test's own; no worker process is needed for DWG.
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let (mut out, mut err) = (Vec::new(), Vec::new());
-    let code = cadcraft_cli::run(args, &mut out, &mut err);
+    let code = snipecad_cli::run(args, &mut out, &mut err);
     Run { code, stdout: String::from_utf8_lossy(&out).into_owned(), stderr: String::from_utf8_lossy(&err).into_owned() }
 }
 

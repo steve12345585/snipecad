@@ -1,8 +1,8 @@
 //! The Page Setup Manager with several layouts picked: choosing the value the layout shown
 //! already has still applies it to the others, which is how mixed layouts are made to match.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services, menus};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services, menus};
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -10,7 +10,7 @@ use serde_json::json;
 
 /// An app in a window, as the other integration tests build it.
 fn harness(app: CadApp) -> Harness<'static, CadApp> {
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1280.0, 800.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1280.0, 800.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);

@@ -380,7 +380,7 @@ fn text_metrics_follow_the_font() {
 /// of a 20-unit advance, "7" 3..17, under a cap of 21.
 const LEFT_BEARING_FONT: &str = "\
 ;; CADCraft test font with left bearings (written for the tests)
-*0,4,cadcraft bearing test
+*0,4,snipecad bearing test
 21,7,0,0
 *49,16,c49
 2,8,(6,0),1,8,(0,21),8,(5,0),2,8,(9,-21),0
@@ -402,8 +402,8 @@ fn ink_ends(sh: &crate::Shaped) -> (f64, f64) {
 fn centred_shx_text_centres_its_ink_when_glyphs_keep_a_left_bearing() {
     // From the start of the line to the middle and to the right edge of its ink, by the bearings
     // of the font above. AutoCAD justifies SHX text so (see `justify_ends`).
-    reg("cadcraft-test-bearing.shx", LEFT_BEARING_FONT);
-    let f = TextFont::resolve_style("CADCRAFT-TEST-BEARING", "", false);
+    reg("snipecad-test-bearing.shx", LEFT_BEARING_FONT);
+    let f = TextFont::resolve_style("SNIPECAD-TEST-BEARING", "", false);
     assert!(f.is_shx());
     let h = 21.0;
     let at = Vec2::new(100.0, 0.0);
@@ -420,8 +420,8 @@ fn centred_shx_text_centres_its_ink_when_glyphs_keep_a_left_bearing() {
 
 #[test]
 fn centred_shx_text_of_one_stroke_or_leaning_back_has_its_ink_on_the_point() {
-    reg("cadcraft-test-stroke.shx", LEFT_BEARING_FONT);
-    let f = TextFont::resolve_style("CADCRAFT-TEST-STROKE", "", false);
+    reg("snipecad-test-stroke.shx", LEFT_BEARING_FONT);
+    let f = TextFont::resolve_style("SNIPECAD-TEST-STROKE", "", false);
     for a in [crate::Align::Center, crate::Align::Middle] {
         // "I" is as wide as its one stroke; the others lean back over their start.
         for (s, oblique) in [("I", 0.0_f64), ("I", -45.0), ("7", -45.0), ("71", 30.0)] {
@@ -434,8 +434,8 @@ fn centred_shx_text_of_one_stroke_or_leaning_back_has_its_ink_on_the_point() {
 
 #[test]
 fn spaces_around_justified_shx_text_do_not_move_its_ink() {
-    reg("cadcraft-test-spaces.shx", LEFT_BEARING_FONT);
-    let f = TextFont::resolve_style("CADCRAFT-TEST-SPACES", "", false);
+    reg("snipecad-test-spaces.shx", LEFT_BEARING_FONT);
+    let f = TextFont::resolve_style("SNIPECAD-TEST-SPACES", "", false);
     let at = |h, s: &str| {
         let p = TextParams { h, align_pt: Some(Vec2::new(100.0, 0.0)), ..TextParams::new(Vec2::ZERO, 21.0) };
         ink_ends(&crate::place(&f, s, &p).0)
@@ -454,8 +454,8 @@ fn spaces_around_justified_shx_text_do_not_move_its_ink() {
 
 #[test]
 fn fitted_shx_text_ends_its_ink_on_the_second_point() {
-    reg("cadcraft-test-fit.shx", LEFT_BEARING_FONT);
-    let f = TextFont::resolve_style("CADCRAFT-TEST-FIT", "", false);
+    reg("snipecad-test-fit.shx", LEFT_BEARING_FONT);
+    let f = TextFont::resolve_style("SNIPECAD-TEST-FIT", "", false);
     for h in [crate::Align::Fit, crate::Align::Aligned] {
         let p = TextParams { h, align_pt: Some(Vec2::new(100.0, 0.0)), ..TextParams::new(Vec2::ZERO, 21.0) };
         for s in ["71", "I"] {
@@ -655,9 +655,9 @@ fn codes_128_to_159_draw_the_shape_of_that_number() {
 
 #[test]
 fn soft_insulation_source_matches_embedded_non_intersecting_shape() {
-    let bytes = compile(include_str!("cadcraft-soft-insulation-loop.shp")).unwrap();
-    assert_eq!(bytes.as_slice(), include_bytes!("cadcraft-soft-insulation-loop.shx"));
-    let f = find("cadcraft-soft-insulation-loop.shx").unwrap();
+    let bytes = compile(include_str!("snipecad-soft-insulation-loop.shp")).unwrap();
+    assert_eq!(bytes.as_slice(), include_bytes!("snipecad-soft-insulation-loop.shx"));
+    let f = find("snipecad-soft-insulation-loop.shx").unwrap();
     assert!(!f.is_font());
     let glyph = f.glyph(1, false).unwrap();
     assert_eq!(glyph.strokes.len(), 1);
@@ -666,8 +666,8 @@ fn soft_insulation_source_matches_embedded_non_intersecting_shape() {
     assert!(close(line[0], Vec2::ZERO));
     assert!(close(*line.last().unwrap(), glyph.advance));
     assert!(glyph.advance.x > 0.0 && glyph.advance.y.abs() < 1e-6);
-    let bounds = cadcraft_geom::Bounds2::from_points(line.iter().copied());
-    let pad = glyph.advance.x * cadcraft_doc::library::SOFT_INSULATION_END_PAD_RATIO;
+    let bounds = snipecad_geom::Bounds2::from_points(line.iter().copied());
+    let pad = glyph.advance.x * snipecad_doc::library::SOFT_INSULATION_END_PAD_RATIO;
     assert!((bounds.min.x + pad).abs() < 1e-6 && (bounds.max.x - glyph.advance.x - pad).abs() < 1e-6);
     assert!(bounds.min.y < 0.0 && bounds.max.y > 0.0);
     assert!((bounds.min.y + bounds.max.y).abs() < 1e-6);
@@ -680,10 +680,10 @@ fn soft_insulation_source_matches_embedded_non_intersecting_shape() {
     for repeat in 1..4 {
         joined.extend(line.iter().skip(1).map(|p| *p + glyph.advance * f64::from(repeat)));
     }
-    let edges: Vec<_> = joined.windows(2).map(|w| cadcraft_geom::Line { a: w[0], b: w[1] }).collect();
+    let edges: Vec<_> = joined.windows(2).map(|w| snipecad_geom::Line { a: w[0], b: w[1] }).collect();
     for (i, edge) in edges.iter().enumerate() {
         for other in edges.iter().skip(i + 2) {
-            assert!(cadcraft_geom::line_line(edge, other).is_none(), "self-intersecting insulation shape");
+            assert!(snipecad_geom::line_line(edge, other).is_none(), "self-intersecting insulation shape");
         }
     }
 }

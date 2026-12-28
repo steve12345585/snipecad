@@ -291,7 +291,7 @@ mod tests {
     #[test]
     fn samples_do_not_reference_the_external_insulation_shape() {
         for d in [super::bracket(), super::floor_plan()] {
-            assert!(!d.linetypes.iter().any(cadcraft_doc::library::is_soft_insulation));
+            assert!(!d.linetypes.iter().any(snipecad_doc::library::is_soft_insulation));
         }
     }
 }

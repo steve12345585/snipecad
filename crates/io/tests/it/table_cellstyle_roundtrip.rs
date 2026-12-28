@@ -235,7 +235,7 @@ fn cell_styles_rows_and_formulas_roundtrip() {
 /// A Data style with its own height says nothing about the heights of the title and the header.
 #[test]
 fn a_data_style_of_its_own_height_leaves_the_style_height_alone() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut d = Drawing::new_metric();
     let mut st = TableStyle { name: "Doors".into(), text_height: 4.0, margin: 1.5, ..TableStyle::default() };
     let mut data = st.cell_style(CellStyle::DATA);
@@ -249,7 +249,7 @@ fn a_data_style_of_its_own_height_leaves_the_style_height_alone() {
     }
     for (file, version) in files {
         let options = SaveOptions { version: Some(version), binary: false };
-        let back = cadcraft_io::read(&cadcraft_io::write_with(&d, file, &options).unwrap(), file).unwrap();
+        let back = snipecad_io::read(&snipecad_io::write_with(&d, file, &options).unwrap(), file).unwrap();
         let read = back.table_styles.iter().find(|s| s.name == st.name).unwrap();
         assert_eq!((read.text_height, read.margin), (st.text_height, st.margin), "{file} {version:?}");
         for kind in [CellStyle::TITLE, CellStyle::HEADER, CellStyle::DATA] {
@@ -268,7 +268,7 @@ fn a_height_and_margin_changed_since_come_from_the_groups() {
         let filled = CellStyle { fill: Some(Color::Index(2)), ..st.cell_style(listed) };
         st.set_cell_style(filled);
         d.table_styles.push(st.clone());
-        let text = String::from_utf8(cadcraft_io::write(&d, "t.dxf").unwrap()).unwrap();
+        let text = String::from_utf8(snipecad_io::write(&d, "t.dxf").unwrap()).unwrap();
         let lines: Vec<&str> = text.lines().collect();
         let (mut own, mut edited) = (false, String::new());
         for [code, value] in lines.as_chunks::<2>().0 {
@@ -282,7 +282,7 @@ fn a_height_and_margin_changed_since_come_from_the_groups() {
             };
             edited += &format!("{code}\r\n{value}\r\n");
         }
-        let back = cadcraft_io::read(edited.as_bytes(), "t.dxf").unwrap();
+        let back = snipecad_io::read(edited.as_bytes(), "t.dxf").unwrap();
         let read = back.table_styles.iter().find(|s| s.name == st.name).unwrap();
         assert_eq!((read.text_height, read.margin, read.cell_style(unlisted).text_height), (5.0, 2.0, 5.0), "{listed} listed");
     }

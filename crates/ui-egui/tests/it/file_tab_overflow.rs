@@ -2,8 +2,8 @@
 //! narrow down to a minimum, then a drawing list at the right end holds all of them, and the
 //! current drawing has its tab in view whenever it changes, also after Ctrl+Tab.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::{Role, Toggled};
 use egui::{Key, Modifiers, Rect, Shape, vec2};
 use egui_kittest::Harness;
@@ -32,7 +32,7 @@ fn harness(count: usize) -> Harness<'static, CadApp> {
         doc.title = title(i);
     }
     app.ui.start_tab = false;
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(WIDTH, 760.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(WIDTH, 760.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);

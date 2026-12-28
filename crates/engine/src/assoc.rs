@@ -40,26 +40,26 @@ fn arc_geom(a: &snipecad_doc::Arc) -> snipecad_geom::Arc {
 }
 
 /// The arc segment of a polyline that starts at vertex `i`.
-fn segment_arc(p: &LwPolyline, i: usize) -> Option<cadcraft_geom::Arc> {
+fn segment_arc(p: &LwPolyline, i: usize) -> Option<snipecad_geom::Arc> {
     let v = p.vertices.get(i)?;
     let w = match p.vertices.get(i + 1) {
         Some(w) => w,
         None if p.closed => p.vertices.first()?,
         None => return None,
     };
-    let (arc, _) = cadcraft_geom::bulge_to_arc(v.p, w.p, v.bulge)?;
+    let (arc, _) = snipecad_geom::bulge_to_arc(v.p, w.p, v.bulge)?;
     (arc.center.is_finite() && arc.radius.is_finite() && arc.radius > 0.0).then_some(arc)
 }
 
 /// The arc segments of a polyline, each with the index of the vertex it starts at.
-pub(crate) fn arc_segments(p: &LwPolyline) -> impl Iterator<Item = (usize, cadcraft_geom::Arc)> + '_ {
+pub(crate) fn arc_segments(p: &LwPolyline) -> impl Iterator<Item = (usize, snipecad_geom::Arc)> + '_ {
     (0..p.vertices.len()).filter_map(|i| Some((i, segment_arc(p, i)?)))
 }
 
 /// The arc segment of `p` that is what is left of `arc`, with how good a match it is (more is
 /// better): the same arc first, then the one under the arrow at angle `arrow`, then the one that
 /// shares the most of `arc`. A segment elsewhere on the same circle is another arc.
-fn find_segment(p: &LwPolyline, arc: &cadcraft_geom::Arc, arrow: Option<f64>) -> Option<((bool, bool, f64), usize)> {
+fn find_segment(p: &LwPolyline, arc: &snipecad_geom::Arc, arrow: Option<f64>) -> Option<((bool, bool, f64), usize)> {
     let mut best: Option<((bool, bool, f64), usize)> = None;
     for (i, a) in arc_segments(p).filter(|(_, a)| same_circle((a.center, a.radius), (arc.center, arc.radius))) {
         let shared = shared_sweep(&a, arc);
@@ -74,12 +74,12 @@ fn find_segment(p: &LwPolyline, arc: &cadcraft_geom::Arc, arrow: Option<f64>) ->
     best
 }
 
-fn same_arc(a: &cadcraft_geom::Arc, b: &cadcraft_geom::Arc) -> bool {
+fn same_arc(a: &snipecad_geom::Arc, b: &snipecad_geom::Arc) -> bool {
     same_circle((a.center, a.radius), (b.center, b.radius)) && near(a.mid_point(), b.mid_point()) && (a.sweep() - b.sweep()).abs() < 1e-6
 }
 
 /// How much of the angle of `b` the arc `a` of the same circle covers.
-fn shared_sweep(a: &cadcraft_geom::Arc, b: &cadcraft_geom::Arc) -> f64 {
+fn shared_sweep(a: &snipecad_geom::Arc, b: &snipecad_geom::Arc) -> f64 {
     let from = (a.start - b.start).rem_euclid(std::f64::consts::TAU);
     let to = from + a.sweep();
     (to.min(b.sweep()) - from).max(0.0) + (to - std::f64::consts::TAU).min(b.sweep()).max(0.0)
@@ -136,7 +136,7 @@ fn snap_on(d: &Drawing, kind: &EntityKind, snap: &AssocSnap) -> Option<Vec2> {
         (EntityKind::Arc(ar), AssocSnap::OnCircle { angle }) => Some(ar.center.xy() + Vec2::from_angle(*angle) * ar.radius),
         (EntityKind::Ellipse(e), AssocSnap::Center) => Some(e.center.xy()),
         (EntityKind::Ellipse(e), AssocSnap::Start | AssocSnap::End | AssocSnap::Mid) => {
-            let curve = cadcraft_geom::Ellipse { center: e.center.xy(), major: e.major.xy(), ratio: e.ratio, start: e.start, end: e.end };
+            let curve = snipecad_geom::Ellipse { center: e.center.xy(), major: e.major.xy(), ratio: e.ratio, start: e.start, end: e.end };
             let t = match snap {
                 AssocSnap::Start => e.start,
                 AssocSnap::End => e.end,
@@ -478,7 +478,7 @@ fn circle_at(d: &Drawing, space: &Space, c: Vec2, r: f64, p: Vec2) -> Option<(Ha
             best = Some((rank, found));
         }
     };
-    let through = |a: &cadcraft_geom::Arc| a.contains_angle(c.angle_to(p));
+    let through = |a: &snipecad_geom::Arc| a.contains_angle(c.angle_to(p));
     for e in d.space(space)?.iter() {
         match &e.kind {
             EntityKind::Circle(x) => offer((x.center.xy(), x.radius), 0, (e.handle, None)),
@@ -726,8 +726,8 @@ fn recompute_carrying(dm: &Dimension, prev: Option<&Dimension>, before: &Drawing
 /// the geometry measures, before DIMLFAC.
 pub(crate) fn remeasure(dm: &mut Dimension, d: &Drawing, paper: bool) -> f64 {
     let style = d.dim_style(&dm.style).cloned().unwrap_or_default();
-    let font = cadcraft_render::DimText { width_factor: 1.0, ..Default::default() };
-    let g = cadcraft_render::dimension_geometry_in(dm, &style, d.header.f64("DIMSCALE", 1.0), &font, paper);
+    let font = snipecad_render::DimText { width_factor: 1.0, ..Default::default() };
+    let g = snipecad_render::dimension_geometry_in(dm, &style, d.header.f64("DIMSCALE", 1.0), &font, paper);
     dm.measurement = dm.with_factor(g.measurement, &style, paper);
     if !dm.user_text_pos {
         dm.text_mid = g.text_pos.to3(dm.text_mid.z);
@@ -880,7 +880,7 @@ pub fn after_command(s: &mut crate::Session, before: Option<&Arc<Drawing>>, uid:
 pub(crate) struct HatchScaleXY {
     pub before: Arc<Drawing>,
     pub uid: u64,
-    pub matrix: cadcraft_geom::Mat3,
+    pub matrix: snipecad_geom::Mat3,
     pub sources: std::collections::HashMap<Handle, EntityKind>,
 }
 

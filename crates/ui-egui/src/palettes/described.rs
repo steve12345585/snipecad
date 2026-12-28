@@ -25,7 +25,7 @@ pub(super) fn described(ui: &egui::Ui, app: &CadApp, sel: &[Handle]) -> Option<A
     // without a new token for the layout's objects. Only a selection of viewports shows a scale
     // (so its first object is one); any other is not described again for each step of a zoom.
     let viewport = sel.first().is_some_and(|h| matches!(st.doc.entity(*h).map(|e| &e.kind), Some(EntityKind::Viewport(_))));
-    let objects = st.doc.space(&st.space).filter(|_| viewport).map(cadcraft_engine::doc::EntityStore::content_token);
+    let objects = st.doc.space(&st.space).filter(|_| viewport).map(snipecad_engine::doc::EntityStore::content_token);
     (st.uid, st.revision, sel, objects).hash(&mut hasher);
     let key = hasher.finish();
     let id = egui::Id::unique("properties-describe");
@@ -148,7 +148,7 @@ fn described_row(ui: &mut egui::Ui, rows: &Rows<'_>, row: &Row, edit: &mut Optio
             // A scale is typed as a ratio (`1:50`) or a number; text that is neither is reported.
             Kind::Scale => {
                 if let Some(typed) = edit_field(ui, id, shown) {
-                    match cadcraft_engine::properties::parse_scale(&typed) {
+                    match snipecad_engine::properties::parse_scale(&typed) {
                         Some(v) => picked = Some(json!(v)),
                         None => *bad = Some(typed),
                     }

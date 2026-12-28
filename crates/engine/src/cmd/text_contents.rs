@@ -8,8 +8,8 @@ mod count;
 
 use std::ops::Range;
 
-use cadcraft_doc::{Attrib, Drawing, EntityKind, Handle, Insert, MText, MultilineAttrib, Text, mtext_literal};
-use cadcraft_geom::Vec2;
+use snipecad_doc::{Attrib, Drawing, EntityKind, Handle, Insert, MText, MultilineAttrib, Text, mtext_literal};
+use snipecad_geom::Vec2;
 use serde_json::{Value, json};
 
 use super::blocks::attedit::set_value;
@@ -355,7 +355,7 @@ impl Slot<'_> {
                 if !change(&mut contents, Markup::MText) {
                     return false;
                 }
-                m.read_as = cadcraft_fonts::plain_mtext(&contents);
+                m.read_as = snipecad_fonts::plain_mtext(&contents);
                 m.mtext.contents = contents;
                 set_value(t, m.read_as.clone());
                 true
@@ -401,7 +401,7 @@ fn tagged<'a>(ins: &'a mut Insert, tag: &str, attmode: i64) -> Option<Slot<'a>> 
 /// Whether a reference's attribute is drawn: as the renderer has it, ATTMODE 0 shows none and 1 the
 /// visible ones, 2 the invisible ones too, and one hidden by a visibility state is never drawn.
 pub(super) fn drawn(a: &Attrib, attmode: i64) -> bool {
-    !a.modes.hidden && cadcraft_render::attribute_shown(a.invisible, attmode)
+    !a.modes.hidden && snipecad_render::attribute_shown(a.invisible, attmode)
 }
 
 /// ATTMODE, which says what attributes are drawn.

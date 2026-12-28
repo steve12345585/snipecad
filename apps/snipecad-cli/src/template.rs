@@ -3,11 +3,11 @@
 //! The `--commands` JSON remains a declarative array of engine commands. This module adds one
 //! static phase before any drawing opens or any step runs: `--param` / `--params-file` values,
 //! exact whole-string `{{var}}` typed substitution, bounded arithmetic in `{{expr}}` (reusing
-//! [`cadcraft_constraints::expr`]) and static checks for `as` / `append_to` / `{ref:name}`
+//! [`snipecad_constraints::expr`]) and static checks for `as` / `append_to` / `{ref:name}`
 //! handle bindings. Anything malformed fails closed with a usage error (exit 2).
 
-use cadcraft_constraints::expr::{self, ExprError};
-use cadcraft_engine::doc::Handle;
+use snipecad_constraints::expr::{self, ExprError};
+use snipecad_engine::doc::Handle;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::io::{self, Write};
@@ -211,7 +211,7 @@ impl Params {
 /// Read a `--params-file`: a bounded UTF-8/UTF-16-BOM JSON object whose keys are valid parameter
 /// names.
 pub(crate) fn load_params_file(path: &Path) -> Result<Params, LoadError> {
-    let bytes = cadcraft_engine::capped_read::read_capped(path, MAX_PARAMS_FILE_BYTES).map_err(LoadError::Read)?;
+    let bytes = snipecad_engine::capped_read::read_capped(path, MAX_PARAMS_FILE_BYTES).map_err(LoadError::Read)?;
     let value: Value = {
         let text = decode_text(&bytes).map_err(|e| LoadError::Content(e.to_string()))?;
         serde_json::from_str(&text).map_err(|e| LoadError::Content(format!("invalid JSON: {e}")))?
@@ -294,7 +294,7 @@ fn entry_content(index: usize, message: impl Into<String>) -> LoadError {
 /// `params` and checking binding names and `{ref:name}` order. No drawing or engine command is
 /// touched here: any error is a usage error (exit 2) reported before side effects.
 pub(crate) fn load_commands(path: &Path, params: &Params) -> Result<Vec<FileCmd>, LoadError> {
-    let bytes = cadcraft_engine::capped_read::read_capped(path, MAX_COMMANDS_FILE_BYTES).map_err(LoadError::Read)?;
+    let bytes = snipecad_engine::capped_read::read_capped(path, MAX_COMMANDS_FILE_BYTES).map_err(LoadError::Read)?;
     let value: Value = {
         let text = decode_text(&bytes).map_err(|e| LoadError::Content(e.to_string()))?;
         serde_json::from_str(&text).map_err(|e| LoadError::Content(format!("invalid JSON: {e}")))?
@@ -548,7 +548,7 @@ mod tests {
         use std::sync::atomic::{AtomicUsize, Ordering};
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("cadcraft-cli-template-{tag}-{}-{n}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-cli-template-{tag}-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("create scratch dir");
         dir

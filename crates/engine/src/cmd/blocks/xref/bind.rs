@@ -131,7 +131,7 @@ fn rename_symbol(d: &mut Drawing, sym: Sym, old: &str, new: &str, merge: bool) {
             table!(d.layers);
             // An Insert bind can name an xref's layer Defpoints, which never plots.
             if let Some(l) = d.layer_mut(new) {
-                l.plot &= !cadcraft_doc::Layer::never_plots(&l.name);
+                l.plot &= !snipecad_doc::Layer::never_plots(&l.name);
             }
         }
         Sym::Linetype => table!(d.linetypes),
@@ -510,7 +510,7 @@ mod tests {
     fn a_block_name_set_answers_as_the_scan_does() {
         let mut d = Drawing::new_imperial();
         for n in ["SITE$0$Plan", "Other"] {
-            d.blocks.insert(n.into(), Arc::new(cadcraft_doc::Block::new(n)));
+            d.blocks.insert(n.into(), Arc::new(snipecad_doc::Block::new(n)));
         }
         let set: HashSet<String> = d.blocks.keys().map(|k| k.to_ascii_uppercase()).collect();
         for n in ["site$0$plan", "SITE$0$Plan", "OTHER", "SITE$1$Plan", "nothing"] {
@@ -544,7 +544,7 @@ mod tests {
         assert!(same_data(&tiny, &(1e-10 + 1e-20).into(), true));
         // Computed numbers (an xline's direction) still match across the origin.
         assert!(same_data(&zero, &tiny, false));
-        let (a, b) = (cadcraft_doc::DimStyle { scale: 0.0, ..Default::default() }, cadcraft_doc::DimStyle { scale: 1e-10, ..Default::default() });
+        let (a, b) = (snipecad_doc::DimStyle { scale: 0.0, ..Default::default() }, snipecad_doc::DimStyle { scale: 1e-10, ..Default::default() });
         assert!(!same_record(&a, &b));
         assert!(same_record(&a, &a.clone()));
     }
@@ -552,8 +552,8 @@ mod tests {
     #[test]
     fn a_sealed_room_label_is_the_copy_of_a_cut_one() {
         let label = |own: &str, area: &str| {
-            let text = cadcraft_doc::Text {
-                insert: cadcraft_geom::Vec3::ZERO,
+            let text = snipecad_doc::Text {
+                insert: snipecad_geom::Vec3::ZERO,
                 align_pt: None,
                 height: 1.0,
                 value: area.into(),
@@ -566,7 +566,7 @@ mod tests {
                 backwards: false,
                 upside_down: false,
             };
-            let field = cadcraft_doc::Attrib {
+            let field = snipecad_doc::Attrib {
                 tag: "AREA".into(),
                 text,
                 invisible: false,
@@ -576,10 +576,10 @@ mod tests {
                 multiline: None,
                 modes: Default::default(),
             };
-            let ins = cadcraft_doc::Insert { attribs: vec![field], ..Default::default() };
+            let ins = snipecad_doc::Insert { attribs: vec![field], ..Default::default() };
             let mut e = Entity::new(Handle(5), EntityKind::Insert(ins));
-            let tag = |code, value: &str| cadcraft_doc::RawTag { code, value: value.into() };
-            cadcraft_doc::set_xdata_app(&mut e.common.xdata, "CADCRAFT_ROOMTAG", Some(&[tag(1005, "A"), tag(1000, own), tag(1000, "AREA")]));
+            let tag = |code, value: &str| snipecad_doc::RawTag { code, value: value.into() };
+            snipecad_doc::set_xdata_app(&mut e.common.xdata, "SNIPECAD_ROOMTAG", Some(&[tag(1005, "A"), tag(1000, own), tag(1000, "AREA")]));
             e
         };
         // Cut once by the first bind, sealed by a refresh, cut once again by the second bind.

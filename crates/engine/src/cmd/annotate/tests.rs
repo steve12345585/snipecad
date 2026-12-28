@@ -385,8 +385,8 @@ fn typed_diameter_previews_and_saves_the_diameter_substyle() {
     s.execute("circle", &json!({ "center": [0, 0], "radius": 5 })).unwrap();
 
     // An original DXF template containing a dimension style family.
-    let bytes = cadcraft_io::write_dxf(s.doc().unwrap());
-    let reopened = cadcraft_io::read_dxf(bytes.as_bytes()).unwrap();
+    let bytes = snipecad_io::write_dxf(s.doc().unwrap());
+    let reopened = snipecad_io::read_dxf(bytes.as_bytes()).unwrap();
     s.open_drawing(reopened, "Workshop", None);
     s.execute("setvar", &json!({ "name": "DIMDEC", "value": 2 })).unwrap();
     s.cmdline("dimdiameter").unwrap();
@@ -396,7 +396,7 @@ fn typed_diameter_previews_and_saves_the_diameter_substyle() {
     let EntityKind::Dimension(preview) = &entity.kind else { panic!("expected a dimension") };
     assert_eq!(preview.style, "workshop$3");
     assert_eq!(preview.overrides, serde_json::Map::from_iter([("decimals".into(), json!(2))]));
-    let preview_geometry = cadcraft_render::dimension_in(s.doc().unwrap(), preview);
+    let preview_geometry = snipecad_render::dimension_in(s.doc().unwrap(), preview);
     assert!(preview_geometry.text_height > s.doc().unwrap().dim_style("Workshop").unwrap().text_height);
 
     s.cmdline("9,3").unwrap();
@@ -407,12 +407,12 @@ fn typed_diameter_previews_and_saves_the_diameter_substyle() {
     assert_eq!(created.overrides, preview.overrides);
     let drawing = s.doc().unwrap();
     assert_eq!(drawing.header.str("DIMSTYLE", ""), "Workshop");
-    let geometry = cadcraft_render::dimension_in(drawing, &created);
+    let geometry = snipecad_render::dimension_in(drawing, &created);
     assert_eq!(geometry.text_height, preview_geometry.text_height);
     assert_eq!(geometry.value, preview_geometry.value);
 
-    let saved = cadcraft_io::write_dxf(drawing);
-    let read = cadcraft_io::read_dxf(saved.as_bytes()).unwrap();
+    let saved = snipecad_io::write_dxf(drawing);
+    let read = snipecad_io::read_dxf(saved.as_bytes()).unwrap();
     let EntityKind::Dimension(read_dim) = &read.entity(handle).unwrap().kind else { panic!("expected a saved dimension") };
     assert_eq!(read_dim.style, created.style);
     assert_eq!(read_dim.overrides.get("decimals"), Some(&json!(2)));
@@ -593,7 +593,7 @@ fn dimspace_spaces_common_vertex_arcs_in_radius_order() {
     let linear = h(&s.execute("dimlinear", &json!({ "p1": [0, 0], "p2": [10, 0], "at": [5, 9] })).unwrap());
     let controls = [base, shifted, linear].map(|handle| dim(&s, handle));
     let original = [inner, outer].map(|handle| dim(&s, handle));
-    let measured = original.each_ref().map(|dm| cadcraft_render::dimension_in(s.doc().unwrap(), dm).measurement);
+    let measured = original.each_ref().map(|dm| snipecad_render::dimension_in(s.doc().unwrap(), dm).measurement);
     let result = s
         .execute(
             "dimspace",
@@ -609,7 +609,7 @@ fn dimspace_spaces_common_vertex_arcs_in_radius_order() {
         let direction = (original[i].defpt.xy() - center).normalized();
         assert!(near(after.defpt.xy(), center + direction * (7.0 + i as f64 * 2.0)));
         assert_eq!([after.p13, after.p14, after.p15], [original[i].p13, original[i].p14, original[i].p15]);
-        assert_eq!(cadcraft_render::dimension_in(s.doc().unwrap(), &after).measurement, measured[i]);
+        assert_eq!(snipecad_render::dimension_in(s.doc().unwrap(), &after).measurement, measured[i]);
     }
     let spaced = [inner, outer].map(|handle| dim(&s, handle));
     assert!(s.execute("dimspace", &json!({ "base": base.hex(), "handles": [inner.hex(), outer.hex()], "spacing": 1e308 })).is_err());
@@ -656,8 +656,8 @@ fn typed_dimspace_aligns_two_line_and_three_point_arcs_and_restores_undo() {
     assert_eq!([base, two_line, three_point].map(|handle| dim(&s, handle)), moved);
 
     assert_eq!(s.execute("dimspace", &json!({ "base": base.hex(), "handles": [two_line.hex()], "spacing": 2 })).unwrap()["spaced"], 1);
-    let dxf = cadcraft_io::write_dxf(s.doc().unwrap());
-    let reopened = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+    let dxf = snipecad_io::write_dxf(s.doc().unwrap());
+    let reopened = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
     let EntityKind::Dimension(two_line_saved) = &reopened.entity(two_line).unwrap().kind else { panic!("missing two-line dimension") };
     let EntityKind::Dimension(three_point_saved) = &reopened.entity(three_point).unwrap().kind else { panic!("missing three-point dimension") };
     assert!(near(two_line_saved.p16.xy(), original[1].p16.xy().normalized() * 7.0));
@@ -672,14 +672,14 @@ fn dimspace_does_not_move_angular_dimensions_in_another_space() {
     s.execute("layout.new", &json!({ "name": "Spacing sheet", "viewport": false })).unwrap();
     let mut other = dim(&s, base);
     other.defpt = Vec2::new(6.0, 8.0).to3(0.0);
-    let space = cadcraft_doc::Space::Paper("Spacing sheet".into());
+    let space = snipecad_doc::Space::Paper("Spacing sheet".into());
     let target = s.doc_mut().unwrap().add(&space, Default::default(), EntityKind::Dimension(other.clone())).unwrap();
     let mut elevated = other.clone();
     elevated.defpt.z = 10.0;
     elevated.p13.z = 10.0;
     elevated.p14.z = 10.0;
     elevated.p15.z = 10.0;
-    let other_plane = s.doc_mut().unwrap().add(&cadcraft_doc::Space::Model, Default::default(), EntityKind::Dimension(elevated.clone())).unwrap();
+    let other_plane = s.doc_mut().unwrap().add(&snipecad_doc::Space::Model, Default::default(), EntityKind::Dimension(elevated.clone())).unwrap();
     let marker = line(&mut s, [30.0, 2.0], [40.0, 2.0]);
     s.execute("undo", &json!({})).unwrap();
     assert!(s.doc().unwrap().entity(marker).is_none());
@@ -704,7 +704,7 @@ fn dimspace_auto_spaces_angular_arcs_by_the_base_text_height() {
 
     assert_eq!(s.execute("dimspace", &json!({ "base": base.hex(), "handles": [target.hex()] })).unwrap()["spaced"], 1);
     let gap = dim(&s, target).defpt.xy().len() - dim(&s, base).defpt.xy().len();
-    assert!((gap - 2.0 * 3.0 * 1.5).abs() < cadcraft_geom::EPS);
+    assert!((gap - 2.0 * 3.0 * 1.5).abs() < snipecad_geom::EPS);
 }
 
 #[test]

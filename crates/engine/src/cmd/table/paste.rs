@@ -414,13 +414,13 @@ mod tests {
         let mut s = Session::new();
         let word = "W".repeat(120);
         let res = s.execute("pastetable", &json!({ "tsv": format!("Label\t{word}"), "at": [10, 20] })).unwrap();
-        let h = cadcraft_doc::Handle::parse_hex(res["handle"].as_str().unwrap()).unwrap();
+        let h = snipecad_doc::Handle::parse_hex(res["handle"].as_str().unwrap()).unwrap();
         let doc = s.doc().unwrap();
         let EntityKind::Table(t) = &doc.entity(h).unwrap().kind else { panic!("expected table") };
 
-        let g = cadcraft_render::table_geometry(doc, t);
+        let g = snipecad_render::table_geometry(doc, t);
         let tx = g.texts.iter().find(|tx| tx.row == 0 && tx.col == 1).unwrap();
-        let laid = cadcraft_render::layout_table_text(doc, tx);
+        let laid = snipecad_render::layout_table_text(doc, tx);
         assert!(laid.lines.len() > 1, "a pasted overwide word must wrap onto multiple lines");
 
         let left = t.insert.x + t.col_widths[0];

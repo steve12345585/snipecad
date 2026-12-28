@@ -357,7 +357,7 @@ mod native {
         #[cfg(unix)]
         #[test]
         fn staging_does_not_follow_a_planted_symlink() {
-            let dir = std::env::temp_dir().join(format!("cadcraft-stage-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("snipecad-stage-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             let file = dir.join("Plan.dxf");

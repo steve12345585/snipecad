@@ -77,7 +77,7 @@ fn dispatch_deferring_lisp(events: impl IntoIterator<Item = Event>, app: &mut Ca
             Event::Open(paths) => {
                 for p in openable(paths) {
                     match lisp.as_deref_mut() {
-                        Some(deferred) if cadcraft_ui_egui::is_lisp_file(&p) => deferred.push(p),
+                        Some(deferred) if snipecad_ui_egui::is_lisp_file(&p) => deferred.push(p),
                         _ => app.open_path(std::path::Path::new(&p)),
                     }
                 }

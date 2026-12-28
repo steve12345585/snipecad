@@ -343,7 +343,7 @@ pub fn mono() -> FontId {
 }
 
 /// Builds the interface font configuration using [`craft_ui::fonts::UiFonts`]: embeds any faces
-/// from `cadcraft_fonts::CRAFT_FONTS`. Scripts no installed face covers (CJK, Arabic, Hebrew, Thai,
+/// from `snipecad_fonts::CRAFT_FONTS`. Scripts no installed face covers (CJK, Arabic, Hebrew, Thai,
 /// Hangul, and all Indic scripts: `Deva`, `Beng`, `Guru`, `Gujr`, `Orya`, `Taml`, `Telu`, `Knda`,
 /// `Mlym`, `Sinh`) are resolved on demand from installed system fonts by [`install_fonts`], which
 /// installs the [`OnDemandFonts`](craft_ui::fonts::OnDemandFonts) loader itself because it
@@ -708,7 +708,7 @@ fn web_ui_fonts<'a>(
 /// Monospace keeps Hack first, followed by the same system face.
 fn build_font_stack(language: &str) -> craft_ui::fonts::Stack {
     #[cfg(target_arch = "wasm32")]
-    let mut stack = web_ui_fonts(language, cadcraft_fonts::SERVED_FONTS, WEB_FONT_FETCHER.get().cloned()).stack();
+    let mut stack = web_ui_fonts(language, snipecad_fonts::SERVED_FONTS, WEB_FONT_FETCHER.get().cloned()).stack();
     #[cfg(not(target_arch = "wasm32"))]
     let mut stack = ui_fonts().ui_language(language).stack();
     let defaults = craft_ui::fonts::deflated_default_definitions();
@@ -1080,7 +1080,7 @@ fn cjk_candidates(traditional: bool) -> &'static [&'static str] {
 /// Which face of a CJK collection serves the interface script, by name: a collection such as
 /// NotoSansCJK-Regular.ttc holds JP/KR/SC/TC/HK faces and PingFang.ttc SC/TC/HK, so index 0 is
 /// another region's glyph shapes. `names` holds every name record of each face
-/// ([`cadcraft_fonts::ttf::Face::family_names`]), and all of them are matched: a face localises
+/// ([`snipecad_fonts::ttf::Face::family_names`]), and all of them are matched: a face localises
 /// its name, so Microsoft JhengHei's first record reads 微軟正黑體 and only a later one
 /// "Microsoft JhengHei" — matching the first record alone would miss it. Names are compared
 /// normalised (lowercase, spaces/hyphens/underscores removed), so raw and pre-normalised
@@ -1099,8 +1099,8 @@ fn cjk_face_index(names: &[Vec<String>], traditional: bool) -> Option<usize> {
 
 /// The face of a CJK font file for the interface script ([`cjk_face_index`]), else its first.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-fn cjk_face(bytes: std::sync::Arc<Vec<u8>>, traditional: bool) -> Option<cadcraft_fonts::ttf::Face> {
-    let faces = cadcraft_fonts::ttf::faces(&bytes);
+fn cjk_face(bytes: std::sync::Arc<Vec<u8>>, traditional: bool) -> Option<snipecad_fonts::ttf::Face> {
+    let faces = snipecad_fonts::ttf::faces(&bytes);
     let names: Vec<Vec<String>> = faces.iter().map(|f| f.family_names()).collect();
     let index = cjk_face_index(&names, traditional).unwrap_or(0);
     faces.into_iter().nth(index)
@@ -1111,11 +1111,11 @@ fn cjk_face(bytes: std::sync::Arc<Vec<u8>>, traditional: bool) -> Option<cadcraf
 /// Traditional regional face. Fonts are never bundled (only looked for where the OS or common
 /// packages put them). Each script's answer is checked once and cached, so capability checks
 /// and `install_fonts` observe the same face.
-pub fn cjk_face_for(language: &str) -> Option<&'static cadcraft_fonts::ttf::Face> {
+pub fn cjk_face_for(language: &str) -> Option<&'static snipecad_fonts::ttf::Face> {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        static SIMPLIFIED: std::sync::OnceLock<Option<cadcraft_fonts::ttf::Face>> = std::sync::OnceLock::new();
-        static TRADITIONAL: std::sync::OnceLock<Option<cadcraft_fonts::ttf::Face>> = std::sync::OnceLock::new();
+        static SIMPLIFIED: std::sync::OnceLock<Option<snipecad_fonts::ttf::Face>> = std::sync::OnceLock::new();
+        static TRADITIONAL: std::sync::OnceLock<Option<snipecad_fonts::ttf::Face>> = std::sync::OnceLock::new();
         let traditional = language == "zh-TW";
         let found = if traditional { &TRADITIONAL } else { &SIMPLIFIED };
         found
@@ -1349,7 +1349,7 @@ fn bangla_letters() -> &'static std::collections::BTreeSet<char> {
 /// Whether `face` has every Bangla letter the Bangla interface shows (rejects malformed fonts and
 /// faces without Bangla).
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-fn covers_bangla(face: &cadcraft_fonts::ttf::Face) -> bool {
+fn covers_bangla(face: &snipecad_fonts::ttf::Face) -> bool {
     bangla_letters().iter().all(|c| face.has_glyph(*c))
 }
 
@@ -1382,7 +1382,7 @@ pub fn bangla_font() -> Option<&'static std::path::Path> {
                 };
                 let covers = |p: &std::path::Path| {
                     read_capped(p, MAX_UI_FONT_BYTES)
-                        .and_then(|bytes| cadcraft_fonts::ttf::faces(&std::sync::Arc::new(bytes)).into_iter().next())
+                        .and_then(|bytes| snipecad_fonts::ttf::faces(&std::sync::Arc::new(bytes)).into_iter().next())
                         .is_some_and(|face| covers_bangla(&face))
                 };
                 installed(candidates).find(|p| covers(p))
@@ -1418,7 +1418,7 @@ fn thai_letters() -> &'static std::collections::BTreeSet<char> {
 /// Whether `face` has every Thai character the Thai interface shows (rejects malformed fonts and
 /// faces without Thai, such as a Latin-only file at a Thai font's usual path).
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-fn covers_thai(face: &cadcraft_fonts::ttf::Face) -> bool {
+fn covers_thai(face: &snipecad_fonts::ttf::Face) -> bool {
     thai_letters().iter().all(|c| face.has_glyph(*c))
 }
 
@@ -1450,7 +1450,7 @@ pub fn thai_font() -> Option<&'static std::path::Path> {
                 };
                 let covers = |p: &std::path::Path| {
                     read_capped(p, MAX_UI_FONT_BYTES)
-                        .and_then(|bytes| cadcraft_fonts::ttf::faces(&std::sync::Arc::new(bytes)).into_iter().next())
+                        .and_then(|bytes| snipecad_fonts::ttf::faces(&std::sync::Arc::new(bytes)).into_iter().next())
                         .is_some_and(|face| covers_thai(&face))
                 };
                 installed(candidates).find(|p| covers(p))
@@ -1799,10 +1799,10 @@ mod tests {
         let letters = super::bangla_letters();
         assert!("বাংলা".chars().chain(['্', '়', '।']).all(|c| letters.contains(&c)), "{letters:?}");
         for bytes in [vec![], vec![0xff; 32]] {
-            assert!(cadcraft_fonts::ttf::faces(&std::sync::Arc::new(bytes)).first().is_none_or(|f| !super::covers_bangla(f)));
+            assert!(snipecad_fonts::ttf::faces(&std::sync::Arc::new(bytes)).first().is_none_or(|f| !super::covers_bangla(f)));
         }
         if let Some(path) = super::bangla_font() {
-            let face = std::fs::read(path).ok().and_then(|bytes| cadcraft_fonts::ttf::faces(&std::sync::Arc::new(bytes)).into_iter().next());
+            let face = std::fs::read(path).ok().and_then(|bytes| snipecad_fonts::ttf::faces(&std::sync::Arc::new(bytes)).into_iter().next());
             assert!(face.is_some_and(|f| super::covers_bangla(&f)), "{}", path.display());
         }
     }
@@ -1814,10 +1814,10 @@ mod tests {
         let letters = super::thai_letters();
         assert!("ไทย".chars().chain(['ก', '้', 'ำ']).all(|c| letters.contains(&c)), "{letters:?}");
         for bytes in [vec![], vec![0xff; 32]] {
-            assert!(cadcraft_fonts::ttf::faces(&std::sync::Arc::new(bytes)).first().is_none_or(|f| !super::covers_thai(f)));
+            assert!(snipecad_fonts::ttf::faces(&std::sync::Arc::new(bytes)).first().is_none_or(|f| !super::covers_thai(f)));
         }
         if let Some(path) = super::thai_font() {
-            let face = std::fs::read(path).ok().and_then(|bytes| cadcraft_fonts::ttf::faces(&std::sync::Arc::new(bytes)).into_iter().next());
+            let face = std::fs::read(path).ok().and_then(|bytes| snipecad_fonts::ttf::faces(&std::sync::Arc::new(bytes)).into_iter().next());
             assert!(face.is_some_and(|f| super::covers_thai(&f)), "{}", path.display());
         }
     }

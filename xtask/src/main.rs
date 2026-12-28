@@ -138,7 +138,7 @@ fn wasm_set() -> Result<Vec<String>, String> {
         .filter(|c| match layers::classify(&c.name) {
             Some(layers::Class::Layer(l)) => l <= 4 || layers::short_name(&c.name) == "ui-egui",
             Some(layers::Class::Standalone) => true,
-            _ => c.name == "cadcraft-web",
+            _ => c.name == "snipecad-web",
         })
         .map(|c| c.name)
         .collect())

@@ -259,13 +259,13 @@ pub(crate) fn by_block(parent: &Entity, piece: &mut Entity) {
     if piece.common.layer == "0" {
         piece.common.layer = parent.common.layer.clone();
     }
-    if piece.common.color == cadcraft_color::Color::ByBlock {
+    if piece.common.color == snipecad_color::Color::ByBlock {
         piece.common.color = parent.common.color;
     }
     if piece.common.linetype.eq_ignore_ascii_case("ByBlock") {
         piece.common.linetype = parent.common.linetype.clone();
     }
-    if piece.common.lineweight == cadcraft_doc::Lineweight::ByBlock {
+    if piece.common.lineweight == snipecad_doc::Lineweight::ByBlock {
         piece.common.lineweight = parent.common.lineweight;
     }
 }

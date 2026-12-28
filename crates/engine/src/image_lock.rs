@@ -1,6 +1,6 @@
 //! Raster image position locking.
 //!
-//! The lock is the image entity's own xdata ([`cadcraft_doc::IMAGE_LOCK_APP`]), so it belongs to
+//! The lock is the image entity's own xdata ([`snipecad_doc::IMAGE_LOCK_APP`]), so it belongs to
 //! the image in every store (model space, a layout or a block definition) and survives saving and
 //! reopening. It protects only the image's local placement: insertion point, basis vectors and
 //! stored pixel size. A containing block reference keeps its own transform: moving a parent block
@@ -9,8 +9,8 @@
 
 use std::sync::Arc;
 
-use cadcraft_doc::{Drawing, Entity, EntityKind, EntityStore, Handle, Image};
-use cadcraft_geom::Vec3;
+use snipecad_doc::{Drawing, Entity, EntityKind, EntityStore, Handle, Image};
+use snipecad_geom::Vec3;
 
 use crate::{EngineError, Result, Session};
 
@@ -156,11 +156,11 @@ pub fn set_locked(d: &mut Drawing, store: &ImageStore, h: Handle, locked: bool) 
 }
 
 /// Whether a lock on `e` is still there after a save: the lock comes after the other
-/// applications' xdata, and reading a drawing stops at [`cadcraft_doc::MAX_XDATA_GROUPS`].
+/// applications' xdata, and reading a drawing stops at [`snipecad_doc::MAX_XDATA_GROUPS`].
 pub fn has_room_for_lock(e: &Entity) -> bool {
     let mut common = e.common.clone();
     common.set_image_position_locked(true);
-    common.xdata.len() <= cadcraft_doc::MAX_XDATA_GROUPS
+    common.xdata.len() <= snipecad_doc::MAX_XDATA_GROUPS
 }
 
 /// Refuse the whole edit when any of `handles` is an image whose position is locked. `copy` edits
@@ -194,20 +194,20 @@ pub fn refuse_moved(s: &Session, hs: &[Handle], copy: bool) -> Result<()> {
 /// Whether replacing an existing image's xdata applications with `changes` would change its
 /// position lock. Other entity kinds retain unrestricted editing of this application name. A
 /// change that does not name the application changes nothing.
-pub fn xdata_changes_lock<'a>(entity: &Entity, changes: impl IntoIterator<Item = (&'a str, Option<&'a [cadcraft_doc::RawTag]>)>) -> bool {
+pub fn xdata_changes_lock<'a>(entity: &Entity, changes: impl IntoIterator<Item = (&'a str, Option<&'a [snipecad_doc::RawTag]>)>) -> bool {
     if !matches!(entity.kind, EntityKind::Image(_)) {
         return false;
     }
     let xdata = &entity.common.xdata;
-    let changes: Vec<(&str, Option<&[cadcraft_doc::RawTag]>)> = changes.into_iter().collect();
-    if !changes.iter().any(|(app, _)| app.trim().eq_ignore_ascii_case(cadcraft_doc::IMAGE_LOCK_APP)) {
+    let changes: Vec<(&str, Option<&[snipecad_doc::RawTag]>)> = changes.into_iter().collect();
+    if !changes.iter().any(|(app, _)| app.trim().eq_ignore_ascii_case(snipecad_doc::IMAGE_LOCK_APP)) {
         return false;
     }
     let mut after = xdata.to_vec();
     for (app, groups) in changes {
-        cadcraft_doc::set_xdata_app(&mut after, app, groups);
+        snipecad_doc::set_xdata_app(&mut after, app, groups);
     }
-    cadcraft_doc::xdata_locks_position(&after) != cadcraft_doc::xdata_locks_position(xdata)
+    snipecad_doc::xdata_locks_position(&after) != snipecad_doc::xdata_locks_position(xdata)
 }
 
 /// Keep an image's stored placement without replacing its appearance or clip edits.

@@ -202,7 +202,7 @@ pub(crate) const SETTLE_ATTEMPTS: usize = 40;
 /// below assert that a view-only change reuses the meshes, so they only mean something when the
 /// stamp is the same before and after the frames they cover; otherwise the attempt is repeated.
 pub(crate) fn font_stamp() -> (u64, u64) {
-    (cadcraft_fonts::ttf::generation(), cadcraft_fonts::shx::generation())
+    (snipecad_fonts::ttf::generation(), snipecad_fonts::shx::generation())
 }
 
 fn assert_aligned(app: &CadApp, r: &FrameRender, target: Vec2, label: &str) {
@@ -504,7 +504,7 @@ fn hover_upload_pass(rs: &egui_wgpu::RenderState, font_set_changed: impl Fn() ->
         h.step();
     };
     step(&mut h);
-    h.state_mut().session.state_mut().unwrap().set_view_quiet(cadcraft_engine::View { center: Vec2::new(5.0, 2.5), height: 20.0, twist: 0.0 });
+    h.state_mut().session.state_mut().unwrap().set_view_quiet(snipecad_engine::View { center: Vec2::new(5.0, 2.5), height: 20.0, twist: 0.0 });
     step(&mut h);
     while h.state().canvas.building() {
         std::thread::sleep(std::time::Duration::from_millis(5));
@@ -527,7 +527,7 @@ fn hover_upload_pass(rs: &egui_wgpu::RenderState, font_set_changed: impl Fn() ->
         let _ = hover(&mut h, Vec2::new(x, 0.0));
         assert_eq!(h.state().canvas.hover, Some(a));
     }
-    h.state_mut().session.state_mut().unwrap().set_view_quiet(cadcraft_engine::View { center: Vec2::new(5.5, 2.5), height: 21.0, twist: 0.0 });
+    h.state_mut().session.state_mut().unwrap().set_view_quiet(snipecad_engine::View { center: Vec2::new(5.5, 2.5), height: 21.0, twist: 0.0 });
     let _ = hover(&mut h, Vec2::new(6.0, 0.0));
     assert_eq!(h.state().canvas.hover, Some(a));
     if font_set_changed() {
@@ -563,7 +563,7 @@ fn hovered_point_highlight_is_whole_and_centred() {
         h.step();
     };
     step(&mut h);
-    h.state_mut().session.state_mut().unwrap().set_view_quiet(cadcraft_engine::View { center: at, height: 20.0, twist: 0.0 });
+    h.state_mut().session.state_mut().unwrap().set_view_quiet(snipecad_engine::View { center: at, height: 20.0, twist: 0.0 });
     step(&mut h);
     while h.state().canvas.building() {
         std::thread::sleep(std::time::Duration::from_millis(5));
@@ -589,7 +589,7 @@ fn closing_the_last_drawing_frees_its_meshes() {
         let handles = add_cross(&mut d, Vec2::new(5.0, 5.0), 2.0, Color::from_aci(1));
         session.open_drawing(d, "gpu-close", None);
         session.set_selection(handles.to_vec());
-        session.state_mut().unwrap().set_view_quiet(cadcraft_engine::View { center: Vec2::new(5.0, 5.0), height: 20.0, twist: 0.0 });
+        session.state_mut().unwrap().set_view_quiet(snipecad_engine::View { center: Vec2::new(5.0, 5.0), height: 20.0, twist: 0.0 });
     };
     let mut session = Session::empty();
     open(&mut session);

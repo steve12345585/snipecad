@@ -1,9 +1,9 @@
 //! COPYTOLAYER: the JSON form and the typed form, with a destination picked, named or created, an
 //! optional displacement, and Undo.
 
-use cadcraft_doc::Handle;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
+use snipecad_doc::Handle;
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
 use serde_json::{Value, json};
 
 fn h(v: &Value) -> Handle {
@@ -35,7 +35,7 @@ fn model_len(s: &Session) -> usize {
 
 fn y_of(s: &Session, h: Handle) -> f64 {
     match &s.doc().unwrap().entity(h).unwrap().kind {
-        cadcraft_doc::EntityKind::Line(l) => l.a.y,
+        snipecad_doc::EntityKind::Line(l) => l.a.y,
         k => panic!("{k:?}"),
     }
 }
@@ -91,7 +91,7 @@ fn json_form_creates_a_missing_layer_from_the_current_one() {
 #[test]
 fn json_form_refuses_what_cannot_work_without_touching_the_drawing() {
     let (mut s, zero, _) = scene();
-    s.doc_mut().unwrap().layers.push(cadcraft_doc::Layer::new("Site|Walls"));
+    s.doc_mut().unwrap().layers.push(snipecad_doc::Layer::new("Site|Walls"));
     let undo = s.state().unwrap().undo.len();
     for p in [
         json!({ "handles": hex(&[zero]), "layer": "nosuch", "create": false }),
@@ -267,7 +267,7 @@ fn layer_names(s: &Session) -> Vec<String> {
 #[test]
 fn a_layer_name_with_surrounding_spaces_is_kept() {
     let (mut s, zero, a) = scene();
-    s.doc_mut().unwrap().layers.push(cadcraft_doc::Layer::new(" A "));
+    s.doc_mut().unwrap().layers.push(snipecad_doc::Layer::new(" A "));
     s.doc_mut().unwrap().modify_entity(a, |e| e.common.layer = " A ".into()).unwrap();
     let r = s.execute("copytolayer", &json!({ "handles": hex(&[zero]), "layer": " A " })).unwrap();
     assert_eq!(layer_of(&s, h(&r["handles"][0])), " A ");
@@ -310,7 +310,7 @@ fn a_destination_renamed_while_the_prompt_waits_is_not_made_again() {
 #[test]
 fn a_picked_destination_that_is_gone_is_not_swapped_for_its_trimmed_name() {
     let (mut s, zero, a) = scene();
-    s.doc_mut().unwrap().layers.push(cadcraft_doc::Layer::new(" A "));
+    s.doc_mut().unwrap().layers.push(snipecad_doc::Layer::new(" A "));
     s.doc_mut().unwrap().modify_entity(a, |e| e.common.layer = " A ".into()).unwrap();
     s.start("copytolayer").unwrap();
     s.input(Input::Pick(vec![zero])).unwrap();
@@ -359,7 +359,7 @@ fn a_layer_that_took_the_chosen_name_while_the_prompt_waited_gets_the_copy() {
     s.input(Input::Pick(vec![a])).unwrap();
     assert!(s.prompt_text().contains("base point"), "{}", s.prompt_text());
     s.execute("rename", &json!({ "table": "layer", "from": "A", "to": "A2" })).unwrap();
-    s.doc_mut().unwrap().layers.push(cadcraft_doc::Layer::new("A"));
+    s.doc_mut().unwrap().layers.push(snipecad_doc::Layer::new("A"));
     let before = model_len(&s);
     s.input(Input::Enter).unwrap();
     assert!(s.running.is_none(), "{}", s.prompt_text());
@@ -374,7 +374,7 @@ fn a_layer_that_took_the_chosen_name_while_the_prompt_waited_gets_the_copy() {
 fn deleting_an_earlier_layer_while_the_prompt_waits_does_not_change_the_destination() {
     let (mut s, zero, a) = scene();
     let at = s.doc().unwrap().layers.position_by_name("A").unwrap();
-    s.doc_mut().unwrap().layers.insert(at, cadcraft_doc::Layer::new("X"));
+    s.doc_mut().unwrap().layers.insert(at, snipecad_doc::Layer::new("X"));
     s.start("copytolayer").unwrap();
     s.input(Input::Pick(vec![zero])).unwrap();
     s.input(Input::Enter).unwrap();
@@ -410,7 +410,7 @@ fn copies_on(s: &Session, layer: &str, not: &[Handle]) -> Vec<Line> {
         .iter()
         .filter(|e| e.common.layer == layer && !not.contains(&e.handle))
         .filter_map(|e| match &e.kind {
-            cadcraft_doc::EntityKind::Line(l) => Some(((l.a.x, l.a.y), (l.b.x, l.b.y))),
+            snipecad_doc::EntityKind::Line(l) => Some(((l.a.x, l.a.y), (l.b.x, l.b.y))),
             _ => None,
         })
         .collect()

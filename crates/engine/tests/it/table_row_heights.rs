@@ -2,9 +2,9 @@
 //! so strokes never draw over neighbouring rows, while rows that already fit keep their height and
 //! tables read from files stay unchanged until edited.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Common, Drawing, EntityKind, Handle, Space, Table, TableCell};
-use cadcraft_engine::render;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Common, Drawing, EntityKind, Handle, Space, Table, TableCell};
+use snipecad_engine::render;
 use serde_json::json;
 
 fn table_of(s: &Session, h: &str) -> Table {
@@ -247,8 +247,8 @@ fn opened_table_with_short_rows_stays_unchanged_until_edited() {
     };
     let mut d = Drawing::new_imperial();
     d.add(&Space::Model, Common::default(), EntityKind::Table(raw)).unwrap();
-    let bytes = cadcraft_io::write(&d, "short_rows.dxf").unwrap();
-    let reopened = cadcraft_io::read(&bytes, "short_rows.dxf").unwrap();
+    let bytes = snipecad_io::write(&d, "short_rows.dxf").unwrap();
+    let reopened = snipecad_io::read(&bytes, "short_rows.dxf").unwrap();
     let handle = reopened.model.iter().find(|e| matches!(e.kind, EntityKind::Table(_))).unwrap().handle.hex();
 
     let mut s = Session::new();

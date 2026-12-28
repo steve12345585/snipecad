@@ -201,17 +201,17 @@ fn spline_pts(control: &[[f64; 2]]) -> serde_json::Value {
     json!({ "control": control })
 }
 
-fn polys(s: &Session) -> Vec<cadcraft_engine::doc::LwPolyline> {
+fn polys(s: &Session) -> Vec<snipecad_engine::doc::LwPolyline> {
     s.doc().unwrap().model.iter().filter_map(|e| if let EntityKind::LwPolyline(p) = &e.kind { Some(p.clone()) } else { None }).collect()
 }
 
 /// The straight segments SPLINEDIT would make at `precision`, for the same control points.
-fn segments_via_splinedit(control: &serde_json::Value, precision: u64) -> cadcraft_engine::doc::LwPolyline {
+fn segments_via_splinedit(control: &serde_json::Value, precision: u64) -> snipecad_engine::doc::LwPolyline {
     let mut s = Session::new();
     let v = s.execute("spline", control).unwrap();
     let hex = v["handle"].as_str().unwrap();
     s.execute("splinedit", &json!({ "handle": hex, "option": "polyline", "precision": precision })).unwrap();
-    let h = cadcraft_engine::doc::Handle::parse_hex(hex).unwrap();
+    let h = snipecad_engine::doc::Handle::parse_hex(hex).unwrap();
     let EntityKind::LwPolyline(p) = s.doc().unwrap().entity(h).unwrap().kind.clone() else { panic!("not converted") };
     p
 }
@@ -339,7 +339,7 @@ fn a_spline_removed_while_waiting_does_not_drop_the_rest() {
     assert!(s.prompt_text().contains("precision"), "{}", s.prompt_text());
     s.execute("erase", &json!({ "handles": [gone] })).unwrap();
     s.cmdline("4").unwrap();
-    assert!(s.doc().unwrap().entity(cadcraft_engine::doc::Handle::parse_hex(gone).unwrap()).is_none());
+    assert!(s.doc().unwrap().entity(snipecad_engine::doc::Handle::parse_hex(gone).unwrap()).is_none());
     let got = polys(&s);
     assert_eq!(got.len(), 1, "the spline still queued is converted");
     assert!(got[0].vertices.iter().all(|v| v.bulge == 0.0));
@@ -371,8 +371,8 @@ fn a_spline_keeps_its_place_ahead_of_a_later_line() {
     let mut s = Session::new();
     let sp = s.execute("spline", &spline_pts(&[[0.0, 0.0], [2.0, 3.0], [4.0, 0.0]])).unwrap();
     let ln = s.execute("line", &json!({ "points": [[0.0, 10.0], [10.0, 10.0]] })).unwrap();
-    let spline = cadcraft_engine::doc::Handle::parse_hex(sp["handle"].as_str().unwrap()).unwrap();
-    let line = cadcraft_engine::doc::Handle::parse_hex(ln["handles"][0].as_str().unwrap()).unwrap();
+    let spline = snipecad_engine::doc::Handle::parse_hex(sp["handle"].as_str().unwrap()).unwrap();
+    let line = snipecad_engine::doc::Handle::parse_hex(ln["handles"][0].as_str().unwrap()).unwrap();
     s.set_selection(vec![spline, line]);
     for t in ["PEDIT", "Y", "4"] {
         s.cmdline(t).unwrap();
@@ -387,8 +387,8 @@ fn a_layer_locked_while_waiting_is_left_unconverted() {
     let mut s = Session::new();
     let first = s.execute("spline", &spline_pts(&[[0.0, 0.0], [2.0, 3.0], [4.0, 0.0]])).unwrap();
     let second = s.execute("spline", &spline_pts(&[[0.0, 10.0], [4.0, 14.0], [8.0, 10.0]])).unwrap();
-    let locked = cadcraft_engine::doc::Handle::parse_hex(first["handle"].as_str().unwrap()).unwrap();
-    let open = cadcraft_engine::doc::Handle::parse_hex(second["handle"].as_str().unwrap()).unwrap();
+    let locked = snipecad_engine::doc::Handle::parse_hex(first["handle"].as_str().unwrap()).unwrap();
+    let open = snipecad_engine::doc::Handle::parse_hex(second["handle"].as_str().unwrap()).unwrap();
     s.execute("properties.set", &json!({ "handles": [locked.hex()], "layer": "L1" })).unwrap();
     for t in ["PEDIT", "M", "ALL", "", "Y"] {
         s.cmdline(t).unwrap();
@@ -430,7 +430,7 @@ fn cancel_before_conversion_does_not_take_another_commands_undo() {
     }
     assert!(s.prompt_text().contains("precision"), "{}", s.prompt_text());
     s.execute("line", &json!({ "points": [[0.0, 20.0], [10.0, 20.0]] })).unwrap();
-    s.input(cadcraft_engine::Input::Cancel).unwrap();
+    s.input(snipecad_engine::Input::Cancel).unwrap();
     assert!(s.running.is_none());
     assert!(s.doc().unwrap().model.iter().any(|e| matches!(e.kind, EntityKind::Line(_))), "cancel leaves the line");
     assert_eq!(s.undo().unwrap().as_deref(), Some("Line"));
@@ -448,7 +448,7 @@ fn cancel_after_undoing_the_other_command_keeps_its_redo() {
     s.execute("line", &json!({ "points": [[0.0, 20.0], [10.0, 20.0]] })).unwrap();
     assert_eq!(s.undo().unwrap().as_deref(), Some("Line"));
     assert!(!s.doc().unwrap().model.iter().any(|e| matches!(e.kind, EntityKind::Line(_))));
-    s.input(cadcraft_engine::Input::Cancel).unwrap();
+    s.input(snipecad_engine::Input::Cancel).unwrap();
     assert!(s.running.is_none());
     assert!(s.doc().unwrap().model.iter().all(|e| matches!(e.kind, EntityKind::Spline(_))));
     assert_eq!(s.redo().unwrap().as_deref(), Some("Line"));
@@ -889,10 +889,10 @@ fn join_keeps_a_spline_that_was_picked_before_the_line() {
     s.execute("layer.new", &json!({ "name": "A" })).unwrap();
     s.execute("layer.new", &json!({ "name": "B" })).unwrap();
     let sp = s.execute("spline", &spline_pts(&[[0.0, 0.0], [5.0, 0.0], [10.0, 0.0]])).unwrap();
-    let spline = cadcraft_engine::doc::Handle::parse_hex(sp["handle"].as_str().unwrap()).unwrap();
+    let spline = snipecad_engine::doc::Handle::parse_hex(sp["handle"].as_str().unwrap()).unwrap();
     s.execute("properties.set", &json!({ "handles": [spline.hex()], "layer": "A" })).unwrap();
     let ln = s.execute("line", &json!({ "points": [[10.0, 0.0], [20.0, 0.0]] })).unwrap();
-    let line = cadcraft_engine::doc::Handle::parse_hex(ln["handles"][0].as_str().unwrap()).unwrap();
+    let line = snipecad_engine::doc::Handle::parse_hex(ln["handles"][0].as_str().unwrap()).unwrap();
     s.execute("properties.set", &json!({ "handles": [line.hex()], "layer": "B" })).unwrap();
     s.set_selection(vec![spline, line]);
     for t in ["PEDIT", "Y", "8", "J", "0", ""] {

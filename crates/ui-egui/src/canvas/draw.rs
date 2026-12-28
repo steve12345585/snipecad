@@ -770,7 +770,7 @@ mod mask_tests {
     fn cpu_masks_take_their_transparency() {
         let p = |x, y| Vec2::new(x, y);
         let mut list = DisplayList { tris: vec![p(0.0, 0.0), p(7.0, 0.0), p(7.0, 3.0)], ..Default::default() };
-        list.prims.push(cadcraft_render::DPrim {
+        list.prims.push(snipecad_render::DPrim {
             handle: Handle(256),
             color: Rgb(255, 0, 0),
             aci7: false,

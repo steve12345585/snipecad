@@ -117,7 +117,7 @@ fn publish_single_pdf_respects_each_layout_page_setup_and_subset() {
     assert!(s.doc().unwrap().layout("Layout1").unwrap().page.scale_to_fit);
     assert!(!s.doc().unwrap().layout("Layout2").unwrap().page.scale_to_fit);
 
-    let dir = std::env::temp_dir().join(format!("cadcraft-publish-single-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-publish-single-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("subset.pdf");
     let r = s.execute("publish", &json!({ "path": out.to_string_lossy(), "layouts": ["Layout1", "Layout2"], "singlePdf": true })).unwrap();
@@ -153,7 +153,7 @@ fn pdfbook_pages_ignore_the_model_view_twist() {
             s.cmdline("").unwrap();
         }
         s.execute("dview", &json!({ "twist": twist })).unwrap();
-        let dir = std::env::temp_dir().join(format!("cadcraft-pdfbook-twist-{}-{twist}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-pdfbook-twist-{}-{twist}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let out = dir.join("book.pdf");
         let r = s.execute("pdfbook", &json!({ "path": out.to_string_lossy(), "frameHeight": 210 })).unwrap();
@@ -212,10 +212,10 @@ fn a_picked_window_turns_the_plot_once_whatever_view_is_current() {
 /// A turned display is a rectangle in view coordinates, not a world-space window.
 #[test]
 fn plot_display_uses_the_visible_rectangle_in_a_turned_view() {
-    use cadcraft_color::Color;
-    use cadcraft_doc::{Common, EntityKind, Line, Lineweight, Space};
-    use cadcraft_engine::View;
-    use cadcraft_geom::{Vec2, Vec3};
+    use snipecad_color::Color;
+    use snipecad_doc::{Common, EntityKind, Line, Lineweight, Space};
+    use snipecad_engine::View;
+    use snipecad_geom::{Vec2, Vec3};
     use serde_json::Value;
 
     let mut s = session();
@@ -234,7 +234,7 @@ fn plot_display_uses_the_visible_rectangle_in_a_turned_view() {
             "width": 140, "height": 140, "margins": [5, 5, 5, 5], "resolution": 100, "lineweights": true });
         let result = s.execute("plot", &opts).unwrap();
         let png = base64_decode(result["data"].as_str().unwrap()).unwrap();
-        let raster = cadcraft_io::raster::decode(&png).unwrap();
+        let raster = snipecad_io::raster::decode(&png).unwrap();
         let pixels = raster.rgba().as_chunks::<4>().0;
         let red = pixels.iter().any(|&[r, g, b, _]| r > 200 && g < 100 && b < 100);
         let blue = pixels.iter().any(|&[r, g, b, _]| b > 200 && r < 100 && g < 100);

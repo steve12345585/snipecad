@@ -1,9 +1,9 @@
 //! OFFSET of a spline makes a spline with as few points as its shape needs (issue #4200): every
 //! copy had about 40, however simple the curve, and a long one was not followed closely.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
-use cadcraft_engine::geom::{Line, Spline, Vec2};
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
+use snipecad_engine::geom::{Line, Spline, Vec2};
 use serde_json::json;
 
 fn offset(typed: &str, distance: f64, side: [f64; 2]) -> (Spline, Spline) {

@@ -127,14 +127,14 @@ fn assert_iso(d: &Drawing, changed: &[(i32, &str)], format: &str) {
 
 #[test]
 fn a_3d_view_is_saved_as_the_file_gave_it() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     // Perspective and front clipping; then also back clipping (4) and front clip not at the eye (16).
     for mode in ["3", "23"] {
         let changed = [(71, mode)];
         let d = iso_view(&changed);
         assert_iso(&d, &changed, "DXF");
-        let dwg = cadcraft_io::write(&d, "x.dwg").unwrap();
-        assert_iso(&cadcraft_io::read(&dwg, "x.dwg").unwrap(), &changed, "DWG");
+        let dwg = snipecad_io::write(&d, "x.dwg").unwrap();
+        assert_iso(&snipecad_io::read(&dwg, "x.dwg").unwrap(), &changed, "DWG");
     }
     let d = iso_view(&[]);
     // On screen it is still the plan view of the same record.
@@ -223,7 +223,7 @@ fn extents_fallback_fits_through_the_stored_aspect() {
         d.add(
             &Space::Model,
             Common::default(),
-            EntityKind::Line(Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(100.0, 10.0, 0.0) }),
+            EntityKind::Line(Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(100.0, 10.0, 0.0) }),
         )
         .unwrap();
         let tile = VportTile { twist, ..tile((0.0, 0.0), (1.0, 1.0), (0.0, 0.0), 1.0) };
@@ -323,7 +323,7 @@ fn active_layout_owns_paper_space_when_names_are_stored() {
     let first = d.layouts.first_mut().expect("a layout");
     first.block_name = Some("*Paper_Space".into());
     let first_name = first.name.clone();
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("*Paper_Space0".into());
     d.layouts.push(second);
     d.active_layout = Some("Second".into());
@@ -341,7 +341,7 @@ fn active_layout_owns_paper_space_when_names_are_stored() {
 fn raw_entities_follow_the_stored_layout_name() {
     let mut d = Drawing::new_imperial();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("*PAPER_SPACE229".into());
     d.layouts.push(second);
     d.add(
@@ -457,13 +457,13 @@ fn a_blank_insert_inside_the_unnamed_block_itself_stays_blank() {
 fn generated_layout_name_keeps_its_block_in_the_layout() {
     let mut d = Drawing::new_imperial();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("$TD_AUDIT_GENERATED_(5EED)".into());
     d.layouts.push(second);
     d.add(
         &Space::Paper("Second".into()),
         Common::default(),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: cadcraft_doc::geom::Vec3::new(3.0, 4.0, 0.0) }),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: snipecad_doc::geom::Vec3::new(3.0, 4.0, 0.0) }),
     )
     .unwrap();
     let text = write_dxf(&d);
@@ -544,11 +544,11 @@ fn blank_record_layouts_keep_distinct_generated_names() {
 fn table_blocks_do_not_take_a_layouts_preserved_name() {
     let mut d = Drawing::new_imperial();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("*T1".into());
     d.layouts.push(second);
     let table = Table {
-        insert: cadcraft_doc::geom::Vec3::new(5.0, 20.0, 0.0),
+        insert: snipecad_doc::geom::Vec3::new(5.0, 20.0, 0.0),
         col_widths: vec![2.0],
         row_heights: vec![0.5],
         cells: vec![vec![TableCell { text: "A".into(), merged: None, ..TableCell::default() }]],
@@ -655,21 +655,21 @@ fn blank_insert_resolves_to_the_unnamed_block_not_the_unnamed_layout() {
 fn generated_dim_and_arrow_blocks_avoid_preserved_layout_names() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("*D1".into());
     d.layouts.push(second);
-    let mut third = cadcraft_doc::Layout::new("Third", 3);
+    let mut third = snipecad_doc::Layout::new("Third", 3);
     third.block_name = Some("_DOT".into());
     d.layouts.push(third);
     d.dim_styles.first_mut().unwrap().arrow_block = "_DOT".into();
-    let dim = cadcraft_doc::Dimension {
-        kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
-        defpt: cadcraft_doc::geom::Vec3::new(20.0, 10.0, 0.0),
-        text_mid: cadcraft_doc::geom::Vec3::ZERO,
-        p13: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0),
-        p14: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
-        p15: cadcraft_doc::geom::Vec3::ZERO,
-        p16: cadcraft_doc::geom::Vec3::ZERO,
+    let dim = snipecad_doc::Dimension {
+        kind: snipecad_doc::DimKind::Linear { rotation: 0.0 },
+        defpt: snipecad_doc::geom::Vec3::new(20.0, 10.0, 0.0),
+        text_mid: snipecad_doc::geom::Vec3::ZERO,
+        p13: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0),
+        p14: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+        p15: snipecad_doc::geom::Vec3::ZERO,
+        p16: snipecad_doc::geom::Vec3::ZERO,
         text: String::new(),
         style: "Standard".into(),
         measurement: 0.0,
@@ -679,7 +679,7 @@ fn generated_dim_and_arrow_blocks_avoid_preserved_layout_names() {
         overrides: Default::default(),
         assoc: Vec::new(),
         marks: Default::default(),
-        insertion_point: cadcraft_doc::geom::Vec3::ZERO,
+        insertion_point: snipecad_doc::geom::Vec3::ZERO,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dim)).unwrap();
     let text = write_dxf(&d);
@@ -692,7 +692,7 @@ fn generated_dim_and_arrow_blocks_avoid_preserved_layout_names() {
     // The renamed arrow keeps its identity: _DOT_ parses back to Dot, not the
     // ClosedFilled default a digit suffix would give.
     let arrow = r.dim_styles.first().map(|s| s.arrow_block.as_str()).unwrap_or("");
-    assert_eq!(cadcraft_render::Arrowhead::parse(arrow), cadcraft_render::Arrowhead::Dot, "arrow {arrow:?} reads back as Dot");
+    assert_eq!(snipecad_render::Arrowhead::parse(arrow), snipecad_render::Arrowhead::Dot, "arrow {arrow:?} reads back as Dot");
     assert!(r.model.iter().any(|e| matches!(e.kind, EntityKind::Dimension(_))), "the dimension survived in model space");
     for n in ["Second", "Third"] {
         let l = r.layouts.iter().find(|l| l.name == n).expect("layout");
@@ -707,7 +707,7 @@ fn generated_dim_and_arrow_blocks_avoid_preserved_layout_names() {
 fn differently_cased_arrow_requests_share_one_variant_definition() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut third = cadcraft_doc::Layout::new("Third", 3);
+    let mut third = snipecad_doc::Layout::new("Third", 3);
     third.block_name = Some("_DOT".into());
     d.layouts.push(third);
     d.dim_styles.first_mut().unwrap().arrow_block = "_DOT".into();
@@ -715,14 +715,14 @@ fn differently_cased_arrow_requests_share_one_variant_definition() {
     second.name = "Second".into();
     second.arrow_block = "Dot".into();
     d.dim_styles.push(second);
-    let dim = cadcraft_doc::Dimension {
-        kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
-        defpt: cadcraft_doc::geom::Vec3::new(20.0, 10.0, 0.0),
-        text_mid: cadcraft_doc::geom::Vec3::ZERO,
-        p13: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0),
-        p14: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
-        p15: cadcraft_doc::geom::Vec3::ZERO,
-        p16: cadcraft_doc::geom::Vec3::ZERO,
+    let dim = snipecad_doc::Dimension {
+        kind: snipecad_doc::DimKind::Linear { rotation: 0.0 },
+        defpt: snipecad_doc::geom::Vec3::new(20.0, 10.0, 0.0),
+        text_mid: snipecad_doc::geom::Vec3::ZERO,
+        p13: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0),
+        p14: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+        p15: snipecad_doc::geom::Vec3::ZERO,
+        p16: snipecad_doc::geom::Vec3::ZERO,
         text: String::new(),
         style: "Standard".into(),
         measurement: 0.0,
@@ -732,7 +732,7 @@ fn differently_cased_arrow_requests_share_one_variant_definition() {
         overrides: Default::default(),
         assoc: Vec::new(),
         marks: Default::default(),
-        insertion_point: cadcraft_doc::geom::Vec3::ZERO,
+        insertion_point: snipecad_doc::geom::Vec3::ZERO,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dim)).unwrap();
     let text = write_dxf(&d);
@@ -748,13 +748,13 @@ fn differently_cased_arrow_requests_share_one_variant_definition() {
 fn numbered_layout_name_survives_a_differently_cased_block_marker() {
     let mut d = Drawing::new_imperial();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("*PAPER_SPACE229".into());
     d.layouts.push(second);
     d.add(
         &Space::Paper("Second".into()),
         Common::default(),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: cadcraft_doc::geom::Vec3::new(3.0, 4.0, 0.0) }),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: snipecad_doc::geom::Vec3::new(3.0, 4.0, 0.0) }),
     )
     .unwrap();
     let text = write_dxf(&d);
@@ -990,28 +990,28 @@ fn explicit_generated_name_survives_a_blank_record_with_the_same_handle() {
 fn dimension_picture_reuse_avoids_a_layouts_preserved_name() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("*D1".into());
     d.layouts.push(second);
-    let mut picture = cadcraft_doc::Block::new("*D1");
-    picture.base = cadcraft_doc::geom::Vec3::new(3.0, 4.0, 0.0);
+    let mut picture = snipecad_doc::Block::new("*D1");
+    picture.base = snipecad_doc::geom::Vec3::new(3.0, 4.0, 0.0);
     picture.description = "pic".into();
     picture.units = 4;
     picture.explodable = false;
     picture.scale_uniformly = true;
-    picture.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x777),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    picture.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x777),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(picture.name.clone(), std::sync::Arc::new(picture));
-    let dim = cadcraft_doc::Dimension {
-        kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
-        defpt: cadcraft_doc::geom::Vec3::new(20.0, 10.0, 0.0),
-        text_mid: cadcraft_doc::geom::Vec3::ZERO,
-        p13: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0),
-        p14: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
-        p15: cadcraft_doc::geom::Vec3::ZERO,
-        p16: cadcraft_doc::geom::Vec3::ZERO,
+    let dim = snipecad_doc::Dimension {
+        kind: snipecad_doc::DimKind::Linear { rotation: 0.0 },
+        defpt: snipecad_doc::geom::Vec3::new(20.0, 10.0, 0.0),
+        text_mid: snipecad_doc::geom::Vec3::ZERO,
+        p13: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0),
+        p14: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+        p15: snipecad_doc::geom::Vec3::ZERO,
+        p16: snipecad_doc::geom::Vec3::ZERO,
         text: String::new(),
         style: "Standard".into(),
         measurement: 0.0,
@@ -1021,7 +1021,7 @@ fn dimension_picture_reuse_avoids_a_layouts_preserved_name() {
         overrides: Default::default(),
         assoc: Vec::new(),
         marks: Default::default(),
-        insertion_point: cadcraft_doc::geom::Vec3::ZERO,
+        insertion_point: snipecad_doc::geom::Vec3::ZERO,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dim)).unwrap();
     let text = write_dxf(&d);
@@ -1062,24 +1062,24 @@ fn dimension_picture_reuse_avoids_a_layouts_preserved_name() {
 fn arrow_reuse_avoids_a_layouts_preserved_name() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut third = cadcraft_doc::Layout::new("Third", 3);
+    let mut third = snipecad_doc::Layout::new("Third", 3);
     third.block_name = Some("_DOT".into());
     d.layouts.push(third);
-    let mut user = cadcraft_doc::Block::new("_DOT");
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x778),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut user = snipecad_doc::Block::new("_DOT");
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x778),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(user.name.clone(), std::sync::Arc::new(user));
     d.dim_styles.first_mut().unwrap().arrow_block = "_DOT".into();
-    let dim = cadcraft_doc::Dimension {
-        kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
-        defpt: cadcraft_doc::geom::Vec3::new(20.0, 10.0, 0.0),
-        text_mid: cadcraft_doc::geom::Vec3::ZERO,
-        p13: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0),
-        p14: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
-        p15: cadcraft_doc::geom::Vec3::ZERO,
-        p16: cadcraft_doc::geom::Vec3::ZERO,
+    let dim = snipecad_doc::Dimension {
+        kind: snipecad_doc::DimKind::Linear { rotation: 0.0 },
+        defpt: snipecad_doc::geom::Vec3::new(20.0, 10.0, 0.0),
+        text_mid: snipecad_doc::geom::Vec3::ZERO,
+        p13: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0),
+        p14: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+        p15: snipecad_doc::geom::Vec3::ZERO,
+        p16: snipecad_doc::geom::Vec3::ZERO,
         text: String::new(),
         style: "Standard".into(),
         measurement: 0.0,
@@ -1089,7 +1089,7 @@ fn arrow_reuse_avoids_a_layouts_preserved_name() {
         overrides: Default::default(),
         assoc: Vec::new(),
         marks: Default::default(),
-        insertion_point: cadcraft_doc::geom::Vec3::ZERO,
+        insertion_point: snipecad_doc::geom::Vec3::ZERO,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dim)).unwrap();
     let text = write_dxf(&d);
@@ -1097,7 +1097,7 @@ fn arrow_reuse_avoids_a_layouts_preserved_name() {
     assert_eq!(named("_DOT_"), 3, "one arrow variant definition (record, marker, end)");
     let r = read_dxf(text.as_bytes()).expect("reopen");
     let arrow = r.dim_styles.first().map(|s| s.arrow_block.as_str()).unwrap_or("");
-    assert_eq!(cadcraft_render::Arrowhead::parse(arrow), cadcraft_render::Arrowhead::Dot, "arrow {arrow:?} reads back as Dot");
+    assert_eq!(snipecad_render::Arrowhead::parse(arrow), snipecad_render::Arrowhead::Dot, "arrow {arrow:?} reads back as Dot");
     // The user's custom _DOT geometry survives under the variant name instead
     // of being replaced by the standard Dot arrowhead.
     let custom = r.block("_DOT_").expect("the renamed user block");
@@ -1115,28 +1115,28 @@ fn arrow_reuse_avoids_a_layouts_preserved_name() {
 fn arrow_target_is_the_renamed_block_when_the_variant_name_is_taken() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut third = cadcraft_doc::Layout::new("Third", 3);
+    let mut third = snipecad_doc::Layout::new("Third", 3);
     third.block_name = Some("_DOT".into());
     d.layouts.push(third);
     let user = |name: &str, handle: u64, len: f64| {
-        let mut b = cadcraft_doc::Block::new(name);
-        b.entities.push(cadcraft_doc::Entity::new(
-            cadcraft_doc::Handle(handle),
-            EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(len, 0.0, 0.0) }),
+        let mut b = snipecad_doc::Block::new(name);
+        b.entities.push(snipecad_doc::Entity::new(
+            snipecad_doc::Handle(handle),
+            EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(len, 0.0, 0.0) }),
         ));
         std::sync::Arc::new(b)
     };
     d.blocks.insert("_DOT".into(), user("_DOT", 0x780, 2.0));
     d.blocks.insert("_DOT_".into(), user("_DOT_", 0x781, 3.0));
     d.dim_styles.first_mut().unwrap().arrow_block = "_DOT".into();
-    let dim = cadcraft_doc::Dimension {
-        kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
-        defpt: cadcraft_doc::geom::Vec3::new(20.0, 10.0, 0.0),
-        text_mid: cadcraft_doc::geom::Vec3::ZERO,
-        p13: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0),
-        p14: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
-        p15: cadcraft_doc::geom::Vec3::ZERO,
-        p16: cadcraft_doc::geom::Vec3::ZERO,
+    let dim = snipecad_doc::Dimension {
+        kind: snipecad_doc::DimKind::Linear { rotation: 0.0 },
+        defpt: snipecad_doc::geom::Vec3::new(20.0, 10.0, 0.0),
+        text_mid: snipecad_doc::geom::Vec3::ZERO,
+        p13: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0),
+        p14: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+        p15: snipecad_doc::geom::Vec3::ZERO,
+        p16: snipecad_doc::geom::Vec3::ZERO,
         text: String::new(),
         style: "Standard".into(),
         measurement: 0.0,
@@ -1146,7 +1146,7 @@ fn arrow_target_is_the_renamed_block_when_the_variant_name_is_taken() {
         overrides: Default::default(),
         assoc: Vec::new(),
         marks: Default::default(),
-        insertion_point: cadcraft_doc::geom::Vec3::ZERO,
+        insertion_point: snipecad_doc::geom::Vec3::ZERO,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dim)).unwrap();
     let text = write_dxf(&d);
@@ -1166,28 +1166,28 @@ fn arrow_target_is_the_renamed_block_when_the_variant_name_is_taken() {
 fn arrow_target_is_the_renamed_block_for_a_canonical_request() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut third = cadcraft_doc::Layout::new("Third", 3);
+    let mut third = snipecad_doc::Layout::new("Third", 3);
     third.block_name = Some("_DOT".into());
     d.layouts.push(third);
     let user = |name: &str, handle: u64, len: f64| {
-        let mut b = cadcraft_doc::Block::new(name);
-        b.entities.push(cadcraft_doc::Entity::new(
-            cadcraft_doc::Handle(handle),
-            EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(len, 0.0, 0.0) }),
+        let mut b = snipecad_doc::Block::new(name);
+        b.entities.push(snipecad_doc::Entity::new(
+            snipecad_doc::Handle(handle),
+            EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(len, 0.0, 0.0) }),
         ));
         std::sync::Arc::new(b)
     };
     d.blocks.insert("_DOT".into(), user("_DOT", 0x782, 2.0));
     d.blocks.insert("_DOT_".into(), user("_DOT_", 0x783, 3.0));
     d.dim_styles.first_mut().unwrap().arrow_block = "Dot".into();
-    let dim = cadcraft_doc::Dimension {
-        kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
-        defpt: cadcraft_doc::geom::Vec3::new(20.0, 10.0, 0.0),
-        text_mid: cadcraft_doc::geom::Vec3::ZERO,
-        p13: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0),
-        p14: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
-        p15: cadcraft_doc::geom::Vec3::ZERO,
-        p16: cadcraft_doc::geom::Vec3::ZERO,
+    let dim = snipecad_doc::Dimension {
+        kind: snipecad_doc::DimKind::Linear { rotation: 0.0 },
+        defpt: snipecad_doc::geom::Vec3::new(20.0, 10.0, 0.0),
+        text_mid: snipecad_doc::geom::Vec3::ZERO,
+        p13: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0),
+        p14: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+        p15: snipecad_doc::geom::Vec3::ZERO,
+        p16: snipecad_doc::geom::Vec3::ZERO,
         text: String::new(),
         style: "Standard".into(),
         measurement: 0.0,
@@ -1197,13 +1197,13 @@ fn arrow_target_is_the_renamed_block_for_a_canonical_request() {
         overrides: Default::default(),
         assoc: Vec::new(),
         marks: Default::default(),
-        insertion_point: cadcraft_doc::geom::Vec3::ZERO,
+        insertion_point: snipecad_doc::geom::Vec3::ZERO,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dim)).unwrap();
     let text = write_dxf(&d);
     let r = read_dxf(text.as_bytes()).expect("reopen");
     let arrow = r.dim_styles.first().map(|s| s.arrow_block.as_str()).unwrap_or("");
-    assert_eq!(cadcraft_render::Arrowhead::parse(arrow), cadcraft_render::Arrowhead::Dot, "arrow {arrow:?} reads back as Dot");
+    assert_eq!(snipecad_render::Arrowhead::parse(arrow), snipecad_render::Arrowhead::Dot, "arrow {arrow:?} reads back as Dot");
     let target = r.block(arrow).expect("the arrow's target block");
     assert!(
         target.entities.iter().any(|e| matches!(&e.kind, EntityKind::Line(l) if l.b.x == 2.0)),
@@ -1220,24 +1220,24 @@ fn arrow_target_is_the_renamed_block_for_a_canonical_request() {
 fn dot_arrow_does_not_reuse_an_unrelated_variant_user_block() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut third = cadcraft_doc::Layout::new("Third", 3);
+    let mut third = snipecad_doc::Layout::new("Third", 3);
     third.block_name = Some("_DOT".into());
     d.layouts.push(third);
-    let mut user_block = cadcraft_doc::Block::new("_DOT_");
-    user_block.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x784),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(3.0, 0.0, 0.0) }),
+    let mut user_block = snipecad_doc::Block::new("_DOT_");
+    user_block.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x784),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(3.0, 0.0, 0.0) }),
     ));
     d.blocks.insert("_DOT_".into(), std::sync::Arc::new(user_block));
     d.dim_styles.first_mut().unwrap().arrow_block = "_DOT".into();
-    let dim = cadcraft_doc::Dimension {
-        kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
-        defpt: cadcraft_doc::geom::Vec3::new(20.0, 10.0, 0.0),
-        text_mid: cadcraft_doc::geom::Vec3::ZERO,
-        p13: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0),
-        p14: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
-        p15: cadcraft_doc::geom::Vec3::ZERO,
-        p16: cadcraft_doc::geom::Vec3::ZERO,
+    let dim = snipecad_doc::Dimension {
+        kind: snipecad_doc::DimKind::Linear { rotation: 0.0 },
+        defpt: snipecad_doc::geom::Vec3::new(20.0, 10.0, 0.0),
+        text_mid: snipecad_doc::geom::Vec3::ZERO,
+        p13: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0),
+        p14: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+        p15: snipecad_doc::geom::Vec3::ZERO,
+        p16: snipecad_doc::geom::Vec3::ZERO,
         text: String::new(),
         style: "Standard".into(),
         measurement: 0.0,
@@ -1247,13 +1247,13 @@ fn dot_arrow_does_not_reuse_an_unrelated_variant_user_block() {
         overrides: Default::default(),
         assoc: Vec::new(),
         marks: Default::default(),
-        insertion_point: cadcraft_doc::geom::Vec3::ZERO,
+        insertion_point: snipecad_doc::geom::Vec3::ZERO,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dim)).unwrap();
     let text = write_dxf(&d);
     let r = read_dxf(text.as_bytes()).expect("reopen");
     let arrow = r.dim_styles.first().map(|s| s.arrow_block.as_str()).unwrap_or("");
-    assert_eq!(cadcraft_render::Arrowhead::parse(arrow), cadcraft_render::Arrowhead::Dot, "arrow {arrow:?} reads back as Dot");
+    assert_eq!(snipecad_render::Arrowhead::parse(arrow), snipecad_render::Arrowhead::Dot, "arrow {arrow:?} reads back as Dot");
     let target = r.block(arrow).expect("the arrow's target block");
     assert!(
         !target.entities.iter().any(|e| matches!(&e.kind, EntityKind::Line(l) if l.b.x == 3.0)),
@@ -1271,20 +1271,20 @@ fn dot_arrow_does_not_reuse_an_unrelated_variant_user_block() {
 fn renamed_user_blocks_unknown_entities_follow_the_rename() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("B".into());
     d.layouts.push(second);
-    let mut user = cadcraft_doc::Block::new("B");
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x788),
-        EntityKind::Unknown(cadcraft_doc::Unknown {
+    let mut user = snipecad_doc::Block::new("B");
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x788),
+        EntityKind::Unknown(snipecad_doc::Unknown {
             dxf_type: "OLE2FRAME".into(),
             tags: vec![
-                cadcraft_doc::RawTag { code: 5, value: "788".into() },
-                cadcraft_doc::RawTag { code: 330, value: "0".into() },
-                cadcraft_doc::RawTag { code: 100, value: "AcDbEntity".into() },
-                cadcraft_doc::RawTag { code: 8, value: "0".into() },
-                cadcraft_doc::RawTag { code: 100, value: "AcDbOle2Frame".into() },
+                snipecad_doc::RawTag { code: 5, value: "788".into() },
+                snipecad_doc::RawTag { code: 330, value: "0".into() },
+                snipecad_doc::RawTag { code: 100, value: "AcDbEntity".into() },
+                snipecad_doc::RawTag { code: 8, value: "0".into() },
+                snipecad_doc::RawTag { code: 100, value: "AcDbOle2Frame".into() },
             ],
             graphics: Vec::new(),
         }),
@@ -1309,23 +1309,23 @@ fn renamed_user_blocks_unknown_entities_follow_the_rename() {
 fn arrow_allocation_avoids_a_dimension_pictures_name() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("_DOT".into());
     d.layouts.push(second);
-    let mut picture = cadcraft_doc::Block::new("_DOT_");
-    picture.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x777),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut picture = snipecad_doc::Block::new("_DOT_");
+    picture.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x777),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(picture.name.clone(), std::sync::Arc::new(picture));
-    let dim = cadcraft_doc::Dimension {
-        kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
-        defpt: cadcraft_doc::geom::Vec3::new(20.0, 10.0, 0.0),
-        text_mid: cadcraft_doc::geom::Vec3::ZERO,
-        p13: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0),
-        p14: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
-        p15: cadcraft_doc::geom::Vec3::ZERO,
-        p16: cadcraft_doc::geom::Vec3::ZERO,
+    let dim = snipecad_doc::Dimension {
+        kind: snipecad_doc::DimKind::Linear { rotation: 0.0 },
+        defpt: snipecad_doc::geom::Vec3::new(20.0, 10.0, 0.0),
+        text_mid: snipecad_doc::geom::Vec3::ZERO,
+        p13: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0),
+        p14: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+        p15: snipecad_doc::geom::Vec3::ZERO,
+        p16: snipecad_doc::geom::Vec3::ZERO,
         text: String::new(),
         style: "Standard".into(),
         measurement: 0.0,
@@ -1335,7 +1335,7 @@ fn arrow_allocation_avoids_a_dimension_pictures_name() {
         overrides: Default::default(),
         assoc: Vec::new(),
         marks: Default::default(),
-        insertion_point: cadcraft_doc::geom::Vec3::ZERO,
+        insertion_point: snipecad_doc::geom::Vec3::ZERO,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dim)).unwrap();
     d.dim_styles.iter_mut().for_each(|s| s.arrow_block = "_DOT".into());
@@ -1357,17 +1357,17 @@ fn arrow_allocation_avoids_a_dimension_pictures_name() {
 /// stored: the stored names are reserved before the fallbacks are allocated.
 #[test]
 fn fallback_layout_names_stay_clear_of_later_stored_names() {
-    let a = cadcraft_doc::Layout::new("A", 2);
-    let mut b = cadcraft_doc::Layout::new("B", 3);
+    let a = snipecad_doc::Layout::new("A", 2);
+    let mut b = snipecad_doc::Layout::new("B", 3);
     b.block_name = Some("*Paper_Space0".into());
-    let mut c = cadcraft_doc::Layout::new("C", 4);
+    let mut c = snipecad_doc::Layout::new("C", 4);
     c.block_name = Some("*PAPER_SPACE0".into());
-    let active = cadcraft_doc::Layout::new("Active", 1);
-    let names = cadcraft_doc::Layout::block_record_names(&[&active, &a, &b, &c]);
+    let active = snipecad_doc::Layout::new("Active", 1);
+    let names = snipecad_doc::Layout::block_record_names(&[&active, &a, &b, &c]);
     assert_eq!(names, ["*Paper_Space", "*Paper_Space1", "*Paper_Space0", "*Paper_Space2"]);
     // Without a stored name anywhere, the layout-order names are unchanged.
-    let plain = cadcraft_doc::Layout::new("P", 5);
-    assert_eq!(cadcraft_doc::Layout::block_record_names(&[&active, &a, &plain]), ["*Paper_Space", "*Paper_Space0", "*Paper_Space1"]);
+    let plain = snipecad_doc::Layout::new("P", 5);
+    assert_eq!(snipecad_doc::Layout::block_record_names(&[&active, &a, &plain]), ["*Paper_Space", "*Paper_Space0", "*Paper_Space1"]);
 }
 
 /// Unknown entities of a layout that keeps a name a user block also had stay in
@@ -1377,27 +1377,27 @@ fn fallback_layout_names_stay_clear_of_later_stored_names() {
 fn layout_unknown_entities_keep_their_layout_owner_when_a_user_block_renames() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("B".into());
-    second.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x788),
-        EntityKind::Unknown(cadcraft_doc::Unknown {
+    second.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x788),
+        EntityKind::Unknown(snipecad_doc::Unknown {
             dxf_type: "OLE2FRAME".into(),
             tags: vec![
-                cadcraft_doc::RawTag { code: 5, value: "788".into() },
-                cadcraft_doc::RawTag { code: 330, value: "0".into() },
-                cadcraft_doc::RawTag { code: 100, value: "AcDbEntity".into() },
-                cadcraft_doc::RawTag { code: 8, value: "0".into() },
-                cadcraft_doc::RawTag { code: 100, value: "AcDbOle2Frame".into() },
+                snipecad_doc::RawTag { code: 5, value: "788".into() },
+                snipecad_doc::RawTag { code: 330, value: "0".into() },
+                snipecad_doc::RawTag { code: 100, value: "AcDbEntity".into() },
+                snipecad_doc::RawTag { code: 8, value: "0".into() },
+                snipecad_doc::RawTag { code: 100, value: "AcDbOle2Frame".into() },
             ],
             graphics: Vec::new(),
         }),
     ));
     d.layouts.push(second);
-    let mut user = cadcraft_doc::Block::new("B");
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x789),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut user = snipecad_doc::Block::new("B");
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x789),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(user.name.clone(), std::sync::Arc::new(user));
     let text = write_dxf(&d);
@@ -1430,18 +1430,18 @@ fn layout_unknown_entities_keep_their_layout_owner_when_a_user_block_renames() {
 fn renamed_user_block_keeps_its_foreign_block_extras() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("B".into());
     d.layouts.push(second);
-    let mut user = cadcraft_doc::Block::new("B");
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x789),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut user = snipecad_doc::Block::new("B");
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x789),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(user.name.clone(), std::sync::Arc::new(user));
     std::sync::Arc::make_mut(&mut d.foreign).records.insert(
         ("BLOCK".into(), "B".into()),
-        cadcraft_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "PAYLOAD".into() }], ..Default::default() },
+        snipecad_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "PAYLOAD".into() }], ..Default::default() },
     );
     let text = write_dxf(&d);
     // The props land on the renamed block's BLOCK marker, not the layout's.
@@ -1465,37 +1465,37 @@ fn renamed_user_block_keeps_its_foreign_block_extras() {
 fn renamed_dimension_picture_keeps_its_unknown_entities() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("B".into());
     d.layouts.push(second);
-    let mut picture = cadcraft_doc::Block::new("B");
-    picture.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x78A),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut picture = snipecad_doc::Block::new("B");
+    picture.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x78A),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
-    picture.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x78B),
-        EntityKind::Unknown(cadcraft_doc::Unknown {
+    picture.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x78B),
+        EntityKind::Unknown(snipecad_doc::Unknown {
             dxf_type: "OLE2FRAME".into(),
             tags: vec![
-                cadcraft_doc::RawTag { code: 5, value: "78B".into() },
-                cadcraft_doc::RawTag { code: 330, value: "0".into() },
-                cadcraft_doc::RawTag { code: 100, value: "AcDbEntity".into() },
-                cadcraft_doc::RawTag { code: 8, value: "0".into() },
-                cadcraft_doc::RawTag { code: 100, value: "AcDbOle2Frame".into() },
+                snipecad_doc::RawTag { code: 5, value: "78B".into() },
+                snipecad_doc::RawTag { code: 330, value: "0".into() },
+                snipecad_doc::RawTag { code: 100, value: "AcDbEntity".into() },
+                snipecad_doc::RawTag { code: 8, value: "0".into() },
+                snipecad_doc::RawTag { code: 100, value: "AcDbOle2Frame".into() },
             ],
             graphics: Vec::new(),
         }),
     ));
     d.blocks.insert(picture.name.clone(), std::sync::Arc::new(picture));
-    let dim = cadcraft_doc::Dimension {
-        kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
-        defpt: cadcraft_doc::geom::Vec3::new(20.0, 10.0, 0.0),
-        text_mid: cadcraft_doc::geom::Vec3::ZERO,
-        p13: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0),
-        p14: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
-        p15: cadcraft_doc::geom::Vec3::ZERO,
-        p16: cadcraft_doc::geom::Vec3::ZERO,
+    let dim = snipecad_doc::Dimension {
+        kind: snipecad_doc::DimKind::Linear { rotation: 0.0 },
+        defpt: snipecad_doc::geom::Vec3::new(20.0, 10.0, 0.0),
+        text_mid: snipecad_doc::geom::Vec3::ZERO,
+        p13: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0),
+        p14: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+        p15: snipecad_doc::geom::Vec3::ZERO,
+        p16: snipecad_doc::geom::Vec3::ZERO,
         text: String::new(),
         style: "Standard".into(),
         measurement: 0.0,
@@ -1505,7 +1505,7 @@ fn renamed_dimension_picture_keeps_its_unknown_entities() {
         overrides: Default::default(),
         assoc: Vec::new(),
         marks: Default::default(),
-        insertion_point: cadcraft_doc::geom::Vec3::ZERO,
+        insertion_point: snipecad_doc::geom::Vec3::ZERO,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dim)).unwrap();
     let text = write_dxf(&d);
@@ -1536,31 +1536,31 @@ fn renamed_dimension_picture_keeps_its_unknown_entities() {
 fn layout_block_entities_keep_their_foreign_extras_when_a_user_block_renames() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("B".into());
     d.layouts.push(second);
     d.add(
         &Space::Paper("Second".into()),
         Common::default(),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     )
     .unwrap();
-    let mut user = cadcraft_doc::Block::new("B");
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x789),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut user = snipecad_doc::Block::new("B");
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x789),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(user.name.clone(), std::sync::Arc::new(user));
     {
         let foreign = std::sync::Arc::make_mut(&mut d.foreign);
         foreign.records.insert(
             ("BLOCK".into(), "B".into()),
-            cadcraft_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "PAYLOAD".into() }], ..Default::default() },
+            snipecad_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "PAYLOAD".into() }], ..Default::default() },
         );
         let line_handle = d.layouts.iter().find(|l| l.name == "Second").unwrap().entities.handles()[0];
         foreign.entities.insert(
             line_handle,
-            cadcraft_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "LAYOUTPAYLOAD".into() }], ..Default::default() },
+            snipecad_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "LAYOUTPAYLOAD".into() }], ..Default::default() },
         );
     }
     let text = write_dxf(&d);
@@ -1574,27 +1574,27 @@ fn layout_block_entities_keep_their_foreign_extras_when_a_user_block_renames() {
 fn renamed_dimension_picture_keeps_its_foreign_block_extras() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("B".into());
     d.layouts.push(second);
-    let mut picture = cadcraft_doc::Block::new("B");
-    picture.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x78A),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut picture = snipecad_doc::Block::new("B");
+    picture.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x78A),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(picture.name.clone(), std::sync::Arc::new(picture));
     std::sync::Arc::make_mut(&mut d.foreign).records.insert(
         ("BLOCK".into(), "B".into()),
-        cadcraft_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "PAYLOAD".into() }], ..Default::default() },
+        snipecad_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "PAYLOAD".into() }], ..Default::default() },
     );
-    let dim = cadcraft_doc::Dimension {
-        kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
-        defpt: cadcraft_doc::geom::Vec3::new(20.0, 10.0, 0.0),
-        text_mid: cadcraft_doc::geom::Vec3::ZERO,
-        p13: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0),
-        p14: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
-        p15: cadcraft_doc::geom::Vec3::ZERO,
-        p16: cadcraft_doc::geom::Vec3::ZERO,
+    let dim = snipecad_doc::Dimension {
+        kind: snipecad_doc::DimKind::Linear { rotation: 0.0 },
+        defpt: snipecad_doc::geom::Vec3::new(20.0, 10.0, 0.0),
+        text_mid: snipecad_doc::geom::Vec3::ZERO,
+        p13: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0),
+        p14: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+        p15: snipecad_doc::geom::Vec3::ZERO,
+        p16: snipecad_doc::geom::Vec3::ZERO,
         text: String::new(),
         style: "Standard".into(),
         measurement: 0.0,
@@ -1604,7 +1604,7 @@ fn renamed_dimension_picture_keeps_its_foreign_block_extras() {
         overrides: Default::default(),
         assoc: Vec::new(),
         marks: Default::default(),
-        insertion_point: cadcraft_doc::geom::Vec3::ZERO,
+        insertion_point: snipecad_doc::geom::Vec3::ZERO,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dim)).unwrap();
     let text = write_dxf(&d);
@@ -1638,19 +1638,19 @@ fn renamed_dimension_picture_keeps_its_foreign_block_extras() {
 fn renamed_array_source_is_remapped_in_array_xdata() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("B".into());
     d.layouts.push(second);
-    let mut user = cadcraft_doc::Block::new("B");
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x78C),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut user = snipecad_doc::Block::new("B");
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x78C),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(user.name.clone(), std::sync::Arc::new(user));
-    let mut array_block = cadcraft_doc::Block::new("*U1");
-    array_block.array = Some(cadcraft_doc::ArrayParams {
+    let mut array_block = snipecad_doc::Block::new("*U1");
+    array_block.array = Some(snipecad_doc::ArrayParams {
         source: "B".into(),
-        kind: cadcraft_doc::ArrayKind::Rect(cadcraft_doc::RectArray {
+        kind: snipecad_doc::ArrayKind::Rect(snipecad_doc::RectArray {
             cols: 1,
             rows: 1,
             col_spacing: 5.0,
@@ -1660,15 +1660,15 @@ fn renamed_array_source_is_remapped_in_array_xdata() {
         }),
         levels: 1,
         level_spacing: 0.0,
-        replaced: vec![cadcraft_doc::ReplacedItem { i: 0, j: 0, level: 0, block: "B".into() }],
+        replaced: vec![snipecad_doc::ReplacedItem { i: 0, j: 0, level: 0, block: "B".into() }],
         editing: None,
     });
-    array_block.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x78D),
-        EntityKind::Insert(cadcraft_doc::Insert { block: "B".into(), ..Default::default() }),
+    array_block.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x78D),
+        EntityKind::Insert(snipecad_doc::Insert { block: "B".into(), ..Default::default() }),
     ));
     d.blocks.insert(array_block.name.clone(), std::sync::Arc::new(array_block));
-    d.add(&Space::Model, Common::default(), EntityKind::Insert(cadcraft_doc::Insert { block: "*U1".into(), ..Default::default() })).unwrap();
+    d.add(&Space::Model, Common::default(), EntityKind::Insert(snipecad_doc::Insert { block: "*U1".into(), ..Default::default() })).unwrap();
     let text = write_dxf(&d);
     let r = read_dxf(text.as_bytes()).expect("reopen");
     let array = r.block("*U1").expect("the array block").array.clone().expect("array parameters survive");
@@ -1683,18 +1683,18 @@ fn renamed_array_source_is_remapped_in_array_xdata() {
 fn renamed_block_record_keeps_its_foreign_extras() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("B".into());
     d.layouts.push(second);
-    let mut user = cadcraft_doc::Block::new("B");
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x792),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut user = snipecad_doc::Block::new("B");
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x792),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(user.name.clone(), std::sync::Arc::new(user));
     std::sync::Arc::make_mut(&mut d.foreign).records.insert(
         ("BLOCK_RECORD".into(), "B".into()),
-        cadcraft_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "PAYLOAD".into() }], ..Default::default() },
+        snipecad_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "PAYLOAD".into() }], ..Default::default() },
     );
     let text = write_dxf(&d);
     // The written BLOCK_RECORD segments, by their group-2 name.
@@ -1726,11 +1726,11 @@ fn active_layout_with_stored_source_name_keeps_its_source_extras() {
         let foreign = std::sync::Arc::make_mut(&mut d.foreign);
         foreign.records.insert(
             ("BLOCK_RECORD".into(), "SHEETSOURCE".into()),
-            cadcraft_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "RECORDPAYLOAD".into() }], ..Default::default() },
+            snipecad_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "RECORDPAYLOAD".into() }], ..Default::default() },
         );
         foreign.records.insert(
             ("BLOCK".into(), "SHEETSOURCE".into()),
-            cadcraft_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "BLOCKPAYLOAD".into() }], ..Default::default() },
+            snipecad_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "BLOCKPAYLOAD".into() }], ..Default::default() },
         );
     }
     let text = write_dxf(&d);
@@ -1764,29 +1764,29 @@ fn active_layout_with_stored_source_name_keeps_its_source_extras() {
 fn layout_keeping_a_user_blocks_name_keeps_its_own_source_extras() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("LayoutSource".into());
-    let mut user = cadcraft_doc::Block::new("*Paper_Space");
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x795),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut user = snipecad_doc::Block::new("*Paper_Space");
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x795),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(user.name.clone(), std::sync::Arc::new(user));
     {
         let foreign = std::sync::Arc::make_mut(&mut d.foreign);
         foreign.records.insert(
             ("BLOCK_RECORD".into(), "LAYOUTSOURCE".into()),
-            cadcraft_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "LAYOUTRECORD".into() }], ..Default::default() },
+            snipecad_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "LAYOUTRECORD".into() }], ..Default::default() },
         );
         foreign.records.insert(
             ("BLOCK".into(), "LAYOUTSOURCE".into()),
-            cadcraft_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "LAYOUTBLOCK".into() }], ..Default::default() },
+            snipecad_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "LAYOUTBLOCK".into() }], ..Default::default() },
         );
         foreign.records.insert(
             ("BLOCK_RECORD".into(), "*PAPER_SPACE".into()),
-            cadcraft_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "USERRECORD".into() }], ..Default::default() },
+            snipecad_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "USERRECORD".into() }], ..Default::default() },
         );
         foreign.records.insert(
             ("BLOCK".into(), "*PAPER_SPACE".into()),
-            cadcraft_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "USERBLOCK".into() }], ..Default::default() },
+            snipecad_doc::foreign::ForeignExtra { props: vec![RawTag { code: 300, value: "USERBLOCK".into() }], ..Default::default() },
         );
     }
     let text = write_dxf(&d);
@@ -1823,16 +1823,16 @@ fn retained_references_follow_a_renamed_layout_record() {
     d.add(
         &Space::Paper(layout_name),
         Common::default(),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     )
     .unwrap();
     let line_handle = d.layouts[0].entities.handles()[0];
     {
         let foreign = std::sync::Arc::make_mut(&mut d.foreign);
-        foreign.targets.insert(cadcraft_doc::Handle(0x14), ("BLOCK_RECORD".into(), "SHEETSOURCE".into()));
+        foreign.targets.insert(snipecad_doc::Handle(0x14), ("BLOCK_RECORD".into(), "SHEETSOURCE".into()));
         foreign
             .entities
-            .insert(line_handle, cadcraft_doc::foreign::ForeignExtra { props: vec![RawTag { code: 330, value: "14".into() }], ..Default::default() });
+            .insert(line_handle, snipecad_doc::foreign::ForeignExtra { props: vec![RawTag { code: 330, value: "14".into() }], ..Default::default() });
     }
     let text = write_dxf(&d);
     let lines: Vec<&str> = text.lines().collect();
@@ -1861,7 +1861,7 @@ fn retained_references_follow_a_renamed_layout_record() {
 fn model_space_name_on_a_paper_layout_is_reserved_for_model_space() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("*Model_Space".into());
     d.layouts.push(second);
     let text = write_dxf(&d);
@@ -1882,24 +1882,24 @@ fn model_space_name_on_a_paper_layout_is_reserved_for_model_space() {
 fn retained_references_follow_a_renamed_block_record() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("B".into());
     d.layouts.push(second);
-    let mut user = cadcraft_doc::Block::new("B");
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x791),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut user = snipecad_doc::Block::new("B");
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x791),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(user.name.clone(), std::sync::Arc::new(user));
     {
         let foreign = std::sync::Arc::make_mut(&mut d.foreign);
         // The source file's BLOCK_RECORD handle for the user block, and a kept
         // extra on the block's line that points at it (330, as read).
-        foreign.targets.insert(cadcraft_doc::Handle(0x12), ("BLOCK_RECORD".into(), "B".into()));
-        foreign.targets.insert(cadcraft_doc::Handle(0x13), ("ENDBLK".into(), "B".into()));
+        foreign.targets.insert(snipecad_doc::Handle(0x12), ("BLOCK_RECORD".into(), "B".into()));
+        foreign.targets.insert(snipecad_doc::Handle(0x13), ("ENDBLK".into(), "B".into()));
         foreign.entities.insert(
-            cadcraft_doc::Handle(0x791),
-            cadcraft_doc::foreign::ForeignExtra {
+            snipecad_doc::Handle(0x791),
+            snipecad_doc::foreign::ForeignExtra {
                 props: vec![RawTag { code: 330, value: "12".into() }, RawTag { code: 331, value: "13".into() }],
                 ..Default::default()
             },
@@ -1949,27 +1949,27 @@ fn retained_references_follow_a_renamed_block_record() {
 fn renamed_mleader_block_keeps_its_handle() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("B".into());
     d.layouts.push(second);
-    let mut user = cadcraft_doc::Block::new("B");
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x787),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut user = snipecad_doc::Block::new("B");
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x787),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(user.name.clone(), std::sync::Arc::new(user));
-    let m = cadcraft_doc::MLeader {
-        leaders: vec![vec![cadcraft_doc::geom::Vec3::ZERO, cadcraft_doc::geom::Vec3::new(5.0, 5.0, 0.0)]],
-        landing: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+    let m = snipecad_doc::MLeader {
+        leaders: vec![vec![snipecad_doc::geom::Vec3::ZERO, snipecad_doc::geom::Vec3::new(5.0, 5.0, 0.0)]],
+        landing: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
         dogleg: 1.0,
         text: None,
         style: "Standard".into(),
         arrow_size: 1.0,
         spline: false,
-        block: Some(cadcraft_doc::Insert {
+        block: Some(snipecad_doc::Insert {
             block: "B".into(),
-            insert: cadcraft_doc::geom::Vec3::new(11.0, 0.0, 0.0),
-            scale: cadcraft_doc::geom::Vec3::new(1.0, 1.0, 1.0),
+            insert: snipecad_doc::geom::Vec3::new(11.0, 0.0, 0.0),
+            scale: snipecad_doc::geom::Vec3::new(1.0, 1.0, 1.0),
             rotation: 0.0,
             attribs: Vec::new(),
             cols: 1,
@@ -1980,8 +1980,8 @@ fn renamed_mleader_block_keeps_its_handle() {
         }),
     };
     d.add(&Space::Model, Common::default(), EntityKind::MLeader(m)).unwrap();
-    let bytes = cadcraft_io::write(&d, "a.dxf").unwrap();
-    let r = cadcraft_io::read(&bytes, "a.dxf").unwrap();
+    let bytes = snipecad_io::write(&d, "a.dxf").unwrap();
+    let r = snipecad_io::read(&bytes, "a.dxf").unwrap();
     let ml = r
         .model
         .iter()
@@ -2007,24 +2007,24 @@ fn long_arrow_names_rename_by_core_variants() {
     assert_eq!(long.len(), 255);
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut third = cadcraft_doc::Layout::new("Third", 3);
+    let mut third = snipecad_doc::Layout::new("Third", 3);
     third.block_name = Some(long.clone());
     d.layouts.push(third);
-    let mut user = cadcraft_doc::Block::new(&long);
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x784),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(2.0, 0.0, 0.0) }),
+    let mut user = snipecad_doc::Block::new(&long);
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x784),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(2.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(long.clone(), std::sync::Arc::new(user));
     d.dim_styles.first_mut().unwrap().arrow_block = long.clone();
-    let dim = cadcraft_doc::Dimension {
-        kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
-        defpt: cadcraft_doc::geom::Vec3::new(20.0, 10.0, 0.0),
-        text_mid: cadcraft_doc::geom::Vec3::ZERO,
-        p13: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0),
-        p14: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
-        p15: cadcraft_doc::geom::Vec3::ZERO,
-        p16: cadcraft_doc::geom::Vec3::ZERO,
+    let dim = snipecad_doc::Dimension {
+        kind: snipecad_doc::DimKind::Linear { rotation: 0.0 },
+        defpt: snipecad_doc::geom::Vec3::new(20.0, 10.0, 0.0),
+        text_mid: snipecad_doc::geom::Vec3::ZERO,
+        p13: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0),
+        p14: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+        p15: snipecad_doc::geom::Vec3::ZERO,
+        p16: snipecad_doc::geom::Vec3::ZERO,
         text: String::new(),
         style: "Standard".into(),
         measurement: 0.0,
@@ -2034,13 +2034,13 @@ fn long_arrow_names_rename_by_core_variants() {
         overrides: Default::default(),
         assoc: Vec::new(),
         marks: Default::default(),
-        insertion_point: cadcraft_doc::geom::Vec3::ZERO,
+        insertion_point: snipecad_doc::geom::Vec3::ZERO,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dim)).unwrap();
     let text = write_dxf(&d);
     let r = read_dxf(text.as_bytes()).expect("reopen");
     let arrow = r.dim_styles.first().map(|s| s.arrow_block.as_str()).unwrap_or("");
-    assert_eq!(cadcraft_render::Arrowhead::parse(arrow), cadcraft_render::Arrowhead::Dot, "arrow {arrow:?} still reads back as Dot");
+    assert_eq!(snipecad_render::Arrowhead::parse(arrow), snipecad_render::Arrowhead::Dot, "arrow {arrow:?} still reads back as Dot");
     let target = r.block(arrow).expect("the arrow's target block");
     assert!(
         target.entities.iter().any(|e| matches!(&e.kind, EntityKind::Line(l) if l.b.x == 2.0)),
@@ -2056,28 +2056,28 @@ fn long_arrow_names_rename_by_core_variants() {
 fn arrow_canonical_request_skips_unrelated_renamed_same_kind_blocks() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut third = cadcraft_doc::Layout::new("Third", 3);
+    let mut third = snipecad_doc::Layout::new("Third", 3);
     third.block_name = Some("_DOT_".into());
     d.layouts.push(third);
     let user = |name: &str, handle: u64, len: f64| {
-        let mut b = cadcraft_doc::Block::new(name);
-        b.entities.push(cadcraft_doc::Entity::new(
-            cadcraft_doc::Handle(handle),
-            EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(len, 0.0, 0.0) }),
+        let mut b = snipecad_doc::Block::new(name);
+        b.entities.push(snipecad_doc::Entity::new(
+            snipecad_doc::Handle(handle),
+            EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(len, 0.0, 0.0) }),
         ));
         std::sync::Arc::new(b)
     };
     d.blocks.insert("_DOT".into(), user("_DOT", 0x785, 2.0));
     d.blocks.insert("_DOT_".into(), user("_DOT_", 0x786, 3.0));
     d.dim_styles.first_mut().unwrap().arrow_block = "Dot".into();
-    let dim = cadcraft_doc::Dimension {
-        kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
-        defpt: cadcraft_doc::geom::Vec3::new(20.0, 10.0, 0.0),
-        text_mid: cadcraft_doc::geom::Vec3::ZERO,
-        p13: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0),
-        p14: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
-        p15: cadcraft_doc::geom::Vec3::ZERO,
-        p16: cadcraft_doc::geom::Vec3::ZERO,
+    let dim = snipecad_doc::Dimension {
+        kind: snipecad_doc::DimKind::Linear { rotation: 0.0 },
+        defpt: snipecad_doc::geom::Vec3::new(20.0, 10.0, 0.0),
+        text_mid: snipecad_doc::geom::Vec3::ZERO,
+        p13: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0),
+        p14: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+        p15: snipecad_doc::geom::Vec3::ZERO,
+        p16: snipecad_doc::geom::Vec3::ZERO,
         text: String::new(),
         style: "Standard".into(),
         measurement: 0.0,
@@ -2087,13 +2087,13 @@ fn arrow_canonical_request_skips_unrelated_renamed_same_kind_blocks() {
         overrides: Default::default(),
         assoc: Vec::new(),
         marks: Default::default(),
-        insertion_point: cadcraft_doc::geom::Vec3::ZERO,
+        insertion_point: snipecad_doc::geom::Vec3::ZERO,
     };
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(dim)).unwrap();
     let text = write_dxf(&d);
     let r = read_dxf(text.as_bytes()).expect("reopen");
     let arrow = r.dim_styles.first().map(|s| s.arrow_block.as_str()).unwrap_or("");
-    assert_eq!(cadcraft_render::Arrowhead::parse(arrow), cadcraft_render::Arrowhead::Dot, "arrow {arrow:?} reads back as Dot");
+    assert_eq!(snipecad_render::Arrowhead::parse(arrow), snipecad_render::Arrowhead::Dot, "arrow {arrow:?} reads back as Dot");
     let target = r.block(arrow).expect("the arrow's target block");
     assert!(
         target.entities.iter().any(|e| matches!(&e.kind, EntityKind::Line(l) if l.b.x == 2.0)),
@@ -2109,29 +2109,29 @@ fn arrow_canonical_request_skips_unrelated_renamed_same_kind_blocks() {
 fn generated_dimension_names_avoid_renamed_user_blocks() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("*D1".into());
     d.layouts.push(second);
-    let mut user = cadcraft_doc::Block::new("*D1");
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x77A),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut user = snipecad_doc::Block::new("*D1");
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x77A),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(user.name.clone(), std::sync::Arc::new(user));
     d.add(
         &Space::Model,
         Common::default(),
-        EntityKind::Insert(cadcraft_doc::Insert { block: "*D1".into(), insert: cadcraft_doc::geom::Vec3::new(5.0, 5.0, 0.0), ..Default::default() }),
+        EntityKind::Insert(snipecad_doc::Insert { block: "*D1".into(), insert: snipecad_doc::geom::Vec3::new(5.0, 5.0, 0.0), ..Default::default() }),
     )
     .unwrap();
-    let dim = || cadcraft_doc::Dimension {
-        kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
-        defpt: cadcraft_doc::geom::Vec3::new(20.0, 10.0, 0.0),
-        text_mid: cadcraft_doc::geom::Vec3::ZERO,
-        p13: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0),
-        p14: cadcraft_doc::geom::Vec3::new(10.0, 0.0, 0.0),
-        p15: cadcraft_doc::geom::Vec3::ZERO,
-        p16: cadcraft_doc::geom::Vec3::ZERO,
+    let dim = || snipecad_doc::Dimension {
+        kind: snipecad_doc::DimKind::Linear { rotation: 0.0 },
+        defpt: snipecad_doc::geom::Vec3::new(20.0, 10.0, 0.0),
+        text_mid: snipecad_doc::geom::Vec3::ZERO,
+        p13: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0),
+        p14: snipecad_doc::geom::Vec3::new(10.0, 0.0, 0.0),
+        p15: snipecad_doc::geom::Vec3::ZERO,
+        p16: snipecad_doc::geom::Vec3::ZERO,
         text: String::new(),
         style: "Standard".into(),
         measurement: 0.0,
@@ -2141,7 +2141,7 @@ fn generated_dimension_names_avoid_renamed_user_blocks() {
         overrides: Default::default(),
         assoc: Vec::new(),
         marks: Default::default(),
-        insertion_point: cadcraft_doc::geom::Vec3::ZERO,
+        insertion_point: snipecad_doc::geom::Vec3::ZERO,
     };
     for _ in 0..10 {
         d.add(&Space::Model, Common::default(), EntityKind::Dimension(dim())).unwrap();
@@ -2163,20 +2163,20 @@ fn generated_dimension_names_avoid_renamed_user_blocks() {
 fn renamed_xref_block_keeps_its_reference() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("B".into());
     d.layouts.push(second);
-    let mut xref = cadcraft_doc::Block::new("B");
+    let mut xref = snipecad_doc::Block::new("B");
     xref.xref_path = Some("parts.dxf".into());
-    xref.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x77B),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    xref.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x77B),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(xref.name.clone(), std::sync::Arc::new(xref));
     d.add(
         &Space::Model,
         Common::default(),
-        EntityKind::Insert(cadcraft_doc::Insert { block: "B".into(), insert: cadcraft_doc::geom::Vec3::new(5.0, 5.0, 0.0), ..Default::default() }),
+        EntityKind::Insert(snipecad_doc::Insert { block: "B".into(), insert: snipecad_doc::geom::Vec3::new(5.0, 5.0, 0.0), ..Default::default() }),
     )
     .unwrap();
     let text = write_dxf(&d);
@@ -2195,19 +2195,19 @@ fn renamed_user_block_names_fit_the_block_name_limit() {
     let long = "B".repeat(255);
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some(long.clone());
     d.layouts.push(second);
-    let mut user = cadcraft_doc::Block::new(&long);
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x77C),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut user = snipecad_doc::Block::new(&long);
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x77C),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(user.name.clone(), std::sync::Arc::new(user));
     d.add(
         &Space::Model,
         Common::default(),
-        EntityKind::Insert(cadcraft_doc::Insert { block: long.clone(), insert: cadcraft_doc::geom::Vec3::new(5.0, 5.0, 0.0), ..Default::default() }),
+        EntityKind::Insert(snipecad_doc::Insert { block: long.clone(), insert: snipecad_doc::geom::Vec3::new(5.0, 5.0, 0.0), ..Default::default() }),
     )
     .unwrap();
     let text = write_dxf(&d);
@@ -2232,19 +2232,19 @@ fn renamed_user_block_names_fit_the_block_name_limit() {
 fn user_block_under_a_layout_name_is_renamed_with_its_references() {
     let mut d = Drawing::new_metric();
     d.layouts.first_mut().unwrap().block_name = Some("*Paper_Space".into());
-    let mut second = cadcraft_doc::Layout::new("Second", 2);
+    let mut second = snipecad_doc::Layout::new("Second", 2);
     second.block_name = Some("B".into());
     d.layouts.push(second);
-    let mut user = cadcraft_doc::Block::new("B");
-    user.entities.push(cadcraft_doc::Entity::new(
-        cadcraft_doc::Handle(0x779),
-        EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+    let mut user = snipecad_doc::Block::new("B");
+    user.entities.push(snipecad_doc::Entity::new(
+        snipecad_doc::Handle(0x779),
+        EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::new(0.0, 0.0, 0.0), b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
     ));
     d.blocks.insert(user.name.clone(), std::sync::Arc::new(user));
     d.add(
         &Space::Model,
         Common::default(),
-        EntityKind::Insert(cadcraft_doc::Insert { block: "B".into(), insert: cadcraft_doc::geom::Vec3::new(5.0, 5.0, 0.0), ..Default::default() }),
+        EntityKind::Insert(snipecad_doc::Insert { block: "B".into(), insert: snipecad_doc::geom::Vec3::new(5.0, 5.0, 0.0), ..Default::default() }),
     )
     .unwrap();
     let text = write_dxf(&d);

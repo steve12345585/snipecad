@@ -115,7 +115,7 @@ pub(crate) fn break_entity(s: &mut Session, h: Handle, p1: Vec2, p2: Vec2) -> Re
 }
 
 /// A finite positive weight for every control point (or no weights: a plain B-spline).
-fn weights_positive(sp: &cadcraft_geom::Spline) -> bool {
+fn weights_positive(sp: &snipecad_geom::Spline) -> bool {
     (sp.weights.is_empty() || sp.weights.len() == sp.control.len()) && sp.weights_positive()
 }
 
@@ -127,7 +127,7 @@ fn weights_positive(sp: &cadcraft_geom::Spline) -> bool {
 /// Nothing is decided by how far apart two parameters are: a knot span can be as short as
 /// wanted in parameter and long on the drawing. A piece is left out only when it is one place
 /// on the drawing, with all its control points there.
-fn break_spline(sp: &cadcraft_geom::Spline, p1: Vec2, p2: Vec2) -> Option<Vec<cadcraft_geom::Spline>> {
+fn break_spline(sp: &snipecad_geom::Spline, p1: Vec2, p2: Vec2) -> Option<Vec<snipecad_geom::Spline>> {
     let (lo, hi) = sp.domain();
     if !(lo.is_finite() && hi.is_finite() && hi > lo) {
         return None;
@@ -140,12 +140,12 @@ fn break_spline(sp: &cadcraft_geom::Spline, p1: Vec2, p2: Vec2) -> Option<Vec<ca
     let sp = &sp.clamped_exactly()?;
     // One place on the drawing is measured by the size of the curve, wherever it lies, with
     // room for the rounding of coordinates that far from the origin.
-    let frame = cadcraft_geom::Bounds2::from_points(sp.control.iter().copied());
+    let frame = snipecad_geom::Bounds2::from_points(sp.control.iter().copied());
     let reach = frame.corners().iter().fold(0.0_f64, |m, c| m.max(c.x.abs()).max(c.y.abs()));
     let same_place = 1e-9 * frame.width().max(frame.height()) + 8.0 * f64::EPSILON * reach;
     // The curve lies within its control points (the weights are positive).
-    let is_point = |piece: &cadcraft_geom::Spline| {
-        let frame = cadcraft_geom::Bounds2::from_points(piece.control.iter().copied());
+    let is_point = |piece: &snipecad_geom::Spline| {
+        let frame = snipecad_geom::Bounds2::from_points(piece.control.iter().copied());
         frame.width().max(frame.height()) <= same_place
     };
     // A point that is one place with a knot beside it is cut on the knot, so no piece gets a
@@ -188,13 +188,13 @@ fn break_spline(sp: &cadcraft_geom::Spline, p1: Vec2, p2: Vec2) -> Option<Vec<ca
 
 /// The stretch of `sp` from parameter `from` to `to`, cut exactly there; `None` when it can't be.
 ///
-/// [`cadcraft_geom::Spline::sub_between`] takes parameters closer than 1e-12 for one: it then
+/// [`snipecad_geom::Spline::sub_between`] takes parameters closer than 1e-12 for one: it then
 /// leaves a cut out, can't make it, or takes a knot close by for the cut and leaves the curve.
 /// So the knots are scaled up for the cut by a power of two, which is exact and leaves the curve
 /// as it is, until each cut is well clear of the other and of every knot it is not on, and the
 /// piece gets its knots scaled back. A cut that can't be brought clear is refused, and so is a
 /// piece that still does not start and end where asked.
-fn cut_between(sp: &cadcraft_geom::Spline, from: f64, to: f64) -> Option<cadcraft_geom::Spline> {
+fn cut_between(sp: &snipecad_geom::Spline, from: f64, to: f64) -> Option<snipecad_geom::Spline> {
     let (lo, hi) = sp.domain();
     let largest = sp.knots.iter().fold(0.0_f64, |m, k| m.max(k.abs()));
     if !(hi > lo && largest.is_finite()) {
@@ -597,7 +597,7 @@ fn join_on_source(s: &mut Session, hs: &[Handle]) -> Result<Option<Handle>> {
                 return Ok(None);
             }
             let u = run * (1.0 / len);
-            let on_line = |p: cadcraft_geom::Vec3| {
+            let on_line = |p: snipecad_geom::Vec3| {
                 let off = (p - l.a).cross(u);
                 if level { off.z.abs() < tol && (p.z - l.a.z).abs() < tol } else { off.len() < tol }
             };

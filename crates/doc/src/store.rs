@@ -384,14 +384,14 @@ mod tests {
                 asked.push(e.handle.0);
                 (e.handle.0 % 7 == 0).then_some((e.handle.0 % 200) as u8 + 1)
             },
-            |e, c| e.common.color = cadcraft_color::Color::Index(c),
+            |e, c| e.common.color = snipecad_color::Color::Index(c),
         );
         assert_eq!(n, 3000 / 7);
         assert_eq!(asked, (1..=3000).collect::<Vec<u64>>(), "every entity, in draw order");
         for (e, old) in s.iter().zip(before.iter()) {
             assert_eq!(e.handle, old.handle);
             if e.handle.0 % 7 == 0 {
-                assert_eq!(e.common.color, cadcraft_color::Color::Index((e.handle.0 % 200) as u8 + 1));
+                assert_eq!(e.common.color, snipecad_color::Color::Index((e.handle.0 % 200) as u8 + 1));
             } else {
                 assert_eq!(e, old);
             }

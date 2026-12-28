@@ -311,7 +311,7 @@ pub(super) fn stretched(s: &Session, hot: &[(Handle, usize)], others: &[Handle],
         // A clipped reference's boundary grips come after its own: they move together, against the
         // boundary as it is. The targets are where the grips end up, so a reference moved in the same edit keeps them.
         let own = e.kind.grips().len();
-        let (boundary, mv): (Vec<_>, Vec<_>) = mv.into_iter().partition(|(i, _)| *i >= own && matches!(e.kind, cadcraft_doc::EntityKind::Insert(_)));
+        let (boundary, mv): (Vec<_>, Vec<_>) = mv.into_iter().partition(|(i, _)| *i >= own && matches!(e.kind, snipecad_doc::EntityKind::Insert(_)));
         for (i, to) in mv {
             if let Some(n) = stretch_shown(d, &ne, i, to, view) {
                 ne = n;
@@ -340,7 +340,7 @@ pub(super) fn stretch_grips(s: &mut Session, hot: &[(Handle, usize)], others: &[
     // `edit_entities`: a copy with infinite or undefined numbers is refused, the drawing untouched.
     if copy {
         let d = s.doc()?;
-        let mut cache = cadcraft_doc::BlockBoundsCache::default();
+        let mut cache = snipecad_doc::BlockBoundsCache::default();
         if let Some((h, _)) = edits.iter().find(|(_, ne)| !crate::finite::entity_is_finite(d, ne, &mut cache)) {
             return Err(crate::EngineError::Other(crate::finite::too_large(*h)));
         }

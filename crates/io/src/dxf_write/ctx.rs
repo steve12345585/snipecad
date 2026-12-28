@@ -68,7 +68,7 @@ pub(super) struct Ctx {
     /// description, base point and BLOCK_RECORD properties are written from it
     /// even when the picture was renamed (or its `*D` name is one
     /// `kept_named_dim_block` rejects).
-    pub(super) dim_block_props: HashMap<String, std::sync::Arc<cadcraft_doc::Block>>,
+    pub(super) dim_block_props: HashMap<String, std::sync::Arc<snipecad_doc::Block>>,
     /// Upper-case read picture name → the fresh `*D` name it was emitted under
     /// (raw-entity planning follows it there).
     pub(super) dim_block_renames: HashMap<String, String>,
@@ -96,10 +96,10 @@ pub(super) struct Ctx {
 impl Ctx {
     /// What another program's file held for the table `t` of entity `e`, while it is unchanged since
     /// it was read and its cells are in the form this file writes them in (#4178).
-    pub(super) fn kept_table<'a>(&self, d: &Drawing, e: &Entity, t: &'a cadcraft_doc::Table) -> Option<&'a cadcraft_doc::KeptTable> {
-        let uses_known = |k: &cadcraft_doc::KeptTable| {
+    pub(super) fn kept_table<'a>(&self, d: &Drawing, e: &Entity, t: &'a snipecad_doc::Table) -> Option<&'a snipecad_doc::KeptTable> {
+        let uses_known = |k: &snipecad_doc::KeptTable| {
             k.block.iter().all(|e| {
-                use cadcraft_doc::EntityKind as K;
+                use snipecad_doc::EntityKind as K;
                 // Only what the block writer writes for entities outside the drawing's stores,
                 // with no foreign data of their own (the snapshot's entities are not in them).
                 let plain = matches!(
@@ -126,7 +126,7 @@ impl Ctx {
                         // take their height / width factor from the font it was read with, and
                         // retained entities get no fit records, so those are rebuilt.
                         K::Text(t) => {
-                            d.text_style(&t.style).is_some() && !matches!(t.halign, cadcraft_doc::HAlign::Aligned | cadcraft_doc::HAlign::Fit)
+                            d.text_style(&t.style).is_some() && !matches!(t.halign, snipecad_doc::HAlign::Aligned | snipecad_doc::HAlign::Fit)
                         }
                         _ => true,
                     }

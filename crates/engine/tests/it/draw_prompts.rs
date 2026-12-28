@@ -214,7 +214,7 @@ fn line_continuation_ends_when_the_space_changes() {
     s.script("LINE\n\n").unwrap();
     assert!(s.running.is_some(), "continues from the model-space line");
     s.execute("pspace", &serde_json::json!({})).unwrap();
-    let paper = cadcraft_doc::Space::Paper("Layout1".into());
+    let paper = snipecad_doc::Space::Paper("Layout1".into());
     let before = s.doc().unwrap().space(&paper).unwrap().iter().count();
     s.script("10,5\n").unwrap();
     assert!(s.running.is_none(), "LINE ends");

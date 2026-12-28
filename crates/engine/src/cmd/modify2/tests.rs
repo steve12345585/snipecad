@@ -108,7 +108,7 @@ fn spline_taper_frame(s: &mut Session, start: f64, end: f64) -> String {
     )
 }
 
-fn assert_spline_taper(p: &cadcraft_doc::LwPolyline, start: f64, end: f64) {
+fn assert_spline_taper(p: &snipecad_doc::LwPolyline, start: f64, end: f64) {
     assert!(!p.closed && p.vertices.len() > 4);
     let (_, segments) = p.vertices.split_last().unwrap();
     assert_eq!(segments.first().unwrap().start_width, start, "first segment width");
@@ -156,8 +156,8 @@ fn pedit_spline_typed_taper_survives_dxf_roundtrip() {
     s.cmdline("").unwrap();
     assert_spline_taper(&poly(&kind(&s, &handle)), 2.0, 1.0);
 
-    let dxf = cadcraft_io::write_dxf(s.doc().unwrap());
-    let read = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+    let dxf = snipecad_io::write_dxf(s.doc().unwrap());
+    let read = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
     let entity = read.entity(Handle::parse_hex(&handle).unwrap()).unwrap();
     assert_spline_taper(&poly(&entity.kind), 2.0, 1.0);
 }
@@ -359,7 +359,7 @@ fn sloped_line(s: &mut Session) -> String {
 fn assert_ends(s: &Session, l: &str, a: [f64; 3], b: [f64; 3]) {
     let EntityKind::Line(x) = kind(s, l) else { panic!("not a line") };
     for (got, want) in [(x.a, a), (x.b, b)] {
-        assert!((got - cadcraft_geom::Vec3::new(want[0], want[1], want[2])).len() < 1e-9, "{:?} {:?}, expected {a:?} {b:?}", x.a, x.b);
+        assert!((got - snipecad_geom::Vec3::new(want[0], want[1], want[2])).len() < 1e-9, "{:?} {:?}, expected {a:?} {b:?}", x.a, x.b);
     }
 }
 
@@ -409,8 +409,8 @@ fn lengthen_a_line_sloped_in_x_and_y() {
     let doc = s.doc_mut().unwrap();
     doc.modify_entity(Handle::parse_hex(&l).unwrap(), |e| {
         if let EntityKind::Line(x) = &mut e.kind {
-            x.a = cadcraft_geom::Vec3::new(1.0, 2.0, 3.0);
-            x.b = cadcraft_geom::Vec3::new(3.0, 5.0, 9.0);
+            x.a = snipecad_geom::Vec3::new(1.0, 2.0, 3.0);
+            x.b = snipecad_geom::Vec3::new(3.0, 5.0, 9.0);
         }
     })
     .unwrap();
@@ -441,7 +441,7 @@ fn lengthen_a_vertical_line() {
 
 /// Give the line `h` new ends.
 fn set_ends(s: &mut Session, h: &str, a: [f64; 3], b: [f64; 3]) {
-    let v = |p: [f64; 3]| cadcraft_geom::Vec3::new(p[0], p[1], p[2]);
+    let v = |p: [f64; 3]| snipecad_geom::Vec3::new(p[0], p[1], p[2]);
     s.doc_mut()
         .unwrap()
         .modify_entity(Handle::parse_hex(h).unwrap(), |e| {
@@ -471,8 +471,8 @@ fn lengthen_refuses_a_line_too_long_to_measure() {
 fn lengthen_refuses_a_new_end_out_of_range() {
     // Refused where it is worked out: left to the check when a command ends, it would also take
     // back the edits made before it in the same LENGTHEN.
-    let (a, b) = (cadcraft_geom::Vec3::new(1.0, 2.0, 1e308), cadcraft_geom::Vec3::new(1.0, 2.0, 1.1e308));
-    let k = EntityKind::Line(cadcraft_doc::Line { a, b });
+    let (a, b) = (snipecad_geom::Vec3::new(1.0, 2.0, 1e308), snipecad_geom::Vec3::new(1.0, 2.0, 1.1e308));
+    let k = EntityKind::Line(snipecad_doc::Line { a, b });
     assert!(super::lengthen::lengthen_kind(&k, None, super::lengthen::LenMode::Total(1e308)).is_err());
     assert!(super::lengthen::lengthen_kind(&k, None, super::lengthen::LenMode::Total(1e307)).is_ok());
 }
@@ -1306,7 +1306,7 @@ fn offset_elliptical_arc_follows_picked_side() {
 /// Nested references multiply visits even when no leaf results; NCOPY refuses past its visit budget.
 #[test]
 fn ncopy_charges_every_nested_visit() {
-    use cadcraft_doc::{Block, Common, Entity, Insert};
+    use snipecad_doc::{Block, Common, Entity, Insert};
     let mut s = Session::new();
     let d = s.doc_mut().unwrap();
     let mut n = 1;

@@ -1,11 +1,11 @@
 //! `entmake` of a STYLE list adds a text style, as AutoCAD does (#3130).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{EntityCodec, set_entity_codec, set_object_records};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{EntityCodec, set_entity_codec, set_object_records};
 
 fn session() -> Session {
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
-    set_object_records(cadcraft_io::object_records);
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
+    set_object_records(snipecad_io::object_records);
     Session::new()
 }
 
@@ -52,7 +52,7 @@ fn a_slant_at_the_limit_plus_turns_can_be_made() {
 fn a_views_entget_list_gives_its_twist_in_radians() {
     let mut s = session();
     let twist = std::f64::consts::FRAC_PI_6;
-    let mut v = cadcraft_doc::NamedView { name: "Turned".into(), ..Default::default() };
+    let mut v = snipecad_doc::NamedView { name: "Turned".into(), ..Default::default() };
     (v.height, v.width, v.twist) = (10.0, 10.0, twist);
     s.doc_mut().unwrap().views.push(v);
     s.cmdline("(setq a (cdr (assoc 50 (entget (tblobjname \"VIEW\" \"Turned\")))))").unwrap();
@@ -148,7 +148,7 @@ fn entmake_style_reads_the_xdata_of_a_truetype_or_annotative_style() {
     assert_eq!(made, before + 4);
     // A bad -3 group, an application the style can't keep and CADCraft's own data are refused.
     for (i, x) in
-        ["(-3 . 7)", "(-3 (\"ACME\" (1000 . \"x\")))", "(-3 (\"CADCRAFT\" (1000 . \"FONT\") (1000 . \"Arial\")))", "(-3 (\"ACAD\" (1999 . \"x\")))"]
+        ["(-3 . 7)", "(-3 (\"ACME\" (1000 . \"x\")))", "(-3 (\"SNIPECAD\" (1000 . \"FONT\") (1000 . \"Arial\")))", "(-3 (\"ACAD\" (1999 . \"x\")))"]
             .iter()
             .enumerate()
     {
@@ -161,13 +161,13 @@ fn entmake_style_reads_the_xdata_of_a_truetype_or_annotative_style() {
 
 #[test]
 fn entmake_style_redraws_the_dimensions_that_use_its_name() {
-    use cadcraft_engine::doc::EntityKind;
+    use snipecad_engine::doc::EntityKind;
     use serde_json::json;
     let mut s = session();
     let dim = s.execute("dimlinear", &json!({ "p1": [0, 5], "p2": [40, 15], "at": [20, 40] })).unwrap();
-    let h = dim["handle"].as_str().or_else(|| dim["handles"][0].as_str()).and_then(cadcraft_engine::doc::Handle::parse_hex).unwrap();
+    let h = dim["handle"].as_str().or_else(|| dim["handles"][0].as_str()).and_then(snipecad_engine::doc::Handle::parse_hex).unwrap();
     let other = s.execute("dimlinear", &json!({ "p1": [0, 5], "p2": [40, 15], "at": [20, 60] })).unwrap();
-    let h2 = other["handle"].as_str().or_else(|| other["handles"][0].as_str()).and_then(cadcraft_engine::doc::Handle::parse_hex).unwrap();
+    let h2 = other["handle"].as_str().or_else(|| other["handles"][0].as_str()).and_then(snipecad_engine::doc::Handle::parse_hex).unwrap();
     // Dimensions read from a file with their geometry blocks; the first names a style that isn't there yet.
     for (handle, style) in [(h, "Fresh"), (h2, "Elsewhere")] {
         s.doc_mut()
@@ -203,7 +203,7 @@ fn entmake_style_duplicate_leaves_clean_drawing_unmodified() {
 /// copy of it makes the same style (#4474).
 #[test]
 fn a_style_record_with_a_new_name_makes_the_same_style() {
-    use cadcraft_engine::doc::TextStyle;
+    use snipecad_engine::doc::TextStyle;
     let base = TextStyle { font: "romans.shx".into(), height: 2.5, width_factor: 0.8, ..TextStyle::default() };
     let styles = [
         TextStyle { name: "Plain".into(), ..base.clone() },
@@ -236,7 +236,7 @@ fn a_style_record_with_a_new_name_makes_the_same_style() {
 /// a hair past the ±85° limit (1885°).
 #[test]
 fn a_style_record_of_an_angle_past_a_half_turn_makes_the_same_slant() {
-    use cadcraft_engine::doc::TextStyle;
+    use snipecad_engine::doc::TextStyle;
     for (written, slant) in [(345.0_f64, -15.0_f64), (1885.0, 85.0), (-1885.0, -85.0)] {
         let mut s = session();
         s.doc_mut().unwrap().text_styles.push(TextStyle {

@@ -6,7 +6,7 @@ use crate::{Shaped, TextFont, shape_line, text_width};
 
 pub(crate) mod para;
 
-pub use cadcraft_geom::plain_mtext;
+pub use snipecad_geom::plain_mtext;
 
 /// A colour set inline with `\C` (ACI) or `\c` (true colour, here as 0xRRGGBB; see [`swap_red_blue`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

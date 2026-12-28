@@ -457,7 +457,7 @@ pub(crate) fn fit_paper_view(st: &mut crate::DocState, (vw, vh): (f64, f64)) -> 
         }
         return stored;
     }
-    if let Some(sh) = cadcraft_render::paper::sheet(&st.doc, n) {
+    if let Some(sh) = snipecad_render::paper::sheet(&st.doc, n) {
         // Default paper view: the layout's sheet in its own paper units, the canvas's width too.
         let v = View { center: sh.bounds().center(), height: sh.size.y.max(sh.size.x / aspect) * 1.15, twist: 0.0 };
         if usable_view(&v) {

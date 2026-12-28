@@ -75,8 +75,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use cadcraft_doc::Handle;
-use cadcraft_geom::{Bounds2, Vec2, region};
+use snipecad_doc::Handle;
+use snipecad_geom::{Bounds2, Vec2, region};
 
 use super::arcs::Piece;
 use crate::{EngineError, Result};
@@ -655,8 +655,8 @@ fn ends_stay_inside(ends: &[Vec2], near: Bounds2, inner: Bounds2, reach: f64) ->
 
 #[cfg(test)]
 mod tests {
-    use cadcraft_doc::{Common, EntityKind, Line, Space};
-    use cadcraft_geom::Vec3;
+    use snipecad_doc::{Common, EntityKind, Line, Space};
+    use snipecad_geom::Vec3;
     use serde_json::json;
 
     use super::*;

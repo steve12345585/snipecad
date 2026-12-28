@@ -83,11 +83,11 @@ fn plot_style_mode_round_trips() {
 /// DWG bridge is R2000 text for every version, and holds it all the same.
 #[test]
 fn the_clip_frame_setting_is_kept_in_the_form_of_each_version() {
-    use cadcraft_io::{SaveOptions, Version, read, write_with};
-    cadcraft_io::dwg_worker::allow_in_process();
+    use snipecad_io::{SaveOptions, Version, read, write_with};
+    snipecad_io::dwg_worker::allow_in_process();
     for mode in [0, 1, 2] {
         let dxf = format!("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1032\n9\n$XCLIPFRAME\n280\n{mode}\n0\nENDSEC\n0\nEOF\n");
-        let d = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+        let d = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
         let switch = (mode < 2).then_some((290, mode));
         for (version, group) in [
             (Version::R2000, None),
@@ -146,13 +146,13 @@ fn a_current_layer_in_other_case_resolves_to_the_layer() {
 /// DWG: a DXF converted to DWG kept no last-saved-by at all, so a reader showed it as empty.
 #[test]
 fn last_saved_by_round_trips() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dxf = "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1018\n9\n$LASTSAVEDBY\n1\nDrafter\n0\nENDSEC\n0\nEOF\n";
-    let d = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
     assert_eq!(d.header.str("LASTSAVEDBY", ""), "Drafter", "read");
-    let as_dxf = cadcraft_io::read_dxf(cadcraft_io::write_dxf(&d).as_bytes()).unwrap();
+    let as_dxf = snipecad_io::read_dxf(snipecad_io::write_dxf(&d).as_bytes()).unwrap();
     assert_eq!(as_dxf.header.str("LASTSAVEDBY", ""), "Drafter", "DXF");
-    let dwg = cadcraft_io::write(&d, "x.dwg").unwrap();
-    let as_dwg = cadcraft_io::read(&dwg, "x.dwg").unwrap();
+    let dwg = snipecad_io::write(&d, "x.dwg").unwrap();
+    let as_dwg = snipecad_io::read(&dwg, "x.dwg").unwrap();
     assert_eq!(as_dwg.header.str("LASTSAVEDBY", ""), "Drafter", "DWG");
 }

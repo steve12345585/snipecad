@@ -1,6 +1,6 @@
 //! The keypad's decimal key types a point, also where the system sends a comma for it.
 
-use cadcraft_ui_egui::NumpadDecimal;
+use snipecad_ui_egui::NumpadDecimal;
 use egui::{Event, Key, Modifiers};
 
 fn key(key: Key, physical_key: Option<Key>) -> Event {

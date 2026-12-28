@@ -4,8 +4,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Block, Drawing, EntityKind, Handle};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Block, Drawing, EntityKind, Handle};
 use serde_json::{Value, json};
 
 use crate::temp_dir::TempDir;
@@ -15,7 +15,7 @@ fn run(s: &mut Session, cmd: &str, p: Value) -> Value {
 }
 
 fn save(d: &Drawing, path: &Path) {
-    std::fs::write(path, cadcraft_io::write(d, path).unwrap()).unwrap();
+    std::fs::write(path, snipecad_io::write(d, path).unwrap()).unwrap();
 }
 
 /// A drawing with two blocks, each holding an array of two lines. In Replaced every item became a
@@ -75,7 +75,7 @@ fn edit(s: &mut Session, prefix: &str) {
 #[test]
 fn arrays_of_a_bound_xref_can_still_be_edited() {
     crate::refedit_xref::hooks();
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dir = TempDir::new("bind-array");
     save(&arrays(), &dir.join("site.dxf"));
     for (insert, prefix) in [(false, "site$0$"), (true, "")] {

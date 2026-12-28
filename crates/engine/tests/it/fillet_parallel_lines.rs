@@ -2,9 +2,9 @@
 //! fillet radius. The first line is left as it is and the arc starts at its end nearest the pick;
 //! the second line keeps its end on the picked side and its other end moves onto the arc.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Common, EntityKind, Handle, Line, Space};
-use cadcraft_engine::geom::{Vec2, Vec3};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Common, EntityKind, Handle, Line, Space};
+use snipecad_engine::geom::{Vec2, Vec3};
 use serde_json::{Value, json};
 
 const EPS: f64 = 1e-9;

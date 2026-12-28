@@ -2,8 +2,8 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use cadcraft_doc::{Block, Drawing, Entity, EntityKind, EntityStore, Handle, MAX_BLOCK_DEPTH, Space};
-use cadcraft_geom::Mat3;
+use snipecad_doc::{Block, Drawing, Entity, EntityKind, EntityStore, Handle, MAX_BLOCK_DEPTH, Space};
+use snipecad_geom::Mat3;
 
 use super::Ctx;
 use super::blocks::sub_ctx;

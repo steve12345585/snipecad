@@ -417,7 +417,7 @@ fn run_laymch(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// Put `hs` on `layer` (LAYMCH, LAYCUR), leaving the ones that can't be edited as they are and
 /// saying how many those were.
-fn move_to_layer(s: &mut Session, hs: Vec<cadcraft_doc::Handle>, layer: &str) -> Result<Value> {
+fn move_to_layer(s: &mut Session, hs: Vec<snipecad_doc::Handle>, layer: &str) -> Result<Value> {
     let (hs, left_out) = super::props::LeftOut::split(s, hs)?;
     // Nothing to move adds no layer and no undo step.
     if !hs.is_empty() {
@@ -610,8 +610,8 @@ pub(crate) fn restore_state(d: &mut snipecad_doc::Drawing, st: &snipecad_doc::La
 /// current layer the restore would set; whether the current layer itself changes is not compared.
 /// A state with no layers, or none of whose property bits are set (bit 512 is no property), matches
 /// nothing.
-pub fn state_is_applied(d: &cadcraft_doc::Drawing, st: &cadcraft_doc::LayerState) -> bool {
-    use cadcraft_doc::LayerState as S;
+pub fn state_is_applied(d: &snipecad_doc::Drawing, st: &snipecad_doc::LayerState) -> bool {
+    use snipecad_doc::LayerState as S;
     const PROPERTIES: u32 = S::ALL & !512;
     let has = |bit: u32| st.mask & bit != 0;
     // The current layer after a restore, worked out as `restore_state` does.
@@ -652,7 +652,7 @@ pub fn state_is_applied(d: &cadcraft_doc::Drawing, st: &cadcraft_doc::LayerState
 /// hold layers by handle, so they follow a rename. An entry that already has a new name is of a
 /// layer the drawing no longer has, as a layer can't be renamed to a name in use: it goes, or it
 /// would set the renamed layer.
-pub(crate) fn rename_in_states(d: &mut cadcraft_doc::Drawing, renames: &std::collections::HashMap<String, String>) {
+pub(crate) fn rename_in_states(d: &mut snipecad_doc::Drawing, renames: &std::collections::HashMap<String, String>) {
     let new_names: std::collections::HashSet<String> = renames.values().map(|n| n.to_ascii_lowercase()).collect();
     let follow = |l: &mut Layer| {
         let name = l.name.to_ascii_lowercase();
@@ -683,13 +683,13 @@ pub(crate) fn rename_in_states(d: &mut cadcraft_doc::Drawing, renames: &std::col
 /// layer states do: put back as it was, it gave a layer a linetype the drawing no longer has
 /// (#4776). LAYUNISO's copy follows too, though LAYUNISO sets no linetype. A copy that names it
 /// nowhere, or does not read, stays as it is.
-pub(crate) fn rename_linetype_in_copies(d: &mut cadcraft_doc::Drawing, from: &str, to: &str) {
+pub(crate) fn rename_linetype_in_copies(d: &mut snipecad_doc::Drawing, from: &str, to: &str) {
     rename_linetypes_in_copies(d, |name| name.eq_ignore_ascii_case(from).then(|| to.to_string()));
 }
 
 /// [`rename_linetype_in_copies`] for any number of linetypes, with each copy read once:
 /// `renamed` gives the new name of a linetype, and nothing for one that keeps its name.
-pub(crate) fn rename_linetypes_in_copies(d: &mut cadcraft_doc::Drawing, renamed: impl Fn(&str) -> Option<String>) {
+pub(crate) fn rename_linetypes_in_copies(d: &mut snipecad_doc::Drawing, renamed: impl Fn(&str) -> Option<String>) {
     for key in [LAYERP, LAYISO] {
         let Ok(mut layers) = serde_json::from_str::<Vec<Layer>>(&d.header.str(key, "")) else { continue };
         let mut changed = false;
@@ -871,7 +871,7 @@ mod tests {
 
     #[test]
     fn layer_state_is_applied_expects_defpoints_to_stay_unplotted() {
-        use cadcraft_doc::{Layer, LayerState};
+        use snipecad_doc::{Layer, LayerState};
         let mut s = Session::new();
         // A state that says Defpoints plots: the restore keeps it unplotted.
         let mut saved = Layer::new("Defpoints");
@@ -889,7 +889,7 @@ mod tests {
     /// comparison must check.
     #[test]
     fn layer_state_is_applied_judges_the_last_entry_of_a_repeated_name() {
-        use cadcraft_doc::LayerState;
+        use snipecad_doc::LayerState;
         let mut s = Session::new();
         s.execute("layer.new", &json!({ "name": "Walls" })).unwrap();
         let mut off = s.doc().unwrap().layer("Walls").unwrap().clone();
@@ -1096,8 +1096,8 @@ mod tests {
         }
         // The layer itself may change its case, unless the drawing has another of that name already.
         s.execute("layer.set", &json!({ "name": "Étage", "newName": "étage" })).unwrap();
-        assert!(s.doc().unwrap().layer("étage").is_some_and(|l| l.color == cadcraft_color::Color::Index(1)));
-        s.doc_mut().unwrap().layers.push(cadcraft_doc::Layer::new("Étage"));
+        assert!(s.doc().unwrap().layer("étage").is_some_and(|l| l.color == snipecad_color::Color::Index(1)));
+        s.doc_mut().unwrap().layers.push(snipecad_doc::Layer::new("Étage"));
         s.execute("layer.set", &json!({ "name": "étage", "newName": "ÉTAGE" })).unwrap_err();
     }
 

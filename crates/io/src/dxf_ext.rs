@@ -727,7 +727,7 @@ const DIMSET_LIST: &str = "DIMSET";
 
 /// `1000 DIMSET`, `1002 {`, `1070 code`…, `1002 }`: the colours among the drawing's overrides of its
 /// current style that [`drop_rounded_dim_colors`] would take for the style's. Nothing without one.
-pub(crate) fn set_dim_colors_xdata(d: &cadcraft_doc::Drawing, style: &DimStyle) -> Vec<Tag> {
+pub(crate) fn set_dim_colors_xdata(d: &snipecad_doc::Drawing, style: &DimStyle) -> Vec<Tag> {
     let Ok(own) = serde_json::to_value(style) else { return Vec::new() };
     let mut list = Vec::new();
     for (field, value) in d.dim_overrides() {
@@ -754,17 +754,17 @@ pub(crate) fn read_set_dim_colors(tags: &[Tag]) -> Vec<&'static str> {
 /// the style ([`Drawing::dim_overrides`]). Not those in `set`, by the style's name in upper case:
 /// they are overrides ([`set_dim_colors_xdata`]).
 ///
-/// [`Drawing::dim_overrides`]: cadcraft_doc::Drawing::dim_overrides
-pub(crate) fn drop_rounded_dim_colors(d: &mut cadcraft_doc::Drawing, set: &HashMap<String, Vec<&'static str>>) {
+/// [`Drawing::dim_overrides`]: snipecad_doc::Drawing::dim_overrides
+pub(crate) fn drop_rounded_dim_colors(d: &mut snipecad_doc::Drawing, set: &HashMap<String, Vec<&'static str>>) {
     let Some(style) = d.dim_style(&d.header.str("DIMSTYLE", "Standard")) else { return };
     let set = set.get(&style.name.to_ascii_uppercase());
     let Ok(style) = serde_json::to_value(style) else { return };
-    for (var, field) in cadcraft_doc::DIMVARS {
+    for (var, field) in snipecad_doc::DIMVARS {
         if set.is_some_and(|s| s.contains(field)) {
             continue;
         }
         let Some(rgb) = style.get(*field).and_then(true_color) else { continue };
-        if d.header.get(var).and_then(cadcraft_doc::HVal::as_i64) == Some(i64::from(nearest_aci(rgb))) {
+        if d.header.get(var).and_then(snipecad_doc::HVal::as_i64) == Some(i64::from(nearest_aci(rgb))) {
             d.header.vars.remove(*var);
         }
     }
@@ -1439,14 +1439,14 @@ pub(crate) fn model_center_to_dcs(m: snipecad_geom::Vec2, twist: f64) -> snipeca
 /// [`dcs_center_to_model`] for a view from below, direction (0,0,-1): its display x axis runs
 /// along -X of the drawing. Turning by the twist and then mirroring is mirroring and then
 /// turning the other way.
-pub(crate) fn below_center_to_model(c: cadcraft_geom::Vec2, twist: f64, target: cadcraft_geom::Vec2) -> cadcraft_geom::Vec2 {
-    dcs_center_to_model(cadcraft_geom::Vec2::new(-c.x, c.y), -twist, target)
+pub(crate) fn below_center_to_model(c: snipecad_geom::Vec2, twist: f64, target: snipecad_geom::Vec2) -> snipecad_geom::Vec2 {
+    dcs_center_to_model(snipecad_geom::Vec2::new(-c.x, c.y), -twist, target)
 }
 
 /// [`model_center_to_dcs`] for a view from below (the inverse of [`below_center_to_model`]).
-pub(crate) fn model_center_to_below(m: cadcraft_geom::Vec2, twist: f64) -> cadcraft_geom::Vec2 {
+pub(crate) fn model_center_to_below(m: snipecad_geom::Vec2, twist: f64) -> snipecad_geom::Vec2 {
     let c = model_center_to_dcs(m, -twist);
-    cadcraft_geom::Vec2::new(-c.x, c.y)
+    snipecad_geom::Vec2::new(-c.x, c.y)
 }
 
 #[cfg(test)]
@@ -1671,7 +1671,7 @@ mod tests {
         }
     }
 
-    use cadcraft_doc::PlotStyle;
+    use snipecad_doc::PlotStyle;
 
     fn named(name: &str) -> PlotStyleTable {
         let styles = (0..40).map(|i| PlotStyle { name: format!("Pen {i}"), description: "d".repeat(100), ..PlotStyle::default() }).collect();
@@ -1697,7 +1697,7 @@ mod tests {
 
     #[test]
     fn tables_are_marked_for_the_readers_that_know_them() {
-        let mut indexed = PlotStyleTable::builtin(cadcraft_doc::MONOCHROME_CTB).unwrap();
+        let mut indexed = PlotStyleTable::builtin(snipecad_doc::MONOCHROME_CTB).unwrap();
         let records = plot_style_records(std::slice::from_ref(&indexed));
         assert!(records[0].concat().starts_with("{\"version\":1,"));
         indexed.styles.push(PlotStyle { name: "#3478B6".into(), ..PlotStyle::default() });

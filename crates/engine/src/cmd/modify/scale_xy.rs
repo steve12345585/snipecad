@@ -1,9 +1,9 @@
 //! SCALE's independent planar factors, adapted from Dievartis SCALEXY.
-//! Source: Dievartis/cadcraft@4d51deaa8, crates/engine/src/cmd/scalexy.rs.
+//! Source: Dievartis/snipecad@4d51deaa8, crates/engine/src/cmd/scalexy.rs.
 //! The fork provided the independent factors. This implementation routes them
 //! through CADCraft SCALE and uses its UCS, dimension and hatch machinery.
 use super::{EntityKind, Handle, Mat3, Result, Session, Value, Vec2, bad, json};
-use cadcraft_doc::{DimKind, Drawing, Text};
+use snipecad_doc::{DimKind, Drawing, Text};
 use std::collections::{HashMap, HashSet};
 
 pub(super) fn factor(v: f64) -> Result<f64> {
@@ -12,7 +12,7 @@ pub(super) fn factor(v: f64) -> Result<f64> {
 
 // Principal axes of the transformed ellipse. Recover the endpoint parameters
 // in that basis, including when the major and minor axes exchange places.
-fn ellipse_scaled(e: &cadcraft_doc::Ellipse, m: &Mat3) -> Result<cadcraft_doc::Ellipse> {
+fn ellipse_scaled(e: &snipecad_doc::Ellipse, m: &Mat3) -> Result<snipecad_doc::Ellipse> {
     let u = m.apply_vec(e.major.xy());
     let v = m.apply_vec(e.major.xy().perp() * e.ratio);
     let xx = u.x * u.x + v.x * v.x;
@@ -27,10 +27,10 @@ fn ellipse_scaled(e: &cadcraft_doc::Ellipse, m: &Mat3) -> Result<cadcraft_doc::E
     let center = m.apply(e.center.xy());
     let param = |t: f64| {
         let p = u * t.cos() + v * t.sin();
-        cadcraft_geom::norm_angle((p.dot(axis.perp()) / minor_radius).atan2(p.dot(axis) / major_radius))
+        snipecad_geom::norm_angle((p.dot(axis.perp()) / minor_radius).atan2(p.dot(axis) / major_radius))
     };
-    let full = (cadcraft_geom::ccw_sweep(e.start, e.end) - std::f64::consts::TAU).abs() < 1e-9;
-    Ok(cadcraft_doc::Ellipse {
+    let full = (snipecad_geom::ccw_sweep(e.start, e.end) - std::f64::consts::TAU).abs() < 1e-9;
+    Ok(snipecad_doc::Ellipse {
         center: center.to3(e.center.z),
         major: (axis * major_radius).to3(0.0),
         ratio: minor_radius / major_radius,
@@ -103,7 +103,7 @@ fn scaled(d: &Drawing, mut kind: EntityKind, paper: bool, m: &Mat3, ucs_angle: f
                 b.at = m.apply(b.at.xy()).to3(b.at.z);
             }
             if let Some(a) = &mut dm.marks.oblique {
-                *a = cadcraft_geom::norm_angle(m.apply_vec(Vec2::from_angle(*a)).angle());
+                *a = snipecad_geom::norm_angle(m.apply_vec(Vec2::from_angle(*a)).angle());
             }
             if let DimKind::Linear { rotation } = &mut dm.kind {
                 *rotation = m.apply_vec(Vec2::from_angle(*rotation)).angle();
@@ -113,7 +113,7 @@ fn scaled(d: &Drawing, mut kind: EntityKind, paper: bool, m: &Mat3, ucs_angle: f
         }
         EntityKind::Circle(_) | EntityKind::Arc(_) | EntityKind::Ellipse(_) | EntityKind::LwPolyline(_) if x == y => kind.transform(m),
         EntityKind::Circle(c) => {
-            let e = cadcraft_doc::Ellipse {
+            let e = snipecad_doc::Ellipse {
                 center: c.center,
                 major: Vec2::new(c.radius, 0.0).to3(0.0),
                 ratio: 1.0,
@@ -126,7 +126,7 @@ fn scaled(d: &Drawing, mut kind: EntityKind, paper: bool, m: &Mat3, ucs_angle: f
             kind = EntityKind::Ellipse(ellipse_scaled(e, m)?);
         }
         EntityKind::Arc(a) => {
-            let e = cadcraft_doc::Ellipse { center: a.center, major: Vec2::new(a.radius, 0.0).to3(0.0), ratio: 1.0, start: a.start, end: a.end };
+            let e = snipecad_doc::Ellipse { center: a.center, major: Vec2::new(a.radius, 0.0).to3(0.0), ratio: 1.0, start: a.start, end: a.end };
             kind = EntityKind::Ellipse(ellipse_scaled(&e, m)?);
         }
         EntityKind::LwPolyline(p) => {
@@ -162,7 +162,7 @@ fn check_conversion(d: &Drawing, curves: &HashSet<Handle>, edits: &HashMap<Handl
             if dm.assoc.iter().any(|a| {
                 curves.contains(&a.handle)
                     && (matches!(dm.kind, DimKind::Radius | DimKind::Diameter | DimKind::ArcLength)
-                        || matches!(a.snap, cadcraft_doc::AssocSnap::OnCircle { .. }))
+                        || matches!(a.snap, snipecad_doc::AssocSnap::OnCircle { .. }))
             }) {
                 return Err(bad(
                     "scale",
@@ -239,7 +239,7 @@ pub(super) fn apply(s: &mut Session, hs: &[Handle], base: Vec2, x: f64, y: f64, 
     let mut handles = Vec::new();
     let mut skipped = Vec::new();
     let mut fills = Vec::new();
-    let mut cache = cadcraft_doc::BlockBoundsCache::default();
+    let mut cache = snipecad_doc::BlockBoundsCache::default();
     // Validate the whole selection before creating copies or modifying the drawing.
     for &h in hs {
         if !seen.insert(h) {
@@ -267,7 +267,7 @@ pub(super) fn apply(s: &mut Session, hs: &[Handle], base: Vec2, x: f64, y: f64, 
             }
             converting.insert(h);
         }
-        let bounds = cadcraft_doc::entity_bounds_cached(d, e, 0, &mut cache);
+        let bounds = snipecad_doc::entity_bounds_cached(d, e, 0, &mut cache);
         if !bounds.is_empty() && bounds.corners().iter().any(|p| !m.apply(*p).is_finite()) {
             return Err(bad("scale", "Scaled geometry exceeds numeric limits"));
         }
@@ -351,7 +351,7 @@ pub(super) fn apply(s: &mut Session, hs: &[Handle], base: Vec2, x: f64, y: f64, 
                 dm.assoc.retain_mut(|a| {
                     let Some(&src) = map.get(&a.handle) else { return false };
                     a.handle = src;
-                    if let cadcraft_doc::AssocSnap::Intersection { other } = &mut a.snap {
+                    if let snipecad_doc::AssocSnap::Intersection { other } = &mut a.snap {
                         let Some(&target) = map.get(other) else { return false };
                         *other = target;
                     }

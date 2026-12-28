@@ -1,9 +1,9 @@
 //! The mouse wheel over a tab bar steps through its tabs (#4207): up for the previous, down for
 //! the next.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::Space;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::doc::Space;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, TouchPhase, pos2, vec2};
 use egui_kittest::Harness;
@@ -18,7 +18,7 @@ fn harness() -> Harness<'static, CadApp> {
         app.run("new", json!({})).unwrap();
     }
     app.ui.start_tab = false;
-    let mut h = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1280.0, 800.0)).build_ui_state(
+    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1280.0, 800.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);

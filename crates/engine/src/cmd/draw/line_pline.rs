@@ -94,7 +94,7 @@ pub(super) struct LineM {
 }
 
 /// A drawing and a space in it: the document, its name epoch and the space.
-type Shown = (Option<(u64, u64)>, cadcraft_doc::Space);
+type Shown = (Option<(u64, u64)>, snipecad_doc::Space);
 
 /// What the session shows now. The Block Editor puts another drawing in the same document's model
 /// space: the name epoch moves when it opens or closes, and when Undo or Redo brings back another

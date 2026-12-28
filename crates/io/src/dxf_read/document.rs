@@ -522,7 +522,7 @@ pub(super) fn place_blocks(
                 && rx.table_block_claims.get(&up) == Some(&1)
                 && !rx.block_extras.contains(&up)
                 && !rx.partial_blocks.contains(&up)
-                && base == cadcraft_geom::Vec3::ZERO
+                && base == snipecad_geom::Vec3::ZERO
             {
                 rx.table_block_ents.insert(up, ents.into_iter().map(|(_, _, e)| e).collect());
             }

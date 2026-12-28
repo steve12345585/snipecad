@@ -3,7 +3,7 @@
 //! the running command ([`ImageAdjust`]), the canvas shows its values before they are kept, and
 //! the drawing changes once, when the command ends.
 
-use cadcraft_doc::{EntityKind, Handle, Image};
+use snipecad_doc::{EntityKind, Handle, Image};
 use serde_json::{Value, json};
 
 use super::super::machines::{SelOutcome, SelectPhase};

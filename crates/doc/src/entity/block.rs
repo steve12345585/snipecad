@@ -344,7 +344,7 @@ impl Insert {
         let square = along > 0.0 && across > 0.0 && x.dot(y).abs() <= 1e-6 * along * across;
         square.then(|| {
             let (along, angle) = if m.is_mirroring() { (-along, x.angle() + std::f64::consts::PI) } else { (along, x.angle()) };
-            (Vec2::new(along, across), cadcraft_geom::norm_angle(angle))
+            (Vec2::new(along, across), snipecad_geom::norm_angle(angle))
         })
     }
 

@@ -131,7 +131,7 @@ fn export_takes_the_version_and_binary_options() {
 #[test]
 fn down_version_save_reports_the_attribute_lock_position_it_drops() {
     install();
-    let dir = std::env::temp_dir().join(format!("cadcraft-save-lockpos-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-save-lockpos-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = |name: &str| dir.join(name).to_string_lossy().to_string();
     let mut s = Session::new();
@@ -143,7 +143,7 @@ fn down_version_save_reports_the_attribute_lock_position_it_drops() {
     s.doc_mut()
         .unwrap()
         .modify_entity(h, |e| {
-            if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind {
+            if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind {
                 i.attribs[0].modes.lock_position = true;
             }
         })
@@ -162,7 +162,7 @@ fn down_version_save_reports_the_attribute_lock_position_it_drops() {
 #[test]
 fn lock_position_count_skips_xrefs_and_the_dialog_does_not_ask() {
     install();
-    let dir = std::env::temp_dir().join(format!("cadcraft-save-lockpos-xref-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-save-lockpos-xref-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = |name: &str| dir.join(name).to_string_lossy().to_string();
     let mut s = Session::new();
@@ -175,7 +175,7 @@ fn lock_position_count_skips_xrefs_and_the_dialog_does_not_ask() {
     s.doc_mut()
         .unwrap()
         .modify_entity(h, |e| {
-            if let cadcraft_doc::EntityKind::Insert(i) = &mut e.kind {
+            if let snipecad_doc::EntityKind::Insert(i) = &mut e.kind {
                 i.attribs[0].modes.lock_position = true;
             }
         })
@@ -185,7 +185,7 @@ fn lock_position_count_skips_xrefs_and_the_dialog_does_not_ask() {
         let b = std::sync::Arc::make_mut(d.blocks.get_mut("B").unwrap());
         let dh = b.entities.iter().next().unwrap().handle;
         b.entities.modify(dh, |e| {
-            if let cadcraft_doc::EntityKind::AttDef(a) = &mut e.kind {
+            if let snipecad_doc::EntityKind::AttDef(a) = &mut e.kind {
                 a.modes.lock_position = true;
             }
         });
@@ -195,7 +195,7 @@ fn lock_position_count_skips_xrefs_and_the_dialog_does_not_ask() {
     let r = s.execute("saveas", &json!({"path": path("host.dxf"), "version": 2000})).unwrap();
     assert_eq!(r["notSaved"]["attribute lock position"], 1, "only the host's reference counts: {r}");
     // The interactive question does not ask about the lock flag.
-    let loss = cadcraft_engine::cmd::file::loss_on_save(&s, &path("host.dxf"));
+    let loss = snipecad_engine::cmd::file::loss_on_save(&s, &path("host.dxf"));
     assert!(!loss.contains_key("attribute lock position"), "{loss:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -203,13 +203,13 @@ fn lock_position_count_skips_xrefs_and_the_dialog_does_not_ask() {
 #[test]
 fn soft_insulation_saves_warn_about_the_external_shape_even_when_unused() {
     install();
-    let dir = std::env::temp_dir().join(format!("cadcraft-save-insulation-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-save-insulation-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = |name: &str| dir.join(name).to_string_lossy().to_string();
     let mut s = Session::new();
     let warns = |r: &serde_json::Value| {
         r["warnings"].as_array().is_some_and(|notes| {
-            notes.iter().any(|note| note.as_str().is_some_and(|note| note.contains(cadcraft_doc::library::SOFT_INSULATION_SHAPE_FILE)))
+            notes.iter().any(|note| note.as_str().is_some_and(|note| note.contains(snipecad_doc::library::SOFT_INSULATION_SHAPE_FILE)))
         })
     };
     assert!(!warns(&s.execute("document.bytes", &json!({"format":"dxf"})).unwrap()));
@@ -225,6 +225,6 @@ fn soft_insulation_saves_warn_about_the_external_shape_even_when_unused() {
         assert!(warns(&r), "{cmd}: {r}");
     }
     assert!(!warns(&s.execute("document.bytes", &json!({"format":"svg"})).unwrap()));
-    assert!(!dir.join(cadcraft_doc::library::SOFT_INSULATION_SHAPE_FILE).exists());
+    assert!(!dir.join(snipecad_doc::library::SOFT_INSULATION_SHAPE_FILE).exists());
     let _ = std::fs::remove_dir_all(&dir);
 }

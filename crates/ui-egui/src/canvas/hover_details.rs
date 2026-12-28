@@ -4,8 +4,8 @@
 //! layer. Options ▸ Selection turns it off (`hoverDetails`).
 
 use super::{CadApp, Handle, Pos2, Rect, Stroke, Tokens, vec2};
-use cadcraft_doc::{DimKind, EntityKind};
-use cadcraft_geom::Vec2;
+use snipecad_doc::{DimKind, EntityKind};
+use snipecad_geom::Vec2;
 
 /// How long the cursor rests on an object before its card shows, in seconds.
 const DELAY: f64 = 0.4;
@@ -41,7 +41,7 @@ struct Fmt {
     lp: i64,
     au: i64,
     ap: i64,
-    angles: cadcraft_engine::units::AngleSettings,
+    angles: snipecad_engine::units::AngleSettings,
 }
 
 impl Fmt {
@@ -52,21 +52,21 @@ impl Fmt {
     }
     /// A plain number (a scale factor), not a distance in the drawing's units.
     fn num(&self, v: f64) -> String {
-        cadcraft_engine::units::fixed(v, self.lp.clamp(0, 8) as usize)
+        snipecad_engine::units::fixed(v, self.lp.clamp(0, 8) as usize)
     }
     fn len(&self, v: f64) -> String {
-        cadcraft_engine::units::format_distance(v, self.lu, self.lp)
+        snipecad_engine::units::format_distance(v, self.lu, self.lp)
     }
     fn area(&self, v: f64) -> String {
-        cadcraft_engine::units::fixed(v.abs(), self.lp.clamp(0, 8) as usize)
+        snipecad_engine::units::fixed(v.abs(), self.lp.clamp(0, 8) as usize)
     }
     /// A size of angle (a sweep), not a direction.
     fn sweep(&self, a: f64) -> String {
-        cadcraft_engine::units::format_angle(a, self.au, self.ap)
+        snipecad_engine::units::format_angle(a, self.au, self.ap)
     }
     /// A direction (radians counterclockwise from +X), as the drawing measures directions.
     fn dir(&self, a: f64) -> String {
-        cadcraft_engine::units::format_angle(self.angles.shown(a), self.au, self.ap)
+        snipecad_engine::units::format_angle(self.angles.shown(a), self.au, self.ap)
     }
 }
 
@@ -83,21 +83,21 @@ fn short(s: &str, n: usize) -> String {
 }
 
 /// The polyline segment nearest `at` (world), with its length, numbered as
-/// [`cadcraft_geom::Polyline::segments`] numbers them; `None` with fewer than two segments.
+/// [`snipecad_geom::Polyline::segments`] numbers them; `None` with fewer than two segments.
 /// Walks the vertices in place, so following the cursor along a large polyline allocates nothing.
-fn segment_at(vertices: &[cadcraft_geom::PolyVertex], closed: bool, at: Vec2) -> Option<(usize, f64)> {
+fn segment_at(vertices: &[snipecad_geom::PolyVertex], closed: bool, at: Vec2) -> Option<(usize, f64)> {
     let n = vertices.len();
     let count = if closed { n } else { n.saturating_sub(1) };
     let mut nearest: Option<(usize, f64, f64)> = None;
     let mut index = 0;
     for i in 0..count {
         let (Some(v), Some(w)) = (vertices.get(i), vertices.get((i + 1) % n.max(1))) else { continue };
-        if v.p.near(w.p, cadcraft_geom::EPS) && v.bulge.abs() < 1e-12 {
+        if v.p.near(w.p, snipecad_geom::EPS) && v.bulge.abs() < 1e-12 {
             continue;
         }
-        let seg = match cadcraft_geom::bulge_to_arc(v.p, w.p, v.bulge) {
-            Some((arc, ccw)) => cadcraft_geom::Segment::Arc { arc, ccw },
-            None => cadcraft_geom::Segment::Line(cadcraft_geom::Line::new(v.p, w.p)),
+        let seg = match snipecad_geom::bulge_to_arc(v.p, w.p, v.bulge) {
+            Some((arc, ccw)) => snipecad_geom::Segment::Arc { arc, ccw },
+            None => snipecad_geom::Segment::Line(snipecad_geom::Line::new(v.p, w.p)),
         };
         let d = seg.closest(at).dist(at);
         if nearest.is_none_or(|(_, best, _)| d < best) {
@@ -119,7 +119,7 @@ fn polyline_segment(app: &CadApp, h: Handle, at: Option<Vec2>) -> Option<Option<
 }
 
 /// The length along `points` in 3D, back to the first when `closed`.
-pub(crate) fn path_len(points: &[cadcraft_geom::Vec3], closed: bool) -> f64 {
+pub(crate) fn path_len(points: &[snipecad_geom::Vec3], closed: bool) -> f64 {
     let open: f64 = points.windows(2).map(|w| (w[1] - w[0]).len()).sum();
     match (closed, points.first(), points.last()) {
         (true, Some(a), Some(b)) => open + (*a - *b).len(),
@@ -132,7 +132,7 @@ pub(super) fn describe(app: &CadApp, h: Handle, at: Option<Vec2>) -> Option<(Str
     let doc = app.session.doc().ok()?;
     let e = doc.entity(h)?;
     let f = Fmt::of(app);
-    let curve_len = || cadcraft_engine::cmd::curves::Chain::of(&e.kind).map(|c| c.len()).filter(|l| l.is_finite());
+    let curve_len = || snipecad_engine::cmd::curves::Chain::of(&e.kind).map(|c| c.len()).filter(|l| l.is_finite());
     let mut rows = Vec::new();
     let mut segment = None;
     match &e.kind {
@@ -141,7 +141,7 @@ pub(super) fn describe(app: &CadApp, h: Handle, at: Option<Vec2>) -> Option<(Str
             rows.push(row(crate::tl!("Length"), f.len(d.len())));
             // A line straight up the Z axis has no direction in plan: leave the angle out rather
             // than show 0.
-            if d.xy().len() > cadcraft_geom::EPS {
+            if d.xy().len() > snipecad_geom::EPS {
                 rows.push(row(crate::tl!("Angle"), f.dir(d.xy().angle())));
             }
             rows.push(row(crate::tl!("Delta X"), f.len(d.x)));
@@ -151,7 +151,7 @@ pub(super) fn describe(app: &CadApp, h: Handle, at: Option<Vec2>) -> Option<(Str
             }
         }
         EntityKind::Arc(a) => {
-            let g = cadcraft_geom::Arc::new(a.center.xy(), a.radius, a.start, a.end);
+            let g = snipecad_geom::Arc::new(a.center.xy(), a.radius, a.start, a.end);
             rows.push(row(crate::tl!("Radius"), f.len(a.radius)));
             rows.push(row(crate::tl!("Arc length"), f.len(g.len())));
             rows.push(row(crate::tl!("Included angle"), f.sweep(g.sweep())));
@@ -171,7 +171,7 @@ pub(super) fn describe(app: &CadApp, h: Handle, at: Option<Vec2>) -> Option<(Str
             }
         }
         EntityKind::LwPolyline(p) => {
-            let g = cadcraft_geom::Polyline { vertices: p.vertices.clone(), closed: p.closed };
+            let g = snipecad_geom::Polyline { vertices: p.vertices.clone(), closed: p.closed };
             rows.push(row(crate::tl!("Length"), f.len(g.len())));
             if p.closed {
                 rows.push(row(crate::tl!("Area"), f.area(g.area())));
@@ -207,7 +207,7 @@ pub(super) fn describe(app: &CadApp, h: Handle, at: Option<Vec2>) -> Option<(Str
             rows.push(row(crate::tl!("Height"), f.len(t.height)));
         }
         EntityKind::MText(t) => {
-            rows.push(row(crate::tl!("Contents"), short(&cadcraft_fonts::plain_mtext(&t.contents), 32)));
+            rows.push(row(crate::tl!("Contents"), short(&snipecad_fonts::plain_mtext(&t.contents), 32)));
             rows.push(row(crate::tl!("Text height"), f.len(t.height)));
         }
         EntityKind::Insert(i) => {
@@ -217,7 +217,7 @@ pub(super) fn describe(app: &CadApp, h: Handle, at: Option<Vec2>) -> Option<(Str
             rows.push(row(crate::tl!("Scale"), s));
         }
         EntityKind::Dimension(dm) => {
-            let m = cadcraft_render::dimension_in(doc, dm).measurement;
+            let m = snipecad_render::dimension_in(doc, dm).measurement;
             let angular = matches!(dm.kind, DimKind::Angular | DimKind::Angular3P);
             if m.is_finite() {
                 rows.push(row(crate::tl!("Measurement"), if angular { f.sweep(m) } else { f.len(m) }));
@@ -227,7 +227,7 @@ pub(super) fn describe(app: &CadApp, h: Handle, at: Option<Vec2>) -> Option<(Str
             rows.push(row(crate::tl!("Pattern"), if hx.solid { crate::tl!("Solid").to_string() } else { hx.pattern.clone() }));
             // As AREA measures it: what the hatch fills under its island style, and no row where
             // AREA refuses (an area or perimeter past f64's range).
-            if let Some((area, perimeter)) = cadcraft_engine::cmd::hatch_area(hx, MAX_HATCH_WORK)
+            if let Some((area, perimeter)) = snipecad_engine::cmd::hatch_area(hx, MAX_HATCH_WORK)
                 && area.is_finite()
                 && perimeter.is_finite()
                 && area > 0.0
@@ -354,7 +354,7 @@ pub(super) fn draw(app: &CadApp, ui: &egui::Ui, p: &egui::Painter, at: Pos2, now
     // Painted, so give assistive technology the same text as a tooltip node, announced politely
     // when it appears.
     let text = std::iter::once(tip.title.clone()).chain(tip.rows.iter().map(|(l, v)| format!("{l}: {v}"))).collect::<Vec<_>>().join(", ");
-    ui.ctx().accesskit_node_builder(egui::Id::unique("cadcraft-hover-details"), |node| {
+    ui.ctx().accesskit_node_builder(egui::Id::unique("snipecad-hover-details"), |node| {
         node.set_role(egui::accesskit::Role::Tooltip);
         node.set_label(text);
         node.set_live(egui::accesskit::Live::Polite);
@@ -364,7 +364,7 @@ pub(super) fn draw(app: &CadApp, ui: &egui::Ui, p: &egui::Painter, at: Pos2, now
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cadcraft_engine::Session;
+    use snipecad_engine::Session;
     use serde_json::json;
 
     /// The card for the last object drawn in `session`, with the cursor at `at` (world).
@@ -398,7 +398,7 @@ mod tests {
     #[test]
     fn a_sloped_lines_length_includes_its_rise() {
         let mut s = Session::new();
-        let line = cadcraft_doc::Line { a: cadcraft_geom::Vec3::new(0.0, 0.0, 0.0), b: cadcraft_geom::Vec3::new(3.0, 0.0, 10.0) };
+        let line = snipecad_doc::Line { a: snipecad_geom::Vec3::new(0.0, 0.0, 0.0), b: snipecad_geom::Vec3::new(3.0, 0.0, 10.0) };
         s.add_entity(EntityKind::Line(line)).unwrap();
         let (_, rows) = card(s, None);
         assert!(close(number(&rows, "Length"), 3f64.hypot(10.0)), "{rows:?}");
@@ -408,7 +408,7 @@ mod tests {
     #[test]
     fn a_vertical_line_shows_no_angle() {
         let mut s = Session::new();
-        let line = cadcraft_doc::Line { a: cadcraft_geom::Vec3::new(5.0, 5.0, 0.0), b: cadcraft_geom::Vec3::new(5.0, 5.0, 10.0) };
+        let line = snipecad_doc::Line { a: snipecad_geom::Vec3::new(5.0, 5.0, 0.0), b: snipecad_geom::Vec3::new(5.0, 5.0, 10.0) };
         s.add_entity(EntityKind::Line(line)).unwrap();
         let (_, rows) = card(s, None);
         assert!(close(number(&rows, "Length"), 10.0), "{rows:?}");
@@ -435,8 +435,8 @@ mod tests {
     #[test]
     fn a_3d_polylines_length_includes_its_rises() {
         let mut s = Session::new();
-        let v = |x, y, z| cadcraft_geom::Vec3::new(x, y, z);
-        let p = cadcraft_doc::Polyline3d { points: vec![v(0.0, 0.0, 0.0), v(30.0, 0.0, 0.0), v(30.0, 0.0, 40.0)], closed: true };
+        let v = |x, y, z| snipecad_geom::Vec3::new(x, y, z);
+        let p = snipecad_doc::Polyline3d { points: vec![v(0.0, 0.0, 0.0), v(30.0, 0.0, 0.0), v(30.0, 0.0, 40.0)], closed: true };
         s.add_entity(EntityKind::Polyline3d(p)).unwrap();
         let (_, rows) = card(s, None);
         assert!(close(number(&rows, "Length"), 30.0 + 40.0 + 50.0), "{rows:?}");

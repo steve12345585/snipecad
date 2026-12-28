@@ -3,10 +3,10 @@
 //! moving. The window closes where the button comes up, although the sweep is over well before the
 //! drag delay; a short twitch during a click stays a click, and click-move-click makes a window.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::Drawing;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::doc::Drawing;
+use snipecad_engine::geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -21,7 +21,7 @@ fn harness() -> Harness<'static, CadApp> {
     let mut app = CadApp::new(session, Services::default());
     app.canvas.zoom_pending = false;
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(

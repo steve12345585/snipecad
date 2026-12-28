@@ -3,8 +3,8 @@ use std::collections::BTreeSet;
 
 use super::{CommandSpec, bad, point_req, targets};
 use crate::{Accept, Input, Interactive, Prompt, Result, Session, Step};
-use cadcraft_doc::{EntityKind, Handle};
-use cadcraft_geom::{Bounds2, Vec2};
+use snipecad_doc::{EntityKind, Handle};
+use snipecad_geom::{Bounds2, Vec2};
 use serde_json::{Value, json};
 
 pub fn specs() -> Vec<CommandSpec> {
@@ -39,7 +39,7 @@ fn checked(s: &Session, p: &Value) -> Result<Vec<Handle>> {
         // Bound the handles drawn and hit-tested on every interactive frame.
         vertex_count = vertex_count.saturating_add(match &e.kind {
             EntityKind::Line(_) => 2,
-            EntityKind::LwPolyline(_) if cadcraft_geom::Mat4::ocs(e.common.extrusion) != cadcraft_geom::Mat4::IDENTITY => {
+            EntityKind::LwPolyline(_) if snipecad_geom::Mat4::ocs(e.common.extrusion) != snipecad_geom::Mat4::IDENTITY => {
                 return Err(bad("vertexedit", "Cannot edit vertices of a lightweight polyline in a tilted plane"));
             }
             EntityKind::LwPolyline(p) => p.vertices.len(),
@@ -61,7 +61,7 @@ fn apply(s: &mut Session, hs: &[Handle], delta: Vec2, inside: impl Fn(Handle, us
     for h in hs {
         let before = count;
         let mut e = (**s.doc()?.entity(*h).ok_or_else(|| bad("vertexedit", "Object no longer exists"))?).clone();
-        let mut move3 = |index: usize, p: &mut cadcraft_geom::Vec3| {
+        let mut move3 = |index: usize, p: &mut snipecad_geom::Vec3| {
             if inside(*h, index, p.xy()) {
                 p.x += delta.x;
                 p.y += delta.y;
@@ -130,7 +130,7 @@ fn run(s: &mut Session, p: &Value) -> Result<Value> {
     apply(s, &hs, delta, |_, _, p| area.contains(p))
 }
 struct Edit {
-    originals: Vec<std::sync::Arc<cadcraft_doc::Entity>>,
+    originals: Vec<std::sync::Arc<snipecad_doc::Entity>>,
     hs: Vec<Handle>,
     phase: Phase,
     selected: BTreeSet<(Handle, usize)>,

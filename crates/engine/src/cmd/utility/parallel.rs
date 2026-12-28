@@ -1,8 +1,8 @@
 //! Tools > Inquiry > Check Parallel: whether two lines (or straight polyline segments) are
 //! parallel, how far from it they are, and how far apart they lie.
 
-use cadcraft_doc::{EntityKind, Handle};
-use cadcraft_geom::{Segment, Vec2};
+use snipecad_doc::{EntityKind, Handle};
+use snipecad_geom::{Segment, Vec2};
 use serde_json::{Value, json};
 
 use super::echo_message;

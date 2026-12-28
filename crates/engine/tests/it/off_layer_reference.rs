@@ -2,11 +2,11 @@
 //! (#2942). Those parts are picked, snapped to and trimmed to; what follows the reference's
 //! layer (its block's layer 0) is not drawn and gives nothing.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Attrib, Block, Common, Entity, EntityKind, Handle, Insert, Line, Space, Unknown};
-use cadcraft_engine::geom::{Bounds2, Vec2, Vec3};
-use cadcraft_engine::select;
-use cadcraft_engine::snap::{self, mode};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Attrib, Block, Common, Entity, EntityKind, Handle, Insert, Line, Space, Unknown};
+use snipecad_engine::geom::{Bounds2, Vec2, Vec3};
+use snipecad_engine::select;
+use snipecad_engine::snap::{self, mode};
 use serde_json::json;
 
 const M: Space = Space::Model;

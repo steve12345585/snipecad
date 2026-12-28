@@ -1,7 +1,7 @@
 //! TCOUNT: number the selected texts.
 
-use cadcraft_doc::{Drawing, EntityKind, Handle, mtext_literal};
-use cadcraft_geom::Vec2;
+use snipecad_doc::{Drawing, EntityKind, Handle, mtext_literal};
+use snipecad_geom::Vec2;
 use serde_json::{Value, json};
 
 use super::{LeftOut, Markup, Piece, Scan, Slot, attmode_of, attributes, commit, report, result, tagged};

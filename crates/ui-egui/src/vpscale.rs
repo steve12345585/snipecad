@@ -116,7 +116,7 @@ pub fn target(app: &CadApp) -> Option<(Handle, Viewport)> {
 fn metric(app: &CadApp) -> bool {
     let Ok(st) = app.session.state() else { return false };
     let page = st.space.layout().and_then(|n| st.doc.layout(n)).map(|l| &l.page);
-    page.is_some_and(|p| cadcraft_render::paper::page_unit_mm(&st.doc, p) == 1.0)
+    page.is_some_and(|p| snipecad_render::paper::page_unit_mm(&st.doc, p) == 1.0)
 }
 
 /// Draw the scale list and lock toggle ending at `right`; returns their left edge.
@@ -195,7 +195,7 @@ mod tests {
     #[test]
     fn scale_names_follow_the_sheets_units() {
         for (imperial, units, metric_sheet) in [(true, Some("mm"), true), (false, Some("inches"), false), (true, None, false), (false, None, true)] {
-            let mut app = CadApp::new(cadcraft_engine::Session::new(), crate::Services::default());
+            let mut app = CadApp::new(snipecad_engine::Session::new(), crate::Services::default());
             app.session.execute("new", &json!({ "metric": !imperial })).unwrap();
             if let Some(u) = units {
                 app.session.execute("pagesetup", &json!({ "layout": "Layout1", "paperUnits": u })).unwrap();

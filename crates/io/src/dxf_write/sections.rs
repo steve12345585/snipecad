@@ -228,7 +228,7 @@ fn write_layer_table(w: &mut W, d: &Drawing, states: &mut crate::dxf_layer_state
         }
         w.s(6, &l.linetype);
         // Defpoints too, whatever its flag says: a DXF where it plots doesn't open.
-        if !l.plot || cadcraft_doc::Layer::never_plots(&l.name) {
+        if !l.plot || snipecad_doc::Layer::never_plots(&l.name) {
             w.i(290, 0);
         }
         w.i(370, i64::from(l.lineweight.to_dxf()));
@@ -549,7 +549,7 @@ fn write_plot_settings(w: &mut W, d: &Drawing, page: &PageSetup, model: bool, na
     w.s(2, if device.is_empty() || device.eq_ignore_ascii_case("None") { "none_device" } else { device });
     w.s(4, page.paper.replace(' ', "_"));
     w.s(6, "");
-    let (paper_w, paper_h, rotation) = cadcraft_render::paper::plot_paper(page);
+    let (paper_w, paper_h, rotation) = snipecad_render::paper::plot_paper(page);
     for (c, v) in [
         (40, page.margins_mm[0]),
         (41, page.margins_mm[1]),
@@ -1028,7 +1028,7 @@ fn page_setup_unchanged(s: &NamedPageSetup) -> bool {
 fn named_page(s: &NamedPageSetup) -> std::borrow::Cow<'_, PageSetup> {
     let Some(x) = &s.file else { return std::borrow::Cow::Borrowed(&s.page) };
     let (page, own) = (&s.page, &x.page);
-    let file_paper = own.file_paper.and_then(|kept| cadcraft_render::paper::file_paper_for_page(page, kept)).or(page.file_paper);
+    let file_paper = own.file_paper.and_then(|kept| snipecad_render::paper::file_paper_for_page(page, kept)).or(page.file_paper);
     let file_standard_scale = own.file_standard_scale.filter(|&kept| file_standard_fits(page, kept)).or(page.file_standard_scale);
     if page.file_plot_settings == own.file_plot_settings
         && page.file_plot_flags == own.file_plot_flags

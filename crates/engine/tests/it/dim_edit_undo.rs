@@ -1,5 +1,5 @@
 //! A dimension edit that changes no dimension leaves the undo history as it was.
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use serde_json::json;
 
 fn last(s: &Session) -> String {

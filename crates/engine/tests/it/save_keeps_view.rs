@@ -2,15 +2,15 @@
 //! screen as the view the drawing is saved at (`$VIEWCTR`/`$VIEWSIZE` and the first `*Active`
 //! VPORT record), which OPEN reads (#1602).
 
-use cadcraft_engine::{Session, View};
-use cadcraft_geom::Vec2;
+use snipecad_engine::{Session, View};
+use snipecad_geom::Vec2;
 use serde_json::json;
 
 use crate::temp_dir::TempDir;
 
 fn hooks() {
     // These tests write and read only their own DWGs.
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     crate::refedit_xref::hooks();
 }
 
@@ -27,7 +27,7 @@ const ZOOMED: View = View { center: Vec2::new(40.0, 30.0), height: 12.0, twist: 
 /// The view the file at `path` opens on.
 fn opened_at(path: &str) -> View {
     let mut t = Session::empty();
-    t.open_drawing(cadcraft_io::read(&std::fs::read(path).unwrap(), path).unwrap(), "reopened", Some(path.to_string()));
+    t.open_drawing(snipecad_io::read(&std::fs::read(path).unwrap(), path).unwrap(), "reopened", Some(path.to_string()));
     t.state().unwrap().view()
 }
 
@@ -51,7 +51,7 @@ fn the_view_on_screen_is_where_the_drawing_opens_again() {
         assert_eq!(s.state().unwrap().undo.len(), undo, "{name}: and no undo step");
         let v = opened_at(&path);
         assert!(same(v, ZOOMED), "{name}: opened at {v:?}");
-        let d = cadcraft_io::read(&std::fs::read(&path).unwrap(), name).unwrap();
+        let d = snipecad_io::read(&std::fs::read(&path).unwrap(), name).unwrap();
         assert_eq!(d.header.saved_view(), Some((ZOOMED.center, ZOOMED.height)), "{name}: $VIEWCTR/$VIEWSIZE");
     }
 }
@@ -66,7 +66,7 @@ fn saving_a_clean_drawing_at_a_new_view_leaves_it_clean() {
     let mut s = plan();
     s.execute("saveas", &json!({ "path": path })).unwrap();
     let mut t = Session::empty();
-    t.open_drawing(cadcraft_io::read(&std::fs::read(&path).unwrap(), &path).unwrap(), "plan.dxf", Some(path.clone()));
+    t.open_drawing(snipecad_io::read(&std::fs::read(&path).unwrap(), &path).unwrap(), "plan.dxf", Some(path.clone()));
     assert!(t.state_mut().unwrap().set_view(ZOOMED));
     assert!(!t.state().unwrap().is_dirty());
     t.execute("qsave", &json!({})).unwrap();
@@ -129,12 +129,12 @@ fn tiled_viewports_save_the_first_tiles_view() {
     let v = opened_at(&path);
     assert!(same(v, ZOOMED), "opened at the first tile's view, not the current one's: {v:?}");
     // The other tile keeps its record as the drawing holds it: saving writes only the first one.
-    let saved = tiles(&cadcraft_io::read(&std::fs::read(&path).unwrap(), &path).unwrap())[1];
+    let saved = tiles(&snipecad_io::read(&std::fs::read(&path).unwrap(), &path).unwrap())[1];
     assert!(saved.center.near(second.center, 1e-6) && (saved.height - second.height).abs() < 1e-6, "second tile {saved:?}, was {second:?}");
 }
 
 /// The tiles of the drawing's active tiled configuration, as (center, height).
-fn tiles(d: &cadcraft_engine::doc::Drawing) -> Vec<Tile> {
+fn tiles(d: &snipecad_engine::doc::Drawing) -> Vec<Tile> {
     let cfg = d.vports.iter().find(|c| c.is_active() && c.tiles.len() > 1).expect("a tiled configuration");
     cfg.tiles.iter().map(|t| Tile { center: t.center, height: t.height }).collect()
 }
@@ -153,7 +153,7 @@ fn plain_save_keeps_the_view() {
     let path = dir.path_str("plan.dxf");
     let mut s = plan();
     assert!(s.state_mut().unwrap().set_view(ZOOMED));
-    let save = cadcraft_engine::cmd::resolve_alias("save");
+    let save = snipecad_engine::cmd::resolve_alias("save");
     assert_eq!(save, "qsave");
     s.execute(&save, &json!({ "path": path })).unwrap();
     assert!(!s.state().unwrap().is_dirty());
@@ -196,7 +196,7 @@ fn the_backup_keeps_the_previous_view() {
     let first = std::fs::read(&path).unwrap();
     assert!(s.state_mut().unwrap().set_view(ZOOMED));
     s.execute("qsave", &json!({})).unwrap();
-    let bak = cadcraft_engine::cmd::file::backup_path(std::path::Path::new(&path));
+    let bak = snipecad_engine::cmd::file::backup_path(std::path::Path::new(&path));
     assert_eq!(std::fs::read(&bak).unwrap(), first, "the .bak is the previous file, byte for byte");
     assert!(same(opened_at(&path), ZOOMED));
 }
@@ -207,14 +207,14 @@ fn autosave_does_not_take_the_view_on_screen() {
     hooks();
     let mut s = plan();
     assert!(s.state_mut().unwrap().set_view(ZOOMED));
-    let mut a = cadcraft_engine::autosave::Autosaver::new("77-view");
+    let mut a = snipecad_engine::autosave::Autosaver::new("77-view");
     assert!(a.plan(&s, 0.0, 1, "/auto").is_empty(), "the change starts the clock");
     let jobs = a.plan(&s, 61.0, 1, "/auto");
     let doc = jobs
         .iter()
         .find_map(|j| match j {
-            cadcraft_engine::autosave::Job::Write { doc, .. } => Some(doc.clone()),
-            cadcraft_engine::autosave::Job::Delete { .. } => None,
+            snipecad_engine::autosave::Job::Write { doc, .. } => Some(doc.clone()),
+            snipecad_engine::autosave::Job::Delete { .. } => None,
         })
         .expect("an autosave");
     assert_ne!(doc.header.saved_view(), Some((ZOOMED.center, ZOOMED.height)));
@@ -251,7 +251,7 @@ fn saving_at_a_new_view_leaves_the_open_drawing_alone() {
     let mut s = plan();
     s.execute("saveas", &json!({ "path": path })).unwrap();
     let st = s.state_mut().unwrap();
-    let group = cadcraft_engine::doc::Group { name: "EMPTY".into(), description: String::new(), selectable: true, members: Vec::new() };
+    let group = snipecad_engine::doc::Group { name: "EMPTY".into(), description: String::new(), selectable: true, members: Vec::new() };
     std::sync::Arc::make_mut(&mut st.doc).groups.push(group);
     st.saved = st.doc.clone();
     assert!(st.set_view(ZOOMED));

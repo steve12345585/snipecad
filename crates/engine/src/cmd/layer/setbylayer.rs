@@ -13,8 +13,8 @@
 
 use std::collections::HashSet;
 
-use cadcraft_color::Color;
-use cadcraft_doc::{Common, Entity, EntityKind, Handle, Lineweight, Transparency};
+use snipecad_color::Color;
+use snipecad_doc::{Common, Entity, EntityKind, Handle, Lineweight, Transparency};
 use serde_json::{Value, json};
 
 use super::super::machines::{SelOutcome, SelectPhase};
@@ -107,7 +107,7 @@ fn reset(c: &mut Common, props: Props, by_block: bool) -> bool {
 
 /// An attribute's own colour, linetype and lineweight override its definition's; an override that
 /// is not ByLayer goes back to ByLayer like the same property of an object does.
-fn reset_attribs(attribs: &mut [cadcraft_doc::Attrib], props: Props, by_block: bool) -> bool {
+fn reset_attribs(attribs: &mut [snipecad_doc::Attrib], props: Props, by_block: bool) -> bool {
     let mut changed = false;
     for a in attribs {
         if props.color

@@ -340,24 +340,24 @@ mod tests {
     fn push_refclose_save_barrier(s: &mut Session) {
         let t0 = std::time::UNIX_EPOCH + std::time::Duration::from_secs(100);
         let t1 = std::time::UNIX_EPOCH + std::time::Duration::from_secs(200);
-        let mut blk = cadcraft_doc::Block::new("site");
+        let mut blk = snipecad_doc::Block::new("site");
         blk.xref_path = Some("site.dxf".into());
         blk.xref_stamp = Some((10, t0));
         let mut before = (*s.doc().unwrap()).clone();
         before.blocks.insert("site".into(), Arc::new(blk.clone()));
-        before.refedit = Some(cadcraft_doc::RefEdit {
+        before.refedit = Some(snipecad_doc::RefEdit {
             instance: 1,
             block: "site".into(),
-            insert: cadcraft_doc::Handle(1),
+            insert: snipecad_doc::Handle(1),
             insert_was_visible: true,
             space: crate::Space::Model,
-            to_world: cadcraft_geom::Mat3::IDENTITY,
+            to_world: snipecad_geom::Mat3::IDENTITY,
             items: Vec::new(),
             ghosts: Vec::new(),
             released: Vec::new(),
             unlocked_images: Vec::new(),
             path: Vec::new(),
-            xref: Some(cadcraft_doc::XrefSource {
+            xref: Some(snipecad_doc::XrefSource {
                 xref: "site".into(),
                 file: "site.dxf".into(),
                 real: "site.dxf".into(),
@@ -728,12 +728,12 @@ mod tests {
         s.execute("line", &json!({ "points": [[0, 0], [100, 50]] })).unwrap();
         s.execute("layout.set", &json!({ "name": "Layout1" })).unwrap();
         let r = s.execute("mview", &json!({ "p1": [20, 20], "p2": [220, 120] })).unwrap();
-        let vp_h = cadcraft_doc::Handle::parse_hex(r["viewports"][0].as_str().unwrap()).unwrap();
+        let vp_h = snipecad_doc::Handle::parse_hex(r["viewports"][0].as_str().unwrap()).unwrap();
         s.execute("mspace", &json!({ "handle": vp_h.hex() })).unwrap();
         push_refclose_save_barrier(&mut s);
 
         let twist = |s: &Session| match &s.doc().unwrap().entity(vp_h).unwrap().kind {
-            cadcraft_doc::EntityKind::Viewport(v) => v.view_twist(),
+            snipecad_doc::EntityKind::Viewport(v) => v.view_twist(),
             _ => panic!("expected viewport"),
         };
 
@@ -872,12 +872,12 @@ mod tests {
         s.execute("line", &json!({ "points": [[0, 0], [100, 50]] })).unwrap();
         s.execute("layout.set", &json!({ "name": "Layout1" })).unwrap();
         let r = s.execute("mview", &json!({ "p1": [20, 20], "p2": [220, 120] })).unwrap();
-        let vp_h = cadcraft_doc::Handle::parse_hex(r["viewports"][0].as_str().unwrap()).unwrap();
+        let vp_h = snipecad_doc::Handle::parse_hex(r["viewports"][0].as_str().unwrap()).unwrap();
         s.execute("mspace", &json!({ "handle": vp_h.hex() })).unwrap();
         push_refclose_save_barrier(&mut s);
 
         let twist = |s: &Session| match &s.doc().unwrap().entity(vp_h).unwrap().kind {
-            cadcraft_doc::EntityKind::Viewport(v) => v.view_twist(),
+            snipecad_doc::EntityKind::Viewport(v) => v.view_twist(),
             _ => panic!("expected viewport"),
         };
 
@@ -1034,8 +1034,8 @@ mod tests {
         s.execute("layout.set", &json!({ "name": "Layout1" })).unwrap();
         let r1 = s.execute("mview", &json!({ "p1": [20, 20], "p2": [100, 120] })).unwrap();
         let r2 = s.execute("mview", &json!({ "p1": [120, 20], "p2": [220, 120] })).unwrap();
-        let vp1 = cadcraft_doc::Handle::parse_hex(r1["viewports"][0].as_str().unwrap()).unwrap();
-        let vp2 = cadcraft_doc::Handle::parse_hex(r2["viewports"][0].as_str().unwrap()).unwrap();
+        let vp1 = snipecad_doc::Handle::parse_hex(r1["viewports"][0].as_str().unwrap()).unwrap();
+        let vp2 = snipecad_doc::Handle::parse_hex(r2["viewports"][0].as_str().unwrap()).unwrap();
         s.execute("mspace", &json!({ "handle": vp1.hex() })).unwrap();
         push_refclose_save_barrier(&mut s);
 
@@ -1049,7 +1049,7 @@ mod tests {
         assert!(s.undo().unwrap().is_some(), "DVIEW still records vp1's twist even after active viewport changed");
         assert!(s.running.is_none());
         let vp1_twist = match &s.doc().unwrap().entity(vp1).unwrap().kind {
-            cadcraft_doc::EntityKind::Viewport(v) => v.view_twist(),
+            snipecad_doc::EntityKind::Viewport(v) => v.view_twist(),
             _ => panic!("expected viewport"),
         };
         assert!(vp1_twist.abs() < 1e-9);

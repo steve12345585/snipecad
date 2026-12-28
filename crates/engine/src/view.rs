@@ -126,13 +126,13 @@ pub(crate) fn saved_view(d: &snipecad_doc::Drawing) -> Option<View> {
 }
 
 /// The part of its sheet layout `l` was saved showing: the centre and height of its own
-/// paper-space viewport (id 1, [`cadcraft_doc::Viewport::is_sheet`]), when usable. A layout
+/// paper-space viewport (id 1, [`snipecad_doc::Viewport::is_sheet`]), when usable. A layout
 /// without one, or with an unusable one, has no saved view.
-pub(crate) fn sheet_view(l: &cadcraft_doc::Layout) -> Option<View> {
+pub(crate) fn sheet_view(l: &snipecad_doc::Layout) -> Option<View> {
     l.entities
         .iter()
         .find_map(|e| match &e.kind {
-            cadcraft_doc::EntityKind::Viewport(v) if v.is_sheet() => Some(View { center: v.center.xy(), height: v.height, twist: 0.0 }),
+            snipecad_doc::EntityKind::Viewport(v) if v.is_sheet() => Some(View { center: v.center.xy(), height: v.height, twist: 0.0 }),
             _ => None,
         })
         .filter(usable_view)

@@ -31,7 +31,7 @@ pub(crate) enum RoundtripError {
     BaselineIncomplete(Vec<String>),
     #[error("roundtrip: {} {why}", .path.display())]
     Unresolved { path: std::path::PathBuf, why: &'static str },
-    #[error("roundtrip: the baseline would be {len} bytes, more than the {} a run reads; {} is left as it was", cadcraft_io::roundtrip::baseline::MAX_BYTES, .path.display())]
+    #[error("roundtrip: the baseline would be {len} bytes, more than the {} a run reads; {} is left as it was", snipecad_io::roundtrip::baseline::MAX_BYTES, .path.display())]
     BaselineTooBig { path: std::path::PathBuf, len: usize },
 }
 
@@ -265,15 +265,15 @@ pub(crate) fn roundtrip(a: &RoundtripArgs, io: &mut Streams) -> Result {
 /// with it. A regression fails; an improvement is said, and fails only with `--baseline-exact`.
 fn baseline_step(
     a: &RoundtripArgs,
-    report: &cadcraft_io::roundtrip::corpus::CorpusReport,
+    report: &snipecad_io::roundtrip::corpus::CorpusReport,
     out: &std::path::Path,
     io: &mut Streams,
 ) -> std::result::Result<(), RoundtripError> {
-    use cadcraft_io::roundtrip::baseline::{Baseline, MAX_BYTES};
+    use snipecad_io::roundtrip::baseline::{Baseline, MAX_BYTES};
     let Some(path) = &a.baseline else { return Ok(()) };
     if a.update_baseline {
         let text = Baseline::from_report(report).to_json();
-        if !cadcraft_io::roundtrip::baseline::fits(&text) {
+        if !snipecad_io::roundtrip::baseline::fits(&text) {
             return Err(RoundtripError::BaselineTooBig { path: path.clone(), len: text.len() });
         }
         // Replaced whole (a failed write leaves the old file), at the file the name opens (a baseline
@@ -285,7 +285,7 @@ fn baseline_step(
         if resolved(out).is_ok_and(|ro| inside(&target, &ro)) {
             return Err(RoundtripError::BaselineInReport { baseline: path.clone(), out: out.to_path_buf() });
         }
-        cadcraft_io::roundtrip::corpus::replace_file(&target, text.as_bytes()).map_err(write_err)?;
+        snipecad_io::roundtrip::corpus::replace_file(&target, text.as_bytes()).map_err(write_err)?;
         // After the write, so it cannot stop it: a name the checks above did not foresee (a short name, a
         // stream) that leads somewhere else is said, not reported as written.
         if std::fs::read(path).ok().as_deref() != Some(text.as_bytes()) {
@@ -341,7 +341,7 @@ mod tests {
     fn scratch() -> std::path::PathBuf {
         use std::sync::atomic::{AtomicU32, Ordering};
         static N: AtomicU32 = AtomicU32::new(0);
-        let d = std::env::temp_dir().join(format!("cadcraft-resolved-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        let d = std::env::temp_dir().join(format!("snipecad-resolved-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("create");
         d

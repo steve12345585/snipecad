@@ -1,5 +1,5 @@
-use cadcraft_color::{Color, aci_rgb};
-use cadcraft_doc::{Drawing, Entity, EntityKind};
+use snipecad_color::{Color, aci_rgb};
+use snipecad_doc::{Drawing, Entity, EntityKind};
 use egui::RichText;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -58,7 +58,7 @@ pub(super) fn drawing_colors(d: &Drawing) -> (BTreeSet<u8>, BTreeSet<String>) {
     // reference to the block needs it, and the block's other contents are not walked for it.
     struct BlockAtts<'d> {
         /// The common properties of each definition, by lower-case tag (the first one wins).
-        defs: HashMap<String, &'d cadcraft_doc::Common>,
+        defs: HashMap<String, &'d snipecad_doc::Common>,
         /// The constant definitions: the entity, its tag and whether it is invisible.
         constants: Vec<(&'d Entity, &'d str, bool)>,
     }
@@ -81,7 +81,7 @@ pub(super) fn drawing_colors(d: &Drawing) -> (BTreeSet<u8>, BTreeSet<String>) {
                 _ => {}
             }
         }
-        fn block_atts(&mut self, name: &str, block: &'d cadcraft_doc::Block) -> Rc<BlockAtts<'d>> {
+        fn block_atts(&mut self, name: &str, block: &'d snipecad_doc::Block) -> Rc<BlockAtts<'d>> {
             self.atts
                 .entry(name.to_ascii_lowercase())
                 .or_insert_with(|| {
@@ -133,7 +133,7 @@ pub(super) fn drawing_colors(d: &Drawing) -> (BTreeSet<u8>, BTreeSet<String>) {
                     let descend = state.enter(&insert.block, layer_name, color, depth);
                     let mut carried = None;
                     for (child, tag, invisible) in &block_atts.constants {
-                        if visible(*invisible) && !carried.get_or_insert_with(|| insert.attribs_by_tag()).contains_key(&cadcraft_doc::TagKey(tag)) {
+                        if visible(*invisible) && !carried.get_or_insert_with(|| insert.attribs_by_tag()).contains_key(&snipecad_doc::TagKey(tag)) {
                             state.record(resolved(d, child, Some(layer_name), color));
                         }
                     }
@@ -205,8 +205,8 @@ pub(super) fn drawing_colors(d: &Drawing) -> (BTreeSet<u8>, BTreeSet<String>) {
 /// The colour a style stores for a colour picked from the palette. Index colour 7 shows white on
 /// the dark screen but prints black on paper, which is what a style's colour is for: storing its
 /// screen white would print those objects white on white paper.
-fn picked_rgb(picked: Color) -> cadcraft_color::Rgb {
-    if picked == Color::Index(7) { cadcraft_color::Rgb(0, 0, 0) } else { picked.resolve(Color::WHITE, Color::WHITE) }
+fn picked_rgb(picked: Color) -> snipecad_color::Rgb {
+    if picked == Color::Index(7) { snipecad_color::Rgb(0, 0, 0) } else { picked.resolve(Color::WHITE, Color::WHITE) }
 }
 
 fn style_aci(name: &str) -> Option<u8> {
@@ -264,7 +264,7 @@ struct TableUiState {
 }
 
 struct Fitted {
-    table: cadcraft_doc::PlotStyleTable,
+    table: snipecad_doc::PlotStyleTable,
     types: Vec<String>,
     font: egui::FontId,
     headings: [&'static str; 7],
@@ -283,7 +283,7 @@ fn swatch(ui: &mut egui::Ui, color: egui::Color32) {
 
 pub(super) fn show(
     ui: &mut egui::Ui,
-    table: &cadcraft_doc::PlotStyleTable,
+    table: &snipecad_doc::PlotStyleTable,
     linetypes: &[String],
     d: &Drawing,
     key: (u64, u64),
@@ -305,14 +305,14 @@ pub(super) fn show(
     }
     let is_used = |name: &str| style_aci(name).is_some_and(|i| state.used.contains(&i)) || state.rgb.contains(name);
     // Selection is keyed by style name, never by its displayed row position.
-    let split = if named { table.styles.len() } else { cadcraft_doc::CTB_STYLES.min(table.styles.len()) };
+    let split = if named { table.styles.len() } else { snipecad_doc::CTB_STYLES.min(table.styles.len()) };
     let (standard, overrides) = table.styles.split_at(split);
     let saved: BTreeSet<_> = overrides.iter().map(|s| s.name.as_str()).collect();
     let additional: Vec<_> = state
         .rgb
         .iter()
         .filter(|n| !saved.contains(n.as_str()))
-        .filter_map(|n| cadcraft_color::Rgb::parse_hex(n))
+        .filter_map(|n| snipecad_color::Rgb::parse_hex(n))
         .map(|c| table.new_rgb_style(c))
         .collect();
     let mut rows: Vec<_> = overrides.iter().chain(&additional).chain(standard).collect();
@@ -507,7 +507,7 @@ pub(super) fn show(
                         cell(ui, widths[0], |ui| {
                             let index = style_aci(&st.name).map(usize::from).unwrap_or(7);
                             if !named {
-                                let color = cadcraft_doc::PlotStyleTable::rgb_key(&st.name)
+                                let color = snipecad_doc::PlotStyleTable::rgb_key(&st.name)
                                     .map_or_else(|| aci_swatch(index), |c| egui::Color32::from_rgb(c.0, c.1, c.2));
                                 swatch(ui, color);
                             } else if let Some(c) = st.color {
@@ -604,7 +604,7 @@ pub(super) fn show(
                         }
                         if named || saved.contains(st.name.as_str()) {
                             cell(ui, widths[6], |ui| {
-                                let normal = st.name.eq_ignore_ascii_case(cadcraft_doc::NORMAL_STYLE);
+                                let normal = st.name.eq_ignore_ascii_case(snipecad_doc::NORMAL_STYLE);
                                 if ui.add_enabled(!normal, egui::Button::new(crate::tl!("Remove"))).clicked() {
                                     state.selected.remove(&st.name);
                                     action.push(json!({ "action": "set", "name": table.name, "removeStyle": st.name }));
@@ -624,7 +624,7 @@ pub(super) fn show(
 
 #[test]
 fn bylayer_attribute_explicitly_on_layer_zero_uses_that_layer() {
-    use cadcraft_doc::{Attrib, Common, Insert, Space};
+    use snipecad_doc::{Attrib, Common, Insert, Space};
     let mut drawing = Drawing::default();
     drawing.layer_mut("0").unwrap().color = Color::Index(3);
     drawing.ensure_layer("Frame");
@@ -639,21 +639,21 @@ fn bylayer_attribute_explicitly_on_layer_zero_uses_that_layer() {
 
 #[test]
 fn colors_of_proxy_graphics_and_dimension_blocks_are_collected() {
-    use cadcraft_doc::{Block, Common, Dimension, Entity, Handle, Line, Space, Unknown};
+    use snipecad_doc::{Block, Common, Dimension, Entity, Handle, Line, Space, Unknown};
     use std::sync::Arc;
-    let true_line = |handle: u64, rgb: cadcraft_color::Rgb| {
-        let mut e = Entity::new(Handle(handle), EntityKind::Line(Line { a: cadcraft_geom::Vec3::ZERO, b: cadcraft_geom::Vec3::new(1.0, 0.0, 0.0) }));
+    let true_line = |handle: u64, rgb: snipecad_color::Rgb| {
+        let mut e = Entity::new(Handle(handle), EntityKind::Line(Line { a: snipecad_geom::Vec3::ZERO, b: snipecad_geom::Vec3::new(1.0, 0.0, 0.0) }));
         e.common.color = Color::True(rgb);
         e
     };
     let mut drawing = Drawing::default();
     // A proxy drawn in colour 7 whose graphics hold a true colour.
     let proxy =
-        Unknown { dxf_type: "ACAD_PROXY_ENTITY".into(), tags: Vec::new(), graphics: vec![true_line(0x900, cadcraft_color::Rgb(0x34, 0x78, 0xB6))] };
+        Unknown { dxf_type: "ACAD_PROXY_ENTITY".into(), tags: Vec::new(), graphics: vec![true_line(0x900, snipecad_color::Rgb(0x34, 0x78, 0xB6))] };
     drawing.add(&Space::Model, Common::default(), EntityKind::Unknown(proxy)).unwrap();
     // A dimension in colour 7 whose block holds another one, and a block that refers to itself.
     let mut block = Block::new("*D1");
-    block.entities.push(true_line(0x901, cadcraft_color::Rgb(0xBF, 0x14, 0x60)));
+    block.entities.push(true_line(0x901, snipecad_color::Rgb(0xBF, 0x14, 0x60)));
     drawing.blocks.insert("*D1".into(), Arc::new(block));
     let dimension: Dimension = serde_json::from_value(json!({
         "kind": "aligned", "defpt": [0, 0, 0], "textMid": [0, 0, 0], "block": "*D1"
@@ -673,7 +673,7 @@ fn colors_of_proxy_graphics_and_dimension_blocks_are_collected() {
 
 #[test]
 fn picking_index_color_7_for_a_style_stores_black() {
-    assert_eq!(picked_rgb(Color::Index(7)), cadcraft_color::Rgb(0, 0, 0));
+    assert_eq!(picked_rgb(Color::Index(7)), snipecad_color::Rgb(0, 0, 0));
     assert_eq!(picked_rgb(Color::Index(1)), aci_rgb(1));
-    assert_eq!(picked_rgb(Color::True(cadcraft_color::Rgb(1, 2, 3))), cadcraft_color::Rgb(1, 2, 3));
+    assert_eq!(picked_rgb(Color::True(snipecad_color::Rgb(1, 2, 3))), snipecad_color::Rgb(1, 2, 3));
 }

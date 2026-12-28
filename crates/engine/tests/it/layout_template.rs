@@ -2,16 +2,16 @@
 //! open drawing with their page setup, objects and the named objects they use, read from real DXF
 //! and DWG files.
 
-use cadcraft_engine::doc::{Drawing, Entity, EntityKind, Layout, PlotStyleTable, RawTag, Space, Ucs, Viewport};
-use cadcraft_engine::{Input, Session};
-use cadcraft_geom::Vec3;
+use snipecad_engine::doc::{Drawing, Entity, EntityKind, Layout, PlotStyleTable, RawTag, Space, Ucs, Viewport};
+use snipecad_engine::{Input, Session};
+use snipecad_geom::Vec3;
 use serde_json::{Value, json};
 
 use crate::temp_dir::TempDir;
 
 fn hooks() {
     #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     // One set for the whole test binary, plotting included: the first one installed stays.
     crate::refedit_xref::hooks();
 }
@@ -146,7 +146,7 @@ fn names_in_use_keep_this_drawings_definitions_and_one_undo_takes_all_back() {
     assert_eq!(all[2..4], ["a1 sheet", "Layout1 (2)"], "{all:?}");
     assert_eq!(all.last().unwrap(), "A3 Sheet");
     assert!(all.contains(&"A1 Sheet (2)".to_string()), "{all:?}");
-    assert_eq!(d.layer("TITLE").unwrap().color, cadcraft_engine::doc::color::Color::Index(5));
+    assert_eq!(d.layer("TITLE").unwrap().color, snipecad_engine::doc::color::Color::Index(5));
 
     // The same file again: the group's name is taken, so its copy has none.
     run(&mut s, "layout.template", json!({ "path": path, "layouts": "A1*" }));
@@ -171,7 +171,7 @@ fn a_layout_means_the_same_in_a_drawing_with_other_settings() {
     src.ucss.push(axes.clone());
     src.plot_style_tables.push(PlotStyleTable::color_dependent("office.ctb", "", |_| None));
     let sheet = Space::Paper("Layout1".into());
-    let point = |x: f64| EntityKind::Point(cadcraft_engine::doc::Point { p: Vec3::new(x, 0.0, 0.0), angle: 0.0 });
+    let point = |x: f64| EntityKind::Point(snipecad_engine::doc::Point { p: Vec3::new(x, 0.0, 0.0), angle: 0.0 });
     let a = src.add(&sheet, Default::default(), point(1.0)).unwrap();
     let b = src.add(&sheet, Default::default(), point(2.0)).unwrap();
     let gone = src.add(&Space::Model, Default::default(), point(3.0)).unwrap();
@@ -183,8 +183,8 @@ fn a_layout_means_the_same_in_a_drawing_with_other_settings() {
         let tag = |code, value: String| RawTag { code, value };
         e.common.xdata = vec![tag(1001, "OFFICE".into()), tag(1005, b.hex()), tag(1005, gone.hex())];
     });
-    let bytes = cadcraft_io::write(&src, "office.dxf").unwrap();
-    let data = cadcraft_engine::cmd::file::base64_encode(&bytes);
+    let bytes = snipecad_io::write(&src, "office.dxf").unwrap();
+    let data = snipecad_engine::cmd::file::base64_encode(&bytes);
 
     let mut s = Session::new();
     assert_eq!(s.doc().unwrap().header.i64("MEASUREMENT", 0), 0, "an inch drawing");
@@ -192,7 +192,7 @@ fn a_layout_means_the_same_in_a_drawing_with_other_settings() {
     assert_eq!(r["layouts"][0]["name"], json!("Layout1 (2)"));
     let d = s.doc().unwrap();
     let l = d.layout("Layout1 (2)").unwrap();
-    assert_eq!(cadcraft_render::paper::page_unit_mm(d, &l.page), 1.0, "still a sheet in millimetres");
+    assert_eq!(snipecad_render::paper::page_unit_mm(d, &l.page), 1.0, "still a sheet in millimetres");
     assert_eq!(l.ucs.as_ref().map(|u| (u.name.as_str(), u.origin)), Some(("SITE", axes.origin)));
     assert!(d.ucss.iter().any(|u| u.name == "SITE"));
     let points = of_kind(l, |k| matches!(k, EntityKind::Point(_)));
@@ -271,11 +271,11 @@ fn a_listing_or_a_refusal_changes_nothing() {
 #[test]
 fn images_and_xrefs_are_found_from_the_templates_folder() {
     hooks();
-    cadcraft_engine::cmd::file::set_image_decoder(|bytes| cadcraft_io::raster::decode(bytes).map_err(|e| e.to_string()));
+    snipecad_engine::cmd::file::set_image_decoder(|bytes| snipecad_io::raster::decode(bytes).map_err(|e| e.to_string()));
     let dir = TempDir::new("layout-template");
     std::fs::create_dir_all(dir.path_str("office")).unwrap();
     std::fs::create_dir_all(dir.path_str("job")).unwrap();
-    let logo = cadcraft_io::raster::encode_png(&cadcraft_engine::doc::Raster::new(2, 1, vec![255; 8]).unwrap()).unwrap();
+    let logo = snipecad_io::raster::encode_png(&snipecad_engine::doc::Raster::new(2, 1, vec![255; 8]).unwrap()).unwrap();
     dir.file("office/logo.png", &logo);
     let mut stamp = Session::new();
     run(&mut stamp, "circle", json!({ "center": [0, 0], "radius": 3 }));
@@ -299,7 +299,7 @@ fn images_and_xrefs_are_found_from_the_templates_folder() {
     let image = l.entities.iter().find_map(|e| if let EntityKind::Image(i) = &e.kind { Some(i.path.clone()) } else { None }).unwrap();
     assert!(d.rasters.get(&image).is_some(), "{image}: {r}");
     let stamp = d.block("stamp").unwrap();
-    assert_eq!((stamp.xref_status, stamp.entities.iter().count()), (cadcraft_engine::doc::XrefStatus::Loaded, 2), "{r}");
+    assert_eq!((stamp.xref_status, stamp.entities.iter().count()), (snipecad_engine::doc::XrefStatus::Loaded, 2), "{r}");
     let shown = stamp.entities.iter().find_map(|e| if let EntityKind::Image(i) = &e.kind { Some(i.path.clone()) } else { None }).unwrap();
     assert!(d.rasters.get(&shown).is_some(), "the xref's picture {shown}: {r}");
     assert_eq!(r["notes"].as_array().unwrap().iter().filter(|n| n.as_str().unwrap().contains("instead")).count(), 0, "{r}");
@@ -309,7 +309,7 @@ fn images_and_xrefs_are_found_from_the_templates_folder() {
     run(&mut s, "open", json!({ "path": job }));
     let d = s.doc().unwrap();
     assert!(d.rasters.get(&image).is_some());
-    assert_eq!(d.block("stamp").unwrap().xref_status, cadcraft_engine::doc::XrefStatus::Loaded);
+    assert_eq!(d.block("stamp").unwrap().xref_status, snipecad_engine::doc::XrefStatus::Loaded);
 }
 
 /// The layers of an xref on the sheet keep the settings the template has for them, also when the xref has to get
@@ -354,7 +354,7 @@ fn the_layers_of_an_xref_keep_the_templates_settings() {
         let layer = |x: &str, n: &str| d.layer(&format!("{x}|{n}")).unwrap_or_else(|| panic!("{x}|{n}: {r}")).clone();
         assert!(layer(&xref, "Guides").frozen);
         let frame = layer(&xref, "Frame");
-        assert_eq!((frame.color, frame.linetype.as_str()), (cadcraft_engine::doc::color::Color::Index(6), "HIDDEN"));
+        assert_eq!((frame.color, frame.linetype.as_str()), (snipecad_engine::doc::color::Color::Index(6), "HIDDEN"));
         assert!(d.linetype("HIDDEN").is_some());
         let of_sheet = l.entities.iter().filter_map(|e| if let EntityKind::Viewport(v) = &e.kind { Some(&v.frozen_layers) } else { None });
         assert_eq!(of_sheet.flatten().collect::<Vec<_>>(), [&format!("{xref}|Text")]);
@@ -612,11 +612,11 @@ fn a_file_of_the_same_name_shown_instead_is_reported() {
 #[test]
 fn a_file_shown_instead_is_not_reported_for_a_block_nothing_shows() {
     hooks();
-    cadcraft_engine::cmd::file::set_image_decoder(|bytes| cadcraft_io::raster::decode(bytes).map_err(|e| e.to_string()));
+    snipecad_engine::cmd::file::set_image_decoder(|bytes| snipecad_io::raster::decode(bytes).map_err(|e| e.to_string()));
     let dir = TempDir::new("layout-template");
     std::fs::create_dir_all(dir.path_str("office")).unwrap();
     std::fs::create_dir_all(dir.path_str("job")).unwrap();
-    let logo = cadcraft_io::raster::encode_png(&cadcraft_engine::doc::Raster::new(2, 1, vec![255; 8]).unwrap()).unwrap();
+    let logo = snipecad_io::raster::encode_png(&snipecad_engine::doc::Raster::new(2, 1, vec![255; 8]).unwrap()).unwrap();
     dir.file("job/logo.png", &logo);
     let mut office = Session::new();
     let path = save(&mut office, &dir, "office/office.dxf");
@@ -653,8 +653,8 @@ fn a_file_shown_instead_is_not_reported_for_a_block_nothing_shows() {
 /// parameters are the file's, are left out and reported.
 #[test]
 fn fields_and_geometric_constraints_come_along() {
-    use cadcraft_engine::doc::foreign::{ForeignExtra, ForeignObject};
-    use cadcraft_engine::doc::{ConstraintKind, Handle};
+    use snipecad_engine::doc::foreign::{ForeignExtra, ForeignObject};
+    use snipecad_engine::doc::{ConstraintKind, Handle};
     hooks();
     let mut office = office();
     run(&mut office, "layout.set", json!({ "name": "A3 Sheet" }));
@@ -695,7 +695,7 @@ fn fields_and_geometric_constraints_come_along() {
 
     // Into a drawing of its own, then through a file: what is kept must be fit to save.
     let dir = TempDir::new("layout-template");
-    let bytes = cadcraft_io::write(&src, "fields.dxf").unwrap();
+    let bytes = snipecad_io::write(&src, "fields.dxf").unwrap();
     let path = dir.file("fields.dxf", &bytes);
     let mut s = Session::new();
     let r = run(&mut s, "layout.template", json!({ "path": path, "layouts": ["A3 Sheet"] }));
@@ -716,7 +716,7 @@ fn fields_and_geometric_constraints_come_along() {
         [of(d.foreign.entities[&text].xdict), of(d.foreign.records[&key].xdict)]
     };
     assert_eq!(fields(d), ["AcVar Date", "AcVar Project"]);
-    let again = cadcraft_io::read(&cadcraft_io::write(d, "job.dxf").unwrap(), "job.dxf").unwrap();
+    let again = snipecad_io::read(&snipecad_io::write(d, "job.dxf").unwrap(), "job.dxf").unwrap();
     assert_eq!(fields(&again), ["AcVar Date", "AcVar Project"]);
     for d in [d, &again] {
         let text = of_kind(d.layout("A3 Sheet").unwrap(), |k| matches!(k, EntityKind::Text(_)))[0].handle;

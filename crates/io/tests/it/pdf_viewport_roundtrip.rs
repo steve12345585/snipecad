@@ -1,9 +1,9 @@
 //! A viewport changes the length of a model-space line on paper, not its lineweight (#4487).
 
-use cadcraft_color::Color;
-use cadcraft_doc::{Common, Drawing, EntityKind, Layer, Layout, Line, Lineweight, PageSetup, Space, Viewport};
-use cadcraft_geom::{Vec2, Vec3};
-use cadcraft_io::{PdfOptions, SaveOptions, Version, pdf, read, write_with};
+use snipecad_color::Color;
+use snipecad_doc::{Common, Drawing, EntityKind, Layer, Layout, Line, Lineweight, PageSetup, Space, Viewport};
+use snipecad_geom::{Vec2, Vec3};
+use snipecad_io::{PdfOptions, SaveOptions, Version, pdf, read, write_with};
 
 use crate::pdf_read;
 
@@ -82,7 +82,7 @@ fn assert_plot(d: &Drawing, layout: &Space, denominator: f64, route: &str) {
 #[test]
 fn viewport_plot_keeps_scale_and_lineweight_through_dwg() {
     // This test converts only its own synthetic drawings, not external input.
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let layout = Space::Paper("SHEET".into());
     let opts = SaveOptions { version: Some(Version::R2018), binary: false };
     let roundtrip = |d: &Drawing, name: &str| read(&write_with(d, name, &opts).unwrap(), name).unwrap();

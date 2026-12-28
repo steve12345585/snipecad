@@ -1,6 +1,6 @@
 use super::text::linear_text;
 use super::{DimConfig, DimGeometry, DimKind, LineRole, Vec2, ext_line, readable, split_below};
-use cadcraft_geom::{Line, line_line};
+use snipecad_geom::{Line, line_line};
 
 struct LinearDimState {
     p1: Vec2,
@@ -76,10 +76,10 @@ pub(super) fn clear_placed_text(
     mid: &mut Vec2,
     angle: f64,
     placement: LinearPlacement,
-    layout: &cadcraft_fonts::MTextLayout,
+    layout: &snipecad_fonts::MTextLayout,
     fill_glyphs: bool,
 ) {
-    use cadcraft_geom::Bounds2;
+    use snipecad_geom::Bounds2;
 
     let LinearPlacement { origin: a, direction: u, offset: automatic } = placement;
     let n = u.perp();
@@ -446,7 +446,7 @@ fn draw_linear_lines(config: &DimConfig<'_>, g: &mut DimGeometry, state: &Linear
     if let Some([from, corner, end]) = state.leader {
         g.text_leader = Some((from, end));
         g.dim(vec![from, corner]);
-        if corner.dist(end) > cadcraft_geom::EPS {
+        if corner.dist(end) > snipecad_geom::EPS {
             g.dim(vec![corner, end]);
         }
     } else if (d.user_text_pos || state.moved) && st.text_move == 1 && state.has_text {

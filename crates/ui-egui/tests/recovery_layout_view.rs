@@ -9,11 +9,11 @@
 #[path = "support/temp_dir.rs"]
 mod temp_dir;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
-use cadcraft_engine::doc::{Common, Drawing, EntityKind, Layer, Layout, Line, Space, Viewport};
-use cadcraft_engine::geom::Vec3;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::{Common, Drawing, EntityKind, Layer, Layout, Line, Space, Viewport};
+use snipecad_engine::geom::Vec3;
+use snipecad_ui_egui::{CadApp, Services};
 use std::time::{Duration, Instant};
 use temp_dir::TempDir;
 
@@ -64,7 +64,7 @@ fn install_io() {
 
 fn context() -> egui::Context {
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     ctx
 }
 
@@ -170,7 +170,7 @@ fn opening_a_drawing_saved_on_a_layout_shows_its_sheet_view_on_the_first_frame()
 #[test]
 fn recovering_a_layout_drawing_keeps_a_read_sheet_view_and_fits_a_derived_one() {
     install_io();
-    let dir = std::env::temp_dir().join(format!("cadcraft-recovery-layout-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-recovery-layout-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("Sheet.dxf_1-a_3.sv$"), b"sheet\nEOF\n").unwrap();

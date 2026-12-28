@@ -1,10 +1,10 @@
 //! Quick Properties keeps a field's unconfirmed text with the drawing it was typed in, and applies it
 //! to the object it was typed for when a click picks another one (#4998).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::geom::Vec2;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, vec2};
 use egui_kittest::Harness;
@@ -38,7 +38,7 @@ fn text_typed_in_one_drawing_never_reaches_another() {
     let mut h = Harness::builder().with_size(vec2(1200.0, 900.0)).with_accessibility_check(false).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(ui.ctx());
-            cadcraft_ui_egui::quick::quick_properties(app, ui.ctx());
+            snipecad_ui_egui::quick::quick_properties(app, ui.ctx());
         },
         app,
     );
@@ -80,7 +80,7 @@ fn circle_and_line() -> (Harness<'static, CadApp>, String, String) {
     app.run("zoom", json!({ "mode": "extents" })).unwrap();
     app.run("select", json!({ "handles": [circle] })).unwrap();
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1500.0, 1100.0))
         .with_accessibility_check(false)
         .build_ui_state(

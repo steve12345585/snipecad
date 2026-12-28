@@ -563,7 +563,7 @@ fn hex_list(hs: impl Iterator<Item = Handle>, n: usize) -> String {
 /// 1005). A file's objects can be renumbered on save (gap FF7), so a handle compares equal to
 /// any other handle; only a reference that became null (or stopped being null) counts.
 fn is_handle_code(code: i32) -> bool {
-    matches!(code, 5 | 105) || cadcraft_doc::foreign::is_handle_group(code)
+    matches!(code, 5 | 105) || snipecad_doc::foreign::is_handle_group(code)
 }
 
 fn null_handle(v: &str) -> bool {
@@ -791,15 +791,15 @@ fn compare_store(name: &str, sa: &EntityStore, sb: &EntityStore, ctx: &Ctx, move
 /// change only when toggling that bit accounts for the entire hatch difference. A loop
 /// sampled from an elliptic or spline edge is not reclassified: its exact curve was
 /// already approximated when it was read.
-fn hatch_representation_only(a: &cadcraft_doc::Hatch, b: &cadcraft_doc::Hatch, n: &Norm) -> bool {
+fn hatch_representation_only(a: &snipecad_doc::Hatch, b: &snipecad_doc::Hatch, n: &Norm) -> bool {
     const POLYLINE: i64 = 2;
     if a.loops.len() != b.loops.len() {
         return false;
     }
     let mut changed = false;
     for (x, y) in a.loops.iter().zip(&b.loops) {
-        if x.boundary_flags.is_some_and(|f| f & cadcraft_doc::HatchLoop::SAMPLED_CURVE != 0)
-            || y.boundary_flags.is_some_and(|f| f & cadcraft_doc::HatchLoop::SAMPLED_CURVE != 0)
+        if x.boundary_flags.is_some_and(|f| f & snipecad_doc::HatchLoop::SAMPLED_CURVE != 0)
+            || y.boundary_flags.is_some_and(|f| f & snipecad_doc::HatchLoop::SAMPLED_CURVE != 0)
         {
             return false;
         }

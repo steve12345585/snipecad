@@ -31,7 +31,7 @@ fn line(x: f64) -> EntityKind {
 
 /// A dimension drawn by `block`.
 fn dim(block: &str) -> EntityKind {
-    use cadcraft_engine::doc::{DimKind, Dimension};
+    use snipecad_engine::doc::{DimKind, Dimension};
     EntityKind::Dimension(Dimension {
         kind: DimKind::Linear { rotation: 0.0 },
         defpt: Vec3::new(15.0, 5.0, 0.0),
@@ -1197,7 +1197,7 @@ fn a_link_into_a_block_too_deep_to_compare_names_no_other_object() {
 /// A chain of blocks as deep as COMPARE reads, `B0` to the last, which holds `last`. Returns the
 /// last block's name.
 fn deep_chain(d: &mut Drawing, last: EntityKind) -> String {
-    use cadcraft_engine::doc::MAX_BLOCK_DEPTH;
+    use snipecad_engine::doc::MAX_BLOCK_DEPTH;
     for k in 0..=MAX_BLOCK_DEPTH {
         let kind = if k == MAX_BLOCK_DEPTH { last.clone() } else { EntityKind::Insert(insert(&format!("B{}", k + 1))) };
         let mut b = Block::new(&format!("B{k}"));
@@ -1251,7 +1251,7 @@ fn the_order_of_references_to_a_deep_chain_makes_no_difference() {
 /// for the blocks after it.
 #[test]
 fn a_large_block_at_many_depths_leaves_the_next_block_to_be_compared() {
-    use cadcraft_engine::doc::MAX_BLOCK_DEPTH;
+    use snipecad_engine::doc::MAX_BLOCK_DEPTH;
     let drawing = |end: f64| {
         let mut d = Drawing::new_metric();
         deep_chain(&mut d, line(1.0));

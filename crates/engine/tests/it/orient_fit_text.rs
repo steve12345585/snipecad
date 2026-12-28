@@ -1,9 +1,9 @@
 //! TORIENT turns texts upright about their own middles; TEXTFIT fits a text between two points by
 //! its width factor (#4895).
 
-use cadcraft_doc::{Drawing, EntityKind, HAlign, Handle, MText, MultilineAttrib, Text};
-use cadcraft_engine::Session;
-use cadcraft_geom::{Bounds2, Vec2, Vec3};
+use snipecad_doc::{Drawing, EntityKind, HAlign, Handle, MText, MultilineAttrib, Text};
+use snipecad_engine::Session;
+use snipecad_geom::{Bounds2, Vec2, Vec3};
 use serde_json::{Value, json};
 
 fn made(s: &mut Session, cmd: &str, p: Value) -> Handle {
@@ -49,11 +49,11 @@ fn bounds(points: impl Iterator<Item = Vec2>) -> Bounds2 {
 
 /// What the TEXT draws.
 fn ink(d: &Drawing, t: &Text) -> Bounds2 {
-    bounds(cadcraft_render::place_text_entity(d, t, &t.value).0.strokes.into_iter().flatten())
+    bounds(snipecad_render::place_text_entity(d, t, &t.value).0.strokes.into_iter().flatten())
 }
 
 fn mink(d: &Drawing, m: &MText) -> Bounds2 {
-    bounds(cadcraft_render::layout_mtext_entity(d, m).strokes.into_iter().flatten())
+    bounds(snipecad_render::layout_mtext_entity(d, m).strokes.into_iter().flatten())
 }
 
 fn degrees(t: f64) -> f64 {
@@ -145,10 +145,10 @@ fn torient_turns_slanted_text_and_text_between_two_points_in_one_place() {
 #[test]
 fn vertical_text_turns_in_place_and_is_not_fitted() {
     // Of our own making: a dual font whose C is a line 6 up, drawn 8 lower in vertical text.
-    let font = "*0,4,cadcraft vertical test\n6,2,2,0\n*67,12,UCC\n2,14,8,(0,-8),1,064,2,14,8,(0,-6),040,0\n";
-    cadcraft_fonts::shx::register("cadcraft-orient-vertical.shx", &cadcraft_fonts::shx::compile(font).unwrap()).unwrap();
+    let font = "*0,4,snipecad vertical test\n6,2,2,0\n*67,12,UCC\n2,14,8,(0,-8),1,064,2,14,8,(0,-6),040,0\n";
+    snipecad_fonts::shx::register("snipecad-orient-vertical.shx", &snipecad_fonts::shx::compile(font).unwrap()).unwrap();
     let mut s = Session::new();
-    let style = cadcraft_doc::TextStyle { name: "Down".into(), font: "cadcraft-orient-vertical.shx".into(), vertical: true, ..Default::default() };
+    let style = snipecad_doc::TextStyle { name: "Down".into(), font: "snipecad-orient-vertical.shx".into(), vertical: true, ..Default::default() };
     s.doc_mut().unwrap().text_styles.push(style);
     let mut hs = Vec::new();
     for justify in ["L", "MC", "TR"] {
@@ -214,10 +214,10 @@ fn torient_turns_mtext_about_its_lines_and_attributes_each_by_itself() {
 /// Where the text starts and ends along itself, as the FIT justification measures it.
 fn span(s: &Session, h: Handle) -> (Vec2, f64) {
     let (d, t) = (s.doc().unwrap(), text(s, h));
-    let f = cadcraft_render::fitted_text_entity(d, t, &t.value);
+    let f = snipecad_render::fitted_text_entity(d, t, &t.value);
     let left =
-        Text { halign: HAlign::Left, valign: cadcraft_doc::VAlign::Baseline, align_pt: None, insert: Vec3::new(0.0, 0.0, 0.0), rotation: 0.0, ..f };
-    (ink(d, t).min, cadcraft_render::place_text_entity(d, &left, &t.value).0.width)
+        Text { halign: HAlign::Left, valign: snipecad_doc::VAlign::Baseline, align_pt: None, insert: Vec3::new(0.0, 0.0, 0.0), rotation: 0.0, ..f };
+    (ink(d, t).min, snipecad_render::place_text_entity(d, &left, &t.value).0.width)
 }
 
 #[test]

@@ -4,9 +4,9 @@
 
 use std::hash::{Hash, Hasher};
 
-use cadcraft_color::Color;
-use cadcraft_doc::{Drawing, MAX_MLINE_ELEMENTS, MLineCaps, MLineElement, MLineStyle, STANDARD_MLINE_STYLE};
-use cadcraft_engine::cmd::{mline_style_in_use, usable_mline_style_name};
+use snipecad_color::Color;
+use snipecad_doc::{Drawing, MAX_MLINE_ELEMENTS, MLineCaps, MLineElement, MLineStyle, STANDARD_MLINE_STYLE};
+use snipecad_engine::cmd::{mline_style_in_use, usable_mline_style_name};
 use egui::{RichText, vec2};
 use serde_json::{Map, Value, json};
 
@@ -26,7 +26,7 @@ struct State {
     after_ok: Option<String>,
     /// Why the last command or typed value was refused.
     error: Option<String>,
-    /// The drawing the pages were opened on ([`cadcraft_engine::DocState::uid`]).
+    /// The drawing the pages were opened on ([`snipecad_engine::DocState::uid`]).
     doc: u64,
 }
 
@@ -521,8 +521,8 @@ fn preview(ui: &mut egui::Ui, d: &Drawing, style: &MLineStyle, size: egui::Vec2)
         .accessible_name(crate::tf!("Preview of: {style}", style = style.name));
 }
 
-fn sample(d: &Drawing, style: MLineStyle, linetype_scale: f64) -> Option<cadcraft_engine::Session> {
-    let mut s = cadcraft_engine::Session::new();
+fn sample(d: &Drawing, style: MLineStyle, linetype_scale: f64) -> Option<snipecad_engine::Session> {
+    let mut s = snipecad_engine::Session::new();
     let width = Some(style.max_offset() - style.min_offset()).filter(|w| w.is_finite() && *w > 1e-9).unwrap_or(1.0);
     let name = style.name.clone();
     let doc = s.doc_mut().ok()?;

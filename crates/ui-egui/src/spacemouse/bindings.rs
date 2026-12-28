@@ -78,7 +78,7 @@ pub fn deserialize_buttons<'de, D: Deserializer<'de>>(deserializer: D) -> Result
 pub fn bindable_commands() -> &'static [(&'static str, &'static str)] {
     static LIST: OnceLock<Vec<(&'static str, &'static str)>> = OnceLock::new();
     LIST.get_or_init(|| {
-        let mut list: Vec<_> = cadcraft_engine::command_specs()
+        let mut list: Vec<_> = snipecad_engine::command_specs()
             .iter()
             .map(|c| (c.id, c.label))
             .chain(crate::menus::UI_COMMANDS.iter().map(|c| (c.0, c.1)))
@@ -101,7 +101,7 @@ fn is_bindable(id: &str) -> bool {
     if matches!(id, "ui.quit" | "ui.noop") || id.starts_with("ui.recent.") {
         return false;
     }
-    cadcraft_engine::find_command(id).is_some() || crate::menus::is_ui_command(id)
+    snipecad_engine::find_command(id).is_some() || crate::menus::is_ui_command(id)
 }
 
 /// Checks the nesting depth and size of `value` without recursing past the caps or serialising it.

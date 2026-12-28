@@ -52,7 +52,7 @@ fn dimtedit_moves_justifies_rotates_and_homes_typed_text() {
 
 /// The text position the dimension is drawn with.
 fn text_pos(s: &Session) -> Vec2 {
-    cadcraft_engine::render::dimension_in(s.doc().unwrap(), &the_dim(s)).text_pos
+    snipecad_engine::render::dimension_in(s.doc().unwrap(), &the_dim(s)).text_pos
 }
 
 #[test]
@@ -140,9 +140,9 @@ fn home_restores_text_inside_across_dxf_roundtrip() {
     use serde_json::json;
 
     let reopen_dxf = |s: &Session| {
-        let dxf = cadcraft_io::write_dxf(s.doc().unwrap());
+        let dxf = snipecad_io::write_dxf(s.doc().unwrap());
         let mut reopened = Session::new();
-        reopened.open_drawing(cadcraft_io::read_dxf(dxf.as_bytes()).unwrap(), "roundtrip.dxf", None);
+        reopened.open_drawing(snipecad_io::read_dxf(dxf.as_bytes()).unwrap(), "roundtrip.dxf", None);
         (dxf, reopened)
     };
     let inside = |s: &Session| (0.0..1.0).contains(&text_pos(s).x);
@@ -191,11 +191,11 @@ fn home_restores_text_inside_across_dxf_roundtrip() {
     let h = s.doc().unwrap().model.last().unwrap().handle.hex();
     s.execute("dimoverride", &json!({ "handles": [&h], "textInside": true })).unwrap();
     s.script("dimtedit 0.5,1 l\n").unwrap();
-    let dxf = cadcraft_io::write_dxf(s.doc().unwrap());
+    let dxf = snipecad_io::write_dxf(s.doc().unwrap());
     let edited = dxf.replacen("1070\r\n174\r\n1070\r\n1\r\n", "1070\r\n174\r\n1070\r\n0\r\n", 1);
     assert_ne!(edited, dxf);
     let mut reopened = Session::new();
-    reopened.open_drawing(cadcraft_io::read_dxf(edited.as_bytes()).unwrap(), "edited.dxf", None);
+    reopened.open_drawing(snipecad_io::read_dxf(edited.as_bytes()).unwrap(), "edited.dxf", None);
     reopened.script("dimtedit 0.5,1 h\n").unwrap();
     let dm = the_dim(&reopened);
     assert!(!inside(&reopened) && dm.overrides.get("textInside") == Some(&json!(false)), "{:?}", dm.overrides);
@@ -229,7 +229,7 @@ fn dim_by_handle(s: &Session, hex: &str) -> Dimension {
 }
 
 fn text_pos_of(s: &Session, hex: &str) -> Vec2 {
-    cadcraft_engine::render::dimension_in(s.doc().unwrap(), &dim_by_handle(s, hex)).text_pos
+    snipecad_engine::render::dimension_in(s.doc().unwrap(), &dim_by_handle(s, hex)).text_pos
 }
 
 #[test]

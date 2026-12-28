@@ -1,14 +1,14 @@
 //! EXPLODE of a block reference whose X and Y scales differ leaves the references nested in its
 //! block drawn as they were, not scaled evenly by the mean of the two scales.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Drawing, EntityKind, Handle, Space};
-use cadcraft_geom::Vec2;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Drawing, EntityKind, Handle, Space};
+use snipecad_geom::Vec2;
 use serde_json::{Value, json};
 
 /// The strokes of the model, in an order that doesn't depend on the order of its objects.
 fn strokes(d: &Drawing) -> Vec<Vec2> {
-    let list = cadcraft_render::build(d, &Space::Model, &cadcraft_render::Options::default());
+    let list = snipecad_render::build(d, &Space::Model, &snipecad_render::Options::default());
     let mut pts: Vec<Vec2> = list.prims.iter().flat_map(|p| list.points(p).to_vec()).collect();
     let key = |p: &Vec2| ((p.x * 1e4).round(), (p.y * 1e4).round());
     pts.sort_by(|a, b| key(a).partial_cmp(&key(b)).unwrap());
@@ -84,7 +84,7 @@ fn skewed_nested_references_are_shared_and_saved() {
     let blocks = model_blocks(&s);
     assert!(blocks.len() == 2 && blocks[0] == blocks[1], "{blocks:?}");
     s.execute("purge", &json!({})).unwrap();
-    let d = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+    let d = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
     assert_drawn_alike(&d, &expected, "saved");
 }
 

@@ -1,6 +1,6 @@
 //! TCASE: change the case of the letters of the selected texts.
 
-use cadcraft_doc::{Drawing, EntityKind, Handle};
+use snipecad_doc::{Drawing, EntityKind, Handle};
 use serde_json::Value;
 
 use super::{LeftOut, Markup, Piece, Scan, Shown, Slot, attmode_of, attributes, commit, report, result, symbol_font};
@@ -133,7 +133,7 @@ fn change_kind(d: &Drawing, kind: &mut EntityKind, attmode: i64, case: Case) -> 
             changed
         }
         EntityKind::Table(t) => {
-            let style = cadcraft_render::table_style_of(d, t);
+            let style = snipecad_render::table_style_of(d, t);
             let places = t.cells.iter().enumerate().flat_map(|(r, row)| (0..row.len()).map(move |c| (r, c)));
             let in_symbols: Vec<bool> = places.map(|(r, c)| symbols(&style.cell_style(t.cell_style_name(r, c)).text_style)).collect();
             let cells = t.cells.iter_mut().flatten().zip(in_symbols).filter(|(c, _)| c.formula.is_none());

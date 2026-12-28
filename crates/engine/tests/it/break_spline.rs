@@ -1,9 +1,9 @@
 //! BREAKATPOINT, and BREAK at one point, split an open spline into two splines that meet at the
 //! point and together follow the original curve (#3775); a point at an end is refused as before.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::geom::{Line, Spline, Vec2};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::geom::{Line, Spline, Vec2};
 use serde_json::{Value, json};
 
 fn handle(v: &Value) -> Handle {
@@ -72,8 +72,8 @@ fn breakatpoint_splits_an_open_fit_spline_at_a_fit_point() {
     assert_split_keeps_the_curve(&orig, &splines(&s), Vec2::new(50.0, 65.0));
 
     // Saved and read back, the drawing still holds the two splines meeting at the point.
-    let text = cadcraft_io::write_dxf(s.doc().unwrap());
-    let read = cadcraft_io::read_dxf(text.as_bytes()).unwrap();
+    let text = snipecad_io::write_dxf(s.doc().unwrap());
+    let read = snipecad_io::read_dxf(text.as_bytes()).unwrap();
     let back: Vec<Spline> = read
         .model
         .iter()

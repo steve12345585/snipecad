@@ -368,7 +368,7 @@ fn a_dimension_on_an_arc_facing_down_names_the_ends_as_the_file_has_them() {
         }
         assert_eq!(refs.len(), 2, "{normal:?}");
 
-        let back = read_dxf(without_cadcraft_xdata(&text).as_bytes()).expect("read");
+        let back = read_dxf(without_snipecad_xdata(&text).as_bytes()).expect("read");
         assert_eq!(assoc_of(&back, h), links, "{normal:?}");
         let EntityKind::Arc(a) = &back.entity(arc).unwrap().kind else { panic!("the arc") };
         assert!((a.start - 0.0).abs() < 1e-9 && (a.end - std::f64::consts::FRAC_PI_2).abs() < 1e-9, "{normal:?}: {a:?}");

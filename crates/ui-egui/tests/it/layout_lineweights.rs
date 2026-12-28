@@ -2,14 +2,14 @@
 //! and to the zoom, also inside its viewports (#4621). In model space the width on screen does not
 //! follow the zoom.
 
-use cadcraft_color::Color;
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{
+use snipecad_color::Color;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{
     Common, Drawing, EndStyle, EntityKind, Line, Lineweight, LwPolyline, PlotStyle, PlotStyleTable, Space, Transparency, Viewport,
 };
-use cadcraft_engine::geom::{PolyVertex, Vec2, Vec3};
-use cadcraft_engine::render::Sheet;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::geom::{PolyVertex, Vec2, Vec3};
+use snipecad_engine::render::Sheet;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::epaint::{ClippedShape, ColorMode, PathStroke};
 use egui::{Color32, Shape, Stroke, vec2};
 use egui_kittest::Harness;
@@ -64,7 +64,7 @@ fn harness(gpu: Option<&egui_wgpu::RenderState>) -> Harness<'static, CadApp> {
     let mut app = CadApp::new(session, Services::default());
     app.canvas.zoom_pending = false;
     app.session.settings.lwdisplay = true;
-    let mut builder = Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0));
+    let mut builder = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0));
     if let Some(rs) = gpu {
         app.set_wgpu(rs, None);
         builder = builder.renderer(WgpuTestRenderer::from_render_state(rs.clone()));
@@ -179,7 +179,7 @@ fn the_gpu_canvas_shows_a_layouts_lineweights_as_they_plot() {
     };
     for mspace in [false, true] {
         // Two zooms the canvas uses one display list for.
-        let fonts = || (cadcraft_fonts::ttf::generation(), cadcraft_fonts::shx::generation());
+        let fonts = || (snipecad_fonts::ttf::generation(), snipecad_fonts::shx::generation());
         let before = fonts();
         let (far, far_zoom, far_keys) = view(mspace, canvas.height() / 32.0 * 1.9);
         let (close, close_zoom, close_keys) = view(mspace, canvas.height() / 32.0 * 1.1);

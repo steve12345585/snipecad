@@ -145,7 +145,7 @@ pub struct RawTag {
 ///
 /// The lock lives in `Common::xdata` rather than in an `Image` field so it is the entity's own
 /// data in every container, with no second store to keep in step.
-pub const IMAGE_LOCK_APP: &str = "CADCRAFT_IMAGE_LOCK";
+pub const IMAGE_LOCK_APP: &str = "SNIPECAD_IMAGE_LOCK";
 /// The group 1000 text of a locked image (version 1).
 pub const IMAGE_LOCK_PAYLOAD: &str = "v1:locked";
 

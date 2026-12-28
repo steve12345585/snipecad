@@ -2,9 +2,9 @@
 //! don't); edits wait for Apply, and leaving them asks first; the font is picked by family and
 //! style; Set Current, New, Rename and Delete.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::TextStyle;
-use cadcraft_ui_egui::{CadApp, Services, dialogs, menus};
+use snipecad_engine::Session;
+use snipecad_engine::doc::TextStyle;
+use snipecad_ui_egui::{CadApp, Services, dialogs, menus};
 use egui::accesskit::Role;
 use egui::{Key, vec2};
 use egui_kittest::Harness;
@@ -17,7 +17,7 @@ use names::font_with_names;
 
 #[test]
 fn style_typed_or_from_the_menu_opens_the_same_panel() {
-    use cadcraft_ui_egui::docking::Panel;
+    use snipecad_ui_egui::docking::Panel;
     let mut app = CadApp::new(Session::new(), Services::default());
     for typed in ["STYLE", "style", "ST"] {
         assert!(app.cmdline(typed).is_none(), "bare {typed} is not an error");
@@ -82,7 +82,7 @@ fn harness(setup: impl FnOnce(&mut CadApp), render: bool) -> Harness<'static, Ca
     let mut h = builder.build_ui_state(
         move |ui, app: &mut CadApp| {
             if render {
-                cadcraft_ui_egui::theme::apply(ui.ctx(), egui::Theme::Dark, false);
+                snipecad_ui_egui::theme::apply(ui.ctx(), egui::Theme::Dark, false);
             }
             app.logic(&ui.ctx().clone());
             dialogs::show(app, ui.ctx());
@@ -314,13 +314,13 @@ fn an_shx_style_font_is_not_shown_as_missing() {
 
 #[test]
 fn an_installed_shx_font_can_be_selected_and_applied() {
-    let name = "cadcraft-textstyle-picker.shx";
-    let bytes = cadcraft_fonts::shx::compile("*0,4,picker test\n6,2,0,0\n*65,4,A\n1,060,020,0\n").unwrap();
-    cadcraft_fonts::shx::register(name, &bytes).unwrap();
+    let name = "snipecad-textstyle-picker.shx";
+    let bytes = snipecad_fonts::shx::compile("*0,4,picker test\n6,2,0,0\n*65,4,A\n1,060,020,0\n").unwrap();
+    snipecad_fonts::shx::register(name, &bytes).unwrap();
     let mut h = dialog(|_| {});
-    h.get(by().role(Role::ComboBox).value(cadcraft_fonts::BUILTIN_FONT)).click();
+    h.get(by().role(Role::ComboBox).value(snipecad_fonts::BUILTIN_FONT)).click();
     h.run_steps(3);
-    type_into(&mut h, "", "cadcraft-textstyle-picker");
+    type_into(&mut h, "", "snipecad-textstyle-picker");
     click(&mut h, name);
     assert_ne!(style(&h, "Standard").font, name, "selection waits for Apply");
     click(&mut h, "Apply");
@@ -537,12 +537,12 @@ fn set_current_rename_and_delete() {
 
 #[test]
 fn fonts_are_picked_by_family_and_style() {
-    cadcraft_fonts::ttf::register("cadcraft-dialog-test.ttf", font_with_names("CADCraft Dialog Test", "Regular"));
-    cadcraft_fonts::ttf::register("cadcraft-dialog-test-bd.ttf", font_with_names("CADCraft Dialog Test", "Bold"));
+    snipecad_fonts::ttf::register("snipecad-dialog-test.ttf", font_with_names("CADCraft Dialog Test", "Regular"));
+    snipecad_fonts::ttf::register("snipecad-dialog-test-bd.ttf", font_with_names("CADCraft Dialog Test", "Bold"));
     let mut h = dialog(|app| {
         app.run("style", json!({ "name": "Missing", "font": "nowhere-to-be-found.ttf", "current": false })).unwrap();
     });
-    h.get(by().role(Role::ComboBox).value(cadcraft_fonts::BUILTIN_FONT)).click();
+    h.get(by().role(Role::ComboBox).value(snipecad_fonts::BUILTIN_FONT)).click();
     h.run_steps(3);
     type_into(&mut h, "", "dialog test");
     click(&mut h, "CADCraft Dialog Test");
@@ -550,16 +550,16 @@ fn fonts_are_picked_by_family_and_style() {
     h.run_steps(3);
     click(&mut h, "Bold");
     click(&mut h, "Apply");
-    assert_eq!(style(&h, "Standard").font, "cadcraft-dialog-test-bd.ttf");
+    assert_eq!(style(&h, "Standard").font, "snipecad-dialog-test-bd.ttf");
     // A font that isn't installed is shown as such.
     click(&mut h, "Missing");
     h.get(by().role(Role::ComboBox).value("nowhere-to-be-found.ttf (not installed)"));
 }
 
-/// With `CADCRAFT_TEXTSTYLE_SHOTS=<directory>`, pictures of the dialog to look at.
+/// With `SNIPECAD_TEXTSTYLE_SHOTS=<directory>`, pictures of the dialog to look at.
 #[test]
 fn pictures_of_the_dialog() {
-    let Some(directory) = std::env::var_os("CADCRAFT_TEXTSTYLE_SHOTS").map(std::path::PathBuf::from) else { return };
+    let Some(directory) = std::env::var_os("SNIPECAD_TEXTSTYLE_SHOTS").map(std::path::PathBuf::from) else { return };
     std::fs::create_dir_all(&directory).unwrap();
     let setup = |app: &mut CadApp| {
         app.run("style", json!({ "name": "Annotations", "annotative": true, "height": 0.125, "current": false })).unwrap();
@@ -657,7 +657,7 @@ fn retype(h: &mut Harness<'static, CadApp>, text: &str) {
 fn app_harness() -> Harness<'static, CadApp> {
     let app = CadApp::new(Session::new(), Services::default());
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         .allow_missing_glyphs()
         .build_ui_state(
@@ -681,7 +681,7 @@ fn the_keyboard_opens_the_panel_and_the_panel_takes_the_focus() {
     }
     h.run_steps(2);
     press(&mut h, Key::Enter);
-    assert!(h.state().ui.docking.layout().contains(&cadcraft_ui_egui::docking::Panel::TextStyles));
+    assert!(h.state().ui.docking.layout().contains(&snipecad_ui_egui::docking::Panel::TextStyles));
     assert!(h.state().ui.dialog.is_none());
     // The keyboard reaches the chosen style in the native panel.
     assert_eq!(focus_name(&h).as_deref(), Some("Standard"), "the panel takes the focus, on the chosen style");
@@ -886,7 +886,7 @@ fn tab_and_shift_tab_reach_every_control_without_a_trap() {
 
 #[test]
 fn the_keyboard_chooses_a_style_and_a_font_then_applies() {
-    cadcraft_fonts::ttf::register("cadcraft-keyboard-test.ttf", font_with_names("CADCraft Keyboard Test", "Regular"));
+    snipecad_fonts::ttf::register("snipecad-keyboard-test.ttf", font_with_names("CADCraft Keyboard Test", "Regular"));
     let mut h = dialog(|app| {
         app.run("style", json!({ "name": "Notes", "current": false })).unwrap();
     });
@@ -908,7 +908,7 @@ fn the_keyboard_chooses_a_style_and_a_font_then_applies() {
     // Apply from the keys.
     tab_to(&mut h, "Apply");
     press(&mut h, Key::Enter);
-    assert_eq!(style(&h, "Notes").font, "cadcraft-keyboard-test.ttf", "the font was applied to the chosen style");
+    assert_eq!(style(&h, "Notes").font, "snipecad-keyboard-test.ttf", "the font was applied to the chosen style");
     assert!(!enabled(&h, "Apply"), "nothing waits for Apply any more");
     assert_eq!(focus_name(&h).as_deref(), Some("Notes"), "Apply disabled itself, and the focus went to the chosen style");
 }
@@ -1351,7 +1351,7 @@ fn a_font_list_closed_while_another_window_has_the_focus_does_not_take_it_back()
 
 #[test]
 fn escape_meant_for_a_command_in_the_drawing_leaves_an_open_panel_alone() {
-    use cadcraft_ui_egui::docking::Panel;
+    use snipecad_ui_egui::docking::Panel;
     let mut h = app_harness();
     h.state_mut().run("ui.panel.textstyles", json!({})).unwrap();
     h.run_steps(4);
@@ -1419,7 +1419,7 @@ fn a_chosen_style_hidden_by_the_filter_still_leaves_the_dialog_a_focus() {
     assert_eq!(focus_name(&h).as_deref(), Some("Standard"), "the focus falls on the first style shown");
 }
 
-/// With `CADCRAFT_TEXTSTYLE_SHOTS=<directory>`, the dialog's picture and the accessibility tree of
+/// With `SNIPECAD_TEXTSTYLE_SHOTS=<directory>`, the dialog's picture and the accessibility tree of
 /// the same state, to read together as the accessibility standard asks. The state is the app's own
 /// synthetic sample drawing with the fallback dialog open, so neither file needs a
 /// user's drawing. Pictures and trees are evidence, not committed.
@@ -1430,7 +1430,7 @@ fn the_dialog_picture_and_its_accessibility_tree() {
     app.ui.dialog = Some("textstyle".into());
     let mut h = window().build_ui_state(
         move |ui, app: &mut CadApp| {
-            cadcraft_ui_egui::theme::apply(ui.ctx(), egui::Theme::Dark, false);
+            snipecad_ui_egui::theme::apply(ui.ctx(), egui::Theme::Dark, false);
             app.logic(&ui.ctx().clone());
             dialogs::show(app, ui.ctx());
         },
@@ -1439,7 +1439,7 @@ fn the_dialog_picture_and_its_accessibility_tree() {
     h.run_steps(4);
     assert_eq!(focus_name(&h).as_deref(), Some("Standard"), "the dialog opened on the sample and took the focus");
     h.get(by().role(Role::Image).label("Preview"));
-    let Some(directory) = std::env::var_os("CADCRAFT_TEXTSTYLE_SHOTS").map(std::path::PathBuf::from) else { return };
+    let Some(directory) = std::env::var_os("SNIPECAD_TEXTSTYLE_SHOTS").map(std::path::PathBuf::from) else { return };
     std::fs::create_dir_all(&directory).unwrap();
     let mut h = harness(
         |app| {

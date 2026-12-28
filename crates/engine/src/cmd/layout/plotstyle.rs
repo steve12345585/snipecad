@@ -474,7 +474,7 @@ fn run_stylesmanager(s: &mut Session, p: &Value) -> Result<Value> {
                     }
                     None => {
                         let rgb = PlotStyleTable::rgb_key(sname).ok_or_else(|| bad(cmd, format!("`{name}` has no style `{sname}`")))?;
-                        if t.styles.len() >= cadcraft_doc::CTB_STYLES + cadcraft_doc::MAX_NAMED_STYLES {
+                        if t.styles.len() >= snipecad_doc::CTB_STYLES + snipecad_doc::MAX_NAMED_STYLES {
                             return Err(bad(cmd, "the table has too many true colours"));
                         }
                         t.styles.push(t.new_rgb_style(rgb));

@@ -232,7 +232,7 @@ fn in_the_block_editor_the_dialog_switches_blocks_asking_to_save_first() {
     // Cmd+W on the question is its Cancel too.
     assert!(!bedit::confirm(h.state_mut()));
     let ctx = h.ctx.clone();
-    cadcraft_ui_egui::menus::activate_native(h.state_mut(), &ctx, "close");
+    snipecad_ui_egui::menus::activate_native(h.state_mut(), &ctx, "close");
     h.run_steps(2);
     assert!(!h.state().bedit.ask_save);
     assert_eq!(h.state().ui.dialog.as_deref(), Some("bedit"));
@@ -254,14 +254,14 @@ fn in_the_block_editor_the_dialog_switches_blocks_asking_to_save_first() {
 fn the_dialog_shows_the_spelling_chosen() {
     let mut app = app_with_blocks();
     for name in ["TAG", "tag"] {
-        let mut b = cadcraft_engine::doc::Block::new(name);
+        let mut b = snipecad_engine::doc::Block::new(name);
         b.description = format!("described as {name}");
         app.session.doc_mut().unwrap().blocks.insert(name.into(), std::sync::Arc::new(b));
     }
     app.cmdline("BEDIT");
     app.bedit.name = "tag".into();
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     app.logic(&ctx);
     painted(&mut app, &ctx);
     let text = painted(&mut app, &ctx);

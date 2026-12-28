@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 // earlier `--cmd` in the same run returned: `mview` answers `{"viewports":["100"]}`, so
 // `viewport.set {"handle":"{last}","scale":1}` changes viewport 100. Any other string is passed
 // through unchanged, and `--script` text is never rewritten. A command that only reports on
-// objects ([`cadcraft_engine::CommandSpec::report_only`]) leaves it as it was.
+// objects ([`snipecad_engine::CommandSpec::report_only`]) leaves it as it was.
 
 /// Why a `run` step fails.
 #[derive(Debug, thiserror::Error)]
@@ -164,7 +164,7 @@ fn active_drawing(s: &Session) -> Option<u64> {
 /// become `{last}`.
 /// An `as` or `append_to` of a `--commands` entry still takes them: it asks for that entry's.
 fn only_reports(id: &str, params: &Value) -> bool {
-    cadcraft_engine::find_command(id).is_some_and(|c| (c.report_only)(params))
+    snipecad_engine::find_command(id).is_some_and(|c| (c.report_only)(params))
 }
 
 /// Commands that can mutate the open-document list (`doc_epoch`) without making a different

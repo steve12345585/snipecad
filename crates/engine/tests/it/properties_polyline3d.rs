@@ -1,8 +1,8 @@
 //! `properties.set` on a 3D polyline (#4005): one vertex at a time.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Polyline3d};
-use cadcraft_engine::geom::Vec3;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Polyline3d};
+use snipecad_engine::geom::Vec3;
 use serde_json::{Value, json};
 
 fn poly(s: &Session) -> Polyline3d {

@@ -443,18 +443,18 @@ fn pdf_keeps_distinct_xobjects_for_2x1_and_1x2_transparent_rasters() {
 fn pdf_plots_each_image_with_its_own_brightness_and_contrast() {
     use craft_pdf::syntax::object::{Dict, Stream};
     let mut d = drawing();
-    d.rasters.insert("test.png", std::sync::Arc::new(cadcraft_doc::Raster::new(1, 1, vec![100, 100, 100, 255]).unwrap()));
+    d.rasters.insert("test.png", std::sync::Arc::new(snipecad_doc::Raster::new(1, 1, vec![100, 100, 100, 255]).unwrap()));
     for (n, (brightness, contrast)) in [(50, 50), (80, 50), (80, 50), (50, 90)].into_iter().enumerate() {
-        let img = cadcraft_doc::Image {
+        let img = snipecad_doc::Image {
             insert: Vec3::new(20.0 * n as f64, 0.0, 0.0),
             u: Vec3::new(10.0, 0.0, 0.0),
             v: Vec3::new(0.0, 10.0, 0.0),
-            size: cadcraft_geom::Vec2::new(1.0, 1.0),
+            size: snipecad_geom::Vec2::new(1.0, 1.0),
             path: "test.png".into(),
             name: "test".into(),
             brightness,
             contrast,
-            ..cadcraft_doc::Image::default()
+            ..snipecad_doc::Image::default()
         };
         d.add(&Space::Model, Common::default(), EntityKind::Image(img)).unwrap();
     }

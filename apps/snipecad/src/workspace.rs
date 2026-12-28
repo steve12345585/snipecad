@@ -138,7 +138,7 @@ impl Workspace {
     /// downgrade, but cannot overwrite the new panel arrangement. Import an earlier file once.
     pub fn load(config_dir: Option<&Path>) -> (Self, Option<UiState>, Option<String>) {
         let (path, fallbacks) = config_dir.map_or((None, Vec::new()), |root| {
-            let (primary, fallbacks) = workspace_paths(root, cadcraft_ui_egui::docking::LAYOUT_VERSION);
+            let (primary, fallbacks) = workspace_paths(root, snipecad_ui_egui::docking::LAYOUT_VERSION);
             (Some(primary), fallbacks)
         });
         Self::at_with_fallback(path, fallbacks)
@@ -272,7 +272,7 @@ mod tests {
 
     #[test]
     fn versioned_workspace_survives_an_older_build_saving_its_layout() {
-        use cadcraft_ui_egui::docking::Panel;
+        use snipecad_ui_egui::docking::Panel;
         let directory = temp_dir();
         let legacy = directory.join("workspace.json");
         let mut previous = UiState::default();
@@ -286,7 +286,7 @@ mod tests {
         let restored = restored.unwrap();
         assert_eq!(restored.docking, previous.docking);
         assert!(!restored.show_toolbar);
-        let mut app = cadcraft_ui_egui::CadApp::new(cadcraft_engine::Session::default(), Default::default());
+        let mut app = snipecad_ui_egui::CadApp::new(snipecad_engine::Session::default(), Default::default());
         app.ui = restored;
         app.run("ui.panel.textstyles", Value::Null).unwrap();
         store.save_on_exit(&app.ui).unwrap();

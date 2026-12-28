@@ -57,13 +57,13 @@ fn saveas_to_an_image_keeps_the_drawing_unsaved_under_its_name() {
 #[test]
 fn qsave_refuses_a_background_it_cannot_honour() {
     set_io(IoHooks { read: |_, _| Err("no reader in this test".into()), write: |_, _| Ok(b"0\nEOF\n".to_vec()), plot: None });
-    let dir = std::env::temp_dir().join(format!("cadcraft-qsave-background-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-qsave-background-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::new();
     s.cmdline("circle 0,0 5").unwrap();
 
     for (cmd, name) in [("qsave", "qsave-refused.svg"), ("save", "save-refused.svg")] {
-        let id = cadcraft_engine::cmd::resolve_alias(cmd);
+        let id = snipecad_engine::cmd::resolve_alias(cmd);
         assert_eq!(id, "qsave", "`{cmd}` is QSAVE's alias");
         let out = dir.join(name);
         let e = s.execute(&id, &json!({ "path": out.to_string_lossy(), "background": "transparent" })).unwrap_err().to_string();

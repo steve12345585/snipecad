@@ -117,7 +117,7 @@ fn mspace_does_not_enter_a_viewport_seen_from_below() {
     s.execute("pspace", &json!({})).unwrap();
     let other = s.execute("mview", &json!({"p1": [130, 20], "p2": [180, 100]})).unwrap()["viewports"][0].clone();
     s.execute("mspace", &json!({"handle": below})).unwrap();
-    let h = cadcraft_doc::Handle::parse_hex(&below).unwrap();
+    let h = snipecad_doc::Handle::parse_hex(&below).unwrap();
     s.doc_mut()
         .unwrap()
         .modify_entity(h, |e| {

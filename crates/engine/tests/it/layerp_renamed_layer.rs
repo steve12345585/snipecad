@@ -1,7 +1,7 @@
 //! LAYERP and LAYUNISO bring back the layers' settings, not the layer table: a layer renamed since
 //! keeps its new name, so its objects and the saved layer states still find it (#4632).
 
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use serde_json::json;
 
 /// Layer A with a line on it, a second layer B, and the layer state "S" with A on.

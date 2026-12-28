@@ -245,7 +245,7 @@ fn with_typed(ran: &str, typed: &str, keys: &[egui::Key]) -> (CadApp, egui::Cont
         a.cmdline(ran);
     }
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     frame(&mut a, &ctx, Vec::new(), 0.0);
     frame(&mut a, &ctx, vec![egui::Event::Text(typed.into())], 0.02);
     for (i, key) in keys.iter().enumerate() {
@@ -324,7 +324,7 @@ fn the_time_sensitive_quick_right_click_enters_what_was_typed() {
             a.cmdline(ran);
         }
         let ctx = egui::Context::default();
-        cadcraft_ui_egui::framework::install_headless(&ctx);
+        snipecad_ui_egui::framework::install_headless(&ctx);
         frame(&mut a, &ctx, Vec::new(), 0.0);
         frame(&mut a, &ctx, vec![egui::Event::PointerMoved(AT)], 0.01);
         frame(&mut a, &ctx, vec![egui::Event::Text(typed.into())], 0.02);

@@ -368,12 +368,12 @@ fn defs_for(src: &Drawing, ents: &[Entity]) -> Drawing {
 }
 
 /// The key and picture of `e` when it is an OLE object whose picture `d` holds.
-fn ole_picture_of(d: &Drawing, e: &Entity) -> Option<(cadcraft_doc::OleKey, Arc<cadcraft_doc::Raster>)> {
+fn ole_picture_of(d: &Drawing, e: &Entity) -> Option<(snipecad_doc::OleKey, Arc<snipecad_doc::Raster>)> {
     let EntityKind::Unknown(u) = &e.kind else { return None };
     if !u.is_ole_frame() {
         return None;
     }
-    let key = cadcraft_doc::ole_key(&u.tags)?;
+    let key = snipecad_doc::ole_key(&u.tags)?;
     let r = d.rasters.get_ole(key)?.clone();
     Some((key, r))
 }

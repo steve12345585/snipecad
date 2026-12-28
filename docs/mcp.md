@@ -17,8 +17,8 @@ snipecad-cli mcp
 snipecad-cli mcp --headless
 ```
 
-The Linux AppImage bundles the CLI: `CADCraft.AppImage cli <args>` runs `cadcraft-cli <args>`, so
-`/path/to/CADCraft.AppImage cli mcp` works wherever `cadcraft-cli mcp` appears here.
+The Linux AppImage bundles the CLI: `CADCraft.AppImage cli <args>` runs `snipecad-cli <args>`, so
+`/path/to/CADCraft.AppImage cli mcp` works wherever `snipecad-cli mcp` appears here.
 
 ### Agents in the open window
 

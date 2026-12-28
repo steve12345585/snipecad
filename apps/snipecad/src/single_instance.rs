@@ -484,7 +484,7 @@ mod tests {
         std::fs::create_dir_all(&profile).unwrap();
         let _cleanup = Cleanup(profile.clone());
 
-        // Without the environment fence: the shell running the tests may set `CADCRAFT_CONFIG_DIR`.
+        // Without the environment fence: the shell running the tests may set `SNIPECAD_CONFIG_DIR`.
         let spec = craft_nightly::AppProfileSpec { forbidden_env_vars: &[], ..crate::profile_root::spec() };
         let prepare_profile = |doc: &str| {
             let argv = launch_arguments(&profile, &[OsString::from(doc)]);

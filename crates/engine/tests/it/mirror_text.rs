@@ -2,8 +2,8 @@
 //! source's rotation instead of turning upside down, and fills the box its mirror image would.
 //! MTEXT has no backwards or upside-down flags, so MIRRTEXT 1 has nothing to mirror it with either.
 
-use cadcraft_doc::{Drawing, EntityKind, MText};
-use cadcraft_engine::Session;
+use snipecad_doc::{Drawing, EntityKind, MText};
+use snipecad_engine::Session;
 use serde_json::{Value, json};
 
 /// The rotation in degrees of the TEXT or MTEXT with handle `h` (as a hex string).
@@ -133,7 +133,7 @@ fn refedit_saves_an_untouched_mtext_of_a_reflected_reference_unchanged() {
         _ => None,
     });
     let t = mtext.expect("the block keeps its MTEXT");
-    let turned = cadcraft_geom::norm_angle(t.rotation).to_degrees();
+    let turned = snipecad_geom::norm_angle(t.rotation).to_degrees();
     assert!(turned.min(360.0 - turned) < 1e-9, "saved at {turned} degrees");
     assert!((t.insert.x - 10.0).abs() < 1e-9 && t.insert.y.abs() < 1e-9, "saved at ({}, {})", t.insert.x, t.insert.y);
 }
@@ -159,7 +159,7 @@ fn grip_mirror_keeps_an_mtext_angle_as_mirror_does() {
             s.cmdline("").unwrap();
         }
         assert!(s.prompt_text().contains("MIRROR"), "{}", s.prompt_text());
-        let shown = s.preview(cadcraft_geom::Vec2::new(40.0, 30.0));
+        let shown = s.preview(snipecad_geom::Vec2::new(40.0, 30.0));
         let previewed = shown.iter().find_map(|e| match &e.kind {
             EntityKind::MText(t) => Some(t.rotation.to_degrees()),
             _ => None,
@@ -173,7 +173,7 @@ fn grip_mirror_keeps_an_mtext_angle_as_mirror_does() {
 
 /// The x-extent of the box `t` is laid out in, across all its columns.
 fn extent_of(d: &Drawing, t: &MText) -> (f64, f64) {
-    cadcraft_render::layout_mtext_entity(d, t)
+    snipecad_render::layout_mtext_entity(d, t)
         .column_bounds
         .iter()
         .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), b| (lo.min(b.min.x), hi.max(b.max.x)))
@@ -282,7 +282,7 @@ fn a_grip_mirror_of_a_dynamic_column_mtext_lands_where_mirror_does() {
         s.cmdline("").unwrap();
     }
     assert!(s.prompt_text().contains("MIRROR"), "{}", s.prompt_text());
-    let shown = s.preview(cadcraft_geom::Vec2::new(10.0, 100.0));
+    let shown = s.preview(snipecad_geom::Vec2::new(10.0, 100.0));
     let previewed = shown
         .iter()
         .find_map(|e| match &e.kind {

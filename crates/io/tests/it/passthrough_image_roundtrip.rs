@@ -168,8 +168,8 @@ fn image_and_its_definition_survive_save_and_reopen() {
 }
 
 fn check_crop(path: &str, input: &[Vec2], expected: &[Vec2], clipping: bool) {
-    let mut d = cadcraft_io::read_dxf(foreign_dxf().as_bytes()).unwrap();
-    d.modify_entity(cadcraft_doc::Handle(0x31), |e| {
+    let mut d = snipecad_io::read_dxf(foreign_dxf().as_bytes()).unwrap();
+    d.modify_entity(snipecad_doc::Handle(0x31), |e| {
         let EntityKind::Image(i) = &mut e.kind else { panic!("expected IMAGE") };
         i.clip = input.to_vec();
         i.clipping = clipping;
@@ -179,7 +179,7 @@ fn check_crop(path: &str, input: &[Vec2], expected: &[Vec2], clipping: bool) {
     })
     .unwrap();
     for save in 1..=2 {
-        let bytes = cadcraft_io::write(&d, path).unwrap();
+        let bytes = snipecad_io::write(&d, path).unwrap();
         let what = format!("{path} save {save}, clipping={clipping}, input={input:?}");
         if path.ends_with(".dxf") {
             let ents = section(std::str::from_utf8(&bytes).unwrap(), "ENTITIES");
@@ -192,7 +192,7 @@ fn check_crop(path: &str, input: &[Vec2], expected: &[Vec2], clipping: bool) {
             let pairs: Vec<_> = expected.iter().flat_map(|p| [(14, p.x), (24, p.y)]).collect();
             assert_eq!(points, pairs, "{what}");
         }
-        d = cadcraft_io::read(&bytes, path).unwrap();
+        d = snipecad_io::read(&bytes, path).unwrap();
         let [image] = images(&d).try_into().unwrap();
         assert_eq!(image.clip, expected, "{what}");
         assert_eq!(image.clipping, clipping, "{what}");
@@ -223,7 +223,7 @@ fn dxf_polygon_crops_close_once_and_rectangles_keep_two_corners() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn dwg_polygon_crops_keep_the_same_outline_on_both_saves() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     crop_cases("crop.dwg");
 }
 

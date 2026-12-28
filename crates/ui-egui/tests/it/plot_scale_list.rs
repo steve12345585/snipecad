@@ -1,8 +1,8 @@
 //! The scale of a plot is picked from a list or typed as `1 mm = 50 drawing units` (#3217), in the
 //! Page Setup Manager and the Plot dialog.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
@@ -11,7 +11,7 @@ use serde_json::json;
 
 fn harness(app: CadApp) -> Harness<'static, CadApp> {
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         // The dialog's other combo boxes have no accessible name yet; not this test's subject.
         .with_accessibility_check(false)

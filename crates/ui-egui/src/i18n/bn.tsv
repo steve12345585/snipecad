@@ -1,6 +1,6 @@
 # CADCraft Bangla (বাংলা) interface catalog.
 # License: MIT OR Apache-2.0 (the repository LICENSE-MIT and LICENSE-APACHE).
-# Started from the Bangla CADCraft and shared catalogs in storytold/craft-i18n (`locales/bn/`);
+# Started from the Bangla CADCraft and shared catalogs in steve12345585/Snipe-i18n (`locales/bn/`);
 # the wording was then revised throughout and the missing rows written for this file.
 # Clean room: every entry is written from the plain meaning of the English label. No other
 # product's Bangla interface, string table or terminology database was consulted.

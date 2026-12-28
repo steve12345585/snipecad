@@ -77,7 +77,7 @@ struct Rx {
     table_style_fix: Vec<(Handle, String, crate::dxf_table::RowsOff)>,
     /// Tables of other programs whose own groups and `*T` block are kept while unchanged (#4178):
     /// (table, upper-case block name, groups from `AcDbTable` on).
-    table_keep: Vec<(Handle, String, Vec<cadcraft_doc::RawTag>)>,
+    table_keep: Vec<(Handle, String, Vec<snipecad_doc::RawTag>)>,
     /// The block names of `table_keep`, and how many of them name each.
     table_keep_blocks: HashMap<String, usize>,
     /// Upper-case names of blocks whose records carry extended data or an extension dictionary,
@@ -89,7 +89,7 @@ struct Rx {
     /// How many ACAD_TABLE entities of any kind name each (upper-case) block.
     table_block_claims: HashMap<String, usize>,
     /// Upper-case name of a `*T` block → its entities, for the tables in `table_keep`.
-    table_block_ents: HashMap<String, Vec<cadcraft_doc::Entity>>,
+    table_block_ents: HashMap<String, Vec<snipecad_doc::Entity>>,
     /// Multileaders' style handles and block attribute values, resolved with the objects.
     mleader_fix: Vec<(Handle, crate::dxf_mleader::Pending)>,
     /// Plot style name placeholder handle (upper case) → plot style name (`ACAD_PLOTSTYLENAME`).
@@ -266,7 +266,7 @@ type LayoutDef = (String, u32, String, PageSetup, Option<(Vec2, Vec2)>, Option<i
 /// for a cancel as they are read (#3830).
 const RECORD_SECTIONS: [&str; 4] = ["TABLES", "BLOCKS", "ENTITIES", "OBJECTS"];
 
-/// The next handle a file CADCraft wrote saved for itself (its `CADCRAFT_HANDSEED` record), read
+/// The next handle a file CADCraft wrote saved for itself (its `SNIPECAD_HANDSEED` record), read
 /// from the raw OBJECTS section before anything is placed.
 fn saved_own_seed(secs: &[craft_dxf::SectionRef<'_>]) -> Option<Handle> {
     let objects: Vec<_> = secs.iter().filter(|s| s.name == "OBJECTS").flat_map(|s| record_slices(s.tags)).collect();
@@ -475,8 +475,8 @@ fn read_budgeted(
     if let Some(text) = older_styles {
         let f = std::sync::Arc::make_mut(&mut d.foreign);
         if text.trim() == crate::dxf_ext::OLDER_STYLES_LISTED {
-            let styles = f.objects.iter().filter(|o| cadcraft_doc::foreign::old_visual_style(o)).map(|o| o.handle);
-            let source = |h: Handle| cadcraft_doc::foreign::StyleSource { version: None, older: listed_styles.contains(&h) };
+            let styles = f.objects.iter().filter(|o| snipecad_doc::foreign::old_visual_style(o)).map(|o| o.handle);
+            let source = |h: Handle| snipecad_doc::foreign::StyleSource { version: None, older: listed_styles.contains(&h) };
             f.style_sources = styles.map(|h| (h, source(h))).collect();
         } else {
             f.older_styles = true;
@@ -1163,7 +1163,7 @@ mod dwg_spline_tests {
 
     /// A DXF converted from DWG holding one uniform-spacing SPLINE with these fit points, and the
     /// converter's control points and knots for them.
-    fn dwg_spline(fit: &[Vec2], converted: &cadcraft_geom::Spline, closed: bool) -> cadcraft_geom::Spline {
+    fn dwg_spline(fit: &[Vec2], converted: &snipecad_geom::Spline, closed: bool) -> snipecad_geom::Spline {
         let mut s = format!(
             "0\nSECTION\n2\nENTITIES\n0\nSPLINE\n8\n0\n70\n{}\n71\n3\n72\n{}\n73\n{}\n74\n{}\n",
             8 | 128 | u8::from(closed),
@@ -1187,9 +1187,9 @@ mod dwg_spline_tests {
     }
 
     #[expect(clippy::cast_precision_loss, reason = "The fit point count is bounded by MAX_INTERP_POINTS + 1, so it is exact as f64.")]
-    fn zigzag(n: usize) -> (Vec<Vec2>, cadcraft_geom::Spline) {
+    fn zigzag(n: usize) -> (Vec<Vec2>, snipecad_geom::Spline) {
         let fit: Vec<Vec2> = (0..n).map(|i| Vec2::new(i as f64, (i % 3) as f64)).collect();
-        let converted = cadcraft_geom::Spline::from_control(fit.iter().map(|p| *p + Vec2::new(0.0, 1.0)).collect(), 3);
+        let converted = snipecad_geom::Spline::from_control(fit.iter().map(|p| *p + Vec2::new(0.0, 1.0)).collect(), 3);
         (fit, converted)
     }
 
@@ -1198,12 +1198,12 @@ mod dwg_spline_tests {
     /// control points, and keeps the spacing for later refits.
     #[test]
     fn a_dwg_spline_with_more_fit_points_than_are_interpolated_keeps_the_converted_curve() {
-        let (fit, converted) = zigzag(cadcraft_geom::MAX_INTERP_POINTS + 1);
+        let (fit, converted) = zigzag(snipecad_geom::MAX_INTERP_POINTS + 1);
         for closed in [false, true] {
             let sp = dwg_spline(&fit, &converted, closed);
             assert_eq!(sp.control, converted.control, "closed={closed}");
             assert_eq!(sp.knots, converted.knots, "closed={closed}");
-            assert_eq!(sp.fit_opts.knots, cadcraft_geom::KnotParam::Uniform, "closed={closed}");
+            assert_eq!(sp.fit_opts.knots, snipecad_geom::KnotParam::Uniform, "closed={closed}");
         }
     }
 
@@ -1211,9 +1211,9 @@ mod dwg_spline_tests {
     /// spacing the file gives, not kept as the converter's curve.
     #[test]
     fn an_open_dwg_spline_at_the_fit_point_limit_is_rebuilt_with_its_spacing() {
-        let (fit, converted) = zigzag(cadcraft_geom::MAX_INTERP_POINTS);
+        let (fit, converted) = zigzag(snipecad_geom::MAX_INTERP_POINTS);
         let sp = dwg_spline(&fit, &converted, false);
         assert_ne!(sp.control, converted.control, "rebuilt, not the converter's curve");
-        assert_eq!(sp.fit_opts.knots, cadcraft_geom::KnotParam::Uniform);
+        assert_eq!(sp.fit_opts.knots, snipecad_geom::KnotParam::Uniform);
     }
 }

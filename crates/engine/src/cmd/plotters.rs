@@ -267,7 +267,7 @@ fn listed_devices() -> Vec<PlotterConfig> {
 /// the same name even on the first plot after the app starts. Dialogs never wait.
 pub(crate) fn named_device(name: &str) -> Option<PlotterConfig> {
     let n = name.trim();
-    let n = n.strip_suffix(cadcraft_doc::PLOTTER_FILE_EXT).unwrap_or(n);
+    let n = n.strip_suffix(snipecad_doc::PLOTTER_FILE_EXT).unwrap_or(n);
     // No device, a built-in one, or printers listed once already (a later listing only refreshes
     // them): nothing to wait for.
     let listed = || {
@@ -402,7 +402,7 @@ pub fn custom_paper(dev: Option<&PlotterConfig>, page: &PageSetup) -> bool {
     let same = |a: f64, b: f64| (a.min(b) - w).abs() <= SAME_MM && (a.max(b) - h).abs() <= SAME_MM;
     match dev {
         Some(d) => !device_paper(d, &page.paper).is_some_and(|pp| same(pp.width, pp.height)),
-        None => !cadcraft_render::paper_size(&page.paper).is_some_and(|ps| same(ps.width_mm, ps.height_mm)),
+        None => !snipecad_render::paper_size(&page.paper).is_some_and(|ps| same(ps.width_mm, ps.height_mm)),
     }
 }
 

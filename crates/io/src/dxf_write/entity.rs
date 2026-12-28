@@ -223,9 +223,9 @@ fn write_basic_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper: bo
             // without knots, so the DWG writer stores it from here (chord, 0, is its default).
             let spacing = match s.fit_opts.knots {
                 _ if s.fit.is_empty() => 0,
-                cadcraft_geom::KnotParam::Chord => 0,
-                cadcraft_geom::KnotParam::SqrtChord => 64,
-                cadcraft_geom::KnotParam::Uniform => 128,
+                snipecad_geom::KnotParam::Chord => 0,
+                snipecad_geom::KnotParam::SqrtChord => 64,
+                snipecad_geom::KnotParam::Uniform => 128,
             };
             let flags = 8 | i64::from(s.closed) | if s.is_periodic() { 2 } else { 0 } | if s.weights.is_empty() { 0 } else { 4 } | spacing;
             // AutoCAD 2024 rebuilds a spline with fit data from its fit points and end tangents,
@@ -1069,7 +1069,7 @@ fn gradient(w: &mut W, g: &Gradient) {
     w.s(470, &g.name);
 }
 
-/// The same gradient as `CADCRAFT` xdata, for the files without [`gradient_groups`]: DXF and DWG
+/// The same gradient as `SNIPECAD` xdata, for the files without [`gradient_groups`]: DXF and DWG
 /// before 2004.
 fn gradient_xdata(w: &mut W, g: &Gradient) {
     w.s(1001, dxf_ext::APP);
@@ -1087,7 +1087,7 @@ fn gradient_xdata(w: &mut W, g: &Gradient) {
 /// centre and the angles seen from below, as it was read (#4695): seen from above its angles run the
 /// other way, so without the normal its start and end would change places. The arc is held flat, so a
 /// tilted one is written flat too.
-fn write_arc(w: &mut W, e: &Entity, a: &cadcraft_doc::Arc) {
+fn write_arc(w: &mut W, e: &Entity, a: &snipecad_doc::Arc) {
     if e.common.extrusion.z < 0.0 {
         if e.common.thickness != 0.0 {
             w.f(39, e.common.thickness);
@@ -1096,7 +1096,7 @@ fn write_arc(w: &mut W, e: &Entity, a: &cadcraft_doc::Arc) {
         w.f(40, a.radius);
         w.p(210, Vec3::new(0.0, 0.0, -1.0));
         w.s(100, "AcDbArc");
-        let below = |angle: f64| cadcraft_geom::norm_angle(std::f64::consts::PI - angle).to_degrees();
+        let below = |angle: f64| snipecad_geom::norm_angle(std::f64::consts::PI - angle).to_degrees();
         w.f(50, below(a.end));
         w.f(51, below(a.start));
     } else {

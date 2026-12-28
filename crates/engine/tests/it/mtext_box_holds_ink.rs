@@ -1,9 +1,9 @@
 //! An MTEXT's box (`entity_bounds`, which feeds the spatial index, picking and zoom extents) holds every
 //! stroke the renderer draws for it when it has no wrap width, and is never grossly larger than the layout.
 
-use cadcraft_doc::{Drawing, Entity, EntityKind, Handle, MText, MTextColumns};
-use cadcraft_fonts::{MTextParams, layout_mtext_with};
-use cadcraft_geom::{Bounds2, Vec2, Vec3};
+use snipecad_doc::{Drawing, Entity, EntityKind, Handle, MText, MTextColumns};
+use snipecad_fonts::{MTextParams, layout_mtext_with};
+use snipecad_geom::{Bounds2, Vec2, Vec3};
 
 fn mtext(contents: &str, height: f64, attach: u8, line_spacing: f64, exact: bool, width: f64) -> MText {
     MText {
@@ -22,7 +22,7 @@ fn mtext(contents: &str, height: f64, attach: u8, line_spacing: f64, exact: bool
 }
 
 fn the_box(t: &MText) -> Bounds2 {
-    cadcraft_doc::entity_bounds(&Drawing::default(), &Entity::new(Handle(1), EntityKind::MText(t.clone())), 0)
+    snipecad_doc::entity_bounds(&Drawing::default(), &Entity::new(Handle(1), EntityKind::MText(t.clone())), 0)
 }
 
 /// What the renderer lays out for `t`: its strokes' box, and the layout's own box.
@@ -283,9 +283,9 @@ fn styled(width_factor: f64, oblique: f64) -> Drawing {
 
 /// The strokes' box as the drawing `d` draws `t`, held by the box `d` gives it.
 fn check_contains_in(d: &Drawing, name: &str, t: &MText, failures: &mut Vec<String>) {
-    let ink = Bounds2::from_points(cadcraft_engine::render::layout_mtext_entity(d, t).strokes.into_iter().flatten());
+    let ink = Bounds2::from_points(snipecad_engine::render::layout_mtext_entity(d, t).strokes.into_iter().flatten());
     assert!(!ink.is_empty(), "{name} draws something");
-    let b = cadcraft_doc::entity_bounds(d, &Entity::new(Handle(1), EntityKind::MText(t.clone())), 0);
+    let b = snipecad_doc::entity_bounds(d, &Entity::new(Handle(1), EntityKind::MText(t.clone())), 0);
     let tol = 1e-6 * ink.width().max(ink.height());
     if b.min.x > ink.min.x + tol || b.min.y > ink.min.y + tol || b.max.x < ink.max.x - tol || b.max.y < ink.max.y - tol {
         failures.push(format!("{}\n    box {b:?}\n    ink {ink:?}", describe(name, t)));

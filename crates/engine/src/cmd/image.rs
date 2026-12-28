@@ -159,7 +159,7 @@ fn bytes_of(r: &Raster) -> u64 {
 /// Whether one more OLE picture, `key` of `bytes` pixel bytes, can be added to `d` within the limits a drawing opens
 /// under ([`MAX_LOADED_BYTES`] of pixels, [`MAX_IMAGE_FILES`] objects): a picture that opening would leave out is refused
 /// where it is pasted, not lost when the drawing is saved and reopened. A picture the drawing already holds costs nothing.
-fn ole_room(d: &Drawing, key: cadcraft_doc::OleKey, bytes: u64, max_bytes: u64, max_objects: usize) -> std::result::Result<(), String> {
+fn ole_room(d: &Drawing, key: snipecad_doc::OleKey, bytes: u64, max_bytes: u64, max_objects: usize) -> std::result::Result<(), String> {
     if d.rasters.get_ole(key).is_some() {
         return Ok(());
     }
@@ -170,7 +170,7 @@ fn ole_room(d: &Drawing, key: cadcraft_doc::OleKey, bytes: u64, max_bytes: u64, 
         .chain(blocks)
         .flat_map(|store| store.iter())
         .filter_map(|e| match &e.kind {
-            EntityKind::Unknown(u) if u.is_ole_frame() => cadcraft_doc::ole_key(&u.tags),
+            EntityKind::Unknown(u) if u.is_ole_frame() => snipecad_doc::ole_key(&u.tags),
             _ => None,
         })
         .collect();
@@ -184,7 +184,7 @@ fn ole_room(d: &Drawing, key: cadcraft_doc::OleKey, bytes: u64, max_bytes: u64, 
 }
 
 /// [`ole_room`] under the limits of opening.
-pub(crate) fn check_ole_room(d: &Drawing, key: cadcraft_doc::OleKey, r: &Raster) -> std::result::Result<(), String> {
+pub(crate) fn check_ole_room(d: &Drawing, key: snipecad_doc::OleKey, r: &Raster) -> std::result::Result<(), String> {
     ole_room(d, key, bytes_of(r), MAX_LOADED_BYTES, MAX_IMAGE_FILES)
 }
 
@@ -240,11 +240,11 @@ pub(crate) fn prune_pictures(d: &mut Drawing) {
     let model = std::iter::once(&d.model);
     let layouts = d.layouts.iter().map(|l| &l.entities);
     let blocks = d.blocks.values().map(|b| &b.entities);
-    let used: std::collections::HashSet<cadcraft_doc::OleKey> = model
+    let used: std::collections::HashSet<snipecad_doc::OleKey> = model
         .chain(layouts)
         .chain(blocks)
         .flat_map(|store| store.iter())
-        .filter_map(|e| if let EntityKind::Unknown(u) = &e.kind { cadcraft_doc::ole_key(&u.tags) } else { None })
+        .filter_map(|e| if let EntityKind::Unknown(u) = &e.kind { snipecad_doc::ole_key(&u.tags) } else { None })
         .collect();
     d.rasters.retain_ole(|k| used.contains(&k));
 }
@@ -278,7 +278,7 @@ impl Default for XrefImages {
 /// from `host`, as an image of `d` itself is. Returns one message per file that could not be loaded.
 pub(crate) fn load_xref_pictures(d: &mut Drawing, out: &[Outcome], host: Option<&str>, images: XrefImages) -> Vec<String> {
     load_pictures_of(d);
-    let loaded = out.iter().filter(|o| !o.name.is_empty() && o.status == cadcraft_doc::XrefStatus::Loaded);
+    let loaded = out.iter().filter(|o| !o.name.is_empty() && o.status == snipecad_doc::XrefStatus::Loaded);
     let loaded: BTreeSet<String> = loaded.map(|o| o.name.to_ascii_lowercase()).collect();
     let of_them = |b: &Block| b.name.split('|').next().is_some_and(|n| loaded.contains(&n.to_ascii_lowercase()));
     let shown = d.blocks.values().filter(|b| of_them(b)).flat_map(|b| b.entities.iter());
@@ -425,7 +425,7 @@ pub(crate) fn name_for_source(d: &mut Drawing, host: Option<&str>, source: &Draw
 /// Read and decode into `rasters` the image files that are not in it yet: each of `files` is a path and the drawing it is
 /// looked for from. No more than `searches` folders are searched for a name in other letter case. Returns one message per
 /// file that could not be loaded.
-fn load_missing(files: &[(&str, Option<&str>)], rasters: &mut cadcraft_doc::Rasters, already: u64, searches: usize) -> Vec<String> {
+fn load_missing(files: &[(&str, Option<&str>)], rasters: &mut snipecad_doc::Rasters, already: u64, searches: usize) -> Vec<String> {
     let mut notes = Vec::new();
     let mut missing: Vec<(&str, Option<&str>)> = files.iter().copied().filter(|(path, _)| rasters.get(path).is_none()).collect();
     if missing.len() > MAX_IMAGE_FILES {
@@ -1039,7 +1039,7 @@ fn check_lock_room<'a>(d: &Drawing, targets: impl Iterator<Item = &'a LockTarget
         return Ok(());
     }
     let (images, hold) = if full.len() == 1 { ("image", "holds") } else { ("images", "hold") };
-    let (names, max) = (image_lock::name_list(&full), cadcraft_doc::MAX_XDATA_GROUPS);
+    let (names, max) = (image_lock::name_list(&full), snipecad_doc::MAX_XDATA_GROUPS);
     let why = format!("{images} {names} {hold} so much data of other applications (xdata) that a lock would be lost on saving");
     Err(bad(LOCK_ID, format!("Nothing was locked: {why}. An object can have {max} xdata groups, and the lock takes 2.")))
 }
@@ -1383,15 +1383,15 @@ mod tests {
     /// and one the drawing already holds is not counted again.
     #[test]
     fn an_ole_picture_is_added_only_where_opening_would_show_it() {
-        let tag = |value: &str| cadcraft_doc::RawTag { code: 310, value: value.into() };
-        let key = cadcraft_doc::ole_key(&[tag(&"AB".repeat(300))]).unwrap();
+        let tag = |value: &str| snipecad_doc::RawTag { code: 310, value: value.into() };
+        let key = snipecad_doc::ole_key(&[tag(&"AB".repeat(300))]).unwrap();
         let mut d = Drawing::new_imperial();
         assert!(ole_room(&d, key, 16, 16, 1).is_ok(), "room for exactly this one");
         assert!(ole_room(&d, key, 17, 16, 1).is_err(), "one byte past the memory limit");
         assert!(ole_room(&d, key, 16, 16, 0).is_err(), "no object may be added");
         d.rasters.insert_ole(key, Arc::new(Raster::new(2, 2, vec![0; 16]).unwrap()));
         assert!(ole_room(&d, key, 16, 16, 0).is_ok(), "a picture already held costs nothing");
-        let other = cadcraft_doc::ole_key(&[tag(&"CD".repeat(300))]).unwrap();
+        let other = snipecad_doc::ole_key(&[tag(&"CD".repeat(300))]).unwrap();
         assert!(ole_room(&d, other, 1, 16, 5).is_err(), "the held picture's bytes count against the limit");
     }
 }

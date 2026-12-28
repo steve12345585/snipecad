@@ -102,7 +102,7 @@ fn balloon_attribute_index_counts_the_definitions_from_one() {
         }),
     };
     d.add(&Space::Model, Common::default(), EntityKind::MLeader(m)).unwrap();
-    let dxf = String::from_utf8(cadcraft_io::write(&d, "a.dxf").unwrap()).unwrap();
+    let dxf = String::from_utf8(snipecad_io::write(&d, "a.dxf").unwrap()).unwrap();
     let lines: Vec<&str> = dxf.lines().map(str::trim).collect();
     // Each block attribute is 330 handle, 177 index, 44 width, 302 value.
     let mut got: Vec<(&str, &str)> =

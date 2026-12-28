@@ -3,11 +3,11 @@
 
 use std::sync::Arc;
 
-use cadcraft_color::Color;
-use cadcraft_doc::{Block, Circle, Common, Drawing, Entity, EntityKind, HVal, Handle, Hatch, HatchLoop, Image, Insert, Line, Raster};
-use cadcraft_doc::{RayLine, Space, Text, Wipeout};
-use cadcraft_geom::{Mat3, PolyVertex, Vec2, Vec3};
-use cadcraft_render::{DisplayList, Kind, Options, Updated, build, rebuild_changed};
+use snipecad_color::Color;
+use snipecad_doc::{Block, Circle, Common, Drawing, Entity, EntityKind, HVal, Handle, Hatch, HatchLoop, Image, Insert, Line, Raster};
+use snipecad_doc::{RayLine, Space, Text, Wipeout};
+use snipecad_geom::{Mat3, PolyVertex, Vec2, Vec3};
+use snipecad_render::{DisplayList, Kind, Options, Updated, build, rebuild_changed};
 
 const VIEW: f64 = 100.0;
 
@@ -48,7 +48,7 @@ fn object(i: usize) -> EntityKind {
             ..Image::default()
         }),
         4 if i.is_multiple_of(3) => EntityKind::XLine(RayLine { base: p, dir: Vec3::new(1.0, 0.0, 0.0) }),
-        5 => EntityKind::Point(cadcraft_doc::Point { p, angle: 0.0 }),
+        5 => EntityKind::Point(snipecad_doc::Point { p, angle: 0.0 }),
         6 => EntityKind::Insert(Insert { block: "B".into(), insert: p, ..Insert::default() }),
         // A block that isn't there: nothing to draw.
         7 => EntityKind::Insert(Insert { block: "GONE".into(), insert: p, ..Insert::default() }),
@@ -273,8 +273,8 @@ fn dash_limits_are_left_to_a_full_build() {
     // 1,024 elements in a period of 1: a line of 1,950 visits nearly 2,000,000 of them.
     let mut pattern = vec![1.0 / 1024.0];
     pattern.resize(1024, -1.0 / 1024.0);
-    empty.linetypes.push(cadcraft_doc::Linetype::simple("FINE", "", &pattern));
-    empty.linetypes.push(cadcraft_doc::Linetype::simple("LONG", "", &[0.5, -0.25]));
+    empty.linetypes.push(snipecad_doc::Linetype::simple("FINE", "", &pattern));
+    empty.linetypes.push(snipecad_doc::Linetype::simple("LONG", "", &[0.5, -0.25]));
     let add = |d: &mut Drawing, linetype: &str, len: f64| {
         let common = Common { linetype: linetype.into(), ..Common::default() };
         let y = d.model.len() as f64;
@@ -363,13 +363,13 @@ fn layered() -> Drawing {
 /// inside blocks, and the list is the one a full build makes.
 #[test]
 fn a_changed_layer_redraws_what_is_on_it() {
-    type Change = (&'static str, fn(&mut cadcraft_doc::Layer));
+    type Change = (&'static str, fn(&mut snipecad_doc::Layer));
     let changes: [Change; 6] = [
         ("off", |l| l.on = false),
         ("frozen", |l| l.frozen = true),
         ("locked", |l| l.locked = true),
         ("colour", |l| l.color = Color::Index(5)),
-        ("lineweight", |l| l.lineweight = cadcraft_doc::Lineweight::Mm100(50)),
+        ("lineweight", |l| l.lineweight = snipecad_doc::Lineweight::Mm100(50)),
         ("transparency", |l| l.transparency = 40),
     ];
     let before = layered();

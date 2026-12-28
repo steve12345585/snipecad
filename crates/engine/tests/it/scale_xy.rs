@@ -1,4 +1,4 @@
-use cadcraft_engine::{Session, doc::EntityKind, geom::Vec2};
+use snipecad_engine::{Session, doc::EntityKind, geom::Vec2};
 use serde_json::json;
 
 fn all(s: &Session) -> Vec<String> {
@@ -21,7 +21,7 @@ fn xy45(p: (f64, f64), x: f64, y: f64) -> (f64, f64) {
     (c * u - s * v, s * u + c * v)
 }
 
-fn assert_same_corners(vs: &[cadcraft_engine::geom::PolyVertex], want: &[(f64, f64)]) {
+fn assert_same_corners(vs: &[snipecad_engine::geom::PolyVertex], want: &[(f64, f64)]) {
     for w in want {
         assert!(
             vs.iter().any(|v| (v.p.x - w.0).abs() < 1e-6 && (v.p.y - w.1).abs() < 1e-6),
@@ -674,9 +674,9 @@ fn unattached_circular_dimension_is_refused_for_unequal_factors() {
 
 #[test]
 fn interactive_xy_refills_a_hatch_whose_boundary_a_prompt_edit_changed() {
-    cadcraft_engine::cmd::file::set_entity_codec(cadcraft_engine::cmd::file::EntityCodec {
-        groups: cadcraft_io::entity_groups,
-        entity: cadcraft_io::entity_from_groups,
+    snipecad_engine::cmd::file::set_entity_codec(snipecad_engine::cmd::file::EntityCodec {
+        groups: snipecad_io::entity_groups,
+        entity: snipecad_io::entity_from_groups,
     });
     let mut s = Session::new();
     let a = s.execute("circle", &json!({"center":[0,0],"radius":5})).unwrap();
@@ -704,7 +704,7 @@ fn interactive_xy_refills_a_hatch_whose_boundary_a_prompt_edit_changed() {
     for input in ["XY", "2", "3"] {
         s.cmdline(input).unwrap();
     }
-    let EntityKind::Circle(circle) = &s.doc().unwrap().entity(cadcraft_engine::doc::Handle::parse_hex(bh).unwrap()).unwrap().kind else { panic!() };
+    let EntityKind::Circle(circle) = &s.doc().unwrap().entity(snipecad_engine::doc::Handle::parse_hex(bh).unwrap()).unwrap().kind else { panic!() };
     assert_eq!(circle.radius, 7.);
     let fill = hatch_near(&s, 40.);
     assert!(fill.associative);

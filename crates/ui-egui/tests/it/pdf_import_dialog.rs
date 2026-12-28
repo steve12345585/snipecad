@@ -135,7 +135,7 @@ impl egui::DroppedFile for Dropped {
 
 /// The whole window of `app`, which files are dropped on.
 fn drop_harness(app: CadApp) -> Harness<'static, CadApp> {
-    Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(egui::vec2(900.0, 700.0)).build_ui_state(
+    Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(egui::vec2(900.0, 700.0)).build_ui_state(
         |ui, app: &mut CadApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);

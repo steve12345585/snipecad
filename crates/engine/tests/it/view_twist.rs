@@ -117,10 +117,10 @@ fn a_single_untiled_view_keeps_its_twist_through_a_dxf_round_trip() {
 #[test]
 fn twisting_keeps_the_previous_tiles_aspect() {
     let mut s = session();
-    let tile = cadcraft_doc::VportTile { min: Vec2::ZERO, max: Vec2::new(1.0, 1.0), center: Vec2::ZERO, height: 20.0, aspect: 0.75, twist: 0.0 };
-    s.doc_mut().unwrap().vports = vec![cadcraft_doc::VportConfig { name: cadcraft_doc::VportConfig::ACTIVE.into(), tiles: vec![tile] }];
+    let tile = snipecad_doc::VportTile { min: Vec2::ZERO, max: Vec2::new(1.0, 1.0), center: Vec2::ZERO, height: 20.0, aspect: 0.75, twist: 0.0 };
+    s.doc_mut().unwrap().vports = vec![snipecad_doc::VportConfig { name: snipecad_doc::VportConfig::ACTIVE.into(), tiles: vec![tile] }];
     s.execute("dview", &json!({ "twist": 30 })).unwrap();
-    let dxf = cadcraft_io::write_dxf(s.doc().unwrap());
+    let dxf = snipecad_io::write_dxf(s.doc().unwrap());
     let lines: Vec<&str> = dxf.lines().map(str::trim).collect();
     let aspect = lines.windows(2).any(|w| w[0] == "41" && w[1].parse::<f64>().is_ok_and(|a| near(a, 0.75)));
     assert!(aspect, "the twisted tile keeps the previous aspect 0.75 in group 41");
@@ -210,7 +210,7 @@ fn view_save_and_restore_keep_the_twist() {
 fn a_drag_window_in_a_twisted_view_is_aligned_with_the_screen() {
     let mut s = session();
     let a = s.execute("line", &json!({ "points": [[6.5, -8], [7.5, -8]] })).unwrap();
-    let a = cadcraft_doc::Handle::parse_hex(a["handles"][0].as_str().unwrap()).unwrap();
+    let a = snipecad_doc::Handle::parse_hex(a["handles"][0].as_str().unwrap()).unwrap();
     s.execute("line", &json!({ "points": [[12, -7], [12.5, -7]] })).unwrap();
     s.execute("dview", &json!({ "twist": 45 })).unwrap();
     // On screen this drag is a 10 by 10 square; in the drawing it is a diamond round
@@ -244,10 +244,10 @@ fn a_drag_window_in_a_twisted_view_keeps_the_rules_of_a_box() {
 /// block's bounds); at a slanted twist the turned window rules apply.
 #[test]
 fn a_drag_window_at_a_quarter_turn_takes_what_the_box_takes() {
-    use cadcraft_doc::{Block, Common, Entity, EntityKind, Handle, Insert, RayLine, Space};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_doc::{Block, Common, Entity, EntityKind, Handle, Insert, RayLine, Space};
+    use snipecad_engine::geom::Vec3;
     let side = |n: u64, a: (f64, f64), b: (f64, f64)| {
-        Entity::new(Handle(n), EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(a.0, a.1, 0.0), b: Vec3::new(b.0, b.1, 0.0) }))
+        Entity::new(Handle(n), EntityKind::Line(snipecad_doc::Line { a: Vec3::new(a.0, a.1, 0.0), b: Vec3::new(b.0, b.1, 0.0) }))
     };
     let drag = |twist: i32, from: Vec2, to: Vec2| {
         let mut s = Session::new();
@@ -280,12 +280,12 @@ fn a_drag_window_at_a_quarter_turn_takes_what_the_box_takes() {
 /// reference fills, takes the object.
 #[test]
 fn a_drag_window_at_a_slanted_twist_keeps_the_rules_of_a_box() {
-    use cadcraft_doc::{Block, Common, Entity, EntityKind, Handle, Insert, RayLine, Solid, Space};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_doc::{Block, Common, Entity, EntityKind, Handle, Insert, RayLine, Solid, Space};
+    use snipecad_engine::geom::Vec3;
     const TWIST: f64 = 30.0;
     let xline = || Entity::new(Handle(10), EntityKind::XLine(RayLine { base: Vec3::new(5.0, 5.0, 0.0), dir: Vec3::new(1.0, 0.0, 0.0) }));
     let side = |n: u64, a: (f64, f64), b: (f64, f64)| {
-        Entity::new(Handle(n), EntityKind::Line(cadcraft_doc::Line { a: Vec3::new(a.0, a.1, 0.0), b: Vec3::new(b.0, b.1, 0.0) }))
+        Entity::new(Handle(n), EntityKind::Line(snipecad_doc::Line { a: Vec3::new(a.0, a.1, 0.0), b: Vec3::new(b.0, b.1, 0.0) }))
     };
     let corners = [Vec3::new(0.0, 0.0, 0.0), Vec3::new(20.0, 0.0, 0.0), Vec3::new(0.0, 20.0, 0.0), Vec3::new(0.0, 20.0, 0.0)];
     let solid = move || Entity::new(Handle(20), EntityKind::Solid(Solid { corners }));

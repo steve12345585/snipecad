@@ -133,7 +133,7 @@ pub(crate) fn text_col_width(chars: usize, height: f64, margin: f64) -> f64 {
 
 /// Make every column as wide as its longest text, header included; the title spans them all and is
 /// left out.
-pub(crate) fn fit_columns(t: &mut Table, st: &cadcraft_doc::TableStyle) {
+pub(crate) fn fit_columns(t: &mut Table, st: &snipecad_doc::TableStyle) {
     let title = usize::from(t.title);
     for (c, w) in t.col_widths.iter_mut().enumerate() {
         let chars = t.cells.iter().skip(title).filter_map(|r| r.get(c)).map(|v| v.text.chars().count()).max().unwrap_or(0).clamp(1, 80);

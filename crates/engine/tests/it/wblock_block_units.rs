@@ -1,8 +1,8 @@
 //! WBLOCK of a block by name declares the block's own units, not the source drawing's, so a part
 //! drawn in metres is not read back as millimetres (#4422).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Drawing, EntityKind};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Drawing, EntityKind};
 use serde_json::json;
 
 use crate::temp_dir::TempDir;
@@ -13,7 +13,7 @@ const METRES: u8 = 6;
 /// A millimetre drawing with the block PART, one line of length 1, declaring `units`.
 fn drawing(units: u8) -> Session {
     crate::refedit_xref::hooks();
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut s = Session::new();
     s.new_drawing(true);
     let l = s.execute("line", &json!({ "points": [[0, 0], [1, 0]] })).unwrap()["handles"][0].clone();
@@ -29,7 +29,7 @@ fn insunits(d: &Drawing) -> i64 {
 }
 
 fn read(path: &str) -> Drawing {
-    cadcraft_io::read(&std::fs::read(path).unwrap(), path).unwrap()
+    snipecad_io::read(&std::fs::read(path).unwrap(), path).unwrap()
 }
 
 /// The units of the file each way of writing PART by name makes, with the block's line unscaled.

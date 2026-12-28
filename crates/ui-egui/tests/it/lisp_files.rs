@@ -98,8 +98,8 @@ fn a_lisp_file_dropped_with_no_drawing_is_refused_and_says_why() {
 fn a_launch_lisp_file_waits_for_the_drawing_being_read() {
     use std::time::{Duration, Instant};
 
-    cadcraft_engine::cmd::file::set_io(cadcraft_engine::cmd::file::IoHooks {
-        read: |_, _| Ok(cadcraft_engine::doc::Drawing::new_metric()),
+    snipecad_engine::cmd::file::set_io(snipecad_engine::cmd::file::IoHooks {
+        read: |_, _| Ok(snipecad_engine::doc::Drawing::new_metric()),
         write: |_, _| Ok(b"0\nSECTION\n0\nENDSEC\n0\nEOF\n".to_vec()),
         plot: None,
     });
@@ -234,8 +234,8 @@ fn queued_launch_lisp_files_wait_for_a_command_running_in_another_drawing() {
 /// When the drawing a launch named does not open, its LISP files are not run in the stand-in.
 #[test]
 fn a_launch_lisp_file_is_not_loaded_when_its_drawing_does_not_open() {
-    cadcraft_engine::cmd::file::set_io(cadcraft_engine::cmd::file::IoHooks {
-        read: |_, _| Ok(cadcraft_engine::doc::Drawing::new_metric()),
+    snipecad_engine::cmd::file::set_io(snipecad_engine::cmd::file::IoHooks {
+        read: |_, _| Ok(snipecad_engine::doc::Drawing::new_metric()),
         write: |_, _| Ok(b"0\nSECTION\n0\nENDSEC\n0\nEOF\n".to_vec()),
         plot: None,
     });

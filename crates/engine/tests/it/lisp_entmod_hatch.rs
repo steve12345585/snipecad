@@ -1,16 +1,16 @@
 //! A hatch's own `entget` list makes the hatch again: `entmod` takes it and `entmake` copies it
 //! (#4784).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{EntityCodec, set_entity_codec};
-use cadcraft_engine::doc::{Entity, EntityKind, Handle, Hatch};
-use cadcraft_geom::Vec3;
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{EntityCodec, set_entity_codec};
+use snipecad_engine::doc::{Entity, EntityKind, Handle, Hatch};
+use snipecad_geom::Vec3;
 use serde_json::json;
 
 /// An associative ANSI31 hatch inside a rectangle (`round`: inside a circle, whose boundary has
 /// bulges), and its handle.
 fn hatched(round: bool) -> (Session, String) {
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     let mut s = Session::new();
     if round {
         s.execute("circle", &json!({ "center": [5, 5], "radius": 5 })).unwrap();
@@ -156,7 +156,7 @@ fn entmake_reads_a_hatchs_edges_from_list_points() {
 /// unchanged list still leaves the hatch linked.
 #[test]
 fn entmod_keeps_the_link_to_a_polyline_drawn_back_to_its_start() {
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     for repeats in [1, 2] {
         let mut s = Session::new();
         let mut vertices = vec![[0, 0], [10, 0], [10, 10], [0, 10]];
@@ -183,7 +183,7 @@ fn entmod_keeps_the_link_to_a_polyline_drawn_back_to_its_start() {
 /// there as it is near the origin, and its unchanged list still leaves it linked.
 #[test]
 fn entmod_far_from_the_origin_unlinks_a_loop_a_small_edit_changes() {
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     let mut s = Session::new();
     let rect = s.execute("rectang", &json!({ "p1": [1_000_000_000, 0], "p2": [1_000_000_010, 10] })).unwrap();
     let r = s.execute("hatch", &json!({ "handles": [rect["handle"]], "pattern": "ANSI31", "associative": true })).unwrap();
@@ -200,7 +200,7 @@ fn entmod_far_from_the_origin_unlinks_a_loop_a_small_edit_changes() {
 /// The pattern lines a hatch is written with (each line's angle, base point, offset and dashes
 /// as drawn), rounded.
 fn drawn_lines(s: &Session, h: &str) -> Vec<(i32, i64)> {
-    let (_, tags) = cadcraft_io::entity_groups(s.doc().unwrap(), &entity(s, h));
+    let (_, tags) = snipecad_io::entity_groups(s.doc().unwrap(), &entity(s, h));
     tags.iter().filter(|t| matches!(t.code, 53 | 43 | 44 | 45 | 46 | 49)).map(|t| (t.code, (t.f64() * 1e6).round() as i64)).collect()
 }
 
@@ -269,7 +269,7 @@ fn entmod_of_a_pattern_name_takes_the_lines_the_drawing_has_for_it() {
 /// An associative hatch facing down Z (normal 0 0 -1, as one of a mirrored drawing) inside a
 /// rectangle at world height 2. Its stored elevation runs along its normal, so it is -2.
 fn face_down_hatch() -> (Session, String) {
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     let mut s = Session::new();
     s.execute("rectang", &json!({ "p1": [0, 0], "p2": [10, 10] })).unwrap();
     let rectangle = s.doc().unwrap().model.iter().next().unwrap().handle;

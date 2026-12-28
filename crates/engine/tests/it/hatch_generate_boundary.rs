@@ -151,7 +151,7 @@ fn a_boundary_recreated_by_hatchedit_keeps_the_hatch_height() {
         s.doc_mut()
             .unwrap()
             .modify_entity(id, |e| {
-                e.common.extrusion = cadcraft_engine::geom::Vec3::new(0.0, 0.0, normal);
+                e.common.extrusion = snipecad_engine::geom::Vec3::new(0.0, 0.0, normal);
                 if let EntityKind::Hatch(x) = &mut e.kind {
                     x.elevation = 300.0;
                 }

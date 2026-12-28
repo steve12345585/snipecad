@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::file_access::{AutomationRoots, confine};
+use snipecad_engine::Session;
+use snipecad_engine::file_access::{AutomationRoots, confine};
 use serde_json::json;
 
 use crate::temp_dir::TempDir;

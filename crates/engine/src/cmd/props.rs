@@ -445,7 +445,7 @@ fn run_limits(s: &mut Session, p: &Value) -> Result<Value> {
     // a pending Redo. A missing or non-finite stored corner never compares equal and is rewritten;
     // only X and Y are compared because LIMMIN/LIMMAX are 2D points.
     let h = &s.doc()?.header;
-    if h.point("LIMMIN").map(cadcraft_geom::Vec3::xy) == Some(a) && h.point("LIMMAX").map(cadcraft_geom::Vec3::xy) == Some(b) {
+    if h.point("LIMMIN").map(snipecad_geom::Vec3::xy) == Some(a) && h.point("LIMMAX").map(snipecad_geom::Vec3::xy) == Some(b) {
         return ok();
     }
     let d = s.doc_mut()?;
@@ -574,7 +574,7 @@ pub(super) fn text_styles_in_use(d: &snipecad_doc::Drawing) -> Vec<String> {
 }
 
 /// The text styles object `e` names itself, its attributes' and its overrides' included.
-pub(in crate::cmd) fn object_text_styles(e: &cadcraft_doc::Entity) -> Vec<String> {
+pub(in crate::cmd) fn object_text_styles(e: &snipecad_doc::Entity) -> Vec<String> {
     let mut out: Vec<String> = super::blocks::object_attribs(e).iter().flat_map(attrib_text_styles).collect();
     match &e.kind {
         EntityKind::Text(t) => out.push(t.style.clone()),
@@ -585,7 +585,7 @@ pub(in crate::cmd) fn object_text_styles(e: &cadcraft_doc::Entity) -> Vec<String
         EntityKind::Dimension(dm) => out.extend(
             dm.overrides
                 .iter()
-                .filter(|(k, _)| cadcraft_doc::DimStyle::field_name(k) == Some("textStyle"))
+                .filter(|(k, _)| snipecad_doc::DimStyle::field_name(k) == Some("textStyle"))
                 .filter_map(|(_, v)| super::blocks::purge::override_name(v)),
         ),
         _ => {}
@@ -786,7 +786,7 @@ pub(super) fn regen_dims(d: &mut snipecad_doc::Drawing, uses: impl Fn(&snipecad_
 }
 
 /// [`regen_dims`] for the dimensions whose text is drawn with text style `name` (any case).
-pub(crate) fn regen_dims_using_text_style(d: &mut cadcraft_doc::Drawing, name: &str) -> Result<()> {
+pub(crate) fn regen_dims_using_text_style(d: &mut snipecad_doc::Drawing, name: &str) -> Result<()> {
     let text_style_of: std::collections::HashMap<String, String> =
         d.dim_styles.iter().map(|st| (st.name.to_ascii_lowercase(), st.text_style.clone())).collect();
     regen_dims(d, |dm| dim_text_style(dm, &text_style_of).eq_ignore_ascii_case(name))
@@ -929,7 +929,7 @@ pub(super) fn dim_override(s: &mut Session, p: &Value) -> Result<Value> {
     // (`split_dimensions` passes over what is no dimension, and would pass over this too).
     let d = s.doc()?;
     if let Some(h) = all.iter().copied().find(|h| d.entity(*h).is_none()) {
-        return Err(cadcraft_doc::DocError::NoEntity(h).into());
+        return Err(snipecad_doc::DocError::NoEntity(h).into());
     }
     let (hs, left_out) = LeftOut::split_dimensions(s, all)?;
     let clear = bool_or(p, "clear", false);

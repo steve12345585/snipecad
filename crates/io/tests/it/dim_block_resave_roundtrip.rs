@@ -416,7 +416,7 @@ fn dimension_values(dxf: &str) -> (f64, f64, f64) {
 fn an_unchanged_dimension_keeps_its_stored_text_midpoint_and_measurement() {
     let mut d = Drawing::new_metric();
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(linear([0.0, 0.0], [10.0, 0.0], [5.0, 3.0]))).unwrap();
-    let written = cadcraft_io::write_dxf(&d);
+    let written = snipecad_io::write_dxf(&d);
     let (x, y, m) = dimension_values(&written);
     assert!(x.is_finite() && y.is_finite() && m.is_finite());
     // The file another program wrote: the text half a unit to the right, the value as it measured it.

@@ -1,9 +1,9 @@
 //! EXPLODE gives each piece of a dimension the style colour it is drawn in (DIMCLRD, DIMCLRE,
 //! DIMCLRT), as the dimension's `*D` block has it (issue #5081).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::color::Color;
-use cadcraft_engine::doc::{Entity, EntityKind, Handle};
+use snipecad_engine::Session;
+use snipecad_engine::doc::color::Color;
+use snipecad_engine::doc::{Entity, EntityKind, Handle};
 use serde_json::json;
 
 /// The colour of each piece, in an order that does not depend on the order of the pieces.
@@ -34,7 +34,7 @@ fn block_and_exploded(style: serde_json::Value) -> (Vec<String>, Vec<String>) {
     let d = s.doc().unwrap();
     let e = d.entity(h).unwrap();
     let EntityKind::Dimension(dm) = &e.kind else { panic!("not a dimension: {:?}", e.kind) };
-    let block = colors(cadcraft_engine::render::dim_block_entities(d, dm, &e.common.layer, false).iter());
+    let block = colors(snipecad_engine::render::dim_block_entities(d, dm, &e.common.layer, false).iter());
     s.execute("explode", &json!({"handles": [h.hex()]})).unwrap();
     (block, colors(s.doc().unwrap().model.iter().map(|e| &**e)))
 }

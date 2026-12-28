@@ -9,7 +9,7 @@ use crate::{DashElement, Drawing, Linetype};
 pub mod files;
 
 /// CADCraft's original, non-text SHX shape (source and compiled file in crates/fonts/src/shx).
-pub const SOFT_INSULATION_SHAPE_FILE: &str = "cadcraft-soft-insulation-loop.shx";
+pub const SOFT_INSULATION_SHAPE_FILE: &str = "snipecad-soft-insulation-loop.shx";
 pub const SOFT_INSULATION_SHAPE_NUMBER: u16 = 1;
 /// The seamless shape extends a short distance before and after its advance. Reserve that
 /// distance at both ends of an open run. Measured from our own SHP: 31 units of a 136-unit advance.
@@ -52,7 +52,7 @@ fn soft_insulation() -> Linetype {
                 shape: Some(SOFT_INSULATION_SHAPE_NUMBER),
                 style: Some(SOFT_INSULATION_SHAPE_FILE.into()),
                 scale: unit,
-                offset: cadcraft_geom::Vec2::new(gap, 0.0),
+                offset: snipecad_geom::Vec2::new(gap, 0.0),
                 ..DashElement::dash(gap)
             },
         ],

@@ -32,7 +32,7 @@ fn textbox(s: &mut Session, elist: &str) -> Option<[f64; 4]> {
 /// print round trip: scaling relations are checked against the real coordinates,
 /// not their printed rounding.
 fn textbox_exact(s: &mut Session, elist: &str) -> Option<[f64; 4]> {
-    use cadcraft_engine::lisp::value::Value as Lisp;
+    use snipecad_engine::lisp::value::Value as Lisp;
     match s.lisp_eval(&format!("(textbox {elist})"), false, true, Vec::new()).unwrap() {
         Some(Ok(Lisp::Nil)) => None,
         Some(Ok(v)) => {

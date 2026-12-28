@@ -83,7 +83,7 @@ mod tests {
         let keys: Vec<_> = storage_keys(4).collect();
         assert_eq!(
             keys,
-            ["cadcraft.panel-layout.v4", "cadcraft.panel-layout.v3", "cadcraft.panel-layout.v2", "cadcraft.panel-layout.v1", "cadcraft.panel-layout"]
+            ["snipecad.panel-layout.v4", "snipecad.panel-layout.v3", "snipecad.panel-layout.v2", "snipecad.panel-layout.v1", "snipecad.panel-layout"]
         );
     }
 

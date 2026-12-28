@@ -483,7 +483,7 @@ fn a_report_only_audit_takes_no_handle_from_the_drawing() {
     let dup = d.add(&Space::Model, Common::default(), line((0.0, 0.0), (1.0, 0.0))).unwrap();
     d.space_mut(&Space::Paper("Layout1".into())).unwrap().push(Entity { handle: dup, common: Common::default(), kind: line((0.0, 0.0), (1.0, 1.0)) });
     let next = d.next_handle();
-    let r = cadcraft_engine::audit::check(&d);
+    let r = snipecad_engine::audit::check(&d);
     assert!(!r.issues.is_empty(), "the duplicate is found");
     assert_eq!(d.next_handle(), next);
     let mut s = Session::empty();

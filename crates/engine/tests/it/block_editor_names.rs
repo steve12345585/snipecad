@@ -2,8 +2,8 @@
 //! have to reach the drawing's own objects, which the editor does not show: BSAVE and BCLOSE put
 //! these back beside the changed tables.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Drawing, EntityKind, EntityStore};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Drawing, EntityKind, EntityStore};
 use serde_json::{Value, json};
 
 use crate::temp_dir::TempDir;
@@ -25,7 +25,7 @@ fn line(s: &mut Session, length: f64, layer: &str) -> Value {
 /// The Block Editor open on block DOOR of a drawing that has it, block WINDOW and a line in model
 /// space and on a sheet, each on a layer of its own colour.
 fn editing_door() -> Session {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut s = Session::new();
     for (name, color) in [("WOOD", 1), ("GLASS", 2), ("WALLS", 3)] {
         run(&mut s, "layer.new", json!({ "name": name, "color": color }));
@@ -64,7 +64,7 @@ fn picture(d: &Drawing) -> [Vec<(f64, String)>; 2] {
 /// The drawing in the session, and as a DXF and a DWG give it back.
 fn saved(s: &Session) -> Vec<(&'static str, Drawing)> {
     let d = s.doc().unwrap();
-    let files = ["plan.dxf", "plan.dwg"].map(|name| (name, cadcraft_io::read(&cadcraft_io::write(d, name).unwrap(), name).unwrap()));
+    let files = ["plan.dxf", "plan.dwg"].map(|name| (name, snipecad_io::read(&snipecad_io::write(d, name).unwrap(), name).unwrap()));
     std::iter::once(("the session", d.clone())).chain(files).collect()
 }
 
@@ -277,7 +277,7 @@ fn the_editor_shows_and_writes_only_what_is_in_it() {
     s.cmdline("(list found names)").unwrap();
     assert_eq!(s.log.last().unwrap(), "(nil (\"WINDOW\" \"DOOR\"))");
     crate::refedit_xref::hooks();
-    cadcraft_engine::cmd::file::set_object_records(cadcraft_io::object_records);
+    snipecad_engine::cmd::file::set_object_records(snipecad_io::object_records);
     s.cmdline("(list (tblobjname \"BLOCK\" \"WINDOW\") (tblobjname \"BLOCK\" (strcat \"*\" (chr 1) \"Drawing\")))").unwrap();
     let found = s.log.last().unwrap();
     assert!(found.contains("Entity name") && found.ends_with(" nil)"), "{found}");
@@ -298,7 +298,7 @@ fn the_editor_shows_and_writes_only_what_is_in_it() {
             p["handles"] = json!([s.doc().unwrap().model.iter().next().unwrap().handle.hex()]);
         }
         run(&mut s, command, p);
-        let back = cadcraft_io::read(&std::fs::read(&path).unwrap(), name).unwrap();
+        let back = snipecad_io::read(&std::fs::read(&path).unwrap(), name).unwrap();
         assert!(names(&back).iter().all(|n| !n.starts_with('*')), "{name}: {:?}", names(&back));
         assert_eq!(back.model.len(), 1, "{name}");
     }
@@ -330,7 +330,7 @@ fn bedit_switches_to_the_names_the_drawing_will_have() {
 #[test]
 fn a_comparison_exported_from_the_editor_has_only_what_is_in_it() {
     let mut s = editing_door();
-    let other = cadcraft_io::write(&Drawing::new_metric(), "other.dxf").unwrap();
+    let other = snipecad_io::write(&Drawing::new_metric(), "other.dxf").unwrap();
     crate::refedit_xref::hooks();
     let dir = TempDir::new("block-editor-compare");
     let path = dir.file("other.dxf", other);

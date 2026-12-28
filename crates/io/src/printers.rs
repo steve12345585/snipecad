@@ -1,4 +1,4 @@
-//! System printers as plot devices, through the shared `craft-print` spooler (storytold/craft-libs#4859).
+//! System printers as plot devices, through the shared `craft-print` spooler (steve12345585/snipe-libs#4859).
 //!
 //! `craft-print` lists the printers and submits the job; this module only turns each printer into
 //! a [`PlotterConfig`] with its papers and printable areas, and names the paper of a job:
@@ -12,9 +12,9 @@
 //!
 //! The PDF is the one the PDF plotter wrote for the chosen paper, so it is always sent unscaled:
 //! the plot's scale is already applied. The parsers take text, so they are tested without a
-//! printer. The PPD reading comes from storytold/cadcraft#755 by aldozar.
+//! printer. The PPD reading comes from steve12345585/SnipeCAD#755 by aldozar.
 
-use cadcraft_doc::{DevicePaper, Orientation, PlotOutput, PlotterConfig};
+use snipecad_doc::{DevicePaper, Orientation, PlotOutput, PlotterConfig};
 
 /// Most printers listed.
 #[cfg(all(any(unix, windows), not(target_arch = "wasm32")))]
@@ -74,7 +74,7 @@ fn paper_name(keyword: &str, label: &str) -> String {
     // Within a device's name limit as it is, so the name a device lists is the one a job finds,
     // and a long borderless name keeps its suffix.
     let suffix = if borderless { " (borderless)" } else { "" };
-    let budget = cadcraft_doc::MAX_PLOTTER_NAME - suffix.chars().count();
+    let budget = snipecad_doc::MAX_PLOTTER_NAME - suffix.chars().count();
     let shown: String = shown.trim().chars().filter(|c| !c.is_control()).take(budget).collect();
     format!("{}{suffix}", shown.trim_end())
 }
@@ -163,12 +163,12 @@ pub fn windows_config(name: &str, paper: (f64, f64), printable: (f64, f64, f64, 
     // Left, bottom, right, top; a printable area outside the sheet is no margin.
     let margins = [x, h - y - ph, w - x - pw, y].map(|m| if m.is_finite() { m.max(0.0) } else { 0.0 });
     let (short, long) = (w.min(h), w.max(h));
-    let same = |s: &cadcraft_render::PaperSize| (s.width_mm - short).abs() <= SAME_SIZE_MM && (s.height_mm - long).abs() <= SAME_SIZE_MM;
-    let standard = cadcraft_render::PAPER_SIZES.iter().find(|s| same(s));
+    let same = |s: &snipecad_render::PaperSize| (s.width_mm - short).abs() <= SAME_SIZE_MM && (s.height_mm - long).abs() <= SAME_SIZE_MM;
+    let standard = snipecad_render::PAPER_SIZES.iter().find(|s| same(s));
     let default_name = standard.map_or_else(|| format!("Printer default ({short:.0} x {long:.0} mm)"), |s| s.name.to_string());
     // The sheet as the driver gives it: a landscape one is stored turned, with its margins.
     let mut papers = vec![DevicePaper { name: default_name.clone(), width: w, height: h, margins }];
-    papers.extend(cadcraft_render::PAPER_SIZES.iter().filter(|s| !same(s)).map(|s| DevicePaper {
+    papers.extend(snipecad_render::PAPER_SIZES.iter().filter(|s| !same(s)).map(|s| DevicePaper {
         name: s.name.into(),
         width: s.width_mm,
         height: s.height_mm,
@@ -382,18 +382,18 @@ mod tests {
         let dev = windows_config("Kyocera", (595.276, 841.89), (18.0, 12.0, 559.276, 817.89));
         assert!(dev.system);
         // Named like the standard size it is.
-        let a4_name = cadcraft_render::paper_size("A4").unwrap().name;
+        let a4_name = snipecad_render::paper_size("A4").unwrap().name;
         assert_eq!(dev.default_paper, a4_name);
         let a4 = dev.paper(a4_name).unwrap();
         let [l, b, r, t] = a4.margins;
         assert!((l - 6.35).abs() < 0.01 && (r - 6.35).abs() < 0.01, "{:?}", a4.margins);
         assert!((t - 4.233).abs() < 0.01 && (b - 4.233).abs() < 0.01, "{:?}", a4.margins);
         assert_eq!(dev.papers.iter().filter(|p| p.name == a4_name).count(), 1, "the standard A4 is not listed twice");
-        assert!(dev.paper(cadcraft_render::paper_size("A3").unwrap().name).is_some(), "the standard sizes follow");
+        assert!(dev.paper(snipecad_render::paper_size("A3").unwrap().name).is_some(), "the standard sizes follow");
         // A size that is no standard one is still the default, under a name of its own.
         let odd = windows_config("Label", (288.0, 432.0), (0.0, 0.0, 288.0, 432.0));
         let label = odd.paper(&odd.default_paper).unwrap();
-        assert!(cadcraft_render::paper_size(&label.name).is_none(), "{}", label.name);
+        assert!(snipecad_render::paper_size(&label.name).is_none(), "{}", label.name);
         assert!((label.width - 101.6).abs() < 0.1 && (label.height - 152.4).abs() < 0.1, "{label:?}");
         assert_eq!(label.margins, [0.0; 4]);
     }
@@ -416,7 +416,7 @@ mod tests {
     fn a_job_is_sent_unscaled_and_a_paper_the_printer_lacks_is_refused() {
         // No PPD for this queue on any test machine: the plot is refused, never sent on the
         // printer's default paper.
-        let err = job("cadcraft-test-no-such-queue", "A4", 2, "Drawing - Model").unwrap_err();
+        let err = job("snipecad-test-no-such-queue", "A4", 2, "Drawing - Model").unwrap_err();
         assert!(err.contains("PPD"), "{err}");
     }
 

@@ -1,9 +1,9 @@
 //! A model-space plot turned by the saved view twist keeps infinite lines parallel to the turned
 //! geometry and leaves them out of the bounds, as in an unturned plot.
 
-use cadcraft_doc::{Common, Drawing, EntityKind, Line, RayLine, Space};
-use cadcraft_geom::{Vec2, Vec3};
-use cadcraft_render::{Kind, Options, build_plot};
+use snipecad_doc::{Common, Drawing, EntityKind, Line, RayLine, Space};
+use snipecad_geom::{Vec2, Vec3};
+use snipecad_render::{Kind, Options, build_plot};
 
 fn drawing() -> Drawing {
     let mut d = Drawing::new_imperial();

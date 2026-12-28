@@ -1,9 +1,9 @@
 //! A MOVE of objects already selected on a locked layer leaves them where they are and adds no
 //! empty undo step: the preview still shows the move, but nothing changes.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::geom::Vec2;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::geom::Vec2;
 use serde_json::json;
 
 fn line_ends(s: &Session, h: Handle) -> ((f64, f64), (f64, f64)) {

@@ -2,8 +2,8 @@
 //! need the real DXF reader and writer, or a failing one, are in `tests/command_line_paste.rs`:
 //! the io hooks are process-wide and set once, so here they would depend on test order.)
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, Key, Modifiers};
 use serde_json::json;
 
@@ -12,7 +12,7 @@ use crate::temp_dir;
 fn frame(app: &mut CadApp, ctx: &egui::Context, events: Vec<Event>) {
     let installed = egui::Id::unique("command_line_paste_headless_framework");
     if !ctx.data(|d| d.get_temp::<bool>(installed).unwrap_or(false)) {
-        cadcraft_ui_egui::framework::install_headless(ctx);
+        snipecad_ui_egui::framework::install_headless(ctx);
         ctx.data_mut(|d| d.insert_temp(installed, true));
     }
     let input =
@@ -172,7 +172,7 @@ fn focused_text_edit_keeps_its_paste_event() {
             app.logic(ui.ctx());
             let response = ui.text_edit_singleline(&mut text);
             response.request_focus();
-            cadcraft_ui_egui::cmdline::keyboard(&mut app, ui.ctx());
+            snipecad_ui_egui::cmdline::keyboard(&mut app, ui.ctx());
         });
         out.textures_delta.clear();
     };
@@ -209,7 +209,7 @@ fn dynamic_input_paste_edits_the_active_first_box() {
     frame(&mut app, &ctx, Vec::new());
     app.cmdline("line");
     app.cmdline("0,0");
-    assert!(cadcraft_ui_egui::cmdline::dyn_frame(&app).is_some());
+    assert!(snipecad_ui_egui::cmdline::dyn_frame(&app).is_some());
     let tab = Event::Key { key: Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE };
     frame(&mut app, &ctx, vec![Event::Text("40".into())]);
     frame(&mut app, &ctx, vec![tab.clone()]);

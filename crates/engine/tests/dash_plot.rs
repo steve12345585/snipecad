@@ -645,8 +645,8 @@ fn a_layout_is_offered_the_plot_area_it_really_plots() {
 /// -PLOT asks about them there; for saved extents it shows the whole sheet, and offers that.
 #[test]
 fn an_svg_device_places_a_layouts_saved_window_but_plots_the_sheet_for_saved_extents() {
-    use cadcraft_engine::doc::geom::Vec3;
-    use cadcraft_engine::doc::{Common, EntityKind, Line, Space};
+    use snipecad_engine::doc::geom::Vec3;
+    use snipecad_engine::doc::{Common, EntityKind, Line, Space};
     let mut s = session();
     let dir = TempDir::new("dash-plot-svg-layout");
     s.execute("pagesetup", &json!({ "layout": "Layout1", "device": "CADCraft SVG", "paper": "A4", "landscape": false })).unwrap();
@@ -811,8 +811,8 @@ fn enter_keeps_a_custom_sheet_on_the_layouts_device() {
 /// only the layout, the device and the file takes them from the page setup, as the issue's call does.
 #[test]
 fn a_saved_extents_plot_follows_the_centre_flag_and_the_plot_offset() {
-    use cadcraft_engine::doc::geom::Vec3;
-    use cadcraft_engine::doc::{Common, EntityKind, Line, Space};
+    use snipecad_engine::doc::geom::Vec3;
+    use snipecad_engine::doc::{Common, EntityKind, Line, Space};
     let mut s = session();
     let dir = TempDir::new("dash-plot-saved-extents");
     s.execute("pagesetup", &json!({ "layout": "Layout1", "device": "CADCraft PDF", "paper": "A4", "landscape": true })).unwrap();
@@ -844,8 +844,8 @@ fn a_saved_extents_plot_follows_the_centre_flag_and_the_plot_offset() {
 /// stores), and switches from Extents to the sheet without losing the offset question (#3821).
 #[test]
 fn the_offset_question_of_a_layout_with_stored_extents_follows_the_stored_placement() {
-    use cadcraft_engine::doc::geom::Vec3;
-    use cadcraft_engine::doc::{Common, EntityKind, Line, Space};
+    use snipecad_engine::doc::geom::Vec3;
+    use snipecad_engine::doc::{Common, EntityKind, Line, Space};
     let mut s = session();
     let dir = TempDir::new("dash-plot-stored-offset");
     s.execute("pagesetup", &json!({ "layout": "Layout1", "device": "CADCraft PDF", "paper": "A4", "landscape": false })).unwrap();
@@ -1027,8 +1027,8 @@ fn the_sheet_offset_question_accepts_only_the_offset_that_will_print() {
 /// Use low resolution for the six PNG plots to keep the debug build fast.
 #[test]
 fn saved_layout_offsets_match_a_line_drawn_in_place_on_every_output() {
-    use cadcraft_engine::doc::geom::Vec3;
-    use cadcraft_engine::doc::{Common, EntityKind, Line, Space};
+    use snipecad_engine::doc::geom::Vec3;
+    use snipecad_engine::doc::{Common, EntityKind, Line, Space};
     // The last sheet has no file rotation. The dialog sends its sorted dimensions,
     // which on their own would lose the wide media name's rotation 0.
     for (custom, landscape, dx, dy) in [(false, false, 7.0, 13.0), (false, true, 13.0, 7.0), (true, true, 7.0, 13.0)] {

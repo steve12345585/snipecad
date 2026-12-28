@@ -158,7 +158,7 @@ fn field_length_survives_a_save() {
         top(&mut i.attribs[0].text);
     }
     assert!(d.model.replace(reference));
-    let mut p = pairs(&cadcraft_io::write(&d, "x.dxf").expect("dxf"));
+    let mut p = pairs(&snipecad_io::write(&d, "x.dxf").expect("dxf"));
     assert_eq!(field_lengths(&p), [None, None, None, None], "nothing to write before it is set");
     // Another program's file: every attribute has field length 6. Application-defined groups
     // with a 73 of their own are before it, one of them ahead of the subclass marker with a
@@ -193,15 +193,15 @@ fn field_length_survives_a_save() {
         defs.chain(refs).collect()
     };
     assert_eq!(valigns(&read), valigns(&d), "a field length is not a vertical alignment");
-    let saved = cadcraft_io::write(&read, "x.dxf").expect("save");
+    let saved = snipecad_io::write(&read, "x.dxf").expect("save");
     let six = Some("6".to_string());
     assert_eq!(field_lengths(&pairs(&saved)), [six.clone(), six.clone(), six.clone(), six], "saved");
-    let again = cadcraft_io::read(&saved, "x.dxf").expect("reopen");
+    let again = snipecad_io::read(&saved, "x.dxf").expect("reopen");
     assert_eq!(modes(&again), modes(&read), "reopened");
     assert_eq!(valigns(&again), valigns(&d), "reopened");
-    cadcraft_io::dwg_worker::allow_in_process();
-    let dwg = cadcraft_io::write(&read, "x.dwg").expect("dwg");
-    assert_eq!(modes(&cadcraft_io::read(&dwg, "x.dwg").expect("reopen dwg")), modes(&read), "dwg");
+    snipecad_io::dwg_worker::allow_in_process();
+    let dwg = snipecad_io::write(&read, "x.dwg").expect("dwg");
+    assert_eq!(modes(&snipecad_io::read(&dwg, "x.dwg").expect("reopen dwg")), modes(&read), "dwg");
 }
 
 /// The Constant mode (flag 2) of an ATTRIB attached to an INSERT, not only of an ATTDEF (#2246).

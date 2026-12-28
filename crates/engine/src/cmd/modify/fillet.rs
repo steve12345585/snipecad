@@ -116,7 +116,7 @@ pub(crate) fn fillet_lines(
     let space = s.space();
     let doc = s.doc_mut()?;
     let extra = match (chamfer, new_arc) {
-        (Some(_), _) if !t1.near(t2, 1e-12) => Some(EntityKind::Line(cadcraft_doc::Line { a: t1.to3(z1), b: t2.to3(z2) })),
+        (Some(_), _) if !t1.near(t2, 1e-12) => Some(EntityKind::Line(snipecad_doc::Line { a: t1.to3(z1), b: t2.to3(z2) })),
         (None, Some(a)) => Some(arc_at(&a, z1)),
         _ => None,
     };

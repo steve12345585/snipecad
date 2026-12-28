@@ -92,7 +92,7 @@ impl Session {
         if ext.is_empty() {
             return;
         }
-        let twist = cadcraft_geom::norm_angle(st.doc.vports.iter().find(|c| c.is_active()).and_then(|c| c.tiles.first()).map_or(0.0, |t| t.twist));
+        let twist = snipecad_geom::norm_angle(st.doc.vports.iter().find(|c| c.is_active()).and_then(|c| c.tiles.first()).map_or(0.0, |t| t.twist));
         // As OPEN fits it: a view that can't hold the extents keeps the current one, and the command line says so
         // (once: not again when OPEN had already refused).
         let fit = crate::view::open_fit(ext, twist, px);
@@ -143,16 +143,16 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cadcraft_doc::{Common, EntityKind, Line, RawTag, Unknown, ole_key};
-    use cadcraft_geom::Vec2;
+    use snipecad_doc::{Common, EntityKind, Line, RawTag, Unknown, ole_key};
+    use snipecad_geom::Vec2;
 
     /// An OLE frame with small proxy graphics and a frame far too large for a view: before its picture is known the
     /// drawing fits (the proxy), after it the extents are the frame's.
     fn pictured_huge_frame() -> Drawing {
         let tag = |code: i32, v: &str| RawTag { code, value: v.into() };
-        let line = cadcraft_doc::Entity::new(
-            cadcraft_doc::Handle(0),
-            EntityKind::Line(Line { a: cadcraft_geom::Vec3::new(0.0, 0.0, 0.0), b: cadcraft_geom::Vec3::new(5.0, 5.0, 0.0) }),
+        let line = snipecad_doc::Entity::new(
+            snipecad_doc::Handle(0),
+            EntityKind::Line(Line { a: snipecad_geom::Vec3::new(0.0, 0.0, 0.0), b: snipecad_geom::Vec3::new(5.0, 5.0, 0.0) }),
         );
         let u = Unknown {
             dxf_type: "OLE2FRAME".into(),
@@ -169,9 +169,9 @@ mod tests {
     #[test]
     fn the_model_tab_is_fitted_to_the_extents_with_the_picture_while_a_layout_is_shown() {
         let tag = |code: i32, v: &str| RawTag { code, value: v.into() };
-        let line = cadcraft_doc::Entity::new(
-            cadcraft_doc::Handle(0),
-            EntityKind::Line(Line { a: cadcraft_geom::Vec3::new(0.0, 0.0, 0.0), b: cadcraft_geom::Vec3::new(5.0, 5.0, 0.0) }),
+        let line = snipecad_doc::Entity::new(
+            snipecad_doc::Handle(0),
+            EntityKind::Line(Line { a: snipecad_geom::Vec3::new(0.0, 0.0, 0.0), b: snipecad_geom::Vec3::new(5.0, 5.0, 0.0) }),
         );
         let u = Unknown {
             dxf_type: "OLE2FRAME".into(),
@@ -179,9 +179,9 @@ mod tests {
             graphics: vec![line],
         };
         let mut d = Drawing::new_imperial();
-        d.layouts = vec![cadcraft_doc::Layout::new("A", 1)].into();
+        d.layouts = vec![snipecad_doc::Layout::new("A", 1)].into();
         d.add(&Space::Model, Common::default(), EntityKind::Unknown(u.clone())).unwrap();
-        let wide = Line { a: cadcraft_geom::Vec3::new(0.0, 0.0, 0.0), b: cadcraft_geom::Vec3::new(100.0, 50.0, 0.0) };
+        let wide = Line { a: snipecad_geom::Vec3::new(0.0, 0.0, 0.0), b: snipecad_geom::Vec3::new(100.0, 50.0, 0.0) };
         d.add(&Space::Paper("A".into()), Common::default(), EntityKind::Line(wide)).unwrap();
         let mut s = Session::new();
         let i = s.open_drawing(d, "t", None);
@@ -189,7 +189,7 @@ mod tests {
         let (model_before, layout_before) = (s.docs[i].model_view(), s.docs[i].view());
         assert_eq!(s.docs[i].space, Space::Paper("A".into()));
         let key = ole_key(&u.tags).unwrap();
-        let raster = std::sync::Arc::new(cadcraft_doc::Raster::new(2, 1, vec![0; 8]).unwrap());
+        let raster = std::sync::Arc::new(snipecad_doc::Raster::new(2, 1, vec![0; 8]).unwrap());
         std::sync::Arc::make_mut(&mut s.docs[i].doc).rasters.insert_ole(key, raster);
         s.fit_unsaved_view(i);
         let ext = s.docs[i].doc.extents(&Space::Model);
@@ -212,7 +212,7 @@ mod tests {
             let EntityKind::Unknown(u) = &s.docs[i].doc.model.iter().next().unwrap().kind else { panic!("an object") };
             ole_key(&u.tags).unwrap()
         };
-        let raster = std::sync::Arc::new(cadcraft_doc::Raster::new(1, 1, vec![0; 4]).unwrap());
+        let raster = std::sync::Arc::new(snipecad_doc::Raster::new(1, 1, vec![0; 4]).unwrap());
         std::sync::Arc::make_mut(&mut s.docs[i].doc).rasters.insert_ole(key, raster);
         s.fit_unsaved_view(i);
         assert_eq!(s.docs[i].view(), before, "the view is kept, not a box that overflowed");

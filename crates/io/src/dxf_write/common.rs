@@ -346,7 +346,7 @@ pub(super) fn background_tags(w: &mut W, t: &MText) {
     if !uses_window_bg && let Some(c) = bg.color {
         match c {
             Color::True(rgb) => {
-                w.i(63, i64::from(cadcraft_color::nearest_aci(rgb)));
+                w.i(63, i64::from(snipecad_color::nearest_aci(rgb)));
                 w.i(421, i64::from(rgb.to_u32()));
             }
             c => w.i(63, i64::from(c.to_aci())),
@@ -495,10 +495,10 @@ const MAX_MOVED_ATTRIBS: usize = 64;
 
 /// Whether the text style `name` still draws its texts as `read`, the style it was then, does. The
 /// height last used with the style is no part of that: it is only offered for the next text.
-fn draws_as_read(d: &Drawing, name: &str, read: &cadcraft_doc::TextStyle) -> bool {
-    let default = cadcraft_doc::TextStyle::default();
+fn draws_as_read(d: &Drawing, name: &str, read: &snipecad_doc::TextStyle) -> bool {
+    let default = snipecad_doc::TextStyle::default();
     let now = d.text_style(name).unwrap_or(&default);
-    now == read || *now == cadcraft_doc::TextStyle { last_height: now.last_height, ..read.clone() }
+    now == read || *now == snipecad_doc::TextStyle { last_height: now.last_height, ..read.clone() }
 }
 
 /// Whether `t` is as `original` was read, with the text style `style` it had then, in what

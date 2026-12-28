@@ -51,7 +51,7 @@ files are not read; we haven't found a public specification of that format.
 ## System printers
 
 The printers of the operating system follow the built-in devices, in the desktop app (not on
-the web or in `cadcraft-cli`). They are listed and printed through the shared `craft-print`
+the web or in `snipecad-cli`). They are listed and printed through the shared `craft-print`
 spooler of craft-libs:
 
 | System | Papers | Paper of the job |

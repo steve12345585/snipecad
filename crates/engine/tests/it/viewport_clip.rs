@@ -408,7 +408,7 @@ fn a_copied_layout_keeps_its_viewport_clipped_by_its_own_boundary() {
     assert_eq!(clip_on_copy(&s), clip);
     // Nothing shows in the notch of the outline.
     let d = s.doc().unwrap();
-    let l = cadcraft_render::build(d, &Space::Paper("Copy".into()), &cadcraft_render::Options::default());
-    let pts: Vec<Vec2> = l.prims.iter().filter(|p| p.handle == cadcraft_render::VIEWPORT_CONTENT).flat_map(|p| l.points(p).to_vec()).collect();
+    let l = snipecad_render::build(d, &Space::Paper("Copy".into()), &snipecad_render::Options::default());
+    let pts: Vec<Vec2> = l.prims.iter().filter(|p| p.handle == snipecad_render::VIEWPORT_CONTENT).flat_map(|p| l.points(p).to_vec()).collect();
     assert!(!pts.is_empty() && pts.iter().all(|p| !(p.x > 60.0 + 1e-6 && p.y > 60.0 + 1e-6)), "content in the notch");
 }

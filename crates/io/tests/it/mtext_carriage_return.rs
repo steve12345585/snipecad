@@ -1,9 +1,9 @@
 //! A carriage return in MTEXT contents is `^M` in a DXF file, as AutoCAD writes the CR of a CR LF
 //! line break, and reads back as a CR (#4179). Single-line strings keep `^M` as two characters.
 
-use cadcraft_doc::{Common, Drawing, EntityKind, MText, Space};
-use cadcraft_geom::Vec3;
-use cadcraft_io::{read_dxf, write_dxf};
+use snipecad_doc::{Common, Drawing, EntityKind, MText, Space};
+use snipecad_geom::Vec3;
+use snipecad_io::{read_dxf, write_dxf};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 

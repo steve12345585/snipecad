@@ -3,8 +3,8 @@
 
 use std::path::Path;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
 use serde_json::{Value, json};
 
 use crate::temp_dir::TempDir;
@@ -49,7 +49,7 @@ fn open(path: &Path) -> Session {
 #[test]
 fn an_array_keeps_its_unused_blocks_in_a_dwg_saved_twice() {
     crate::refedit_xref::hooks();
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dir = TempDir::new("array-dwg-source");
     let path = dir.join("array.dwg");
     let mut s = Session::new();

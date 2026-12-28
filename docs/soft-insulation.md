@@ -44,8 +44,8 @@ is written implicitly. The sample drawings do not load this linetype.
 
 The exact support file and its editable source:
 
-- [cadcraft-soft-insulation-loop.shx](../crates/fonts/src/shx/cadcraft-soft-insulation-loop.shx)
-- [Editable original SHP source](../crates/fonts/src/shx/cadcraft-soft-insulation-loop.shp)
+- [snipecad-soft-insulation-loop.shx](../crates/fonts/src/shx/snipecad-soft-insulation-loop.shx)
+- [Editable original SHP source](../crates/fonts/src/shx/snipecad-soft-insulation-loop.shp)
 
 The SHX is generated from the SHP by the existing `craft_shx::compile` implementation
 at the repository's pinned dependency revision; a regression test checks that the

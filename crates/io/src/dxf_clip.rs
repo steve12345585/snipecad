@@ -920,18 +920,18 @@ mod tests {
     fn a_clip_is_saved_whatever_the_seed_and_the_scale() {
         for (seed, x_scale) in [(1 << 49, 2.0), (u64::MAX - 2, 2.0), (u64::MAX, 2.0), (0x100, 0.0)] {
             let mut d = Drawing::new_metric();
-            d.blocks.insert("B".into(), Arc::new(cadcraft_doc::Block::new("B")));
+            d.blocks.insert("B".into(), Arc::new(snipecad_doc::Block::new("B")));
             let corners = vec![Vec2::new(-1.0, 0.5), Vec2::new(3.0, 2.5)];
             let clips = [false, true].map(|inverted| ClipBoundary { inverted, ..ClipBoundary::new(corners.clone()) });
             for clip in clips.clone() {
-                let ins = cadcraft_doc::Insert {
+                let ins = snipecad_doc::Insert {
                     block: "B".into(),
-                    insert: cadcraft_geom::Vec3::new(10.0, 20.0, 0.0),
-                    scale: cadcraft_geom::Vec3::new(x_scale, 3.0, 1.0),
+                    insert: snipecad_geom::Vec3::new(10.0, 20.0, 0.0),
+                    scale: snipecad_geom::Vec3::new(x_scale, 3.0, 1.0),
                     clip: Some(clip),
                     ..Default::default()
                 };
-                d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
+                d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
             }
             d.handseed = d.handseed.max(seed);
             let back = crate::read_dxf(crate::write_dxf(&d).as_bytes()).unwrap();
@@ -1002,14 +1002,14 @@ mod tests {
     #[test]
     fn a_new_clip_takes_no_number_the_entities_own_groups_name() {
         let mut d = Drawing::new_metric();
-        d.blocks.insert("B".into(), Arc::new(cadcraft_doc::Block::new("B")));
+        d.blocks.insert("B".into(), Arc::new(snipecad_doc::Block::new("B")));
         let clip = ClipBoundary::new(vec![Vec2::ZERO, Vec2::new(1.0, 0.0), Vec2::new(0.0, 1.0)]);
-        let ins = cadcraft_doc::Insert { block: "B".into(), clip: Some(clip), ..Default::default() };
-        d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
-        let unknown = cadcraft_doc::Unknown { dxf_type: "FOO".into(), tags: vec![raw(340, "9001")], graphics: Vec::new() };
-        d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Unknown(unknown)).unwrap();
-        let viewport = cadcraft_doc::Viewport { extra: vec![raw(340, "9002")], ..Default::default() };
-        d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Viewport(viewport)).unwrap();
+        let ins = snipecad_doc::Insert { block: "B".into(), clip: Some(clip), ..Default::default() };
+        d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
+        let unknown = snipecad_doc::Unknown { dxf_type: "FOO".into(), tags: vec![raw(340, "9001")], graphics: Vec::new() };
+        d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Unknown(unknown)).unwrap();
+        let viewport = snipecad_doc::Viewport { extra: vec![raw(340, "9002")], ..Default::default() };
+        d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Viewport(viewport)).unwrap();
         d.handseed = 0x9000;
         let out = prepare(&d).unwrap();
         let taken: Vec<u64> = out.foreign.objects.iter().map(|o| o.handle.0).collect();
@@ -1022,10 +1022,10 @@ mod tests {
     #[test]
     fn a_clip_leaves_a_seed_at_the_reserved_band_where_reading_restores_it() {
         let mut d = Drawing::new_metric();
-        d.blocks.insert("B".into(), Arc::new(cadcraft_doc::Block::new("B")));
+        d.blocks.insert("B".into(), Arc::new(snipecad_doc::Block::new("B")));
         let clip = ClipBoundary::new(vec![Vec2::new(-1.0, 0.5), Vec2::new(3.0, 2.5)]);
-        let ins = cadcraft_doc::Insert { block: "B".into(), clip: Some(clip), ..Default::default() };
-        d.add(&cadcraft_doc::Space::Model, cadcraft_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
+        let ins = snipecad_doc::Insert { block: "B".into(), clip: Some(clip), ..Default::default() };
+        d.add(&snipecad_doc::Space::Model, snipecad_doc::Common::default(), EntityKind::Insert(ins)).unwrap();
         d.handseed = HANDLE_LIMIT;
         let out = prepare(&d).unwrap();
         assert_eq!(out.handseed, HANDLE_LIMIT);

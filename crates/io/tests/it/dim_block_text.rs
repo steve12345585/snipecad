@@ -275,7 +275,7 @@ fn override_drawing(text: &str) -> Drawing {
 /// It held the plain text, `2,81 5/ `.
 #[test]
 fn dxf_block_text_keeps_the_override_formatting() {
-    let stored = cadcraft_io::read_dxf(cadcraft_io::write_dxf(&override_drawing(FORMATTED)).as_bytes()).unwrap();
+    let stored = snipecad_io::read_dxf(snipecad_io::write_dxf(&override_drawing(FORMATTED)).as_bytes()).unwrap();
     assert_eq!(stored_block_texts(&stored), [FORMATTED]);
 }
 
@@ -284,7 +284,7 @@ fn dxf_block_text_keeps_the_override_formatting() {
 /// (it read as `%c6`). The reopened block shows `%⌀6`.
 #[test]
 fn dxf_block_text_keeps_a_percent_before_a_grouped_diameter_sign() {
-    let stored = cadcraft_io::read_dxf(cadcraft_io::write_dxf(&override_drawing("%{⌀}6")).as_bytes()).unwrap();
+    let stored = snipecad_io::read_dxf(snipecad_io::write_dxf(&override_drawing("%{⌀}6")).as_bytes()).unwrap();
     let texts = stored_block_texts(&stored);
     assert_eq!(texts.len(), 1, "{texts:?}");
     assert_eq!(shown_text(&texts[0]), "%⌀6");
@@ -296,11 +296,11 @@ fn dxf_block_text_keeps_a_percent_before_a_grouped_diameter_sign() {
 #[test]
 fn dwg_block_text_keeps_the_override_formatting() {
     use acadrust::entities::EntityType;
-    use cadcraft_io::{SaveOptions, Version};
+    use snipecad_io::{SaveOptions, Version};
 
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     for version in [None, Some(Version::R2018)] {
-        let dwg = cadcraft_io::write_with(&override_drawing(FORMATTED), "a.dwg", &SaveOptions { version, binary: false }).unwrap();
+        let dwg = snipecad_io::write_with(&override_drawing(FORMATTED), "a.dwg", &SaveOptions { version, binary: false }).unwrap();
         let stored = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
         let texts: Vec<&str> = stored
             .entities()
@@ -317,7 +317,7 @@ fn dwg_block_text_keeps_the_override_formatting() {
 
 /// The text an MTEXT's contents show, with its codes read as they are drawn.
 fn shown_text(contents: &str) -> String {
-    cadcraft_fonts::decode_controls(&cadcraft_fonts::plain_mtext(contents)).into_iter().map(|(c, _, _)| c).collect()
+    snipecad_fonts::decode_controls(&snipecad_fonts::plain_mtext(contents)).into_iter().map(|(c, _, _)| c).collect()
 }
 
 /// The part after `\X` is plain text, so the block's MTEXT for it reads back as that text, `%%`
@@ -326,7 +326,7 @@ fn shown_text(contents: &str) -> String {
 #[test]
 fn dxf_block_below_text_reads_back_as_plain_text() {
     for (text, plain) in [(r"<>\X%%037%%037c6", "%%c6"), (r"<>\X%%%%%%p", "%%p")] {
-        let stored = cadcraft_io::read_dxf(cadcraft_io::write_dxf(&override_drawing(text)).as_bytes()).unwrap();
+        let stored = snipecad_io::read_dxf(snipecad_io::write_dxf(&override_drawing(text)).as_bytes()).unwrap();
         // The above text, then the part below the line.
         let below = stored_block_texts(&stored).pop().expect("the part below the line");
         assert_eq!(shown_text(&below), plain, "override {text:?}");
@@ -338,12 +338,12 @@ fn dxf_block_below_text_reads_back_as_plain_text() {
 #[test]
 fn dwg_block_below_text_reads_back_as_plain_text() {
     use acadrust::entities::EntityType;
-    use cadcraft_io::{SaveOptions, Version};
+    use snipecad_io::{SaveOptions, Version};
 
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     for (text, plain) in [(r"<>\X%%037%%037c6", "%%c6"), (r"<>\X%%%%%%p", "%%p")] {
         let options = SaveOptions { version: Some(Version::R2018), binary: false };
-        let dwg = cadcraft_io::write_with(&override_drawing(text), "below.dwg", &options).unwrap();
+        let dwg = snipecad_io::write_with(&override_drawing(text), "below.dwg", &options).unwrap();
         let stored = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
         let shown: Vec<String> = stored
             .entities()

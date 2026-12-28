@@ -2,8 +2,8 @@
 //! (`cmd::file::user_aliases_starting_with`). The aliases are process-wide, so this file keeps to
 //! one test at a time (the binary's one lock, `main.rs`).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::user_aliases_starting_with;
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::user_aliases_starting_with;
 use serde_json::json;
 
 use crate::ONE_AT_A_TIME;

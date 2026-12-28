@@ -269,7 +269,7 @@ fn block_fills_are_hit_on_their_closed_outline() {
 /// boundary, not on its bounding box, and a fence inside the fill crosses nothing (#3910).
 #[test]
 fn a_very_large_block_fill_is_not_hit_on_its_bounding_box() {
-    use cadcraft_engine::select::{select_fence, select_window};
+    use snipecad_engine::select::{select_fence, select_window};
     let mut s = Session::new();
     let r = s.execute("rectang", &json!({"p1": [500, 0], "p2": [510, 10]})).unwrap()["handle"].clone();
     let made = s.execute("hatch", &json!({"handles": [r], "pattern": "SOLID"})).unwrap()["handle"].clone();
@@ -494,7 +494,7 @@ fn text_of_a_nested_block_reference_is_picked_inside_its_box() {
 /// would turn.
 #[test]
 fn nested_text_matching_layout_orientation_is_picked_upright() {
-    use cadcraft_engine::doc::RawTag;
+    use snipecad_engine::doc::RawTag;
     let mut s = Session::new();
     let t = s.execute("text", &json!({"at": [0, 0], "height": 2, "text": "I      I", "rotation": 90})).unwrap()["handle"].clone();
     let th = Handle::parse_hex(t.as_str().unwrap()).unwrap();
@@ -638,7 +638,7 @@ fn added(r: &serde_json::Value) -> Handle {
 /// letters, is picked there although the text is drawn over it; the text is picked on its letters.
 #[test]
 fn a_line_beside_a_text_is_picked_in_the_room_past_its_letters() {
-    use cadcraft_engine::doc::entity_bounds;
+    use snipecad_engine::doc::entity_bounds;
     // Narrow letters: the document's box allows each the widest glyph's room.
     let text = |j: &str| json!({"at": [0, 0], "text": "illi lil", "height": 1.0, "justify": j});
     for j in ["L", "C", "R"] {
@@ -671,8 +671,8 @@ fn a_line_beside_a_text_is_picked_in_the_room_past_its_letters() {
 /// along that line, not in the empty corners of the upright box around it.
 #[test]
 fn a_fit_text_is_picked_along_its_points_only() {
-    use cadcraft_engine::doc::{Common, Drawing, HAlign, Text, VAlign};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::doc::{Common, Drawing, HAlign, Text, VAlign};
+    use snipecad_engine::geom::Vec3;
     let mut d = Drawing::new_metric();
     let t = Text {
         insert: Vec3::new(0.0, 0.0, 0.0),

@@ -185,8 +185,8 @@ mod default_path_tests {
 #[cfg(test)]
 mod template_tests {
     use super::*;
-    use cadcraft_doc::{Space, Viewport};
-    use cadcraft_geom::Vec2;
+    use snipecad_doc::{Space, Viewport};
+    use snipecad_geom::Vec2;
 
     /// The template is a drawing of its own: the handles it takes for the layers a viewport
     /// freezes leave the open drawing's next handle where it was (#4010).

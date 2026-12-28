@@ -203,7 +203,7 @@ fn rounded_corner(s: &mut Session) -> Handle {
 /// when it changes, with undo and after a round trip through DXF and DWG.
 #[test]
 fn radial_dimensions_follow_a_polyline_arc() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     for (cmd, typed) in [("dimradius", "960,20 1200,-200"), ("dimdiameter", "960,20 1200,-200"), ("dimjogged", "960,20 700,200 1200,-200 1100,-100")]
     {
         for by_pick in [false, true] {
@@ -227,9 +227,9 @@ fn radial_dimensions_follow_a_polyline_arc() {
             assert_eq!(dimension(&s, d).p15, before.p15, "{what}: undo");
 
             for name in ["arc.dxf", "arc.dwg"] {
-                let bytes = cadcraft_io::write(s.doc().unwrap(), name).unwrap();
+                let bytes = snipecad_io::write(s.doc().unwrap(), name).unwrap();
                 let mut s = Session::new();
-                s.open_drawing(cadcraft_io::read(&bytes, name).unwrap(), name, None);
+                s.open_drawing(snipecad_io::read(&bytes, name).unwrap(), name, None);
                 s.execute("scale", &double).unwrap();
                 assert!((dimension(&s, d).measurement - 2.0 * before.measurement).abs() < 1e-6, "{what}: no longer follows after {name}");
             }

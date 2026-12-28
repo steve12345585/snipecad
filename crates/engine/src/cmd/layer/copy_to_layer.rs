@@ -6,7 +6,7 @@
 //! displacement as COPY takes one. The originals are left as they are; the copies get new handles.
 //! A new layer starts as a copy of the current layer's settings (Defpoints never plots).
 
-use cadcraft_geom::{Mat3, Vec2};
+use snipecad_geom::{Mat3, Vec2};
 use serde_json::{Value, json};
 
 use super::super::curves::pick_at;
@@ -55,9 +55,9 @@ pub(super) fn run_copytolayer(s: &mut Session, p: &Value) -> Result<Value> {
     let new_layer = d.layer(&layer).is_none();
     if new_layer {
         let cur = d.header.str("CLAYER", "0");
-        let mut l = d.layer(&cur).cloned().unwrap_or_else(|| cadcraft_doc::Layer::new(&layer));
+        let mut l = d.layer(&cur).cloned().unwrap_or_else(|| snipecad_doc::Layer::new(&layer));
         l.name = layer.clone();
-        l.plot &= !cadcraft_doc::Layer::never_plots(&layer);
+        l.plot &= !snipecad_doc::Layer::never_plots(&layer);
         l.description = String::new();
         s.doc_mut()?.layers.push(l);
     }

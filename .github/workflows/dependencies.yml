@@ -29,7 +29,7 @@ jobs:
   cargo-deny:
     name: cargo deny
     # Forks keep pull request runs; only the upstream repository runs the daily check.
-    if: github.event_name != 'schedule' || github.repository == 'storytold/cadcraft'
+    if: github.event_name != 'schedule' || github.repository == 'steve12345585/SnipeCAD'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

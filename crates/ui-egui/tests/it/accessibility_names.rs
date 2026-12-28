@@ -131,7 +131,7 @@ fn save_as_menus_are_named_by_their_labels() {
     let mut app = CadApp::new(Session::new(), Services::default());
     app.ui.dialog = Some("saveas".into());
     let h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(egui::vec2(1400.0, 900.0))
         .with_accessibility_check(false)
         .build_ui_state(

@@ -3,7 +3,7 @@
 //! produces a file: drawing saves today (installed as the engine's
 //! [`snipecad_engine::cmd::file::set_deliver`] hook), plots next.
 
-use cadcraft_engine::cmd::file::Delivery;
+use snipecad_engine::cmd::file::Delivery;
 use wasm_bindgen::JsCast as _;
 use web_sys::js_sys;
 

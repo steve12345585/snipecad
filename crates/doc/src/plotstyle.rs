@@ -313,7 +313,7 @@ impl PlotStyleTable {
 
     /// A true colour inherits the nearest pen's settings except its replacement colour.
     pub fn new_rgb_style(&self, rgb: Rgb) -> PlotStyle {
-        let mut style = self.by_color(cadcraft_color::nearest_aci(rgb)).cloned().unwrap_or_default();
+        let mut style = self.by_color(snipecad_color::nearest_aci(rgb)).cloned().unwrap_or_default();
         style.name = rgb.hex().to_ascii_uppercase();
         style.color = None;
         style
@@ -566,13 +566,13 @@ mod tests {
     #[test]
     fn exact_rgb_entries_need_a_reader_that_knows_them() {
         let mut t = PlotStyleTable::builtin(MONOCHROME_CTB).unwrap();
-        assert!(t.to_file_text().contains("\"cadcraftPlotStyleTable\": 1"));
+        assert!(t.to_file_text().contains("\"snipecadPlotStyleTable\": 1"));
         t.styles.push(PlotStyle { name: "#3478B6".into(), color: Some(Rgb(1, 2, 3)), ..PlotStyle::default() });
         let text = t.to_file_text();
-        assert!(text.contains("\"cadcraftPlotStyleTable\": 2"));
+        assert!(text.contains("\"snipecadPlotStyleTable\": 2"));
         assert_eq!(PlotStyleTable::from_file_text(&text).unwrap(), t);
         // A reader of version 1 only refuses it; ours refuses the versions after 2.
-        assert!(PlotStyleTable::from_file_text(&text.replace("\"cadcraftPlotStyleTable\": 2", "\"cadcraftPlotStyleTable\": 3")).is_err());
+        assert!(PlotStyleTable::from_file_text(&text.replace("\"snipecadPlotStyleTable\": 2", "\"snipecadPlotStyleTable\": 3")).is_err());
     }
 
     #[test]

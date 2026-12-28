@@ -94,8 +94,8 @@ fn flat_fill_with(loops: &[Polyline], mut fill: impl FnMut(&[Vec<Vec2>]) -> (Vec
             return None;
         }
         Some(FlatFill {
-            filled: triangles.as_chunks::<3>().0.iter().map(|t| cadcraft_geom::shoelace(t).abs()).sum(),
-            loops: flat.iter().map(|l| cadcraft_geom::shoelace(l).abs()).collect(),
+            filled: triangles.as_chunks::<3>().0.iter().map(|t| snipecad_geom::shoelace(t).abs()).sum(),
+            loops: flat.iter().map(|l| snipecad_geom::shoelace(l).abs()).collect(),
             slack: arcs.iter().map(|a| off(a, tol)).sum(),
         })
     })
@@ -534,7 +534,7 @@ pub(crate) fn segment_widths(p: &LwPolyline) -> Vec<(f64, f64)> {
     let count = if p.closed { p.vertices.len() } else { p.vertices.len().saturating_sub(1) };
     let next = p.vertices.iter().cycle().skip(1);
     let width = |(v, w): (&PolyVertex, &PolyVertex)| {
-        let left_out = v.p.near(w.p, cadcraft_geom::EPS) && v.bulge.abs() < 1e-12;
+        let left_out = v.p.near(w.p, snipecad_geom::EPS) && v.bulge.abs() < 1e-12;
         (!left_out).then_some(if p.const_width > 0.0 { (p.const_width, p.const_width) } else { (v.start_width, v.end_width) })
     };
     p.vertices.iter().zip(next).take(count).filter_map(width).collect()
@@ -1354,7 +1354,7 @@ pub(crate) mod tests {
     fn a_fill_that_failed_is_not_repeated_for_the_same_outline() {
         let square = |bulges: [f64; 4]| {
             let at = [Vec2::ZERO, Vec2::new(1000.0, 0.0), Vec2::new(1000.0, 1000.0), Vec2::new(0.0, 1000.0)];
-            [Polyline { vertices: at.into_iter().zip(bulges).map(|(p, b)| cadcraft_geom::PolyVertex::with_bulge(p, b)).collect(), closed: true }]
+            [Polyline { vertices: at.into_iter().zip(bulges).map(|(p, b)| snipecad_geom::PolyVertex::with_bulge(p, b)).collect(), closed: true }]
         };
         // The outlines filled when a fill takes those of at most `most` edges, and whether there was an answer.
         let fills = |loops: &[Polyline], most: usize| {

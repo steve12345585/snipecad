@@ -1,6 +1,6 @@
 //! The invert arrow on a selected clipped block or xref reference: an arrow on the boundary's
 //! first edge, as the clip boundary's own grips do for the vertices (those are ordinary grips,
-//! see `cadcraft_engine::grips`). A click flips the clip between keeping what is inside the
+//! see `snipecad_engine::grips`). A click flips the clip between keeping what is inside the
 //! boundary and what is outside, by running `xclip` with the `invert` option (one undo step).
 //! The arrow points to the side the clip hides now.
 
@@ -10,8 +10,8 @@ use serde_json::json;
 use crate::CadApp;
 use crate::canvas::Xf;
 use crate::theme::Tokens;
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::grips::{ClipArrow, clip_arrow};
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::grips::{ClipArrow, clip_arrow};
 
 /// Most selected references whose arrow is shown (as for the other grips).
 const MAX_REFERENCES: usize = 200;
@@ -98,9 +98,9 @@ pub(crate) fn click(app: &mut CadApp, h: Handle) {
 
 #[cfg(test)]
 mod tests {
-    use cadcraft_engine::Session;
-    use cadcraft_engine::doc::{Common, EntityKind, Handle, Insert, Space};
-    use cadcraft_engine::geom::Vec3;
+    use snipecad_engine::Session;
+    use snipecad_engine::doc::{Common, EntityKind, Handle, Insert, Space};
+    use snipecad_engine::geom::Vec3;
     use serde_json::json;
 
     use super::{at, click, of_selection, outline};
@@ -121,7 +121,7 @@ mod tests {
 
     fn view(app: &CadApp) -> Xf {
         let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let at = cadcraft_engine::geom::Vec2::new(45.0, 0.0);
+        let at = snipecad_engine::geom::Vec2::new(45.0, 0.0);
         let _ = app;
         Xf { rect, center: at, scale: 4.0, twist: 0.0 }
     }
@@ -180,7 +180,7 @@ mod tests {
         let (_, a) = of_selection(&app).remove(0);
         let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
         // The arrow's centre one pixel left of the canvas, its box reaching into it.
-        let off = Xf { rect, center: cadcraft_engine::geom::Vec2::new(45.0 + 401.0 / 4.0, 0.0), scale: 4.0, twist: 0.0 };
+        let off = Xf { rect, center: snipecad_engine::geom::Vec2::new(45.0 + 401.0 / 4.0, 0.0), scale: 4.0, twist: 0.0 };
         let c = off.to_screen(a.at);
         assert!(c.x < 0.0 && c.x > -2.0, "{c:?}");
         assert_eq!(at(&app, &off, Some(egui::pos2(1.0, c.y))), None);

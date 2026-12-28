@@ -52,7 +52,7 @@ impl Styler {
             .styles
             .iter()
             .enumerate()
-            .skip(cadcraft_doc::CTB_STYLES)
+            .skip(snipecad_doc::CTB_STYLES)
             .filter_map(|(i, s)| PlotStyleTable::rgb_key(&s.name).map(|rgb| (rgb, i)))
             .collect();
         Styler { table, linetypes, may_draw_past_box, rgb_indices }

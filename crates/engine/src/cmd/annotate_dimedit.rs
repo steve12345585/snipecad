@@ -68,7 +68,7 @@ fn edit_dims(s: &mut Session, hs: &[Handle], f: &dyn Fn(&mut Dimension) -> bool)
     let d = s.doc()?;
     let mut edits = Vec::new();
     for h in hs {
-        let e = d.entity(*h).ok_or(cadcraft_doc::DocError::NoEntity(*h))?;
+        let e = d.entity(*h).ok_or(snipecad_doc::DocError::NoEntity(*h))?;
         if let EntityKind::Dimension(dm) = &e.kind {
             let mut dm = dm.clone();
             if f(&mut dm) {

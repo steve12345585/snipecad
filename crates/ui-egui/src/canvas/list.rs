@@ -1,7 +1,7 @@
 use super::draw::{Look, draw_highlight};
 use super::viewport::{split_viewport, stencil_clip, viewport_highlight_tolerance};
 use super::{Bounds2, CadApp, DisplayList, Handle, ListKey, Rgb, Tokens, Vec2, Weights, Xf, rebuild, same_content};
-use cadcraft_render::paper;
+use snipecad_render::paper;
 
 /// Primitives of `list` sorted by entity handle, built on the first highlight after each list
 /// rebuild. Highlighting the hovered entity used to scan every primitive on every frame: ~2.5 ms
@@ -61,7 +61,7 @@ pub(super) fn rebuilt_preview<'a>(doc: &snipecad_doc::Drawing, ents: impl IntoIt
 
 /// Paper units per drawing unit `space` plots at with its saved page setup; 1 in model space. It
 /// sizes the drawing on the paper but not its lineweights, plain or drawn with a plot style's pen.
-pub(super) fn saved_scale(doc: &cadcraft_doc::Drawing, space: &cadcraft_doc::Space) -> f64 {
+pub(super) fn saved_scale(doc: &snipecad_doc::Drawing, space: &snipecad_doc::Space) -> f64 {
     let Some(page) = space.layout().and_then(|name| doc.layout(name)).map(|l| &l.page) else { return 1.0 };
     paper::saved_plot(page).scale_on(&paper::Sheet::from_page(page, paper::page_unit_mm(doc, page)))
 }
@@ -70,7 +70,7 @@ pub(super) fn saved_scale(doc: &cadcraft_doc::Drawing, space: &cadcraft_doc::Spa
 /// a layout, also through its viewports, a line is as wide as it plots, so the sheet on screen
 /// looks like the plot at any zoom; in model space, which has no paper size, its width on screen
 /// is fixed. `points_per_unit` is then the layout's own, not that of a viewport in it.
-pub(super) fn weights(session: &cadcraft_engine::Session, points_per_unit: f64) -> Weights {
+pub(super) fn weights(session: &snipecad_engine::Session, points_per_unit: f64) -> Weights {
     if !session.settings.lwdisplay {
         return Weights::Off;
     }
@@ -187,7 +187,7 @@ pub(super) fn ensure_list(app: &mut CadApp, xf: &Xf, views: &[(Bounds2, f64)], c
         cancel: None,
         clip_frames: false,
         view_twist: 0.0,
-        view_center: cadcraft_geom::Vec2::ZERO,
+        view_center: snipecad_geom::Vec2::ZERO,
     };
     if view_only {
         let t = Tokens::get();
@@ -218,24 +218,24 @@ pub(super) fn ensure_list(app: &mut CadApp, xf: &Xf, views: &[(Bounds2, f64)], c
 pub(super) struct BuiltOf {
     /// The drawing as it was. An edit has left a copy of it for the undo anyway, sharing all it did
     /// not change. It goes with the next list built.
-    pub(super) doc: std::sync::Arc<cadcraft_doc::Drawing>,
-    /// [`cadcraft_engine::DocState::regens`] then: a REGEN since asks for everything to be built.
+    pub(super) doc: std::sync::Arc<snipecad_doc::Drawing>,
+    /// [`snipecad_engine::DocState::regens`] then: a REGEN since asks for everything to be built.
     regens: u64,
-    pub(super) opts: cadcraft_render::Options,
+    pub(super) opts: snipecad_render::Options,
 }
 
 impl BuiltOf {
     /// `None` in a layout: panning inside its viewport changes the drawing in place, which holding
     /// it here would make a copy each time.
-    fn of(st: &cadcraft_engine::DocState, opts: cadcraft_render::Options) -> Option<BuiltOf> {
-        (st.space == cadcraft_doc::Space::Model).then(|| BuiltOf { doc: st.doc.clone(), regens: st.regens, opts })
+    fn of(st: &snipecad_engine::DocState, opts: snipecad_render::Options) -> Option<BuiltOf> {
+        (st.space == snipecad_doc::Space::Model).then(|| BuiltOf { doc: st.doc.clone(), regens: st.regens, opts })
     }
 }
 
 /// The drawing was edited since the list was built: build the objects that changed and put them in
 /// the list, which is then the list of the drawing as it is now for the view it was built for.
-/// Nothing happens when the edit needs everything built ([`cadcraft_render::rebuild_changed`]).
-fn take_in_edit(c: &mut super::CanvasState, st: &cadcraft_engine::DocState, key: &ListKey) {
+/// Nothing happens when the edit needs everything built ([`snipecad_render::rebuild_changed`]).
+fn take_in_edit(c: &mut super::CanvasState, st: &snipecad_engine::DocState, key: &ListKey) {
     // The list as it was, but of the drawing as it is.
     let to: ListKey = (key.0, key.1, c.key.2, c.key.3, key.4, key.5, key.6, key.7);
     let same_but_edited = (c.key.0, c.key.4, c.key.5, c.key.7) == (key.0, key.4, key.5, key.7) && c.key != to;
@@ -245,8 +245,8 @@ fn take_in_edit(c: &mut super::CanvasState, st: &cadcraft_engine::DocState, key:
     }
     let t0 = crate::now_ms();
     let view_height = st.paper_view().height;
-    let updated = cadcraft_render::rebuild_changed(list, &built.doc, &st.doc, &st.space, &built.opts, view_height);
-    if updated == cadcraft_render::Updated::No {
+    let updated = snipecad_render::rebuild_changed(list, &built.doc, &st.doc, &st.space, &built.opts, view_height);
+    if updated == snipecad_render::Updated::No {
         return;
     }
     built.doc = st.doc.clone();
@@ -254,7 +254,7 @@ fn take_in_edit(c: &mut super::CanvasState, st: &cadcraft_engine::DocState, key:
     // A build started before the edit is of the drawing as it was.
     c.job = None;
     // With the list as it was (another layer made current, say), so is its vertex data.
-    if updated == cadcraft_render::Updated::Yes {
+    if updated == snipecad_render::Updated::Yes {
         c.list_gen = c.list_gen.wrapping_add(1);
     }
     c.build_ms = crate::now_ms() - t0;

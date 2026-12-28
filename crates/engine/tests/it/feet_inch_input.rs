@@ -1,9 +1,9 @@
 //! #2896: feet and inches with a hyphenated fraction (`6-1/2`, `1'6-1/2"`), typed at the command
 //! line, where a space would end the input, in coordinates, polar points and distances.
 
-use cadcraft_doc::EntityKind;
-use cadcraft_engine::Session;
-use cadcraft_geom::Vec2;
+use snipecad_doc::EntityKind;
+use snipecad_engine::Session;
+use snipecad_geom::Vec2;
 
 /// An architectural drawing, the line typed into it, and the line's ends.
 fn line(typed: &[&str]) -> Option<(Vec2, Vec2)> {

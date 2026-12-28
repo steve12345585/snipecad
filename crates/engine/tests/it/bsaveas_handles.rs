@@ -4,9 +4,9 @@
 
 use std::collections::BTreeSet;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Drawing, EntityKind, Handle};
-use cadcraft_io::{SaveOptions, Version};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Drawing, EntityKind, Handle};
+use snipecad_io::{SaveOptions, Version};
 use serde_json::{Value, json};
 
 /// Block DOOR, base point (10, 10): two lines, the first with an extension dictionary holding a
@@ -34,10 +34,10 @@ fn editing_door() -> Session {
 }
 
 fn editing(door: &str) -> Session {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let text = door.split_terminator('|').map(|l| l.split_once(' ').map_or(format!("{l}\n\n"), |(c, v)| format!("{c}\n{v}\n"))).collect::<String>();
     let mut s = Session::empty();
-    s.open_drawing(cadcraft_io::read(text.as_bytes(), "door.dxf").unwrap(), "door", None);
+    s.open_drawing(snipecad_io::read(text.as_bytes(), "door.dxf").unwrap(), "door", None);
     run(&mut s, "bedit", json!({ "name": "DOOR" }));
     s
 }
@@ -68,8 +68,8 @@ fn files(d: &Drawing) -> Vec<(String, Drawing)> {
     let mut out = Vec::new();
     for version in Version::ALL {
         for name in ["door.dwg", "door.dxf"] {
-            let bytes = cadcraft_io::write_with(d, name, &SaveOptions { version: Some(version), binary: false }).unwrap();
-            out.push((format!("{name} {version:?}"), cadcraft_io::read(&bytes, name).unwrap()));
+            let bytes = snipecad_io::write_with(d, name, &SaveOptions { version: Some(version), binary: false }).unwrap();
+            out.push((format!("{name} {version:?}"), snipecad_io::read(&bytes, name).unwrap()));
         }
     }
     out
@@ -108,7 +108,7 @@ fn the_new_block_has_the_kept_data_too() {
     run(&mut s, "bclose", json!({ "save": false }));
     let d = s.doc().unwrap();
     for name in ["door.dxf", "door.dwg"] {
-        let back = cadcraft_io::read(&cadcraft_io::write(d, name).unwrap(), name).unwrap();
+        let back = snipecad_io::read(&snipecad_io::write(d, name).unwrap(), name).unwrap();
         let line = |block: &str| back.block(block).unwrap().entities.iter().next().unwrap();
         let first = |block: &str| line(block).handle;
         let mut records = BTreeSet::new();
@@ -141,7 +141,7 @@ fn a_line_that_names_an_attribute_names_that_of_its_own_block() {
     let mut s = editing(&DOOR.replacen("0 SECTION|2 BLOCKS", tag, 1).replacen("|0 ENDBLK|5 21", reference, 1));
     run(&mut s, "bsaveas", json!({ "name": "GATE" }));
     run(&mut s, "bclose", json!({ "save": false }));
-    let file = String::from_utf8(cadcraft_io::write(s.doc().unwrap(), "door.dxf").unwrap()).unwrap();
+    let file = String::from_utf8(snipecad_io::write(s.doc().unwrap(), "door.dxf").unwrap()).unwrap();
     let groups: Vec<&str> = file.lines().map(str::trim).collect();
     let (mut kind, mut attributes, mut named) = ("", Vec::new(), Vec::new());
     for group in groups.as_chunks::<2>().0 {

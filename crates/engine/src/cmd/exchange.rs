@@ -961,9 +961,9 @@ mod tests {
     #[test]
     fn imported_array_source_follows_the_block_rename() {
         let mut src_block = Block::new("B");
-        src_block.array = Some(cadcraft_doc::ArrayParams {
+        src_block.array = Some(snipecad_doc::ArrayParams {
             source: "B".into(),
-            kind: cadcraft_doc::ArrayKind::Rect(cadcraft_doc::RectArray {
+            kind: snipecad_doc::ArrayKind::Rect(snipecad_doc::RectArray {
                 cols: 2,
                 rows: 1,
                 col_spacing: 5.0,
@@ -980,7 +980,7 @@ mod tests {
         src.blocks.insert("B".into(), std::sync::Arc::new(src_block));
         src.model.push(Entity::new(Handle(0x910), EntityKind::Insert(Insert { block: "B".into(), ..Default::default() })));
         let mut s = Session::new();
-        let mut second = cadcraft_doc::Layout::new("Second", 2);
+        let mut second = snipecad_doc::Layout::new("Second", 2);
         second.block_name = Some("B".into());
         s.doc_mut().unwrap().layouts.push(second);
         import_drawing(&mut s, &src, Vec2::ZERO, 1.0, "test.dxf").unwrap();

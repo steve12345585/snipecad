@@ -287,7 +287,7 @@ pub(crate) fn fillet_polyline(s: &mut Session, h: Handle, r: f64) -> Result<usiz
             Some(turn) if r > 1e-12 => {
                 let t1 = c.p + (point(i + m - 1) - c.p).normalized() * c.cut.0;
                 let t2 = c.p + (point(i + 1) - c.p).normalized() * c.cut.1;
-                out.push(PolyVertex { p: t1, bulge: cadcraft_geom::arc_to_bulge(turn), ..c.start });
+                out.push(PolyVertex { p: t1, bulge: snipecad_geom::arc_to_bulge(turn), ..c.start });
                 out.push(PolyVertex { p: t2, bulge: 0.0, ..last });
                 count += 1;
             }

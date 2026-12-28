@@ -536,11 +536,11 @@ fn too_large(a: f64, per: f64) -> Option<&'static str> {
 
 /// Area of what a hatch fills, as drawn, and the length of its loops; `None` when comparing every
 /// loop with every other would take more than `max_work` (loops × vertices).
-pub fn hatch_area(h: &cadcraft_doc::Hatch, max_work: usize) -> Option<(f64, f64)> {
+pub fn hatch_area(h: &snipecad_doc::Hatch, max_work: usize) -> Option<(f64, f64)> {
     // Odd parity, as drawn: a loop nested inside an odd number of other loops is an unfilled
     // island. The loops the fill keeps (a repeated loop once; an outer loop and an island
     // that are the same boundary cancel), each measured exactly with its arcs.
-    let kept = cadcraft_render::hatch_fill_loop_indices(h, 1e-3);
+    let kept = snipecad_render::hatch_fill_loop_indices(h, 1e-3);
     let vertices: usize = kept.iter().map(|(_, l)| l.len()).sum();
     if kept.len().saturating_mul(vertices) > max_work {
         return None;
@@ -549,15 +549,15 @@ pub fn hatch_area(h: &cadcraft_doc::Hatch, max_work: usize) -> Option<(f64, f64)
         kept.iter().filter_map(|(i, _)| h.loops.get(*i)).map(|l| Polyline { vertices: l.vertices.clone(), closed: true }).collect();
     let polys: Vec<Vec<Vec2>> = kept.into_iter().map(|(_, p)| p).collect();
     // Nested as the fill nests them: loops may share an edge.
-    let depths = cadcraft_render::hatch_nesting_depths(&polys.iter().map(Vec::as_slice).collect::<Vec<_>>());
+    let depths = snipecad_render::hatch_nesting_depths(&polys.iter().map(Vec::as_slice).collect::<Vec<_>>());
     let nested = |areas: &[f64]| -> f64 { areas.iter().zip(&depths).map(|(a, depth)| if depth % 2 == 0 { *a } else { -a }).sum() };
     let by_nesting = nested(&geoms.iter().map(|g| g.area().abs()).collect::<Vec<_>>());
     let perimeter = geoms.iter().map(Polyline::len).sum();
     // That is the area unless loops cross each other or themselves. Then what they cut each other
     // into is measured, or how much crossing changes the area of the flattened loops when they are
     // too many or too fine for that.
-    let filled = cadcraft_geom::bool2d::even_odd_area(&geoms).ok().or_else(|| {
-        let flat = cadcraft_render::flat_fill(&geoms)?;
+    let filled = snipecad_geom::bool2d::even_odd_area(&geoms).ok().or_else(|| {
+        let flat = snipecad_render::flat_fill(&geoms)?;
         let change = flat.filled - nested(&flat.loops);
         (change.abs() > flat.slack).then_some(by_nesting + change)
     });

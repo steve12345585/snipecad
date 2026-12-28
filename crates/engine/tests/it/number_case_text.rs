@@ -1,7 +1,7 @@
 //! TCOUNT numbers the selected texts; TCASE changes the case of their letters (#4894).
 
-use cadcraft_doc::{EntityKind, Handle};
-use cadcraft_engine::Session;
+use snipecad_doc::{EntityKind, Handle};
+use snipecad_engine::Session;
 use serde_json::{Value, json};
 
 fn handle(v: &Value) -> String {
@@ -270,7 +270,7 @@ fn multiline_attributes_keep_their_formatting() {
     change(&mut s, &at, |k| {
         let EntityKind::Insert(i) = k else { panic!() };
         i.attribs[0].text.value = "hall\nroom".into();
-        i.attribs[0].multiline = Some(cadcraft_doc::MultilineAttrib { mtext, read_as: "hall\nroom".into() });
+        i.attribs[0].multiline = Some(snipecad_doc::MultilineAttrib { mtext, read_as: "hall\nroom".into() });
     });
     s.execute("tcase", &json!({"handles": [at], "case": "title"})).unwrap();
     s.execute("tcount", &json!({"handles": [at]})).unwrap();
@@ -355,7 +355,7 @@ fn damaged_codes_are_survived() {
             });
             s.execute("tcount", &json!({"handles": [h, m], "place": place, "find": "é"})).unwrap();
             if place != "find" {
-                assert!(cadcraft_fonts::plain_mtext(&says(&s, &m)).contains('2'), "{t:?} {place}: {}", says(&s, &m));
+                assert!(snipecad_fonts::plain_mtext(&says(&s, &m)).contains('2'), "{t:?} {place}: {}", says(&s, &m));
             }
         }
     }

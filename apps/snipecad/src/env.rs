@@ -10,7 +10,7 @@ use snipecad_ui_egui::switch::Switch;
 
 const CONFIG_DIR: &str = "SNIPECAD_CONFIG_DIR";
 /// CADCraft-era alias kept readable; the SnipeCAD variable wins when both are set.
-const LEGACY_CONFIG_DIR: &str = "CADCRAFT_CONFIG_DIR";
+const LEGACY_CONFIG_DIR: &str = "SNIPECAD_CONFIG_DIR";
 const LOCALE: &str = "SNIPECAD_LOCALE";
 const VSYNC: &str = "SNIPECAD_VSYNC";
 const STENCIL: &str = "SNIPECAD_STENCIL";

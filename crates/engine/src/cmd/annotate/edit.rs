@@ -204,7 +204,7 @@ pub(super) fn run_dimtedit(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// The dimension's own DIMTIX override, under any spelling, taken out.
 fn take_text_inside(dm: &mut Dimension) -> Option<Value> {
-    let keys: Vec<String> = dm.overrides.keys().filter(|k| cadcraft_doc::DimStyle::field_name(k) == Some("textInside")).cloned().collect();
+    let keys: Vec<String> = dm.overrides.keys().filter(|k| snipecad_doc::DimStyle::field_name(k) == Some("textInside")).cloned().collect();
     keys.into_iter().filter_map(|k| dm.overrides.remove(&k)).last()
 }
 
@@ -260,10 +260,10 @@ fn angular_arc(dimension: &Dimension) -> Option<AngularArc> {
         DimKind::Angular => {
             // For a two-line dimension, defpt belongs to the second line and p16 places the arc.
             let (vertex, first, second) =
-                cadcraft_geom::line_line_infinite(dimension.p13.xy(), dimension.p14.xy(), dimension.defpt.xy(), dimension.p15.xy())?;
+                snipecad_geom::line_line_infinite(dimension.p13.xy(), dimension.p14.xy(), dimension.defpt.xy(), dimension.p15.xy())?;
             let first_z = dimension.p13.z + first * (dimension.p14.z - dimension.p13.z);
             let second_z = dimension.defpt.z + second * (dimension.p15.z - dimension.defpt.z);
-            if !first_z.is_finite() || !second_z.is_finite() || (first_z - second_z).abs() > cadcraft_geom::EPS {
+            if !first_z.is_finite() || !second_z.is_finite() || (first_z - second_z).abs() > snipecad_geom::EPS {
                 return None;
             }
             (vertex.to3(first_z), dimension.p16)
@@ -271,7 +271,7 @@ fn angular_arc(dimension: &Dimension) -> Option<AngularArc> {
         _ => return None,
     };
     let radius = vertex.xy().dist(point.xy());
-    (vertex.is_finite() && point.is_finite() && radius.is_finite() && radius > cadcraft_geom::EPS).then_some(AngularArc { vertex, point, radius })
+    (vertex.is_finite() && point.is_finite() && radius.is_finite() && radius > snipecad_geom::EPS).then_some(AngularArc { vertex, point, radius })
 }
 
 /// DIMSPACE's answer: how many dimensions it spaced, and how many it left as they are.
@@ -288,7 +288,7 @@ fn spaced(n: usize, left_out: &LeftOut) -> Value {
 /// front of it, are spaced from it, so none is put on it or close in front of it.
 fn spaced_places(free: &[f64], held: &[f64], spacing: f64) -> Vec<f64> {
     // A spacing of 0 puts them all on the base line, whatever else is there.
-    if spacing <= cadcraft_geom::EPS {
+    if spacing <= snipecad_geom::EPS {
         return vec![0.0; free.len()];
     }
     let mut held = held.to_vec();
@@ -303,7 +303,7 @@ fn spaced_places(free: &[f64], held: &[f64], spacing: f64) -> Vec<f64> {
                 if h > line {
                     // Beyond the next place, and by half a spacing or more, it leaves that place free.
                     let place = line + spacing;
-                    let (on_it, close) = (h <= place + cadcraft_geom::EPS, h < place + spacing / 2.0 - cadcraft_geom::EPS);
+                    let (on_it, close) = (h <= place + snipecad_geom::EPS, h < place + spacing / 2.0 - snipecad_geom::EPS);
                     if h > now && !on_it && !close {
                         break;
                     }
@@ -333,7 +333,7 @@ fn space_angular_dimensions(
     let arc_of = |handle: &Handle| {
         let EntityKind::Dimension(target) = &space.get(*handle)?.kind else { return None };
         let arc = angular_arc(target)?;
-        ((arc.vertex - base_arc.vertex).len() <= cadcraft_geom::EPS).then_some(arc)
+        ((arc.vertex - base_arc.vertex).len() <= snipecad_geom::EPS).then_some(arc)
     };
     let mut arcs: Vec<_> = handles.iter().filter_map(|handle| Some((*handle, arc_of(handle)?))).collect();
     if arcs.is_empty() {

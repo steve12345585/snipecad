@@ -512,7 +512,7 @@ pub trait Interactive: Send {
     }
     /// The layout viewport handle whose view twist this command edits and records on exit
     /// (DVIEW), if any.
-    fn viewport_edit_target(&self) -> Option<cadcraft_doc::Handle> {
+    fn viewport_edit_target(&self) -> Option<snipecad_doc::Handle> {
         None
     }
 }

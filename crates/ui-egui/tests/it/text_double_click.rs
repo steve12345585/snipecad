@@ -129,7 +129,7 @@ fn layout_harness() -> Harness<'static, CadApp> {
     app.session.execute("view.set", &json!({ "center": [100, 60], "height": 160 })).unwrap();
     app.canvas.zoom_pending = false;
     let mut h = Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(vec2(1600.0, 1000.0))
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(

@@ -141,7 +141,7 @@ fn linked_cells(dir: &std::path::Path, name: &str, bytes: &[u8]) -> Vec<Vec<Stri
 /// Windows code page. A linked file in either gives the table the same cells as the UTF-8 file.
 #[test]
 fn a_linked_file_in_utf_16_or_a_windows_code_page_fills_the_table_with_its_text() {
-    let dir = std::env::temp_dir().join(format!("cadcraft-datalink-encodings-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-datalink-encodings-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let text = "Part\tSize\r\nM\u{fc}ller bolt\t\u{d8} 40\r\n";
     let utf8 = linked_cells(&dir, "utf8.txt", text.as_bytes());

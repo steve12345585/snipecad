@@ -329,8 +329,8 @@ fn provider_save_keeps_the_view_on_screen() -> Result<(), String> {
     let (services, _) = picker(None);
     let mut app = app_with_real_formats(services)?;
     connect(&mut app)?;
-    let center = cadcraft_engine::geom::Vec2::new(4.0, 3.0);
-    let view = cadcraft_engine::View { center, height: 2.0, twist: 0.0 };
+    let center = snipecad_engine::geom::Vec2::new(4.0, 3.0);
+    let view = snipecad_engine::View { center, height: 2.0, twist: 0.0 };
     assert!(app.session.state_mut().map_err(|error| error.to_string())?.set_view(view));
     let value = app.run("qsave", Value::Null)?;
     let request = value["requestId"].as_str().ok_or("save command did not return its capture ID")?;
@@ -395,7 +395,7 @@ fn provider_save_as_preserves_explicit_format_validation_and_the_local_dwg_picke
     // Save As asks the file type and version first (DWG here); its Save… opens the local picker,
     // which this one cancels.
     assert_eq!(app.ui.dialog.as_deref(), Some("saveas"));
-    assert_eq!(cadcraft_ui_egui::saveas::save(&mut app), Some(false));
+    assert_eq!(snipecad_ui_egui::saveas::save(&mut app), Some(false));
     assert_eq!(*picked.borrow(), vec![format!("{}.dwg", before.document.title)]);
     assert!(writes().is_empty());
     assert!(app.file_providers.take_events().is_empty());
@@ -414,7 +414,7 @@ fn disabled_provider_save_as_keeps_the_ordinary_picker_and_real_local_dxf_writer
     // Save As asks the file type and version first; its Save… opens the ordinary picker.
     assert_eq!(app.run("ui.saveas", Value::Null)?, Value::Null);
     assert_eq!(app.ui.dialog.as_deref(), Some("saveas"));
-    assert_eq!(cadcraft_ui_egui::saveas::save(&mut app), Some(true));
+    assert_eq!(snipecad_ui_egui::saveas::save(&mut app), Some(true));
     let bytes = std::fs::metadata(&path).map_err(|error| error.to_string())?.len();
     assert_local_save(&app, &path, &json!({ "path": path, "bytes": bytes }))?;
     assert_eq!(*picked.borrow(), vec![format!("{}.dxf", before.document.title)]);

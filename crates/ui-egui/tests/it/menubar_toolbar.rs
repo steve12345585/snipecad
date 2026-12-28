@@ -143,7 +143,7 @@ fn hidden_menu_app() -> (CadApp, egui::Context) {
     let mut app = app();
     app.set_native_menus(false);
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     app.run("ui.toggle.menubar", json!({ "on": false })).unwrap();
     frame(&mut app, &ctx, Vec::new());
     assert!(!app.ui.in_window_menu, "the test did not hide the menu bar");
@@ -349,7 +349,7 @@ fn alt_does_nothing_where_the_menu_is_native() {
     app.set_native_menus(true);
     app.ui.in_window_menu = false;
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     frame(&mut app, &ctx, vec![alt(true)]);
     frame(&mut app, &ctx, vec![alt(false)]);
     assert!(!app.ui.in_window_menu, "Option on its own must not add a second menu bar on macOS");
@@ -362,7 +362,7 @@ fn right_clicking_the_tool_bar_strip_offers_the_menu_bar() {
     app.set_native_menus(false);
     app.run("ui.toggle.menubar", json!({ "on": false })).unwrap();
     let mut h = egui_kittest::Harness::builder()
-        .with_context_setup(cadcraft_ui_egui::framework::install_headless)
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
         .with_size(egui::vec2(1400.0, 900.0))
         .build_ui_state(
             |ui, app: &mut CadApp| {

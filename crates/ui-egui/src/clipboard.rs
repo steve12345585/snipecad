@@ -701,7 +701,7 @@ mod incomplete_dxf_tests {
         run_read(&mut app, id, Some(*serial));
         assert_eq!(app.session.clipboard.len(), 2);
         assert!(app.session.log.iter().any(|s| s.contains("Using the original drawing copy")));
-        app.session.input(cadcraft_engine::Input::Point(cadcraft_engine::geom::Vec2::new(100.0, 100.0))).unwrap();
+        app.session.input(snipecad_engine::Input::Point(snipecad_engine::geom::Vec2::new(100.0, 100.0))).unwrap();
         assert_eq!(app.session.doc().unwrap().model.len(), 4, "both copied objects are placed");
     }
 

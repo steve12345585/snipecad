@@ -1,8 +1,8 @@
 //! Row heights that hold the text of their cells.
 
-use cadcraft_doc::{Drawing, EntityKind, Handle, Table, TableCell, TableStyle};
-use cadcraft_geom::Vec2;
-use cadcraft_render::{TableText, layout_table_text, table_covered, table_geometry, table_style_of};
+use snipecad_doc::{Drawing, EntityKind, Handle, Table, TableCell, TableStyle};
+use snipecad_geom::Vec2;
+use snipecad_render::{TableText, layout_table_text, table_covered, table_geometry, table_style_of};
 
 use crate::cmd::blocks::refedit;
 

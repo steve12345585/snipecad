@@ -1,4 +1,4 @@
-//! `cargo xtask web-fonts`: the Trunk `post_build` hook (`apps/cadcraft-web/Trunk.toml`).
+//! `cargo xtask web-fonts`: the Trunk `post_build` hook (`apps/snipecad-web/Trunk.toml`).
 //! Publishes the craft-fonts faces listed in `crates/fonts/web-fonts.txt` from `$CRAFT_FONTS_DIR`
 //! into `$TRUNK_STAGING_DIR/fonts/ui/` using the same `craft_fonts_build::Embed::serve` call as
 //! `crates/fonts/build.rs`, so URLs, integrity hashes and licences match `SERVED_FONTS`.
@@ -39,7 +39,7 @@ fn publish(list_path: &Path, dir: &Path, site: &Path) -> Result<usize, String> {
         return Ok(0);
     }
     let out_dir = site.join("fonts/ui");
-    let scratch = std::env::temp_dir().join(format!("cadcraft-web-fonts-{}", std::process::id()));
+    let scratch = std::env::temp_dir().join(format!("snipecad-web-fonts-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&scratch);
     let table = scratch.join("served.rs");
     let written = Embed::new()
@@ -58,7 +58,7 @@ mod tests {
 
     #[test]
     fn without_craft_fonts_the_hook_does_nothing() {
-        let site = std::env::temp_dir().join(format!("cadcraft-web-fonts-noop-{}", std::process::id()));
+        let site = std::env::temp_dir().join(format!("snipecad-web-fonts-noop-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&site);
         run_with(Path::new("/nonexistent"), None, Some(site.clone())).unwrap();
         assert!(!site.exists());
@@ -66,7 +66,7 @@ mod tests {
 
     #[test]
     fn empty_list_publishes_nothing() {
-        let base = std::env::temp_dir().join(format!("cadcraft-web-fonts-empty-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("snipecad-web-fonts-empty-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
         let list = base.join("web-fonts.txt");

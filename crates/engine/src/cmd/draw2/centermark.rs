@@ -2,8 +2,8 @@ use super::{
     Accept, EntityKind, Handle, Input, Interactive, Line, Prompt, Result, Session, Step, Value, Vec2, added, bad, curves, json, line, other,
     point_req, targets,
 };
-use cadcraft_doc::LwPolyline;
-use cadcraft_geom::{EPS, bulge_to_arc};
+use snipecad_doc::LwPolyline;
+use snipecad_geom::{EPS, bulge_to_arc};
 
 // =====================================================================================
 // CENTERMARK / CENTERLINE

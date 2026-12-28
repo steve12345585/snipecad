@@ -3,10 +3,10 @@
 //! millions of points (a block reference of a large drawing) cost seconds per frame that way, so
 //! the app froze while the cursor was over it.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::geom::Vec2;
-use cadcraft_ui_egui::gpu::{self, LAYER_HOVER};
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_engine::geom::Vec2;
+use snipecad_ui_egui::gpu::{self, LAYER_HOVER};
+use snipecad_ui_egui::{CadApp, Services};
 use egui_wgpu::ScreenDescriptor;
 use serde_json::json;
 
@@ -66,7 +66,7 @@ fn upload_pass(font_set_changed: impl Fn() -> bool) -> bool {
     app.run("line", json!({ "points": [[0, 10], [100, 10]] })).unwrap();
     app.run("view.set", json!({ "center": [50, 40], "height": 80 })).unwrap();
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     frame(&mut app, &ctx, &rs, Vec::new());
     frame(&mut app, &ctx, &rs, Vec::new());
     // A display list rebuilt in the background while the pointer is over an object would upload

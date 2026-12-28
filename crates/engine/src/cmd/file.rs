@@ -119,7 +119,7 @@ pub fn set_noted_io(h: NotedIo) {
 /// embeds this shape in its executable, not in the drawing; other CAD programs need the file.
 /// Do not create or overwrite a separate file implicitly during save.
 fn drawing_support_note(d: &Drawing, name: &str) -> Option<String> {
-    let file = cadcraft_doc::library::SOFT_INSULATION_SHAPE_FILE;
+    let file = snipecad_doc::library::SOFT_INSULATION_SHAPE_FILE;
     let referenced = is_drawing_file(name)
         && d.linetypes.iter().any(|lt| {
             lt.pattern.iter().any(|el| {
@@ -255,7 +255,7 @@ pub fn set_dwg_compat_lost(f: DwgCompatLost) {
 }
 
 /// Version-specific DXF omissions of kept objects, counted by the host's actual writer (see
-/// `cadcraft_io::dxf_compat_lost`).
+/// `snipecad_io::dxf_compat_lost`).
 pub type DxfCompatLost = fn(&Drawing, Version) -> std::collections::BTreeMap<String, usize>;
 
 static DXF_COMPAT_LOST: OnceLock<DxfCompatLost> = OnceLock::new();
@@ -264,7 +264,7 @@ pub fn set_dxf_compat_lost(f: DxfCompatLost) {
     let _ = DXF_COMPAT_LOST.set(f);
 }
 
-/// Writes a drawing as a DXF to recover it from after a crash (see `cadcraft_io::write_recovery`).
+/// Writes a drawing as a DXF to recover it from after a crash (see `snipecad_io::write_recovery`).
 pub type RecoveryWrite = fn(&Drawing) -> std::result::Result<Vec<u8>, String>;
 
 static RECOVERY_WRITE: OnceLock<RecoveryWrite> = OnceLock::new();
@@ -785,8 +785,8 @@ pub(crate) fn open_bytes(s: &mut Session, bytes: &[u8], name: &str, path: Option
 /// its first frame, as for a Model tab with no saved view.
 pub(crate) fn opened_on_a_view(st: &crate::DocState) -> bool {
     match &st.space {
-        cadcraft_doc::Space::Model => crate::view::saved_view(&st.doc).is_some(),
-        cadcraft_doc::Space::Paper(name) => st.doc.layout(name).is_some_and(|l| crate::view::sheet_view(l).is_some()),
+        snipecad_doc::Space::Model => crate::view::saved_view(&st.doc).is_some(),
+        snipecad_doc::Space::Paper(name) => st.doc.layout(name).is_some_and(|l| crate::view::sheet_view(l).is_some()),
     }
 }
 
@@ -1090,7 +1090,7 @@ fn store(path: &str, bytes: &[u8]) -> Result<()> {
         deliver(&name, "application/octet-stream", bytes).map_err(|e| bad("save", format!("{name}: {e}")))
     }
     // Exclusively create a fresh temporary file and rename it over `path`, so a planted
-    // `<path>.cadcraft-tmp` symlink cannot redirect the write onto another file (CWE-59).
+    // `<path>.snipecad-tmp` symlink cannot redirect the write onto another file (CWE-59).
     crate::atomic_write::write_atomic_making_folders(std::path::Path::new(path), bytes).map_err(|e| bad("save", format!("{path}: {e}")))
 }
 
@@ -1595,9 +1595,9 @@ fn dxf_lost(d: &Drawing, version: Version) -> std::collections::BTreeMap<String,
 /// Attributes whose lock-position flag a DXF before 2007 cannot hold (#4584): the references'
 /// ATTRIBs and the definitions' ATTDEFs the save writes — xref blocks stay in their own file.
 fn lock_position_attribs(d: &Drawing) -> usize {
-    let count = |e: &cadcraft_doc::Entity| match &e.kind {
-        cadcraft_doc::EntityKind::Insert(i) => i.attribs.iter().filter(|a| a.modes.lock_position).count(),
-        cadcraft_doc::EntityKind::AttDef(a) => usize::from(a.modes.lock_position),
+    let count = |e: &snipecad_doc::Entity| match &e.kind {
+        snipecad_doc::EntityKind::Insert(i) => i.attribs.iter().filter(|a| a.modes.lock_position).count(),
+        snipecad_doc::EntityKind::AttDef(a) => usize::from(a.modes.lock_position),
         _ => 0,
     };
     d.model.iter().map(|e| count(e)).sum::<usize>()
@@ -1826,7 +1826,7 @@ mod tests {
     /// size, so a viewer still fits it on its first frame.
     #[test]
     fn the_open_reply_reports_only_a_read_sheet_view_as_saved() {
-        use cadcraft_doc::{Common, Drawing, EntityKind, Layout, Space, Viewport};
+        use snipecad_doc::{Common, Drawing, EntityKind, Layout, Space, Viewport};
         for sheet in [true, false] {
             let mut d = Drawing::new_metric();
             d.layouts = vec![Layout::new("A", 1)].into();
@@ -1846,8 +1846,8 @@ mod tests {
     /// that OPEN refused (no view holds the drawing) is not reported as one a viewer keeps.
     #[test]
     fn the_open_reply_does_not_refuse_a_layout_with_no_sheet_view_for_the_model_fit() {
-        use cadcraft_doc::{Common, Drawing, EntityKind, Layout, Line, Space};
-        use cadcraft_geom::Vec3;
+        use snipecad_doc::{Common, Drawing, EntityKind, Layout, Line, Space};
+        use snipecad_geom::Vec3;
         let mut d = Drawing::new_metric();
         d.layouts = vec![Layout::new("A", 1)].into();
         d.header.set_i64("TILEMODE", 0);
@@ -1869,8 +1869,8 @@ mod tests {
     /// view taller.
     #[test]
     fn the_first_frame_of_a_layout_with_no_sheet_view_fits_its_visible_content() {
-        use cadcraft_doc::{Common, Drawing, EntityKind, Layout, Line, Space};
-        use cadcraft_geom::Vec3;
+        use snipecad_doc::{Common, Drawing, EntityKind, Layout, Line, Space};
+        use snipecad_geom::Vec3;
         let mut d = Drawing::new_metric();
         d.layouts = vec![Layout::new("A", 1)].into();
         d.header.set_i64("TILEMODE", 0);
@@ -1893,8 +1893,8 @@ mod tests {
     /// back to ZOOM Extents, which holds it, instead of keeping the default view.
     #[test]
     fn the_first_frame_of_a_layout_holds_a_visible_line_no_fit_of_its_own_can_hold() {
-        use cadcraft_doc::{Common, Drawing, EntityKind, Layout, Line, Space};
-        use cadcraft_geom::Vec3;
+        use snipecad_doc::{Common, Drawing, EntityKind, Layout, Line, Space};
+        use snipecad_geom::Vec3;
         let mut d = Drawing::new_metric();
         d.layouts = vec![Layout::new("A", 1)].into();
         d.header.set_i64("TILEMODE", 0);
@@ -2142,8 +2142,8 @@ mod pr193_tests {
 #[cfg(test)]
 mod proxy_objects_import_on_open_tests {
     use super::*;
-    use cadcraft_doc::{Common, Entity, EntityKind, Handle, Line, Space, Unknown};
-    use cadcraft_geom::Vec3;
+    use snipecad_doc::{Common, Entity, EntityKind, Handle, Line, Space, Unknown};
+    use snipecad_geom::Vec3;
 
     /// A drawing with one proxy whose picture is a line.
     fn with_proxy() -> Drawing {
@@ -2175,7 +2175,7 @@ mod proxy_objects_import_on_open_tests {
 
     #[test]
     fn exploding_the_block_a_proxy_became_keeps_the_proxys_linetype_and_lineweight() {
-        use cadcraft_doc::Lineweight;
+        use snipecad_doc::Lineweight;
         let mut d = Drawing::new_metric();
         let mut drawn = Entity::new(Handle(0), EntityKind::Line(Line { a: Vec3::new(0.0, 5.0, 0.0), b: Vec3::new(10.0, 5.0, 0.0) }));
         drawn.common.linetype = "ByBlock".into();
@@ -2196,20 +2196,20 @@ mod proxy_objects_import_on_open_tests {
 
     #[test]
     fn a_by_layer_reference_passes_on_its_layers_properties_not_the_word() {
-        use cadcraft_doc::Lineweight;
+        use snipecad_doc::Lineweight;
         let mut d = Drawing::new_metric();
         d.ensure_layer("A");
         d.ensure_layer("B");
         let a = d.layer_mut("A").unwrap();
         a.linetype = "DASHED".into();
         a.lineweight = Lineweight::Mm100(50);
-        a.color = cadcraft_doc::color::Color::Index(1);
+        a.color = snipecad_doc::color::Color::Index(1);
         // The picture's line is on another layer than the proxy, with ByBlock everything.
         let mut drawn = Entity::new(Handle(0), EntityKind::Line(Line { a: Vec3::new(0.0, 5.0, 0.0), b: Vec3::new(10.0, 5.0, 0.0) }));
         drawn.common.layer = "B".into();
         drawn.common.linetype = "ByBlock".into();
         drawn.common.lineweight = Lineweight::ByBlock;
-        drawn.common.color = cadcraft_doc::color::Color::ByBlock;
+        drawn.common.color = snipecad_doc::color::Color::ByBlock;
         let unknown = Unknown { dxf_type: "ACAD_PROXY_ENTITY".into(), tags: Vec::new(), graphics: vec![drawn] };
         // The proxy itself is ByLayer in everything, on layer A.
         let common = Common { layer: "A".into(), ..Common::default() };
@@ -2223,13 +2223,13 @@ mod proxy_objects_import_on_open_tests {
         let piece = s.doc().unwrap().model.iter().find(|e| matches!(&e.kind, EntityKind::Line(_))).cloned().expect("the picture's line");
         assert_eq!(piece.common.linetype, "DASHED", "the linetype layer A gives, not ByLayer on layer B");
         assert_eq!(piece.common.lineweight, Lineweight::Mm100(50));
-        assert_eq!(piece.common.color, cadcraft_doc::color::Color::Index(1));
+        assert_eq!(piece.common.color, snipecad_doc::color::Color::Index(1));
     }
 
     /// One proxy on layer A, ByLayer in everything, whose picture is a line on `layer` with ByBlock
     /// everything; the line it explodes into.
     fn exploded_by_layer_proxy_piece(layer: &str) -> Entity {
-        use cadcraft_doc::Lineweight;
+        use snipecad_doc::Lineweight;
         let mut d = Drawing::new_metric();
         d.ensure_layer("A");
         d.ensure_layer("B");
@@ -2253,7 +2253,7 @@ mod proxy_objects_import_on_open_tests {
 
     #[test]
     fn a_layer_0_piece_of_a_by_layer_proxy_stays_by_layer_and_follows_the_proxys_layer() {
-        use cadcraft_doc::Lineweight;
+        use snipecad_doc::Lineweight;
         let piece = exploded_by_layer_proxy_piece("0");
         assert_eq!(piece.common.layer, "A", "layer 0 becomes the proxy's layer");
         assert!(piece.common.linetype.eq_ignore_ascii_case("ByLayer"), "still ByLayer, not frozen to what layer A gives now");
@@ -2262,7 +2262,7 @@ mod proxy_objects_import_on_open_tests {
 
     #[test]
     fn a_piece_on_another_layer_than_a_by_layer_proxy_takes_what_the_proxys_layer_gives() {
-        use cadcraft_doc::Lineweight;
+        use snipecad_doc::Lineweight;
         let piece = exploded_by_layer_proxy_piece("B");
         assert_eq!(piece.common.layer, "B");
         assert_eq!(piece.common.linetype, "DASHED");
@@ -2271,7 +2271,7 @@ mod proxy_objects_import_on_open_tests {
 
     #[test]
     fn exploding_an_ordinary_block_leaves_its_by_block_linetype_and_lineweight_as_before() {
-        use cadcraft_doc::{Block, Insert, Lineweight};
+        use snipecad_doc::{Block, Insert, Lineweight};
         // A user's block named like a generated one is still an ordinary block.
         for name in ["BOX", "PROXY_BOX"] {
             let mut d = Drawing::new_metric();
@@ -2294,7 +2294,7 @@ mod proxy_objects_import_on_open_tests {
 
     #[test]
     fn a_block_with_the_name_and_description_of_a_converted_proxy_is_taken_for_one() {
-        use cadcraft_doc::{Block, Insert, Lineweight};
+        use snipecad_doc::{Block, Insert, Lineweight};
         // The marker is a convention, not provenance: a user block that carries both is treated as
         // a converted proxy, and this pins that.
         let name = "PROXY_BOX";
@@ -2335,7 +2335,7 @@ mod proxy_objects_import_on_open_tests {
             EntityKind::Insert(i) => (i.insert, i.insert.xy()),
             _ => (Default::default(), Default::default()),
         };
-        let picture = d.model.iter().find(|e| e.handle == insert.handle).map(|e| cadcraft_doc::entity_bounds(d, e, 0)).unwrap_or_default();
+        let picture = d.model.iter().find(|e| e.handle == insert.handle).map(|e| snipecad_doc::entity_bounds(d, e, 0)).unwrap_or_default();
         assert!(
             b.x >= picture.min.x - 1e-9 && b.x <= picture.max.x + 1e-9 && b.y >= picture.min.y - 1e-9 && b.y <= picture.max.y + 1e-9,
             "insertion point {at:?} is inside the picture {picture:?}"
@@ -2355,7 +2355,7 @@ mod proxy_objects_import_on_open_tests {
         let proxy = s.docs[i].doc.model.iter().find(|e| matches!(&e.kind, EntityKind::Unknown(_))).map(|e| e.handle).unwrap();
         // A block already has the name the proxy would take, only in other letters.
         let taken = format!("Proxy_{}", proxy.hex());
-        s.doc_mut().unwrap().blocks.insert(taken.clone(), std::sync::Arc::new(cadcraft_doc::Block::new(&taken)));
+        s.doc_mut().unwrap().blocks.insert(taken.clone(), std::sync::Arc::new(snipecad_doc::Block::new(&taken)));
         assert_eq!(explode_proxies(&mut s, ProxyAs::Blocks).unwrap(), 1);
         let d = s.doc().unwrap();
         let used = match &d.model.iter().find(|e| matches!(&e.kind, EntityKind::Insert(_))).expect("a block reference").kind {

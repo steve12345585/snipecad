@@ -114,7 +114,7 @@ fn write(s: &Session, cmd: &str, path: &str, what: Source) -> Result<(usize, usi
             // `moved` works in X and Y only, and some kinds hold no Z it could shift: the objects
             // keep their heights and $INSBASE the base point's, so INSERT puts them back at the
             // same height (#4423). `base` is a 2D point and says nothing about Z.
-            d.header.set("INSBASE", cadcraft_doc::HVal::Point(Vec3::new(0.0, 0.0, b.base.z)));
+            d.header.set("INSBASE", snipecad_doc::HVal::Point(Vec3::new(0.0, 0.0, b.base.z)));
             // The block's coordinates are in its own units; a unitless block, or one with a code
             // outside $INSUNITS' 1 to 24 (a malformed file's), keeps the source's.
             if (1..=24).contains(&b.units) {

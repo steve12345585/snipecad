@@ -2245,12 +2245,12 @@ mod local_cache_tests {
     #[test]
     fn a_lookup_change_moves_the_font_generation() {
         let _prefs = PREFS_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
-        let name = "cadcraft-generation-registered.ttf";
+        let name = "snipecad-generation-registered.ttf";
         let before = generation();
-        set_font_alt("cadcraft-generation-alt.ttf");
+        set_font_alt("snipecad-generation-alt.ttf");
         assert_ne!(generation(), before, "FONTALT");
         let before = generation();
-        set_fallback_fonts("cadcraft-generation-fallback.ttf");
+        set_fallback_fonts("snipecad-generation-fallback.ttf");
         assert_ne!(generation(), before, "FONTFALLBACK");
         let before = generation();
         register(name, Vec::new());
@@ -2289,7 +2289,7 @@ mod scan_tests {
     /// show up without being copied into a system folder.
     #[test]
     fn the_craft_fonts_store_is_searched() {
-        let store = std::env::temp_dir().join("cadcraft-font-store-dirs");
+        let store = std::env::temp_dir().join("snipecad-font-store-dirs");
         let env = craft_font_catalog::FontEnv { font_store: Some(store.clone()), ..Default::default() };
         let mut dirs = vec![PathBuf::from("/some/system/fonts")];
         add_font_store(&mut dirs, &env, None);
@@ -2303,25 +2303,25 @@ mod scan_tests {
     /// not one in the sandbox's private `XDG_DATA_HOME`.
     #[test]
     fn a_flatpak_searches_the_hosts_craft_fonts_store() {
-        let home = std::env::temp_dir().join("cadcraft-flatpak-home");
+        let home = std::env::temp_dir().join("snipecad-flatpak-home");
         let env = craft_font_catalog::FontEnv {
             os: craft_font_catalog::Os::Unix,
             home: Some(home.clone()),
-            xdg_data_home: Some(home.join(".var/app/ai.storyteller.cadcraft/data")),
+            xdg_data_home: Some(home.join(".var/app/com.snipebrowser.snipecad/data")),
             flatpak: true,
             ..Default::default()
         };
         let mut dirs = Vec::new();
         add_font_store(&mut dirs, &env, None);
         assert_eq!(dirs, vec![home.join(".local/share").join("craft-fonts")]);
-        let host = std::env::temp_dir().join("cadcraft-flatpak-host-data");
+        let host = std::env::temp_dir().join("snipecad-flatpak-host-data");
         let mut dirs = Vec::new();
         add_font_store(&mut dirs, &env, Some(host.clone()));
         assert_eq!(dirs, vec![host.join("craft-fonts")]);
         // Outside a Flatpak, XDG_DATA_HOME is the user's own data folder.
         let mut dirs = Vec::new();
         add_font_store(&mut dirs, &craft_font_catalog::FontEnv { flatpak: false, ..env.clone() }, Some(host));
-        assert_eq!(dirs, vec![home.join(".var/app/ai.storyteller.cadcraft/data/craft-fonts")]);
+        assert_eq!(dirs, vec![home.join(".var/app/com.snipebrowser.snipecad/data/craft-fonts")]);
     }
 
     #[cfg(unix)]

@@ -1,8 +1,8 @@
 //! ATTOUT / ATTIN: attribute values exported to a tab-separated file, edited there, and read back
 //! by handle in one undo step.
 
-use cadcraft_doc::{EntityKind, Handle};
-use cadcraft_engine::Session;
+use snipecad_doc::{EntityKind, Handle};
+use snipecad_engine::Session;
 use serde_json::{Value, json};
 
 fn block(s: &mut Session, name: &str, tags: &[&str]) {
@@ -55,7 +55,7 @@ fn drawing() -> Drawing {
 }
 
 fn temp_dir(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("cadcraft-attin-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-attin-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }

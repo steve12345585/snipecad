@@ -939,7 +939,7 @@ fn rect_poly_intersect(r: &Bounds2, poly: &[Vec2]) -> bool {
         return true;
     }
     let corners = [r.min, Vec2::new(r.max.x, r.min.y), r.max, Vec2::new(r.min.x, r.max.y)];
-    if corners.iter().any(|c| cadcraft_geom::point_in_polygon(poly, *c)) {
+    if corners.iter().any(|c| snipecad_geom::point_in_polygon(poly, *c)) {
         return true;
     }
     let orient = |a: Vec2, b: Vec2, c: Vec2| (b - a).x * (c - a).y - (b - a).y * (c - a).x;
@@ -1561,9 +1561,9 @@ mod saved_setup_tests {
         let live_turned = sheet(&d, &Space::Model, &PdfOptions::from_json(&turned), &[]).unwrap();
         assert!((live_turned.map.s - 1.9).abs() < 1e-9, "live twisted fit {}", live_turned.map.s);
         // With the saved first tile twisted, an explicit live untwisted view wins over it.
-        d.vports.push(cadcraft_doc::VportConfig {
-            name: cadcraft_doc::VportConfig::ACTIVE.into(),
-            tiles: vec![cadcraft_doc::VportTile { twist: std::f64::consts::FRAC_PI_2, center: Vec2::ZERO, ..Default::default() }],
+        d.vports.push(snipecad_doc::VportConfig {
+            name: snipecad_doc::VportConfig::ACTIVE.into(),
+            tiles: vec![snipecad_doc::VportTile { twist: std::f64::consts::FRAC_PI_2, center: Vec2::ZERO, ..Default::default() }],
         });
         let saved = sheet(&d, &Space::Model, &PdfOptions::from_json(&o), &[]).unwrap();
         assert!((saved.map.s - 1.9).abs() < 1e-9, "saved twisted fit {}", saved.map.s);
@@ -1583,9 +1583,9 @@ mod saved_setup_tests {
             let line = EntityKind::Line(Line { a: Vec3::new(a.0, a.1, 0.0), b: Vec3::new(b.0, b.1, 0.0) });
             handles.push(d.add(&Space::Model, Common::default(), line).unwrap());
         }
-        d.vports.push(cadcraft_doc::VportConfig {
-            name: cadcraft_doc::VportConfig::ACTIVE.into(),
-            tiles: vec![cadcraft_doc::VportTile { twist: std::f64::consts::FRAC_PI_4, center: Vec2::ZERO, ..Default::default() }],
+        d.vports.push(snipecad_doc::VportConfig {
+            name: snipecad_doc::VportConfig::ACTIVE.into(),
+            tiles: vec![snipecad_doc::VportTile { twist: std::f64::consts::FRAC_PI_4, center: Vec2::ZERO, ..Default::default() }],
         });
         let o = json!({"paper": "A4", "landscape": true, "margins": [10, 10, 10, 10], "window": [[0, 0], [100, 100]]});
         let links_to = [(handles[0], "https://example.com/inside".to_string()), (handles[2], "https://example.com/outside".to_string())];
@@ -1602,10 +1602,10 @@ mod saved_setup_tests {
         let poly = p.clip_poly.as_deref().expect("twisted window clip polygon");
         assert!(poly.len() >= 4, "{poly:?}");
         let to_pt = |display: Vec2| (display - p.map.from) * p.map.s * p.map.k + p.map.to * p.map.k;
-        let centre = to_pt(cadcraft_geom::Vec2::new(50.0, 50.0).rotate(std::f64::consts::FRAC_PI_4));
-        assert!(cadcraft_geom::point_in_polygon(poly, centre), "window centre inside the polygon clip");
-        let past_edge = to_pt(cadcraft_geom::Vec2::new(110.0, 50.0).rotate(std::f64::consts::FRAC_PI_4));
-        assert!(!cadcraft_geom::point_in_polygon(poly, past_edge), "past the window edge is outside the polygon clip");
+        let centre = to_pt(snipecad_geom::Vec2::new(50.0, 50.0).rotate(std::f64::consts::FRAC_PI_4));
+        assert!(snipecad_geom::point_in_polygon(poly, centre), "window centre inside the polygon clip");
+        let past_edge = to_pt(snipecad_geom::Vec2::new(110.0, 50.0).rotate(std::f64::consts::FRAC_PI_4));
+        assert!(!snipecad_geom::point_in_polygon(poly, past_edge), "past the window edge is outside the polygon clip");
     }
 
     /// #3401: a window with the twist of the view it was picked in turns the sheet by that twist
@@ -1623,9 +1623,9 @@ mod saved_setup_tests {
             d.add(&Space::Model, Common::default(), EntityKind::Line(Line { a: at(a), b: at(b) })).unwrap();
         }
         let view = Vec2::new(60.0, -20.0);
-        d.vports.push(cadcraft_doc::VportConfig {
-            name: cadcraft_doc::VportConfig::ACTIVE.into(),
-            tiles: vec![cadcraft_doc::VportTile { twist: t, center: view, ..Default::default() }],
+        d.vports.push(snipecad_doc::VportConfig {
+            name: snipecad_doc::VportConfig::ACTIVE.into(),
+            tiles: vec![snipecad_doc::VportTile { twist: t, center: view, ..Default::default() }],
         });
         let o = json!({"output": "png", "resolution": 100, "paper": "A4", "landscape": true, "margins": [10, 10, 10, 10],
             "window": [[0, 0], [100, 60]], "twist": 30, "modelView": {"twist": 0.9, "center": [view.x, view.y]}});
@@ -1670,7 +1670,7 @@ mod saved_setup_tests {
         let page = SheetPage {
             media: Vec2::new(595.0, 842.0),
             half_turn: false,
-            list: cadcraft_render::DisplayList::default(),
+            list: snipecad_render::DisplayList::default(),
             map: Map { from: Vec2::ZERO, s: 1.0, to: Vec2::ZERO, k: 1.0 },
             clip_pt: Bounds2::new(Vec2::new(10.0, 10.0), Vec2::new(500.0, 500.0)),
             clip_poly: Some(vec![Vec2::new(0.0, 0.0), Vec2::new(f64::NAN, 1.0), Vec2::new(5.0, 5.0)]),
@@ -1723,8 +1723,8 @@ mod saved_setup_tests {
 #[cfg(test)]
 mod extents_placement_tests {
     use super::*;
-    use cadcraft_doc::{Common, EntityKind, Layout, Line};
-    use cadcraft_geom::Vec3;
+    use snipecad_doc::{Common, EntityKind, Layout, Line};
+    use snipecad_geom::Vec3;
     use serde_json::json;
 
     /// Margins `[left, bottom, right, top]` that differ on every side, so a centre taken on the

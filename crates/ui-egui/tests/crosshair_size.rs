@@ -1,8 +1,8 @@
 //! CURSORSIZE 100 runs the crosshair out to the edges of the drawing area (#951); smaller sizes
 //! are as long as they were.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services};
+use snipecad_engine::Session;
+use snipecad_ui_egui::{CadApp, Services};
 use egui::{Pos2, Rect, Shape, pos2, vec2};
 
 fn screen() -> Rect {
@@ -23,7 +23,7 @@ fn crosshair(percent: f64, at: Pos2) -> (Vec<(Pos2, Pos2)>, Rect) {
     let mut app = CadApp::new(Session::new(), Services::default());
     app.session.settings.cursorsize = percent;
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     let mut found = Vec::new();
     for _ in 0..4 {
         let raw = egui::RawInput { screen_rect: Some(screen()), events: vec![egui::Event::PointerMoved(at)], ..Default::default() };
@@ -34,7 +34,7 @@ fn crosshair(percent: f64, at: Pos2) -> (Vec<(Pos2, Pos2)>, Rect) {
         out.textures_delta.clear();
         let mut all = Vec::new();
         out.shapes.iter().for_each(|c| lines(&c.shape, &mut all));
-        let colour = cadcraft_ui_egui::theme::Tokens::get().crosshair;
+        let colour = snipecad_ui_egui::theme::Tokens::get().crosshair;
         found = all
             .into_iter()
             .filter(|(a, b, s)| {

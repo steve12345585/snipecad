@@ -1,7 +1,7 @@
 //! AutoLISP with no drawing open (the Start page) is refused, and the refusal leaves no routine
 //! running: it did, so every later one was refused until restart (#4526).
 
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use serde_json::json;
 
 #[test]

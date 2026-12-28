@@ -13,7 +13,7 @@ struct Run {
 
 fn invoke(args: &[&str]) -> Run {
     let (mut out, mut err) = (Vec::new(), Vec::new());
-    let code = cadcraft_cli::run(args, &mut out, &mut err);
+    let code = snipecad_cli::run(args, &mut out, &mut err);
     Run { code, stdout: String::from_utf8_lossy(&out).into_owned(), stderr: String::from_utf8_lossy(&err).into_owned() }
 }
 

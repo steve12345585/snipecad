@@ -10,7 +10,7 @@
 //! its [`Job`] sets the build's cancel flag, see `snipecad_render::Options::cancel`) and starts
 //! one for itself, so a long scroll through many zoom bands builds only for where it stops.
 //! An edit is still drawn at once, never late: its objects are built on the UI thread and put in
-//! the current list (`cadcraft_render::rebuild_changed`), or everything is. The web build has no
+//! the current list (`snipecad_render::rebuild_changed`), or everything is. The web build has no
 //! threads and rebuilds synchronously.
 
 use std::sync::Arc;

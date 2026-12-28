@@ -79,7 +79,7 @@ fn double_clicking_mtext_opens_the_editor() {
 /// Esc in the list closes the list; the editor and its text stay (#4140).
 #[test]
 fn the_font_list_offers_the_installed_fonts() {
-    cadcraft_fonts::ttf::register("cadcraft-mtext-list.ttf", font_with_names("CADCraft MTEXT List", "Regular"));
+    snipecad_fonts::ttf::register("snipecad-mtext-list.ttf", font_with_names("CADCraft MTEXT List", "Regular"));
     let (mut h, m) = harness();
     open_editor(&mut h);
     h.key_press_modifiers(Modifiers::COMMAND, Key::A);
@@ -116,7 +116,7 @@ fn open_fonts(h: &mut Harness<'static, CadApp>) {
 /// stays selected for the next button and gets the keyboard back (#4140).
 #[test]
 fn a_font_is_chosen_by_keyboard() {
-    cadcraft_fonts::ttf::register("cadcraft-mtext-keys.ttf", font_with_names("CADCraft MTEXT Keys", "Regular"));
+    snipecad_fonts::ttf::register("snipecad-mtext-keys.ttf", font_with_names("CADCraft MTEXT Keys", "Regular"));
     let (mut h, m) = harness();
     open_editor(&mut h);
     h.key_press_modifiers(Modifiers::COMMAND, Key::A);

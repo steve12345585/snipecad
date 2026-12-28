@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::geom::Vec3;
-use cadcraft_engine::doc::{Block, Drawing, Entity, EntityKind, Insert, Line};
+use snipecad_engine::Session;
+use snipecad_engine::doc::geom::Vec3;
+use snipecad_engine::doc::{Block, Drawing, Entity, EntityKind, Insert, Line};
 use serde_json::{Value, json};
 
 use crate::temp_dir::TempDir;
@@ -22,7 +22,7 @@ fn define(d: &mut Drawing, name: &str, base: Vec3, kind: EntityKind) {
 /// a raised, turned and scaled reference to INNER.
 fn drawing() -> Session {
     crate::refedit_xref::hooks();
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut s = Session::new();
     s.new_drawing(true);
     let d = s.doc_mut().unwrap();

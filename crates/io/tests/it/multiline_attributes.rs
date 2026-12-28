@@ -316,7 +316,7 @@ fn masked() -> [Drawing; 3] {
 fn a_background_mask_survives_a_dxf_save() {
     for d in masked() {
         for version in [Version::R2007, Version::R2018] {
-            let out = cadcraft_io::write_with(&d, "x.dxf", &SaveOptions { version: Some(version), binary: false }).unwrap();
+            let out = snipecad_io::write_with(&d, "x.dxf", &SaveOptions { version: Some(version), binary: false }).unwrap();
             assert_eq!(masks(&read_dxf(&out).unwrap()), masks(&d), "{version:?}");
         }
     }

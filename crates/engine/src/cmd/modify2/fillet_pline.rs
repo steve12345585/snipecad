@@ -73,7 +73,7 @@ fn add_loose(s: &mut Session, near: Handle, c: &Corner) -> Result<Option<Handle>
     let z = entity_z(&e, c.t1).unwrap_or(0.0);
     let k = match bulge_to_arc(c.t1, c.t2, c.bulge) {
         Some((a, _)) => arc_at(&a, z),
-        None if !c.t1.near(c.t2, 1e-12) => EntityKind::Line(cadcraft_doc::Line { a: c.t1.to3(z), b: c.t2.to3(z) }),
+        None if !c.t1.near(c.t2, 1e-12) => EntityKind::Line(snipecad_doc::Line { a: c.t1.to3(z), b: c.t2.to3(z) }),
         None => return Ok(None),
     };
     Ok(Some(push_entity(s, &space, e.common.clone(), k)?))

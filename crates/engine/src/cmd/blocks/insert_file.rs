@@ -136,7 +136,7 @@ pub(super) fn define_from(s: &mut Session, src: &Drawing, name: &str, only_neede
         None => {
             let layouts = d.paper_space_layouts();
             let layout_names: std::collections::HashSet<String> =
-                cadcraft_doc::Layout::block_record_names(&layouts).iter().map(|n| n.to_ascii_uppercase()).collect();
+                snipecad_doc::Layout::block_record_names(&layouts).iter().map(|n| n.to_ascii_uppercase()).collect();
             if layout_names.contains(&name.to_ascii_uppercase()) {
                 // The candidate also stays clear of the source's own block names:
                 // taking one (say `B1`) for the outer block would shadow that
@@ -602,9 +602,9 @@ mod tests {
         let mut inner = Block::new("B1");
         inner.description = "the source B1".into();
         src.blocks.insert("B1".into(), Arc::new(inner));
-        src.model.push(Entity::new(Handle(0x901), EntityKind::Insert(cadcraft_doc::Insert { block: "B1".into(), ..Default::default() })));
+        src.model.push(Entity::new(Handle(0x901), EntityKind::Insert(snipecad_doc::Insert { block: "B1".into(), ..Default::default() })));
         let mut s = Session::new();
-        let mut second = cadcraft_doc::Layout::new("Second", 2);
+        let mut second = snipecad_doc::Layout::new("Second", 2);
         second.block_name = Some("B".into());
         s.doc_mut().unwrap().layouts.push(second);
         let (defined, _) = define_from(&mut s, &src, "B", false, None).unwrap();
@@ -626,10 +626,10 @@ mod tests {
         let mut src = Drawing::new_metric();
         src.model.push(Entity::new(
             Handle(0x902),
-            EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+            EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
         ));
         let mut s = Session::new();
-        let mut second = cadcraft_doc::Layout::new("Second", 2);
+        let mut second = snipecad_doc::Layout::new("Second", 2);
         second.block_name = Some(long.clone());
         s.doc_mut().unwrap().layouts.push(second);
         let (defined, _) = define_from(&mut s, &src, &long, false, None).unwrap();
@@ -645,10 +645,10 @@ mod tests {
         let mut src = Drawing::new_metric();
         src.model.push(Entity::new(
             Handle(0x900),
-            EntityKind::Line(cadcraft_doc::Line { a: cadcraft_doc::geom::Vec3::ZERO, b: cadcraft_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
+            EntityKind::Line(snipecad_doc::Line { a: snipecad_doc::geom::Vec3::ZERO, b: snipecad_doc::geom::Vec3::new(1.0, 0.0, 0.0) }),
         ));
         let mut s = Session::new();
-        let mut second = cadcraft_doc::Layout::new("Second", 2);
+        let mut second = snipecad_doc::Layout::new("Second", 2);
         second.block_name = Some("B".into());
         s.doc_mut().unwrap().layouts.push(second);
         let (defined, _) = define_from(&mut s, &src, "B", false, None).unwrap();
@@ -692,15 +692,15 @@ mod tests {
     /// not left behind, where a later block of that name would pick it up.
     #[test]
     fn the_block_library_leaves_no_dictionary_of_a_dropped_block() {
-        use cadcraft_doc::foreign::{ForeignExtra, ForeignObject};
+        use snipecad_doc::foreign::{ForeignExtra, ForeignObject};
         let mut src = Drawing::new_metric();
         src.blocks.insert("Arrow".into(), Arc::new(Block::new("Arrow")));
-        src.dim_styles.push(cadcraft_doc::DimStyle { name: "Lonely".into(), arrow_block: "Arrow".into(), ..Default::default() });
-        let line: cadcraft_doc::Line = serde_json::from_value(json!({ "a": [0, 0, 0], "b": [1, 0, 0] })).unwrap();
+        src.dim_styles.push(snipecad_doc::DimStyle { name: "Lonely".into(), arrow_block: "Arrow".into(), ..Default::default() });
+        let line: snipecad_doc::Line = serde_json::from_value(json!({ "a": [0, 0, 0], "b": [1, 0, 0] })).unwrap();
         src.model.push(Entity::new(Handle(0x50), EntityKind::Line(line)));
         let f = Arc::make_mut(&mut src.foreign);
         f.records.insert(("BLOCK_RECORD".into(), "ARROW".into()), ForeignExtra { xdict: Some(Handle(0x60)), ..Default::default() });
-        let tag = |code: i32, value: &str| cadcraft_doc::RawTag { code, value: value.into() };
+        let tag = |code: i32, value: &str| snipecad_doc::RawTag { code, value: value.into() };
         f.objects.push(ForeignObject { handle: Handle(0x60), kind: "DICTIONARY".into(), tags: vec![tag(5, "60"), tag(3, "X"), tag(360, "61")] });
         f.objects.push(ForeignObject { handle: Handle(0x61), kind: "XRECORD".into(), tags: vec![tag(5, "61"), tag(330, "60"), tag(1, "data")] });
         let mut s = Session::new();
@@ -721,18 +721,18 @@ mod tests {
     /// counted, not left on a copy that is gone.
     #[test]
     fn the_block_library_clears_a_link_to_a_dropped_blocks_object() {
-        use cadcraft_doc::foreign::{ForeignExtra, ForeignObject};
+        use snipecad_doc::foreign::{ForeignExtra, ForeignObject};
         let mut src = Drawing::new_metric();
-        let line: cadcraft_doc::Line = serde_json::from_value(json!({ "a": [0, 0, 0], "b": [1, 0, 0] })).unwrap();
+        let line: snipecad_doc::Line = serde_json::from_value(json!({ "a": [0, 0, 0], "b": [1, 0, 0] })).unwrap();
         let mut arrow = Block::new("Arrow");
         arrow.entities.push(Entity::new(Handle(0x51), EntityKind::Line(line)));
         src.blocks.insert("Arrow".into(), Arc::new(arrow));
         src.blocks.insert("Kept".into(), Arc::new(Block::new("Kept")));
-        src.dim_styles.push(cadcraft_doc::DimStyle { name: "Lonely".into(), arrow_block: "Arrow".into(), ..Default::default() });
+        src.dim_styles.push(snipecad_doc::DimStyle { name: "Lonely".into(), arrow_block: "Arrow".into(), ..Default::default() });
         src.model.push(reference(0x50, "Kept"));
         let f = Arc::make_mut(&mut src.foreign);
         f.records.insert(("BLOCK_RECORD".into(), "KEPT".into()), ForeignExtra { xdict: Some(Handle(0x60)), ..Default::default() });
-        let tag = |code: i32, value: &str| cadcraft_doc::RawTag { code, value: value.into() };
+        let tag = |code: i32, value: &str| snipecad_doc::RawTag { code, value: value.into() };
         f.objects.push(ForeignObject { handle: Handle(0x60), kind: "DICTIONARY".into(), tags: vec![tag(5, "60"), tag(3, "X"), tag(360, "61")] });
         f.objects.push(ForeignObject { handle: Handle(0x61), kind: "XRECORD".into(), tags: vec![tag(5, "61"), tag(330, "60"), tag(340, "51")] });
         for (only_needed, cleared) in [(true, 1), (false, 0)] {
@@ -788,13 +788,13 @@ mod tests {
     /// objects it links to.
     #[test]
     fn a_dictionary_follows_the_spelling_whose_objects_it_names() {
-        use cadcraft_doc::RawTag;
-        use cadcraft_doc::foreign::{ForeignExtra, ForeignObject};
+        use snipecad_doc::RawTag;
+        use snipecad_doc::foreign::{ForeignExtra, ForeignObject};
         for (owner, other, linked) in [("TAG", "tag", "71"), ("tag", "TAG", "72")] {
             let mut src = Drawing::new_metric();
             for (h, name) in [(0x71, "TAG"), (0x72, "tag")] {
                 let mut b = Block::new(name);
-                b.entities.push(Entity::new(Handle(h), EntityKind::Circle(cadcraft_doc::Circle { center: Default::default(), radius: 1.0 })));
+                b.entities.push(Entity::new(Handle(h), EntityKind::Circle(snipecad_doc::Circle { center: Default::default(), radius: 1.0 })));
                 src.blocks.insert(name.into(), Arc::new(b));
                 src.model.push(reference(h + 0x100, name));
             }
@@ -827,10 +827,10 @@ mod tests {
     /// second copy that nothing names.
     #[test]
     fn a_picked_block_leaves_no_kept_data_behind() {
-        use cadcraft_doc::foreign::{ForeignExtra, ForeignObject};
+        use snipecad_doc::foreign::{ForeignExtra, ForeignObject};
         let mut src = Drawing::new_metric();
         let mut b = Block::new("Title");
-        let def: cadcraft_doc::Attrib =
+        let def: snipecad_doc::Attrib =
             serde_json::from_value(json!({ "tag": "DATE", "text": { "insert": [0, 0, 0], "height": 1, "value": "" } })).unwrap();
         b.entities.push(Entity::new(Handle(0x71), EntityKind::AttDef(def)));
         src.model = b.entities.clone();
@@ -850,7 +850,7 @@ mod tests {
     /// replacement outside its grid, for when it grows.
     #[test]
     fn an_array_brings_the_blocks_it_does_not_draw() {
-        use cadcraft_doc::{ArrayKind, ArrayParams, RectArray, ReplacedItem};
+        use snipecad_doc::{ArrayKind, ArrayParams, RectArray, ReplacedItem};
         let mut src = Drawing::new_metric();
         for name in ["Source", "Drawn", "Outside", "Unused"] {
             src.blocks.insert(name.into(), Arc::new(Block::new(name)));

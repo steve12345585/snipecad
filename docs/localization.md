@@ -209,7 +209,7 @@ interface stays in English, and the language command reports that a Tamil font i
 
 Bangla has **2,227 rows**: 2,221 ordinary labels, four contextual `menu` headings and two count
 templates with one form (**1টি কমিট**, **5টি কমিট**). It started from the Bangla CADCraft and shared
-catalogs in [storytold/craft-i18n](https://github.com/storytold/craft-i18n) (`locales/bn/`); the
+catalogs in [steve12345585/Snipe-i18n](https://github.com/steve12345585/Snipe-i18n) (`locales/bn/`); the
 wording was then revised throughout and 867 missing rows were written, AI-assisted, with
 @sarwar-uddin, a native speaker, choosing the vocabulary and checking it
 in the running app on 2026-12-18. It has not been proofread line by line.
@@ -240,9 +240,9 @@ egui's bundled faces have no Hebrew letters. Desktop builds search for an instal
 ## Adding translations
 
 The implementation follows the display-time catalog pattern used by
-[VectorCraft #205](https://github.com/storytold/vectorcraft/pull/205),
-[PdfCraft #106](https://github.com/storytold/pdfcraft/pull/106), and
-[FilmCraft #238](https://github.com/storytold/filmcraft/pull/238). Its code is local to SnipeCAD.
+[VectorCraft #205](https://github.com/steve12345585/SnipeVector/pull/205),
+[PdfCraft #106](https://github.com/steve12345585/SnipePDF/pull/106), and
+[FilmCraft #238](https://github.com/steve12345585/SnipeFilm/pull/238). Its code is local to SnipeCAD.
 
 - `crates/ui-egui/src/i18n/*.tsv` are UTF-8 with three tab-separated columns:
   `context`, `English source`, and `translation`. Ordinary labels have an empty context.

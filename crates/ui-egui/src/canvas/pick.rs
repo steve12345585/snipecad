@@ -1,4 +1,4 @@
-use cadcraft_engine::cmd::WHEEL_NOTCH;
+use snipecad_engine::cmd::WHEEL_NOTCH;
 
 use super::{CadApp, Handle, Input, Vec2};
 
@@ -73,8 +73,8 @@ pub(super) fn hatch_at(app: &CadApp, w: Vec2, scale: f64) -> Option<Handle> {
 pub(super) fn image_at(app: &CadApp, w: Vec2, scale: f64) -> Option<Handle> {
     let st = app.session.state().ok()?;
     let aperture = app.session.settings.pickbox.max(1.0) * 1.5 / scale.max(1e-12);
-    let h = cadcraft_engine::select::pick_in(&st.doc, &st.edit_space(), st.viewport_frozen(), w, aperture)?;
-    matches!(st.doc.entity(h)?.kind, cadcraft_doc::EntityKind::Image(_)).then_some(h)
+    let h = snipecad_engine::select::pick_in(&st.doc, &st.edit_space(), st.viewport_frozen(), w, aperture)?;
+    matches!(st.doc.entity(h)?.kind, snipecad_doc::EntityKind::Image(_)).then_some(h)
 }
 
 /// The array under world point `w` within the pick aperture (PICKBOX × 1.5 pixels at `scale`
@@ -82,7 +82,7 @@ pub(super) fn image_at(app: &CadApp, w: Vec2, scale: f64) -> Option<Handle> {
 pub(super) fn array_at(app: &CadApp, w: Vec2, scale: f64) -> Option<Handle> {
     let st = app.session.state().ok()?;
     let aperture = app.session.settings.pickbox.max(1.0) * 1.5 / scale.max(1e-12);
-    let h = cadcraft_engine::select::pick_in(&st.pick_doc(), &st.edit_space(), st.viewport_frozen(), w, aperture)?;
+    let h = snipecad_engine::select::pick_in(&st.pick_doc(), &st.edit_space(), st.viewport_frozen(), w, aperture)?;
     st.doc.array_params(st.doc.entity(h)?).is_some().then_some(h)
 }
 

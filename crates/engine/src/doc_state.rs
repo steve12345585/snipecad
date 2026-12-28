@@ -171,7 +171,7 @@ impl DocState {
     }
     /// Show `doc` again. It is a drawing this document already showed; its handle seed may be an
     /// older one, but new handles still start above the drawing's floor
-    /// ([`cadcraft_doc::Drawing::handle_floor`]), so no removed object's handle is given out
+    /// ([`snipecad_doc::Drawing::handle_floor`]), so no removed object's handle is given out
     /// again. Names of INSERT records end, as they do for Undo. The same drawing already on show
     /// is left as it is.
     pub(crate) fn restore_drawing(&mut self, doc: Arc<Drawing>) {
@@ -241,7 +241,7 @@ impl DocState {
     pub fn pick_doc(&self) -> Arc<Drawing> {
         let current = self.doc.current_anno_scale().factor();
         let mut kept = self.viewport_doc.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let Some(view) = self.anno_view().filter(|f| !cadcraft_doc::same_factor(*f, current)) else {
+        let Some(view) = self.anno_view().filter(|f| !snipecad_doc::same_factor(*f, current)) else {
             *kept = None;
             return self.doc.clone();
         };
@@ -249,7 +249,7 @@ impl DocState {
         let now = if let Some(k) = same.as_ref().filter(|k| k.view == view.to_bits()) {
             k.clone()
         } else {
-            let supported = |f: f64| self.doc.model.iter().any(|e| cadcraft_doc::is_annotative(e) && e.common.supports_factor(f));
+            let supported = |f: f64| self.doc.model.iter().any(|e| snipecad_doc::is_annotative(e) && e.common.supports_factor(f));
             // Every scale no object supports shows the same (`anno_draw`), so viewports at such
             // scales share one copy, and its spatial index lives on when the viewport is zoomed.
             let scale = if supported(view) {
@@ -263,7 +263,7 @@ impl DocState {
                 Some(shown) => shown,
                 None => {
                     let mut d = (*self.doc).clone();
-                    let at = cadcraft_doc::AnnoScale::new("Viewport", 1.0, scale);
+                    let at = snipecad_doc::AnnoScale::new("Viewport", 1.0, scale);
                     d.header.set_str("CANNOSCALE", &at.name);
                     d.scales = vec![at];
                     Arc::new(d)

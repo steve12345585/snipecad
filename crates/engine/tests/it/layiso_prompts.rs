@@ -1,6 +1,6 @@
 //! LAYISO started with nothing selected asks for the objects, as the other layer tools do.
 
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
 #[test]

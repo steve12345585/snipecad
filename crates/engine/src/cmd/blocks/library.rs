@@ -406,7 +406,7 @@ mod tests {
         static CAPTURE: Capture = Capture(std::sync::Mutex::new(Vec::new()));
         log::set_logger(&CAPTURE).unwrap();
         log::set_max_level(log::LevelFilter::Warn);
-        let dir = std::env::temp_dir().join(format!("cadcraft-library-warn-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipecad-library-warn-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let blocker = dir.join("a-file");
         std::fs::write(&blocker, b"x").unwrap();
@@ -415,7 +415,7 @@ mod tests {
         let logged = CAPTURE.0.lock().unwrap().join("\n");
         let _ = std::fs::remove_dir_all(&dir);
         assert!(logged.contains("could not create the settings folder: "), "{logged}");
-        assert!(!logged.contains("profile-name") && !logged.contains("cadcraft-library-warn"), "{logged}");
+        assert!(!logged.contains("profile-name") && !logged.contains("snipecad-library-warn"), "{logged}");
         let os_error = logged.split("settings folder: ").nth(1).unwrap_or("").trim();
         assert!(!os_error.is_empty(), "{logged}");
     }

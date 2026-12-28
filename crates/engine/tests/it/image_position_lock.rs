@@ -5,26 +5,26 @@
 use std::sync::Arc;
 
 use crate::temp_dir::TempDir;
-use cadcraft_engine::Input;
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{EntityCodec, IoHooks, set_entity_codec, set_image_decoder, set_io, set_write_as};
-use cadcraft_engine::doc::{Block, Common, Entity, EntityKind, Handle, Image, Insert, Line, RawTag, Space, Viewport};
-use cadcraft_engine::select;
-use cadcraft_geom::{Vec2, Vec3};
+use snipecad_engine::Input;
+use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{EntityCodec, IoHooks, set_entity_codec, set_image_decoder, set_io, set_write_as};
+use snipecad_engine::doc::{Block, Common, Entity, EntityKind, Handle, Image, Insert, Line, RawTag, Space, Viewport};
+use snipecad_engine::select;
+use snipecad_geom::{Vec2, Vec3};
 use serde_json::{Value, json};
 
 fn hooks() {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     crate::refedit_xref::hooks();
     set_io(IoHooks {
-        read: |b, name| cadcraft_io::read(b, name).map_err(|e| e.to_string()),
-        write: |d, name| cadcraft_io::write(d, name).map_err(|e| e.to_string()),
+        read: |b, name| snipecad_io::read(b, name).map_err(|e| e.to_string()),
+        write: |d, name| snipecad_io::write(d, name).map_err(|e| e.to_string()),
         plot: None,
     });
-    set_image_decoder(|b| cadcraft_io::raster::decode(b).map_err(|e| e.to_string()));
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_image_decoder(|b| snipecad_io::raster::decode(b).map_err(|e| e.to_string()));
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     set_write_as(|d, name, o| {
-        cadcraft_io::write_with(d, name, &cadcraft_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
+        snipecad_io::write_with(d, name, &snipecad_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
     });
 }
 
@@ -179,21 +179,21 @@ fn interactive_lock_command_changes_one_step_and_uses_imlock_alias() {
 #[test]
 fn only_the_one_canonical_payload_locks_and_unlock_keeps_other_data() {
     let tag = |code: i32, value: &str| RawTag { code, value: value.into() };
-    let canonical = Common { xdata: vec![tag(1001, "CADCRAFT_IMAGE_LOCK"), tag(1000, "v1:locked")], ..Common::default() };
+    let canonical = Common { xdata: vec![tag(1001, "SNIPECAD_IMAGE_LOCK"), tag(1000, "v1:locked")], ..Common::default() };
     assert!(canonical.image_position_locked());
     for xdata in [
-        vec![tag(1001, "CADCRAFT_IMAGE_LOCK")],
-        vec![tag(1001, "CADCRAFT_IMAGE_LOCK"), tag(1000, "v1:unlocked")],
-        vec![tag(1001, "CADCRAFT_IMAGE_LOCK"), tag(1000, "v1:locked"), tag(1070, "1")],
-        vec![tag(1001, "CADCRAFT_IMAGE_LOCK"), tag(1000, "v1:locked"), tag(1001, "CADCRAFT_IMAGE_LOCK"), tag(1000, "v1:locked")],
-        vec![tag(1001, "CADCRAFT_IMAGE_LOCK"), tag(1000, "V1:LOCKED")],
+        vec![tag(1001, "SNIPECAD_IMAGE_LOCK")],
+        vec![tag(1001, "SNIPECAD_IMAGE_LOCK"), tag(1000, "v1:unlocked")],
+        vec![tag(1001, "SNIPECAD_IMAGE_LOCK"), tag(1000, "v1:locked"), tag(1070, "1")],
+        vec![tag(1001, "SNIPECAD_IMAGE_LOCK"), tag(1000, "v1:locked"), tag(1001, "SNIPECAD_IMAGE_LOCK"), tag(1000, "v1:locked")],
+        vec![tag(1001, "SNIPECAD_IMAGE_LOCK"), tag(1000, "V1:LOCKED")],
     ] {
         assert!(!Common { xdata, ..Common::default() }.image_position_locked(), "a malformed payload never locks");
     }
     let mut common = Common { xdata: vec![tag(1001, "PUT_ACME"), tag(1000, "keep")], ..Common::default() };
     common.set_image_position_locked(true);
     common.set_image_position_locked(true);
-    assert_eq!(common.xdata.iter().filter(|t| t.code == 1001 && t.value == "CADCRAFT_IMAGE_LOCK").count(), 1);
+    assert_eq!(common.xdata.iter().filter(|t| t.code == 1001 && t.value == "SNIPECAD_IMAGE_LOCK").count(), 1);
     common.set_image_position_locked(false);
     assert!(!common.image_position_locked());
     assert_eq!(common.xdata, vec![tag(1001, "PUT_ACME"), tag(1000, "keep")], "unlocking removes only the lock group");
@@ -215,7 +215,7 @@ fn save_reopen_and_new_from_template_keep_the_lock_xdata() {
         assert_eq!(image_of(&s, a).insert, Vec3::ZERO, "{name}: placement");
         assert_eq!(image_of(&s, b).insert, Vec3::new(100.0, 0.0, 0.0), "{name}: placement");
         assert!(
-            s.doc().unwrap().entity(a).unwrap().common.xdata.iter().any(|t| t.code == 1001 && t.value == "CADCRAFT_IMAGE_LOCK"),
+            s.doc().unwrap().entity(a).unwrap().common.xdata.iter().any(|t| t.code == 1001 && t.value == "SNIPECAD_IMAGE_LOCK"),
             "{name}: lock xdata is saved"
         );
     }
@@ -714,10 +714,10 @@ fn entmod_refuses_placement_and_lock_xdata_changes_but_allows_value_edits() {
     let now = image_of(&s, h);
     assert_eq!((now.insert, now.u, now.v, now.size), (placed.insert, placed.u, placed.v, placed.size), "the colour edit keeps the placement");
     // Lock xdata cannot be added or removed through entmod, but the same lock data may be written back.
-    let r = lisp(&mut s, &format!("(if {} 1 0)", image_list("entmod", h, Vec3::ZERO, Vec2::new(4.0, 2.0), "'(-3 (\"CADCRAFT_IMAGE_LOCK\"))")));
+    let r = lisp(&mut s, &format!("(if {} 1 0)", image_list("entmod", h, Vec3::ZERO, Vec2::new(4.0, 2.0), "'(-3 (\"SNIPECAD_IMAGE_LOCK\"))")));
     assert_eq!(r["value"], json!("0"), "removing the lock through entmod is refused");
     assert!(locked(&s, h));
-    let same = "'(-3 (\"CADCRAFT_IMAGE_LOCK\" (1000 . \"v1:locked\")))";
+    let same = "'(-3 (\"SNIPECAD_IMAGE_LOCK\" (1000 . \"v1:locked\")))";
     let r = lisp(&mut s, &format!("(if {} 1 0)", image_list("entmod", h, Vec3::ZERO, Vec2::new(4.0, 2.0), same)));
     assert_eq!(r["value"], json!("1"), "writing the same lock data back is allowed");
     assert!(locked(&s, h));
@@ -728,17 +728,17 @@ fn entmod_refuses_placement_and_lock_xdata_changes_but_allows_value_edits() {
     // Unprotected line xdata named the same remains allowed.
     let line = s.execute("line", &json!({ "points": [[0.0, 10.0], [1.0, 10.0]] })).unwrap();
     let lh = Handle::parse_hex(line["handles"][0].as_str().unwrap()).unwrap();
-    s.execute("properties.set", &json!({ "handles": [lh.hex()], "xdata": { "CADCRAFT_IMAGE_LOCK": [[1000, "v1:locked"]] } })).unwrap();
+    s.execute("properties.set", &json!({ "handles": [lh.hex()], "xdata": { "SNIPECAD_IMAGE_LOCK": [[1000, "v1:locked"]] } })).unwrap();
 }
 
 #[test]
 fn properties_xdata_cannot_change_a_lock_and_other_edits_are_allowed() {
     hooks();
-    let app = "CADCRAFT_IMAGE_LOCK";
+    let app = "SNIPECAD_IMAGE_LOCK";
     let mut s = Session::new();
     let h = add_image(&mut s, (0.0, 0.0), true);
     let placed = image_of(&s, h);
-    for app_name in [app, "cadcraft_image_lock", "  CADCraft_Image_Lock  "] {
+    for app_name in [app, "snipecad_image_lock", "  CADCraft_Image_Lock  "] {
         let e = refused(&mut s, "properties.set", json!({ "handles": [h.hex()], "xdata": { app_name: null } }));
         assert!(e.to_ascii_uppercase().contains("IMAGEPOSITIONLOCK"), "the refusal names the lock command: {e}");
         assert!(locked(&s, h));
@@ -788,7 +788,7 @@ fn locked_picture_is_selected_exactly_as_main_selects_it() {
         assert_eq!(a, b, "the lock changes selection at {p:?}");
     }
     assert_eq!(select::pick(s.doc().unwrap(), &Space::Model, Vec2::new(8.0, 2.0), 0.01), Some(locked_img));
-    let bx = cadcraft_geom::Bounds2::new(Vec2::new(-1.0, -1.0), Vec2::new(10.0, 6.0));
+    let bx = snipecad_geom::Bounds2::new(Vec2::new(-1.0, -1.0), Vec2::new(10.0, 6.0));
     assert_eq!(select::select_window(s.doc().unwrap(), &Space::Model, bx, false), vec![locked_img]);
     // A block reference holding a locked image keeps main's ordinary selection too.
     let mut s = Session::new();
@@ -803,7 +803,7 @@ fn locked_picture_is_selected_exactly_as_main_selects_it() {
         );
     }
     assert_eq!(
-        select::select_window(s.doc().unwrap(), &Space::Model, cadcraft_geom::Bounds2::new(Vec2::new(-1.0, -1.0), Vec2::new(9.0, 5.0)), false),
+        select::select_window(s.doc().unwrap(), &Space::Model, snipecad_geom::Bounds2::new(Vec2::new(-1.0, -1.0), Vec2::new(9.0, 5.0)), false),
         vec![ins]
     );
 }
@@ -869,7 +869,7 @@ fn imlock_refuses_an_image_without_room_for_the_lock_and_one_it_locks_stays_lock
         common.xdata[0] = RawTag { code: 1001, value: "PUT_ACME".into() };
         s.doc_mut().unwrap().add(&Space::Model, common, kind).unwrap()
     };
-    let max = cadcraft_engine::doc::MAX_XDATA_GROUPS;
+    let max = snipecad_engine::doc::MAX_XDATA_GROUPS;
     let (room, full, fuller) = (add(max - 2), add(max - 1), add(max));
     let before = s.state().unwrap().doc.clone();
     s.set_selection(vec![room, full, fuller]);
@@ -881,8 +881,8 @@ fn imlock_refuses_an_image_without_room_for_the_lock_and_one_it_locks_stays_lock
 
     set_lock(&mut s, room, true);
     for name in ["x.dxf", "x.dwg"] {
-        let bytes = cadcraft_io::write(s.doc().unwrap(), name).unwrap();
-        let back = cadcraft_io::read(&bytes, name).unwrap();
+        let bytes = snipecad_io::write(s.doc().unwrap(), name).unwrap();
+        let back = snipecad_io::read(&bytes, name).unwrap();
         assert!(back.entity(room).unwrap().common.image_position_locked(), "{name}");
     }
 }

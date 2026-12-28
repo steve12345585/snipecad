@@ -149,9 +149,9 @@ fn copy_pressed_in_a_floating_panel_reaches_the_app() {
 #[test]
 fn a_picture_pasted_in_a_floating_panel_starts_the_picture_paste() {
     use craft_ui::runtime::commands::{ClipContent, CommandSet as _, EditCommands, FirePhase, FireSource, Fired};
-    cadcraft_engine::cmd::file::set_image_decoder(|b| cadcraft_io::raster::decode(b).map_err(|e| e.to_string()));
+    snipecad_engine::cmd::file::set_image_decoder(|b| snipecad_io::raster::decode(b).map_err(|e| e.to_string()));
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    snipecad_ui_egui::framework::install_headless(&ctx);
     let mut app = CadApp::new(Session::new(), Services::default());
     pump(&mut app, &ctx);
     assert!(app.session.running.is_none());

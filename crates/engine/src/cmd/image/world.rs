@@ -1,7 +1,7 @@
 //! World files: the six numbers beside a picture (`.jgw`, `.pgw`, `.tfw`…) that say where its
 //! pixels lie. IMAGEATTACH's `worldFile` places the image by one.
 
-use cadcraft_geom::Vec2;
+use snipecad_geom::Vec2;
 use serde_json::Value;
 
 use super::{Frame, ID};

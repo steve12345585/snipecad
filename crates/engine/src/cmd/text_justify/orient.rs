@@ -2,8 +2,8 @@
 
 use std::f64::consts::PI;
 
-use cadcraft_doc::{Attrib, Drawing, EntityKind, HAlign, Handle, MText, Text, VAlign};
-use cadcraft_geom::{Bounds2, Mat3, Vec2, Vec3};
+use snipecad_doc::{Attrib, Drawing, EntityKind, HAlign, Handle, MText, Text, VAlign};
+use snipecad_geom::{Bounds2, Mat3, Vec2, Vec3};
 use serde_json::{Value, json};
 
 use super::{frame, runs_down, text_anchor};
@@ -71,7 +71,7 @@ fn text_turn(d: &Drawing, t: &Text, facing: Facing) -> Option<(Vec2, f64)> {
     // Written backwards and upside down, a text looks turned half way round.
     let seen = if f.backwards && f.upside_down { f.rot + PI } else { f.rot };
     let by = facing.turn(seen)?;
-    let shaped = cadcraft_render::place_text_entity(d, t, &t.value).0;
+    let shaped = snipecad_render::place_text_entity(d, t, &t.value).0;
     let middle =
         middle_of(shaped.outlines().into_iter().flatten(), text_anchor(&sized, &f, (HAlign::Center, VAlign::Middle)), f.rot, runs_down(&f.font));
     (middle.x.is_finite() && middle.y.is_finite()).then_some((middle, by))
@@ -82,10 +82,10 @@ fn text_turn(d: &Drawing, t: &Text, facing: Facing) -> Option<(Vec2, f64)> {
 fn mtext_turn(d: &Drawing, m: &MText, facing: Facing) -> Option<(Vec2, f64)> {
     let by = facing.turn(m.rotation)?;
     let probe = MText { insert: Vec3::new(0.0, 0.0, 0.0), rotation: 0.0, ..m.clone() };
-    let laid = cadcraft_render::layout_mtext_entity(d, &probe);
+    let laid = snipecad_render::layout_mtext_entity(d, &probe);
     // The layout's box is as wide as the column; with nothing drawn the text turns where it is.
     let drawn = laid.strokes.iter().any(|s| !s.is_empty());
-    let column = d.text_style(&m.style).is_some_and(|ts| runs_down(&cadcraft_render::style_font(ts)));
+    let column = d.text_style(&m.style).is_some_and(|ts| runs_down(&snipecad_render::style_font(ts)));
     let middle = if drawn { middle_of(laid.strokes.iter().flatten().copied(), laid.bounds.center(), 0.0, column) } else { Vec2::ZERO };
     (middle.x.is_finite() && middle.y.is_finite()).then(|| (m.insert.xy() + middle.rotate(m.rotation), by))
 }
@@ -97,7 +97,7 @@ fn turn_text(d: &Drawing, t: &mut Text, facing: Facing) -> bool {
     k.transform(&Mat3::rotate_about(middle, by));
     if let EntityKind::Text(new) = k {
         // A text between two points is drawn along them, whatever rotation it is stored with.
-        *t = Text { rotation: cadcraft_geom::norm_angle(rot + by), ..new };
+        *t = Text { rotation: snipecad_geom::norm_angle(rot + by), ..new };
     }
     true
 }

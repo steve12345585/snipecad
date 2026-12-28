@@ -3,9 +3,9 @@
 //! obliquing angle, the Style option picks the style, and Enter at the start point continues
 //! below the last TEXT.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, HAlign, MText, Text, VAlign};
-use cadcraft_engine::geom::Vec3;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, HAlign, MText, Text, VAlign};
+use snipecad_engine::geom::Vec3;
 use serde_json::json;
 
 fn lines(s: &mut Session, input: &[&str]) {
@@ -73,7 +73,7 @@ fn an_annotative_style_is_asked_for_the_paper_height() {
     lines(&mut s, &["0.125", "0", "Note", ""]);
     let d = s.doc().unwrap();
     let e = d.model.iter().find(|e| matches!(e.kind, EntityKind::Text(_))).unwrap();
-    assert!(cadcraft_engine::doc::is_annotative(e));
+    assert!(snipecad_engine::doc::is_annotative(e));
     assert_eq!(texts(&s)[0].height, 0.125);
 }
 
@@ -110,7 +110,7 @@ fn a_justification_that_is_no_option_is_asked_again() {
     assert!(s.prompt_text().contains("Enter an option"), "asked again: {}", s.prompt_text());
     s.cmdline("MC").unwrap();
     lines(&mut s, &["0,0", "2", "0", "Centered", ""]);
-    assert_eq!(texts(&s)[0].halign, cadcraft_engine::doc::HAlign::Center);
+    assert_eq!(texts(&s)[0].halign, snipecad_engine::doc::HAlign::Center);
     // Enter leaves the question, as the start point's prompt shows.
     lines(&mut s, &["TEXT", "J", ""]);
     assert!(s.prompt_text().contains("Specify start point of text"), "{}", s.prompt_text());
@@ -276,8 +276,8 @@ fn mtext_starts_with_a_fixed_style_height() {
 #[test]
 fn hostile_text_input_never_panics() {
     // A caught panic comes back as an internal error: refused input may fail, but never so.
-    let not_internal = |r: &Result<_, cadcraft_engine::EngineError>, what: &str| {
-        assert!(!matches!(r, Err(cadcraft_engine::EngineError::Internal(..))), "{what}: {:?}", r.as_ref().err());
+    let not_internal = |r: &Result<_, snipecad_engine::EngineError>, what: &str| {
+        assert!(!matches!(r, Err(snipecad_engine::EngineError::Internal(..))), "{what}: {:?}", r.as_ref().err());
     };
     let mut s = Session::new();
     s.execute("style", &json!({ "name": "Weird", "height": 1e308, "widthFactor": 1e-300 })).unwrap();

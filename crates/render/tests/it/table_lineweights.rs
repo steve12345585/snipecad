@@ -1,8 +1,8 @@
 //! "Plot object lineweights" off reaches the borders of a table, whose cell style sets their
 //! lineweight.
 
-use cadcraft_doc::{CellBorder, CellBorders, CellStyle, Common, Drawing, EntityKind, Lineweight, Space, Table, TableStyle};
-use cadcraft_render::{DisplayList, Options, build_plot};
+use snipecad_doc::{CellBorder, CellBorders, CellStyle, Common, Drawing, EntityKind, Lineweight, Space, Table, TableStyle};
+use snipecad_render::{DisplayList, Options, build_plot};
 
 #[test]
 fn table_borders_lose_their_width_with_lineweights_off() {

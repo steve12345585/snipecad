@@ -9,7 +9,7 @@
 
 use std::collections::HashSet;
 
-use cadcraft_doc::{EntityKind, Handle};
+use snipecad_doc::{EntityKind, Handle};
 use serde_json::{Value, json};
 
 use crate::cmd::{CommandSpec, bad, str_param};
@@ -283,7 +283,7 @@ fn run(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             }
         }
-        // Not `handle`: that key marks what a command returns to act on next (`{last}` in `cadcraft-cli run`).
+        // Not `handle`: that key marks what a command returns to act on next (`{last}` in `snipecad-cli run`).
         if !lacks.is_empty() {
             unknown.push(json!({"reference": h.hex(), "tags": lacks}));
         }

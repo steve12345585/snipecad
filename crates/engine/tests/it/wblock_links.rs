@@ -1,16 +1,16 @@
 //! WBLOCK gives the written objects new handles: associative dimensions and hatches follow the
 //! written copies of their objects, and let go of objects that are not written (#4500).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::assoc::def_point;
-use cadcraft_engine::doc::{Block, Dimension, Drawing, EntityKind, Handle, Hatch};
+use snipecad_engine::Session;
+use snipecad_engine::assoc::def_point;
+use snipecad_engine::doc::{Block, Dimension, Drawing, EntityKind, Handle, Hatch};
 use serde_json::{Value, json};
 
 use crate::temp_dir::TempDir;
 
 fn session() -> Session {
     crate::refedit_xref::hooks();
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut s = Session::new();
     s.new_drawing(true);
     s
@@ -41,7 +41,7 @@ fn written(s: &mut Session, params: &Value) -> Vec<(String, Drawing)> {
         let mut p = params.clone();
         p["path"] = json!(path);
         s.execute(cmd, &p).unwrap();
-        let d = cadcraft_io::read(&std::fs::read(&path).unwrap(), &path).unwrap();
+        let d = snipecad_io::read(&std::fs::read(&path).unwrap(), &path).unwrap();
         out.push((format!("{cmd} {ext}"), d));
     }
     out
@@ -64,7 +64,7 @@ fn with_kept_data(s: &mut Session, seed: Option<u64>) {
     ]
     .concat();
     let dxf: String = file.split_terminator('|').map(|l| l.replacen(' ', "\n", 1) + "\n").collect();
-    let mut d = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+    let mut d = snipecad_io::read_dxf(dxf.as_bytes()).unwrap();
     d.handseed = seed.unwrap_or(d.handseed);
     let (next, layer) = (Handle(d.handseed), ("LAYER".to_string(), "0".to_string()));
     let kept = std::sync::Arc::make_mut(&mut d.foreign);
@@ -77,7 +77,7 @@ fn with_kept_data(s: &mut Session, seed: Option<u64>) {
 fn written_objects_keep_the_data_of_other_programs() {
     let mut files = Vec::new();
     // Also past the top of the range of handles, where a damaged file can put the seed.
-    for seed in [None, Some(cadcraft_doc::HANDLE_LIMIT + 1)] {
+    for seed in [None, Some(snipecad_doc::HANDLE_LIMIT + 1)] {
         let mut s = session();
         with_kept_data(&mut s, seed);
         files.extend(written(&mut s, &json!({ "handles": ["100", "101"] })));

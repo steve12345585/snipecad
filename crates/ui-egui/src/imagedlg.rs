@@ -3,8 +3,8 @@
 //! reads and writes the values the command holds, and the canvas shows the images with them.
 //! OK keeps them as one undo step, Cancel or Esc leaves the drawing as it was.
 
-use cadcraft_engine::ImageSettings;
-use cadcraft_engine::properties::VARIES;
+use snipecad_engine::ImageSettings;
+use snipecad_engine::properties::VARIES;
 
 use crate::CadApp;
 use crate::theme::Tokens;
@@ -32,12 +32,12 @@ pub fn owns_repeat(app: &CadApp) -> bool {
 
 /// Double-click on image `h`: its window at once, whatever PICKFIRST says. An image on a locked
 /// layer opens none; the command has said why.
-pub fn open_on(app: &mut CadApp, h: cadcraft_doc::Handle) {
+pub fn open_on(app: &mut CadApp, h: snipecad_doc::Handle) {
     let ready = |app: &CadApp| app.session.image_adjust().is_none_or(|a| !a.images.is_empty());
     app.session.set_selection(vec![h]);
     open(app);
     if !ready(app) && !app.session.settings.pickfirst {
-        for i in [cadcraft_engine::Input::Pick(vec![h]), cadcraft_engine::Input::Enter] {
+        for i in [snipecad_engine::Input::Pick(vec![h]), snipecad_engine::Input::Enter] {
             if let Err(e) = app.session.input(i) {
                 app.session.echo(e.to_string());
             }

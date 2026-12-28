@@ -408,7 +408,7 @@ mod tests {
     fn svg_stroke_widths(space: &Space, lineweights: bool, scale: f64) -> Vec<f64> {
         let mut d = Drawing::new_metric();
         for (y, weight) in [(20.0, 25), (40.0, 70)] {
-            let common = Common { lineweight: cadcraft_doc::Lineweight::Mm100(weight), ..Default::default() };
+            let common = Common { lineweight: snipecad_doc::Lineweight::Mm100(weight), ..Default::default() };
             let line = Line { a: Vec3::new(20.0, y, 0.0), b: Vec3::new(120.0, y, 0.0) };
             d.add(space, common, EntityKind::Line(line)).unwrap();
         }
@@ -469,7 +469,7 @@ mod tests {
         for (scale, fit, mm_per_unit) in [(1.5, false, 1.5), (4.0, false, 4.0), (1.0, true, 2.77)] {
             let mut d = saved_drawing([0.0, 0.0, 100.0, 60.0], scale, fit);
             for (y, weight) in [(20.0, 35), (40.0, 70)] {
-                let common = Common { lineweight: cadcraft_doc::Lineweight::Mm100(weight), ..Default::default() };
+                let common = Common { lineweight: snipecad_doc::Lineweight::Mm100(weight), ..Default::default() };
                 let line = Line { a: Vec3::new(10.0, y, 0.0), b: Vec3::new(90.0, y, 0.0) };
                 d.add(&sp, common, EntityKind::Line(line)).unwrap();
             }
@@ -487,7 +487,7 @@ mod tests {
         let mut d = Drawing::new_metric();
         let space = Space::Paper("Layout1".into());
         for (y, weight) in [(20.0, 0), (40.0, 25)] {
-            let common = Common { lineweight: cadcraft_doc::Lineweight::Mm100(weight), ..Default::default() };
+            let common = Common { lineweight: snipecad_doc::Lineweight::Mm100(weight), ..Default::default() };
             let line = Line { a: Vec3::new(20.0, y, 0.0), b: Vec3::new(120.0, y, 0.0) };
             d.add(&space, common, EntityKind::Line(line)).unwrap();
         }
@@ -499,7 +499,7 @@ mod tests {
 
     #[test]
     fn svg_plot_disabled_lineweights_keep_table_borders_at_the_hairline() {
-        use cadcraft_doc::{CellStyle, Lineweight, Table, TableCell, TableStyle};
+        use snipecad_doc::{CellStyle, Lineweight, Table, TableCell, TableStyle};
         let mut d = Drawing::new_metric();
         let space = Space::Paper("Layout1".into());
         let mut cell = CellStyle::default();
@@ -875,7 +875,7 @@ mod tests {
     /// lines are as thick at 2:1 as at 1:1, not twice as thick.
     #[test]
     fn a_layouts_pens_keep_their_paper_width_at_any_plot_scale() {
-        use cadcraft_doc::{EndStyle, PlotStyle, PlotStyleTable, Viewport};
+        use snipecad_doc::{EndStyle, PlotStyle, PlotStyleTable, Viewport};
         let thickness_px = |scale: f64| {
             let mut d = saved_drawing([0.0, 0.0, 100.0, 60.0], scale, false);
             let pens = |i| (i == 1).then(|| PlotStyle { lineweight: Some(100), end: EndStyle::Square, ..PlotStyle::default() });
@@ -884,7 +884,7 @@ mod tests {
             page.plot_style_table = "pens.ctb".into();
             page.lineweights = true;
             let sp = Space::Paper("L1".into());
-            let red = || Common { color: cadcraft_color::Color::Index(1), ..Default::default() };
+            let red = || Common { color: snipecad_color::Color::Index(1), ..Default::default() };
             let line = |y| EntityKind::Line(Line { a: Vec3::new(20.0, y, 0.0), b: Vec3::new(60.0, y, 0.0) });
             d.add(&sp, red(), line(10.0)).unwrap();
             // The model line shows 1:1 through a viewport over the top of the window.
@@ -988,7 +988,7 @@ mod tests {
         let sp = Space::Paper("L1".into());
         let mut d = saved_drawing([0.0, 0.0, 100.0, 60.0], 1.0, false);
         d.header.set_i64("PDMODE", 2);
-        let point = EntityKind::Point(cadcraft_doc::Point { p: Vec3::new(50.0, 45.0, 0.0), angle: 0.0 });
+        let point = EntityKind::Point(snipecad_doc::Point { p: Vec3::new(50.0, 45.0, 0.0), angle: 0.0 });
         d.add(&sp, Common::default(), point).unwrap();
         // Far outside the window: it makes the extents 1000 high.
         d.add(&sp, Common::default(), EntityKind::Line(Line { a: Vec3::new(300.0, 0.0, 0.0), b: Vec3::new(300.0, 1000.0, 0.0) })).unwrap();
@@ -1105,7 +1105,7 @@ mod tests {
         let sp = Space::Paper("L1".into());
         let mut d = saved_drawing([-1e307, -1e307, 1e307, 1e307], 5e-306, false);
         let base = Vec3::new(0.0, 100.0, 0.0);
-        d.add(&sp, Common::default(), EntityKind::XLine(cadcraft_doc::RayLine { base, dir: Vec3::new(1.0, 0.0, 0.0) })).unwrap();
+        d.add(&sp, Common::default(), EntityKind::XLine(snipecad_doc::RayLine { base, dir: Vec3::new(1.0, 0.0, 0.0) })).unwrap();
         if let Ok(svg) = plot(&d, &sp, &json!({"output": "svg"})) {
             let svg = String::from_utf8(svg).unwrap();
             assert!(svg.contains("<line"), "the infinite line is drawn");
@@ -1131,7 +1131,7 @@ mod tests {
         ];
         for (window, scale, x, ray) in cases {
             let mut d = saved_drawing(window, scale, false);
-            let line = cadcraft_doc::RayLine { base: Vec3::new(x, 0.0, 0.0), dir: Vec3::new(1.0, 0.0, 0.0) };
+            let line = snipecad_doc::RayLine { base: Vec3::new(x, 0.0, 0.0), dir: Vec3::new(1.0, 0.0, 0.0) };
             let kind = if ray { EntityKind::Ray(line) } else { EntityKind::XLine(line) };
             d.add(&sp, Common::default(), kind).unwrap();
             let svg = String::from_utf8(plot(&d, &sp, &json!({"output": "svg"})).unwrap()).unwrap();

@@ -35,7 +35,7 @@ pub(crate) fn justify_prompt() -> Prompt {
 }
 
 /// The height text style `style` fixes for its text (`None`: asked when text is placed).
-pub(crate) fn fixed_height(d: &cadcraft_doc::Drawing, style: &str) -> Option<f64> {
+pub(crate) fn fixed_height(d: &snipecad_doc::Drawing, style: &str) -> Option<f64> {
     d.text_style(style).map(|t| t.height).filter(|h| h.is_finite() && *h > 0.0)
 }
 
@@ -45,18 +45,18 @@ pub(crate) fn spans_baseline(h: HAlign) -> bool {
 }
 
 /// How far apart the two points of aligned or fit text `s` are that keep it at its own size
-/// ([`cadcraft_fonts::fit_width`]), in text style `style`'s font as the text is drawn: with the
-/// style's big font and vertical flag ([`cadcraft_render::style_font`]); the stroke font without a style.
-pub(crate) fn styled_width(style: Option<&cadcraft_doc::TextStyle>, s: &str, height: f64, width_factor: f64, oblique: f64) -> f64 {
-    let font = style.map_or_else(|| cadcraft_fonts::TextFont::resolve(""), cadcraft_render::style_font);
-    cadcraft_fonts::fit_width(&font, s, height, width_factor, oblique)
+/// ([`snipecad_fonts::fit_width`]), in text style `style`'s font as the text is drawn: with the
+/// style's big font and vertical flag ([`snipecad_render::style_font`]); the stroke font without a style.
+pub(crate) fn styled_width(style: Option<&snipecad_doc::TextStyle>, s: &str, height: f64, width_factor: f64, oblique: f64) -> f64 {
+    let font = style.map_or_else(|| snipecad_fonts::TextFont::resolve(""), snipecad_render::style_font);
+    snipecad_fonts::fit_width(&font, s, height, width_factor, oblique)
 }
 
 /// The second baseline point that keeps aligned or fit text `s`, started at `at` along
 /// `rotation`, at its own size: its width away. Never `at` itself, which would lose the text's
 /// direction (an empty text gets one height).
 pub(crate) fn baseline_end(
-    style: Option<&cadcraft_doc::TextStyle>,
+    style: Option<&snipecad_doc::TextStyle>,
     s: &str,
     height: f64,
     (width_factor, oblique): (f64, f64),
@@ -237,7 +237,7 @@ impl TextM {
         // stored), so the next line is spaced by that. Fit scales width, so its height is kept.
         let h = match (t.halign, two_points) {
             (HAlign::Aligned, Some(_)) => {
-                let fitted = cadcraft_render::fitted_text_entity(d, &Text { height: h, ..t.clone() }, &t.value).height;
+                let fitted = snipecad_render::fitted_text_entity(d, &Text { height: h, ..t.clone() }, &t.value).height;
                 if usable(fitted) { fitted } else { h }
             }
             _ => h,

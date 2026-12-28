@@ -3,8 +3,8 @@
 
 use std::path::Path;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Drawing, Entity, EntityKind};
+use snipecad_engine::Session;
+use snipecad_engine::doc::{Drawing, Entity, EntityKind};
 use serde_json::{Value, json};
 
 use crate::temp_dir::TempDir;
@@ -14,7 +14,7 @@ fn run(s: &mut Session, cmd: &str, p: Value) -> Value {
 }
 
 fn save(d: &Drawing, path: &Path) {
-    std::fs::write(path, cadcraft_io::write(d, path).unwrap()).unwrap();
+    std::fs::write(path, snipecad_io::write(d, path).unwrap()).unwrap();
 }
 
 /// A drawing whose objects show `size`: an array of lines whose items were replaced with circles, a
@@ -63,7 +63,7 @@ fn shown(s: &Session) -> Vec<Vec<f64>> {
 #[test]
 fn the_insert_type_keeps_the_xrefs_unnamed_blocks() {
     crate::refedit_xref::hooks();
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let dir = TempDir::new("xref-insert-unnamed");
     save(&drawing(3), &dir.join("site.dxf"));
     for ext in ["dxf", "dwg"] {

@@ -697,7 +697,7 @@ mod tests {
 
     /// Whether the even-odd region `loops` covers `p`.
     fn covers(loops: &[Vec<Vec2>], p: Vec2) -> bool {
-        loops.iter().filter(|l| cadcraft_geom::point_in_polygon(l, p)).count() % 2 == 1
+        loops.iter().filter(|l| snipecad_geom::point_in_polygon(l, p)).count() % 2 == 1
     }
 
     #[test]

@@ -2086,7 +2086,7 @@ fn dimension_overrides_roundtrip_as_dstyle_xdata() {
 }
 
 #[test]
-fn dimension_text_inside_before_roundtrips_as_cadcraft_xdata() {
+fn dimension_text_inside_before_roundtrips_as_snipecad_xdata() {
     use serde_json::json;
 
     let roundtrip_with = |overrides: serde_json::Value| {
@@ -2107,7 +2107,7 @@ fn dimension_text_inside_before_roundtrips_as_cadcraft_xdata() {
         (json!({ "textJust": 1, "textInside": true, Dimension::TEXT_INSIDE_BEFORE: 0 }), json!(false)),
     ] {
         let (text, back, got) = roundtrip_with(raw);
-        assert!(text.contains("TIXBEFORE"), "saved under CADCRAFT xdata");
+        assert!(text.contains("TIXBEFORE"), "saved under SNIPECAD xdata");
         assert!(!text.contains(Dimension::TEXT_INSIDE_BEFORE), "must not be written as a DXF dimension variable");
         assert_eq!(got.overrides.get("textInside"), Some(&json!(true)));
         assert_eq!(got.overrides.get(Dimension::TEXT_INSIDE_BEFORE), Some(&want));
@@ -6470,7 +6470,7 @@ fn duplicate_handles_keep_the_first_non_empty_xdata() {
     text += "0\nENDSEC\n0\nEOF\n";
     let d = read_dxf(text.as_bytes()).unwrap();
     let kept = |h: usize| -> Option<String> {
-        let e = d.model.get(cadcraft_doc::Handle(h as u64 + 0x100))?;
+        let e = d.model.get(snipecad_doc::Handle(h as u64 + 0x100))?;
         e.common.xdata.iter().find(|t| t.code == 1000).map(|t| t.value.clone())
     };
     let (mut own, mut given) = (0, 0);
@@ -6572,7 +6572,7 @@ fn hatch_loop_not_closed_is_skipped_whole_wherever_it_is() {
         let d = read(text.as_bytes(), "h.dxf").unwrap();
         // Extents and a display list of whatever was read never panic.
         let _ = d.extents(&Space::Model);
-        let _ = cadcraft_render::build(&d, &Space::Model, &cadcraft_render::Options::default());
+        let _ = snipecad_render::build(&d, &Space::Model, &snipecad_render::Options::default());
         hatches(&d)
     };
 
@@ -6727,7 +6727,7 @@ fn hatch_loop_flagged_not_closed_is_kept_when_its_edges_meet() {
         };
         let loops = |flags: i32| hatches(&read(text(flags).as_bytes(), "h.dxf").unwrap())[0].loops.clone();
         let flagged = loops(33);
-        let got = cadcraft_doc::Region { loops: flagged.clone() }.area();
+        let got = snipecad_doc::Region { loops: flagged.clone() }.area();
         assert!((got - area).abs() < 0.01, "{name}: area {got}");
         assert_eq!(flagged, if kept { loops(1) } else { Vec::new() }, "{name}");
     }

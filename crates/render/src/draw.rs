@@ -11,11 +11,11 @@ use super::{
     Builder, Ctx, DimGeometry, Drawing, Entity, EntityKind, Handle, Ink, Mat3, Polyline, Prim, Vec2, dim, fill, hatch, linetype, linetype_text,
     mline, point, table, tolerance, wide,
 };
-use cadcraft_geom::Segment;
+use snipecad_geom::Segment;
 
 /// The layer an object with properties `c` is drawn on, as an index in the layer table: layer 0
 /// inside a block is the block reference's layer.
-pub(crate) fn common_layer(ctx: &Ctx, c: &cadcraft_doc::Common) -> u32 {
+pub(crate) fn common_layer(ctx: &Ctx, c: &snipecad_doc::Common) -> u32 {
     named_layer(ctx, &c.layer)
 }
 
@@ -132,7 +132,7 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
     // `dots`: whether the dots of the pattern (zero-length dashes) are drawn.
     let stroke_in = |b: &mut Builder, col: Ink, pts: &[Vec2], how: Layout, dots: bool| match lt
         .as_ref()
-        .filter(|lt| b.opts.linetypes && (b.opts.text || !cadcraft_doc::library::is_soft_insulation(lt)))
+        .filter(|lt| b.opts.linetypes && (b.opts.text || !snipecad_doc::library::is_soft_insulation(lt)))
     {
         Some(lt) => {
             let min = b.opts.min_dash / ctx.xf.scale_factor().max(1e-12);
@@ -262,12 +262,12 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
             } else {
                 // Built without fills (picking), or a band with no outline: the centre line,
                 // dashed as a polyline without width is.
-                let mut budget = cadcraft_geom::MAX_TESSELLATED_POINTS;
+                let mut budget = snipecad_geom::MAX_TESSELLATED_POINTS;
                 centre_line(b, p, true, &mut budget);
             }
         }
         EntityKind::LwPolyline(p) => {
-            let mut budget = cadcraft_geom::MAX_TESSELLATED_POINTS;
+            let mut budget = snipecad_geom::MAX_TESSELLATED_POINTS;
             centre_line(b, p, true, &mut budget);
         }
         EntityKind::Solid(s) | EntityKind::Trace(s) => {
@@ -371,7 +371,7 @@ fn straight_segment(b: &mut Builder, ctx: &Ctx, rgb: Ink, lw: f32, s: Segment) {
     }
 }
 
-fn draw_leader_arrow(b: &mut Builder, ctx: &Ctx, leader: &cadcraft_doc::Leader, rgb: Ink, lw: f32, pts: &[Vec2]) {
+fn draw_leader_arrow(b: &mut Builder, ctx: &Ctx, leader: &snipecad_doc::Leader, rgb: Ink, lw: f32, pts: &[Vec2]) {
     let [tip, next, ..] = pts else { return };
     if !leader.arrow {
         return;
@@ -435,7 +435,7 @@ fn wide_outline(
 /// them, with the text and shapes embedded in the linetype there: from the pattern laid along the
 /// whole polyline, as the band's dashes are (#4280). `ink`: the colour and lineweight; `stroke`: the
 /// linetype and its scale.
-fn plinegen_thin(b: &mut Builder, ctx: &Ctx, ink: (Ink, f32), dashed: &wide::Dashed, stroke: (&cadcraft_doc::Linetype, f64)) {
+fn plinegen_thin(b: &mut Builder, ctx: &Ctx, ink: (Ink, f32), dashed: &wide::Dashed, stroke: (&snipecad_doc::Linetype, f64)) {
     let ((rgb, lw), (lt, ltscale)) = (ink, stroke);
     for t in &dashed.thin {
         b.polyline(ctx, rgb, lw, t);
@@ -451,10 +451,10 @@ fn plinegen_thin(b: &mut Builder, ctx: &Ctx, ink: (Ink, f32), dashed: &wide::Das
 }
 
 /// Draw each of `runs` with `draw`, none once the build is spent or cancelled. The runs of one
-/// polyline share one tessellation budget ([`cadcraft_geom::MAX_TESSELLATED_POINTS`], as its band
+/// polyline share one tessellation budget ([`snipecad_geom::MAX_TESSELLATED_POINTS`], as its band
 /// has), which `draw` spends: past it their arcs are chords.
-fn draw_thin_runs(b: &mut Builder, runs: &[cadcraft_doc::LwPolyline], mut draw: impl FnMut(&mut Builder, &cadcraft_doc::LwPolyline, &mut usize)) {
-    let mut budget = cadcraft_geom::MAX_TESSELLATED_POINTS;
+fn draw_thin_runs(b: &mut Builder, runs: &[snipecad_doc::LwPolyline], mut draw: impl FnMut(&mut Builder, &snipecad_doc::LwPolyline, &mut usize)) {
+    let mut budget = snipecad_geom::MAX_TESSELLATED_POINTS;
     for run in runs {
         if b.spent() {
             b.list.truncated = true;
@@ -468,7 +468,7 @@ fn draw_thin_runs(b: &mut Builder, runs: &[cadcraft_doc::LwPolyline], mut draw: 
 
 /// The runs of `p` without width that need their own centre line: none when it is `drawn` already (by
 /// the hairline or [`plinegen_thin`]).
-fn thin_runs_without_hairline(p: &cadcraft_doc::LwPolyline, drawn: bool) -> Vec<cadcraft_doc::LwPolyline> {
+fn thin_runs_without_hairline(p: &snipecad_doc::LwPolyline, drawn: bool) -> Vec<snipecad_doc::LwPolyline> {
     if drawn { Vec::new() } else { thin_runs(p) }
 }
 
@@ -535,7 +535,7 @@ fn draw_mleader(b: &mut Builder, ctx: &Ctx, e: &Entity, m: &snipecad_doc::MLeade
 /// The picture of the OLE object `u`, when the drawing holds one. The key is a hash of the whole object, so it is made once
 /// per object and kept in the builder (the entities of a block are the same ones in every copy of it); a drawing without
 /// pictures hashes nothing.
-fn ole_picture<'a>(b: &mut Builder, ctx: &Ctx<'a>, u: &cadcraft_doc::Unknown) -> Option<&'a std::sync::Arc<cadcraft_doc::Raster>> {
+fn ole_picture<'a>(b: &mut Builder, ctx: &Ctx<'a>, u: &snipecad_doc::Unknown) -> Option<&'a std::sync::Arc<snipecad_doc::Raster>> {
     if !ctx.d.rasters.has_ole() {
         return None;
     }
@@ -544,7 +544,7 @@ fn ole_picture<'a>(b: &mut Builder, ctx: &Ctx<'a>, u: &cadcraft_doc::Unknown) ->
     let at = (u.tags.as_ptr() as usize, u.tags.len(), u.tags.last().map_or(0, |t| t.value.as_ptr() as usize));
     let cached = b.ole_keys.borrow().get(&at).copied();
     let key = cached.unwrap_or_else(|| {
-        let key = cadcraft_doc::ole_key(&u.tags);
+        let key = snipecad_doc::ole_key(&u.tags);
         b.ole_keys.borrow_mut().insert(at, key);
         key
     });

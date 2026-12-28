@@ -94,7 +94,7 @@ fn is_skewed(be: &Entity, m: &Mat3) -> bool {
 
 /// What EXPLODE takes from the block `blk` of reference `e`, in the block's coordinates: its
 /// objects, or those of an associative array's items.
-fn block_objects<'a>(d: &cadcraft_doc::Drawing, e: &Entity, blk: &'a cadcraft_doc::Block) -> Vec<Cow<'a, Entity>> {
+fn block_objects<'a>(d: &snipecad_doc::Drawing, e: &Entity, blk: &'a snipecad_doc::Block) -> Vec<Cow<'a, Entity>> {
     match crate::cmd::array::array_objects(d, e) {
         Some(items) => items.into_iter().map(Cow::Owned).collect(),
         None => blk.entities.iter().map(|be| Cow::Borrowed(&**be)).collect(),
@@ -102,7 +102,7 @@ fn block_objects<'a>(d: &cadcraft_doc::Drawing, e: &Entity, blk: &'a cadcraft_do
 }
 
 /// Whether reference `e` draws nothing but references that it skews.
-fn only_skewed(d: &cadcraft_doc::Drawing, e: &Entity) -> bool {
+fn only_skewed(d: &snipecad_doc::Drawing, e: &Entity) -> bool {
     let EntityKind::Insert(ins) = &e.kind else { return false };
     let Some(blk) = d.block(&ins.block) else { return false };
     let m = ins.transform(blk.base.xy());
@@ -117,7 +117,7 @@ fn only_skewed(d: &cadcraft_doc::Drawing, e: &Entity) -> bool {
 /// [`explode_block_ref`]) blocks of their own, each holding a run of the nested references that
 /// `exploded` skews. `made` has the blocks made so far, for references to one block to share.
 /// Returns whether there was such a reference.
-pub(crate) fn keep_skewed(d: &mut cadcraft_doc::Drawing, exploded: Handle, parts: &mut [Entity], made: &mut SkewedBlocks) -> bool {
+pub(crate) fn keep_skewed(d: &mut snipecad_doc::Drawing, exploded: Handle, parts: &mut [Entity], made: &mut SkewedBlocks) -> bool {
     let mut left = parts.iter_mut().filter(|p| p.handle == exploded).peekable();
     let Some(first) = left.peek() else { return false };
     let EntityKind::Insert(ins) = &first.kind else { return false };
@@ -143,7 +143,7 @@ pub(crate) fn keep_skewed(d: &mut cadcraft_doc::Drawing, exploded: Handle, parts
                 }
             };
             let mut held: Vec<Entity> = objects.iter().take(at).skip(start).map(|be| (**be).clone()).collect();
-            let mut blk = cadcraft_doc::Block { base: from.base, units: from.units, ..cadcraft_doc::Block::new(&name) };
+            let mut blk = snipecad_doc::Block { base: from.base, units: from.units, ..snipecad_doc::Block::new(&name) };
             crate::cmd::blocks::renumber(d, &mut held);
             held.into_iter().for_each(|e| blk.entities.push(e));
             d.blocks.insert(name.clone(), std::sync::Arc::new(blk));
@@ -162,7 +162,7 @@ pub(crate) fn keep_skewed(d: &mut cadcraft_doc::Drawing, exploded: Handle, parts
 /// one piece stands for each run of them (what is drawn between two runs can hide the first and be
 /// hidden by the second), a copy of the reference with its handle, which [`keep_skewed`] gives a
 /// block with only them. `None` when there would be no other piece.
-fn explode_block_ref(d: &cadcraft_doc::Drawing, e: &Entity, ins: &cadcraft_doc::Insert) -> Option<Vec<Entity>> {
+fn explode_block_ref(d: &snipecad_doc::Drawing, e: &Entity, ins: &snipecad_doc::Insert) -> Option<Vec<Entity>> {
     let array = d.array_params(e).is_some();
     // A MINSERT grid stays whole, as in AutoCAD 2024 (see `explode`).
     if (minserted(ins) && !array) || only_skewed(d, e) {
@@ -229,7 +229,7 @@ fn segment_entities(e: &Entity, segs: impl IntoIterator<Item = Segment>) -> Vec<
     segs.into_iter()
         .map(|s| {
             let k = match s {
-                Segment::Line(l) => EntityKind::Line(cadcraft_doc::Line { a: l.a.to3(z), b: l.b.to3(z) }),
+                Segment::Line(l) => EntityKind::Line(snipecad_doc::Line { a: l.a.to3(z), b: l.b.to3(z) }),
                 Segment::Arc { arc: a, .. } => arc_at(&a, z),
             };
             Entity { handle: Handle(0), common: e.common.clone(), kind: k }
@@ -280,7 +280,7 @@ fn explode_dimension(d: &snipecad_doc::Drawing, e: &Entity, dm: &snipecad_doc::D
     // so it follows what that method gives; the part below is plain text, whose braces and
     // backslashes are text in its MTEXT too.
     let above = (!g.value.is_empty()).then(|| (g.mtext_contents(), g.text_pos));
-    let below = g.below.iter().filter(|(t, _)| !t.is_empty()).map(|(t, at)| (cadcraft_render::DimGeometry::mtext_plain(t), *at));
+    let below = g.below.iter().filter(|(t, _)| !t.is_empty()).map(|(t, at)| (snipecad_render::DimGeometry::mtext_plain(t), *at));
     for (contents, at) in above.into_iter().chain(below) {
         v.push(Entity {
             handle: Handle(0),
@@ -422,9 +422,9 @@ pub(crate) fn explode_with(
 /// [`explode_with`] for objects of `space`, which need not be the one being edited.
 fn explode_in(
     s: &mut Session,
-    space: &cadcraft_doc::Space,
+    space: &snipecad_doc::Space,
     hs: &[Handle],
-    pieces: impl Fn(&cadcraft_doc::Drawing, &Entity) -> Option<Vec<Entity>>,
+    pieces: impl Fn(&snipecad_doc::Drawing, &Entity) -> Option<Vec<Entity>>,
 ) -> Result<Vec<Handle>> {
     let mut out = Vec::new();
     let mut made = SkewedBlocks::new();
@@ -460,7 +460,7 @@ fn explode_in(
 /// Put `pieces`, the placed copies of a block's objects that still have those objects' handles, in
 /// `space` with new handles. Dimensions, hatches and room labels follow the pieces their own
 /// objects became. Returns the new handles.
-pub(crate) fn push_pieces(d: &mut cadcraft_doc::Drawing, space: &cadcraft_doc::Space, mut pieces: Vec<Entity>) -> Vec<Handle> {
+pub(crate) fn push_pieces(d: &mut snipecad_doc::Drawing, space: &snipecad_doc::Space, mut pieces: Vec<Entity>) -> Vec<Handle> {
     let mut items = Vec::new();
     let mut rest = pieces.as_mut_slice();
     while !rest.is_empty() {
@@ -514,8 +514,8 @@ pub(crate) enum ProxyAs {
 /// as they are.
 pub(crate) fn explode_proxies(s: &mut Session, how: ProxyAs) -> Result<usize> {
     let d = s.doc()?;
-    let spaces: Vec<cadcraft_doc::Space> =
-        std::iter::once(cadcraft_doc::Space::Model).chain(d.layouts.iter().map(|l| cadcraft_doc::Space::Paper(l.name.clone()))).collect();
+    let spaces: Vec<snipecad_doc::Space> =
+        std::iter::once(snipecad_doc::Space::Model).chain(d.layouts.iter().map(|l| snipecad_doc::Space::Paper(l.name.clone()))).collect();
     let mut done = 0;
     for space in spaces {
         let hs: Vec<Handle> = s
@@ -541,7 +541,7 @@ pub(crate) fn explode_proxies(s: &mut Session, how: ProxyAs) -> Result<usize> {
 /// Replace each proxy of `hs` (off locked layers) by a reference to a new block of its picture.
 /// Layer 0 and ByBlock in the picture take the reference's layer and properties: this is how this
 /// implementation makes the block behave like the proxy it replaces.
-fn proxies_to_blocks(s: &mut Session, space: &cadcraft_doc::Space, hs: &[Handle]) -> Result<()> {
+fn proxies_to_blocks(s: &mut Session, space: &snipecad_doc::Space, hs: &[Handle]) -> Result<()> {
     // Block names in lower case, built once: a drawing with many proxies must not scan every block
     // name again for each one.
     let mut taken: std::collections::HashSet<String> = s.doc()?.blocks.keys().map(|k| k.to_ascii_lowercase()).collect();
@@ -562,13 +562,13 @@ fn proxies_to_blocks(s: &mut Session, space: &cadcraft_doc::Space, hs: &[Handle]
             name = format!("PROXY_{}_{n}", h.hex());
         }
         taken.insert(name.to_ascii_lowercase());
-        let mut block = cadcraft_doc::Block::new(&name);
+        let mut block = snipecad_doc::Block::new(&name);
         block.description = format!("Picture of a {} object", u.dxf_type);
         // The grip of a reference sits on its insertion point: put it (and the block's base
         // point, so the picture does not move) at the middle of the picture, not at 0,0.
-        let mut bounds = cadcraft_geom::Bounds2::EMPTY;
+        let mut bounds = snipecad_geom::Bounds2::EMPTY;
         for g in &u.graphics {
-            bounds = bounds.union(&cadcraft_doc::entity_bounds(d, g, 0));
+            bounds = bounds.union(&snipecad_doc::entity_bounds(d, g, 0));
         }
         let anchor = bounds.center();
         block.base = v3(anchor);
@@ -582,7 +582,7 @@ fn proxies_to_blocks(s: &mut Session, space: &cadcraft_doc::Space, hs: &[Handle]
         let mut common = e.common.clone();
         common.xdata.clear();
         let handle = d.new_handle();
-        let insert = cadcraft_doc::Insert { block: name, insert: v3(anchor), ..Default::default() };
+        let insert = snipecad_doc::Insert { block: name, insert: v3(anchor), ..Default::default() };
         if let Some(st) = d.space_mut(space) {
             st.push(Entity { handle, common, kind: EntityKind::Insert(insert) });
         }

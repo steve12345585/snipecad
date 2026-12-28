@@ -2,11 +2,11 @@
 //! selection kept, stay with the preferences when no drawing defines the command, and never run a
 //! built-in command of the same name instead.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
-use cadcraft_engine::lisp::value::Value;
-use cadcraft_ui_egui::menus::Entry;
-use cadcraft_ui_egui::{CadApp, Services, context_menu};
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
+use snipecad_engine::lisp::value::Value;
+use snipecad_ui_egui::menus::Entry;
+use snipecad_ui_egui::{CadApp, Services, context_menu};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers};
 use egui_kittest::Harness;
@@ -19,7 +19,7 @@ fn new_app() -> CadApp {
 
 fn harness(app: CadApp) -> Harness<'static, CadApp> {
     let mut h =
-        Harness::builder().with_context_setup(cadcraft_ui_egui::framework::install_headless).with_size(egui::vec2(1400.0, 900.0)).build_ui_state(
+        Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(egui::vec2(1400.0, 900.0)).build_ui_state(
             |ui, app: &mut CadApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -50,7 +50,7 @@ fn running(app: &CadApp) -> Option<&str> {
 }
 
 #[test]
-fn a_key_taken_from_cadcraft_runs_the_routine_on_the_selection() {
+fn a_key_taken_from_snipecad_runs_the_routine_on_the_selection() {
     let mut app = new_app();
     app.run("line", json!({"points": [[0, 0], [10, 0]]})).unwrap();
     app.run("selectall", json!({})).unwrap();

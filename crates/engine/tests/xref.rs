@@ -269,7 +269,7 @@ fn detaching_an_xref_keeps_the_references_of_a_block_named_alike() {
     assert_eq!(list["xrefs"][0]["references"], 2, "{list}");
     s.execute("-xref", &json!({ "option": "detach", "names": "site" })).unwrap();
     let d = s.doc().unwrap();
-    let names = |st: &cadcraft_engine::doc::EntityStore| -> Vec<String> {
+    let names = |st: &snipecad_engine::doc::EntityStore| -> Vec<String> {
         st.iter().filter_map(|e| if let EntityKind::Insert(i) = &e.kind { Some(i.block.clone()) } else { None }).collect()
     };
     assert_eq!((names(&d.model), names(&d.blocks["Plan"].entities)), (vec!["SITE".to_string()], vec!["SITE".to_string()]));
@@ -565,7 +565,7 @@ fn bind_keeps_the_xdata_and_extension_dictionary_of_the_xrefs_layers() {
         s.execute("-xref", &json!({ "option": "bind", "names": "site", "insert": insert })).unwrap();
         let out = dir.join(format!("bound-{insert}.dxf"));
         save(s.doc().unwrap(), &out);
-        let d = cadcraft_io::read(&std::fs::read(&out).unwrap(), "bound.dxf").unwrap();
+        let d = snipecad_io::read(&std::fs::read(&out).unwrap(), "bound.dxf").unwrap();
         assert_eq!(kept_note(&d, "LAYER", walls), "walls", "insert: {insert}");
         assert_eq!(linetype_in_dictionary(&d, walls).as_deref(), Some(linetype), "insert: {insert}");
         assert_eq!(kept_note(&d, "LAYER", doors), doors_note, "insert: {insert}: a layer of the host keeps its own");
@@ -593,7 +593,7 @@ fn bind_keeps_the_xdata_of_the_xrefs_linetypes_and_styles() {
     let mut s = Session::empty();
     s.open_drawing(d, "host", None);
     s.execute("-xref", &json!({ "option": "bind", "names": "site" })).unwrap();
-    let saved = cadcraft_io::read_dxf(cadcraft_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
+    let saved = snipecad_io::read_dxf(snipecad_io::write_dxf(s.doc().unwrap()).as_bytes()).unwrap();
     for kind in kinds {
         assert_eq!(kept_note(&saved, kind, "SITE$0$OWN"), kind);
     }
@@ -655,7 +655,7 @@ fn detach_forgets_the_kept_data_of_the_xrefs_symbols() {
     s.execute("-xref", &json!({ "option": "bind", "names": "site" })).unwrap();
     let out = dir.join("bound.dxf");
     save(s.doc().unwrap(), &out);
-    let d = cadcraft_io::read(&std::fs::read(&out).unwrap(), "bound.dxf").unwrap();
+    let d = snipecad_io::read(&std::fs::read(&out).unwrap(), "bound.dxf").unwrap();
     assert!(d.layer("site$0$Walls").is_some() && d.linetype("site$0$Fence").is_some());
     assert!(d.text_style("site$0$Fence").is_some() && d.dim_style("site$0$Fence").is_some());
     for (kind, name) in [("LAYER", "SITE$0$WALLS"), ("LTYPE", "SITE$0$FENCE"), ("STYLE", "SITE$0$FENCE"), ("DIMSTYLE", "SITE$0$FENCE")] {
@@ -794,7 +794,7 @@ fn xbind_styles_are_reused_after_reopening_and_a_changed_last_height() {
         }
 
         // The referenced file has stored another last-used height since.
-        let mut source = cadcraft_io::read(&original, "site.dxf").unwrap();
+        let mut source = snipecad_io::read(&original, "site.dxf").unwrap();
         source.text_styles.iter_mut().for_each(|t| t.last_height = 3.7);
         save(&source, &path);
         let mut s = Session::new();
@@ -1236,8 +1236,8 @@ fn saved_xref_paths_ignore_letter_case() {
 /// written. A DXF file that keeps its tile (and its twist) but no view, as other programs may
 /// write one.
 fn save_without_view(host: &Drawing, path: &Path) {
-    cadcraft_io::dwg_worker::allow_in_process();
-    let text = String::from_utf8(cadcraft_io::write(host, path).unwrap()).unwrap();
+    snipecad_io::dwg_worker::allow_in_process();
+    let text = String::from_utf8(snipecad_io::write(host, path).unwrap()).unwrap();
     let lines: Vec<&str> = text.lines().collect();
     let (mut kept, mut in_active, mut dropped) = (Vec::new(), false, 0);
     for pair in lines.chunks(2) {
@@ -1256,7 +1256,7 @@ fn save_without_view(host: &Drawing, path: &Path) {
     }
     assert_eq!(dropped, 2, "one *Active record, one centre");
     std::fs::write(path, kept.join("\n") + "\n").unwrap();
-    let back = cadcraft_io::read(&std::fs::read(path).unwrap(), "host.dxf").unwrap();
+    let back = snipecad_io::read(&std::fs::read(path).unwrap(), "host.dxf").unwrap();
     assert!(back.header.saved_view().is_none());
 }
 
@@ -1269,8 +1269,8 @@ const TOO_LARGE: &str = "The drawing is too large to fit in the view.";
 /// overflowed, so the view was refused and stayed, but nothing said why.
 #[test]
 fn an_xref_too_large_for_the_view_keeps_the_view_and_says_so() {
-    use cadcraft_engine::doc::geom::Vec2;
-    use cadcraft_engine::doc::{VportConfig, VportTile};
+    use snipecad_engine::doc::geom::Vec2;
+    use snipecad_engine::doc::{VportConfig, VportTile};
     hooks();
     let dir = folder("too-large");
     let mut far = Drawing::new_metric();

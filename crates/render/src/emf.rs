@@ -8,8 +8,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use cadcraft_doc::Raster;
-use cadcraft_fonts::TextFont;
+use snipecad_doc::Raster;
+use snipecad_fonts::TextFont;
 use craft_metafile::{Cap, HAlign, Item, Join, LineStyle, PlacedClip, PlacedItem, Text, VAlign};
 use kurbo::{Affine, BezPath, PathEl, Rect};
 use tiny_skia::{
@@ -341,12 +341,12 @@ impl Painter {
         let font = self.fonts.entry(face.clone()).or_insert_with(|| TextFont::resolve(&face)).clone();
         let oblique = if t.font.italic { 0.2 } else { 0.0 };
         let size = em * CAP_HEIGHT;
-        let shaped = cadcraft_fonts::shape_line(&font, &t.text, size, 1.0, oblique);
+        let shaped = snipecad_fonts::shape_line(&font, &t.text, size, 1.0, oblique);
         // The advances the file gives are the width the string had where it was made; the font drawn here may be
         // another one, so the text is fitted to them.
         let given: f64 = t.dx.iter().map(|d| f64::from(*d)).sum();
         let shaped = if given > 0.0 && shaped.width > 0.0 {
-            cadcraft_fonts::shape_line(&font, &t.text, size, (given / shaped.width).clamp(0.5, 2.0), oblique)
+            snipecad_fonts::shape_line(&font, &t.text, size, (given / shaped.width).clamp(0.5, 2.0), oblique)
         } else {
             shaped
         };
@@ -370,7 +370,7 @@ impl Painter {
             VAlign::Top => em * 0.8,
         };
         let to = transform(tf);
-        let place = |p: &cadcraft_geom::Vec2| ((left + p.x) as f32, (baseline - p.y) as f32);
+        let place = |p: &snipecad_geom::Vec2| ((left + p.x) as f32, (baseline - p.y) as f32);
         // The box of the string, all four corners: a turned or sheared box is not spanned by two of them. The margin
         // keeps a box with no width (a line of text turned 45 degrees) from being a empty one.
         let (top, bottom) = (baseline - em, baseline + em * 0.3);

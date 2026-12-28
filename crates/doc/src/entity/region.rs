@@ -69,7 +69,7 @@ impl Region {
 
     /// Whether `p` lies inside the region (exact line+arc even-odd containment).
     pub fn contains(&self, p: Vec2) -> bool {
-        cadcraft_geom::bool2d::point_in_loops(&self.polylines(), p)
+        snipecad_geom::bool2d::point_in_loops(&self.polylines(), p)
     }
 
     /// Set each loop's `outer` flag from how deeply other loops enclose it using exact line+arc

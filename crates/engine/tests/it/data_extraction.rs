@@ -265,7 +265,7 @@ fn typed_eattext_extracts_only_the_selected_objects() {
 
 #[test]
 fn a_lisp_routine_gives_eattext_a_selection_set() {
-    set_entity_codec(EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    set_entity_codec(EntityCodec { groups: snipecad_io::entity_groups, entity: snipecad_io::entity_from_groups });
     let mut s = drawing();
     let code = r#"(command "_-EATTEXT" "*" "_Objects" (ssget "_X" '((2 . "PUMP"))) "" "Y" "T" '(50 50))"#;
     s.execute("lisp", &json!({"code": code})).unwrap();

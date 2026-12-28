@@ -45,7 +45,7 @@ fn viewport_set_after_mview_uses_the_returned_handle() {
 /// A `--commands` file's entries share the same `{last}` handle chain as `--cmd` steps.
 #[test]
 fn commands_file_entries_keep_last_handle_chaining() {
-    let dir = std::env::temp_dir().join(format!("cadcraft-cli-commands-last-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipecad-cli-commands-last-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("temp dir");
     let path = dir.join("cmds.json");

@@ -38,7 +38,7 @@ pub(crate) const MAX_NEW_CHECKED: usize = 1000;
 /// The xdata application that keeps, one name per group 1000, the layers whose block parts an
 /// associative hatch was traced without. Strings rather than layer names (group 1003): a layer may
 /// be purged while the hatch still names it.
-const FROZEN_APP: &str = "CADCRAFT_HATCH_FROZEN";
+const FROZEN_APP: &str = "SNIPECAD_HATCH_FROZEN";
 /// The most that record may take, in bytes. An entity's xdata is limited to 16K, all applications
 /// together, and Bind makes the names a little longer. A rename or a Bind that would take the
 /// record past it unlinks the hatch ([`rename_traced_layers`]).
@@ -209,7 +209,7 @@ enum Refill {
 #[derive(Clone, Copy, Default)]
 struct Trace<'a> {
     /// The command's own transform, which carries the point the loop is found around.
-    transform: Option<&'a cadcraft_geom::Mat3>,
+    transform: Option<&'a snipecad_geom::Mat3>,
     /// The layers whose block parts are left out: those frozen in the viewport the hatch was made
     /// in ([`traced_without`]), so it follows its objects the same way in every viewport.
     frozen: &'a [String],
@@ -259,7 +259,7 @@ fn outline_of(vs: &[PolyVertex], tol: f64) -> Vec<Vec2> {
 /// Trace a copied loop before remapping the handles. A circular
 /// bulge cannot describe the affine image of a circular arc. `frozen`: the layers whose block parts
 /// the hatch was traced without.
-pub(crate) fn retrace_copy(before: &Drawing, after: &Drawing, l: &mut HatchLoop, m: &cadcraft_geom::Mat3, frozen: &[String]) -> bool {
+pub(crate) fn retrace_copy(before: &Drawing, after: &Drawing, l: &mut HatchLoop, m: &snipecad_geom::Mat3, frozen: &[String]) -> bool {
     let Refill::Loop(vertices) = refill(before, after, l, None, false, &mut HashSet::new(), Trace { transform: Some(m), frozen }) else {
         return false;
     };
@@ -333,7 +333,7 @@ fn refill(
     }
 }
 
-fn region_of(d: &Drawing, h: Handle) -> Option<&cadcraft_doc::Region> {
+fn region_of(d: &Drawing, h: Handle) -> Option<&snipecad_doc::Region> {
     match d.entity(h).map(|e| &e.kind) {
         Some(EntityKind::Region(r)) => Some(r),
         _ => None,
@@ -346,7 +346,7 @@ fn best_shape_match(
     target: &[PolyVertex],
     outer: bool,
     used: &HashSet<(Handle, usize)>,
-    filter: impl Fn(Handle, &cadcraft_doc::Region) -> bool,
+    filter: impl Fn(Handle, &snipecad_doc::Region) -> bool,
 ) -> Option<(Handle, usize)> {
     let mut best: Option<(f64, bool, Handle, usize)> = None;
     for &h in hs {

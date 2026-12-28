@@ -3,7 +3,7 @@
 #![cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 
 use acadrust::entities::{EntityType, table::Table as ForeignTable};
-use cadcraft_doc::{Common, Drawing, EntityKind, Space, Table, TableCell, TableStyle};
+use snipecad_doc::{Common, Drawing, EntityKind, Space, Table, TableCell, TableStyle};
 
 fn table_of(d: &Drawing) -> Table {
     d.model.iter().find_map(|e| if let EntityKind::Table(t) = &e.kind { Some(t.clone()) } else { None }).unwrap()
@@ -12,7 +12,7 @@ fn table_of(d: &Drawing) -> Table {
 /// A four-row table with a merged first row, as another program would leave it: without CADCraft's
 /// data, in a DWG of the version `version`, after `edit`.
 fn foreign(version: acadrust::DxfVersion, header_on: bool, edit: impl FnOnce(&mut ForeignTable)) -> Vec<u8> {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     let mut d = Drawing::new_imperial();
     d.table_styles.push(TableStyle { name: "Parts".into(), header: header_on, ..TableStyle::default() });
     let mut cells: Vec<Vec<TableCell>> =
@@ -28,7 +28,7 @@ fn foreign(version: acadrust::DxfVersion, header_on: bool, edit: impl FnOnce(&mu
         ..Table::default()
     };
     d.add(&Space::Model, Common::default(), EntityKind::Table(table)).unwrap();
-    let bytes = cadcraft_io::write(&d, "parts.dwg").unwrap();
+    let bytes = snipecad_io::write(&d, "parts.dwg").unwrap();
     let mut doc = acadrust::DwgReader::from_stream(std::io::Cursor::new(bytes)).read().unwrap();
     doc.version = version;
     let table = doc.entities_mut().find_map(|e| if let EntityType::Table(t) = e { Some(t) } else { None }).unwrap();
@@ -38,7 +38,7 @@ fn foreign(version: acadrust::DxfVersion, header_on: bool, edit: impl FnOnce(&mu
 }
 
 fn row_kinds(bytes: &[u8]) -> Vec<String> {
-    kinds_of(&table_of(&cadcraft_io::read(bytes, "parts.dwg").unwrap()))
+    kinds_of(&table_of(&snipecad_io::read(bytes, "parts.dwg").unwrap()))
 }
 
 fn kinds_of(t: &Table) -> Vec<String> {
@@ -68,11 +68,11 @@ fn each_row_gets_the_cell_style_the_file_gives_it() {
         });
         assert_eq!(row_kinds(&bytes), kinds, "{numbers:?}");
         // Saved unedited, the table and a copy of it, which has no table content of its own, keep them.
-        let mut d = cadcraft_io::read(&bytes, "parts.dwg").unwrap();
+        let mut d = snipecad_io::read(&bytes, "parts.dwg").unwrap();
         let e = d.model.iter().find(|e| matches!(e.kind, EntityKind::Table(_))).unwrap().clone();
         d.add(&Space::Model, e.common.clone(), e.kind.clone()).unwrap();
         for name in ["parts.dxf", "parts.dwg"] {
-            let saved = cadcraft_io::read(&cadcraft_io::write(&d, name).unwrap(), name).unwrap();
+            let saved = snipecad_io::read(&snipecad_io::write(&d, name).unwrap(), name).unwrap();
             let tables: Vec<_> =
                 saved.model.iter().filter_map(|e| if let EntityKind::Table(t) = &e.kind { Some(kinds_of(t)) } else { None }).collect();
             assert_eq!(tables, [kinds; 2], "{numbers:?} saved as {name}");

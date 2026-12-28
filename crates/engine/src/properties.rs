@@ -770,11 +770,11 @@ fn linear_precision_options(unit: i64) -> Vec<Choice> {
         .collect()
 }
 
-/// The angular precisions as samples the way the dimension writes them: `cadcraft_render`'s
+/// The angular precisions as samples the way the dimension writes them: `snipecad_render`'s
 /// DIMAUNIT/DIMADEC formatter with zero suppression off (DMS shows whole seconds only).
 fn angular_precision_options(unit: i64) -> Vec<Choice> {
     let unit = u8::try_from(unit).unwrap_or(0);
-    (0..=8u8).map(|n| Choice::new(json!(n), cadcraft_render::units::format_angle(0.0, unit, n, 0))).collect()
+    (0..=8u8).map(|n| Choice::new(json!(n), snipecad_render::units::format_angle(0.0, unit, n, 0))).collect()
 }
 
 /// The labels of the nine precisions in a unit format, as [`dim_options`] lists them for a style:

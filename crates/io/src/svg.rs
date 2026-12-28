@@ -247,7 +247,7 @@ pub fn export_list(list: &snipecad_render::DisplayList, window: Option<Bounds2>)
 #[derive(Default)]
 struct Pictures {
     /// Address of the pixels, for the id `picture-N`.
-    written: Vec<(*const cadcraft_doc::Raster, cadcraft_render::Tone)>,
+    written: Vec<(*const snipecad_doc::Raster, snipecad_render::Tone)>,
     clips: usize,
 }
 
@@ -256,9 +256,9 @@ impl Pictures {
     fn draw(
         &mut self,
         writer: &mut craft_svg::write::SvgWriter,
-        img: &cadcraft_render::DImage,
+        img: &snipecad_render::DImage,
         opacity: f32,
-        at: impl Fn(cadcraft_geom::Vec2) -> [f64; 2],
+        at: impl Fn(snipecad_geom::Vec2) -> [f64; 2],
         dp: usize,
     ) {
         use craft_svg::write::num;
@@ -329,8 +329,8 @@ fn encloses(outline: impl Iterator<Item = [f64; 2]>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cadcraft_doc::{Common, Drawing, EntityKind, Line, Space};
-    use cadcraft_geom::{Vec2, Vec3};
+    use snipecad_doc::{Common, Drawing, EntityKind, Line, Space};
+    use snipecad_geom::{Vec2, Vec3};
 
     const PAGE_RECT: &str = r#"width="100%" height="100%" fill="white""#;
 
@@ -371,7 +371,7 @@ mod tests {
     #[test]
     fn a_true_size_export_states_the_drawings_millimetres() {
         let mut d = Drawing::new_metric();
-        let circle = EntityKind::Circle(cadcraft_doc::Circle { center: Vec3::new(500.0, 500.0, 0.0), radius: 2.0 });
+        let circle = EntityKind::Circle(snipecad_doc::Circle { center: Vec3::new(500.0, 500.0, 0.0), radius: 2.0 });
         d.add(&Space::Model, Common::default(), circle).unwrap();
         let near = |a: [f64; 4], b: [f64; 4]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.02);
         assert!(near(sizes(&true_size(&d, 1.0)), [4.0, 4.0, 4.0, 4.0]), "no margin");
@@ -408,7 +408,7 @@ mod tests {
     fn a_true_size_export_with_detail_left_out_is_refused() {
         let export = |x: f64| {
             let mut d = Drawing::new_metric();
-            d.linetypes.push(cadcraft_doc::Linetype::simple("PERFORATED", "", &[2.0, -1.0]));
+            d.linetypes.push(snipecad_doc::Linetype::simple("PERFORATED", "", &[2.0, -1.0]));
             let line = EntityKind::Line(Line { a: Vec3::ZERO, b: Vec3::new(x, 0.0, 0.0) });
             d.add(&Space::Model, Common { linetype: "PERFORATED".into(), ..Common::default() }, line).unwrap();
             render_true_size(&d, &Space::Model, None, true, SvgBackground::White, 1.0)
@@ -421,7 +421,7 @@ mod tests {
     fn a_layer_that_does_not_plot_leaves_true_size_curves_as_fine() {
         let points = |far: bool| {
             let mut d = Drawing::new_metric();
-            let circle = EntityKind::Circle(cadcraft_doc::Circle { center: Vec3::ZERO, radius: 1.0 });
+            let circle = EntityKind::Circle(snipecad_doc::Circle { center: Vec3::ZERO, radius: 1.0 });
             d.add(&Space::Model, Common::default(), circle).unwrap();
             if far {
                 add_unplotted(&mut d, 1e6);
@@ -449,7 +449,7 @@ mod tests {
 
     #[test]
     fn a_transparent_window_export_of_an_empty_list_has_no_page_rectangle() {
-        let empty = cadcraft_render::DisplayList::default();
+        let empty = snipecad_render::DisplayList::default();
         let white = export_list(&empty, None);
         assert!(white.contains(PAGE_RECT), "{white}");
         let clear = export_list_with_background(&empty, None, SvgBackground::Transparent);
@@ -460,7 +460,7 @@ mod tests {
     fn a_transparent_export_keeps_a_wipeout_mask_fill() {
         let mut d = drawing();
         let boundary = vec![Vec2::ZERO, Vec2::new(4.0, 0.0), Vec2::new(4.0, 3.0), Vec2::new(0.0, 3.0)];
-        d.add(&Space::Model, Common::default(), EntityKind::Wipeout(cadcraft_doc::Wipeout { boundary })).unwrap();
+        d.add(&Space::Model, Common::default(), EntityKind::Wipeout(snipecad_doc::Wipeout { boundary })).unwrap();
         let svg = export_with_background(&d, &Space::Model, SvgBackground::Transparent);
         assert!(!svg.contains(PAGE_RECT), "the page background is omitted: {svg}");
         assert!(svg.contains(r##"<path fill="#ffffff""##), "the WIPEOUT mask still paints white: {svg}");
@@ -469,7 +469,7 @@ mod tests {
     fn wipeout_only(frames: i64) -> Drawing {
         let mut d = Drawing::new_metric();
         let boundary = vec![Vec2::ZERO, Vec2::new(4.0, 0.0), Vec2::new(4.0, 3.0), Vec2::new(0.0, 3.0)];
-        d.add(&Space::Model, Common::default(), EntityKind::Wipeout(cadcraft_doc::Wipeout { boundary })).unwrap();
+        d.add(&Space::Model, Common::default(), EntityKind::Wipeout(snipecad_doc::Wipeout { boundary })).unwrap();
         d.header.set_i64("WIPEOUTFRAME", frames);
         d
     }

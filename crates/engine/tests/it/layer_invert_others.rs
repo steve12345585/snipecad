@@ -1,4 +1,4 @@
-use cadcraft_engine::Session;
+use snipecad_engine::Session;
 use serde_json::json;
 
 #[test]

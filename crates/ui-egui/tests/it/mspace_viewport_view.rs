@@ -246,7 +246,7 @@ fn a_viewport_seen_from_below_is_never_shown_as_open() {
     assert_eq!(st.active_viewport().map(|(v, _)| v), Some(active.0));
     assert_eq!(h.state().session.selection(), vec![line]);
     assert!(h.query_by_label("MODEL").is_some());
-    let turn = |e: &mut cadcraft_engine::doc::Entity| {
+    let turn = |e: &mut snipecad_engine::doc::Entity| {
         if let EntityKind::Viewport(v) = &mut e.kind {
             v.from_below = true;
         }

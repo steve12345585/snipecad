@@ -568,7 +568,7 @@ fn a_world_file_is_not_paired_with_the_pixels_of_an_earlier_file() {
     s.execute("imageattach", &p).unwrap();
     s.execute("imageattach", &p).unwrap();
     let larger = Raster::new(8, 4, vec![9; 8 * 4 * 4]).unwrap();
-    std::fs::write(&image, cadcraft_io::raster::encode_png(&larger).unwrap()).unwrap();
+    std::fs::write(&image, snipecad_io::raster::encode_png(&larger).unwrap()).unwrap();
     let e = s.execute("imageattach", &p).unwrap_err().to_string();
     assert!(e.contains("changed"), "{e}");
     assert_eq!(images(&s).len(), 2);
@@ -588,7 +588,7 @@ fn a_world_file_is_not_paired_with_the_pixels_of_an_earlier_file() {
 /// Automation reads no world file outside its folders.
 #[test]
 fn a_world_file_outside_the_automation_folders_is_not_read() {
-    use cadcraft_engine::file_access::{AutomationRoots, confine};
+    use snipecad_engine::file_access::{AutomationRoots, confine};
     hooks();
     let dir = folder("world-roots");
     let (inside, outside) = (dir.join("in"), dir.join("out"));

@@ -1,8 +1,8 @@
 //! The Find and Replace window: Replace goes through the matches one after another (#4805).
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
-use cadcraft_ui_egui::{CadApp, Services, dialogs, menus};
+use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
+use snipecad_ui_egui::{CadApp, Services, dialogs, menus};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;

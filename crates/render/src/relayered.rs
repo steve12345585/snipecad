@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::loops::{address, drawn_blocks};
 use super::{Drawing, Entity, EntityKind};
-use cadcraft_doc::{Insert, Layer};
+use snipecad_doc::{Insert, Layer};
 
 /// The layers two drawings with the same blocks have otherwise, and what is drawn with them.
 pub(crate) struct Relayered<'d> {

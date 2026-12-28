@@ -23,7 +23,7 @@ pub(crate) fn resolve(ctx: &Ctx, e: &Entity, plotting: bool) -> Resolved {
 
 /// The layer an object with properties `c` is drawn on: layer "0" inside a block takes the block
 /// reference's layer.
-fn effective_layer<'a>(ctx: &'a Ctx, c: &'a cadcraft_doc::Common) -> &'a str {
+fn effective_layer<'a>(ctx: &'a Ctx, c: &'a snipecad_doc::Common) -> &'a str {
     layer_drawn_on(ctx, &c.layer)
 }
 

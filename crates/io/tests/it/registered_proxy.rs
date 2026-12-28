@@ -313,7 +313,7 @@ fn ambiguous_fallback_classes_are_reported_without_losing_plain_geometry() {
 fn a_proxy_stays_in_its_group() {
     let mut drawing = check(&source(DxfVersion::AC1032), "source.dwg");
     let members: Vec<_> = drawing.model.iter().map(|e| e.handle).collect();
-    drawing.groups.push(cadcraft_doc::Group { name: "NOTES".into(), description: String::new(), selectable: true, members });
+    drawing.groups.push(snipecad_doc::Group { name: "NOTES".into(), description: String::new(), selectable: true, members });
     for (name, version, kept) in [
         ("a.dwg", Version::R2018, 2),
         ("a.dwg", Version::R2013, 2),
@@ -322,8 +322,8 @@ fn a_proxy_stays_in_its_group() {
         ("a.dxf", Version::R2000, 2),
     ] {
         let options = SaveOptions { version: Some(version), ..Default::default() };
-        let file = cadcraft_io::write_with(&drawing, name, &options).unwrap();
-        let r = cadcraft_io::read(&file, name).unwrap();
+        let file = snipecad_io::write_with(&drawing, name, &options).unwrap();
+        let r = snipecad_io::read(&file, name).unwrap();
         assert_eq!(r.groups[0].members.len(), kept, "{name} {version:?}");
         // CADCraft skips a member that isn't there, so the group's own list is read as well.
         let dxf = if name.ends_with(".dwg") { craft_dwg::dwg_to_dxf(&file).unwrap() } else { file };

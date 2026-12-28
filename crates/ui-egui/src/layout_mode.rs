@@ -10,10 +10,10 @@
 //! Positions snap to the drawing's objects with the running object snaps (OSNAP), as any point pick
 //! does. An area may have any proportion: the viewport takes the area's shape.
 
-use cadcraft_doc::{Handle, Space};
-use cadcraft_engine::Session;
-use cadcraft_engine::snap::tracking::CursorQuery;
-use cadcraft_geom::Vec2;
+use snipecad_doc::{Handle, Space};
+use snipecad_engine::Session;
+use snipecad_engine::snap::tracking::CursorQuery;
+use snipecad_geom::Vec2;
 use egui::{Align2, Color32, FontId, Pos2, Rect, Stroke, StrokeKind, pos2, vec2};
 use serde_json::{Value, json};
 

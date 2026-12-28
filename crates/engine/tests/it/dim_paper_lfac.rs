@@ -1,10 +1,10 @@
 //! A negative DIMLFAC applies in paper space only, as its absolute value
 //! (`DimStyle::linear_factor_in`): the echo and the previews read what the dimension will draw.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::render;
+use snipecad_engine::Session;
+use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::render;
 use serde_json::json;
 
 /// A session with DIMLFAC -2, on a layout (`paper`) or in model space.

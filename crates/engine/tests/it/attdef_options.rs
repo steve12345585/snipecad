@@ -2,9 +2,9 @@
 //! style, rotation and modes; Align and Fit span a baseline of two points; Enter at the start
 //! point puts the definition under the previous one; `properties.set` edits a definition's fields.
 
-use cadcraft_engine::doc::{Attrib, EntityKind, HAlign, Handle, VAlign};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
+use snipecad_engine::doc::{Attrib, EntityKind, HAlign, Handle, VAlign};
+use snipecad_engine::geom::Vec2;
+use snipecad_engine::{Input, Session};
 use serde_json::json;
 
 fn attdefs(s: &Session) -> Vec<Attrib> {
@@ -28,13 +28,13 @@ fn near(a: f64, b: f64) -> bool {
 fn drawn_width(s: &Session, a: &Attrib) -> f64 {
     let mut t = a.text.clone();
     (t.halign, t.valign, t.align_pt, t.rotation) = (HAlign::Left, VAlign::Baseline, None, 0.0);
-    let (_, b) = cadcraft_engine::render::place_text_entity(s.doc().unwrap(), &t, &a.tag);
+    let (_, b) = snipecad_engine::render::place_text_entity(s.doc().unwrap(), &t, &a.tag);
     b.max.x - b.min.x
 }
 
 /// Where a definition is drawn, as it is drawn.
 fn drawn_bounds(s: &Session, a: &Attrib) -> [f64; 4] {
-    let (_, b) = cadcraft_engine::render::place_text_entity(s.doc().unwrap(), &a.text, &a.tag);
+    let (_, b) = snipecad_engine::render::place_text_entity(s.doc().unwrap(), &a.text, &a.tag);
     [b.min.x, b.min.y, b.max.x, b.max.y]
 }
 

@@ -1,9 +1,9 @@
 //! A tab, line break or caret that falls on the 250-character cut between MTEXT's group 3 chunks
 //! and group 1 survives a DWG save: the pair `^J` is never split into `^` and `J`.
 
-use cadcraft_doc::{Common, Drawing, EntityKind, MText, Space};
-use cadcraft_geom::Vec3;
-use cadcraft_io::{SaveOptions, Version, read, write_with};
+use snipecad_doc::{Common, Drawing, EntityKind, MText, Space};
+use snipecad_geom::Vec3;
+use snipecad_io::{SaveOptions, Version, read, write_with};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -31,7 +31,7 @@ fn cases() -> Vec<String> {
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn a_caret_pair_at_the_chunk_cut_survives_dwg() -> TestResult {
-    cadcraft_io::dwg_worker::allow_in_process();
+    snipecad_io::dwg_worker::allow_in_process();
     for contents in cases() {
         let mut d = Drawing::new_metric();
         d.add(&Space::Model, Common::default(), EntityKind::MText(mtext(&contents)))?;
@@ -59,7 +59,7 @@ fn no_dxf_group_3_chunk_ends_in_a_caret() -> TestResult {
     for contents in cases() {
         let mut d = Drawing::new_metric();
         d.add(&Space::Model, Common::default(), EntityKind::MText(mtext(&contents)))?;
-        let dxf = cadcraft_io::write_dxf(&d);
+        let dxf = snipecad_io::write_dxf(&d);
         let lines: Vec<&str> = dxf.lines().collect();
         let chunks: Vec<&str> = lines.windows(2).filter(|w| w.first().map(|c| c.trim()) == Some("3")).filter_map(|w| w.get(1).copied()).collect();
         assert!(!chunks.is_empty(), "long contents are written in group 3 chunks");

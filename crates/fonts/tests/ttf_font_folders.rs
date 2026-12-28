@@ -46,16 +46,16 @@ fn picker_lists(family: &str) -> bool {
 #[test]
 fn a_font_in_a_user_folder_is_found_listed_and_dropped_with_the_folder() {
     // The font picker's list follows a font-folder change too, not only the first listing.
-    let picked = std::env::temp_dir().join(format!("cadcraft-pickdir-{}", std::process::id()));
+    let picked = std::env::temp_dir().join(format!("snipecad-pickdir-{}", std::process::id()));
     if std::fs::create_dir_all(&picked).is_ok()
-        && std::fs::write(picked.join("cadcraft-picker-face.ttf"), names::font_with_names("CADCraft Picker Face", "Regular")).is_ok()
+        && std::fs::write(picked.join("snipecad-picker-face.ttf"), names::font_with_names("CADCraft Picker Face", "Regular")).is_ok()
     {
         assert!(!picker_lists("CADCraft Picker Face"));
         ttf::set_font_dirs(&[picked.to_string_lossy().to_string()]);
         assert!(picker_lists("CADCraft Picker Face"), "listed after the folder is added");
         // A font registered under the file's name overrides it: the picker lists the registered
         // face, not the shadowed file's
-        ttf::register("cadcraft-picker-face.ttf", names::font_with_names("CADCraft Override Face", "Regular"));
+        ttf::register("snipecad-picker-face.ttf", names::font_with_names("CADCraft Override Face", "Regular"));
         assert!(picker_lists("CADCraft Override Face"), "the registered override is listed");
         assert!(!picker_lists("CADCraft Picker Face"), "the shadowed file is not listed");
         ttf::set_font_dirs::<&str>(&[]);

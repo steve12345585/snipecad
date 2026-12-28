@@ -1,11 +1,11 @@
 //! Layer colour, lineweight, linetype and transparency set for one viewport in AutoCAD's form
 //! (XRECORDs in the layer's extension dictionary) are drawn in that viewport only (#4380).
 
-use cadcraft_color::{Color, Rgb};
-use cadcraft_doc::{Common, Drawing, EntityKind, Handle, Layer, Line, Lineweight, Space, Viewport};
-use cadcraft_geom::{Vec2, Vec3};
-use cadcraft_io::{read, write_dxf};
-use cadcraft_render::{Options, VIEWPORT_CONTENT, build_plot};
+use snipecad_color::{Color, Rgb};
+use snipecad_doc::{Common, Drawing, EntityKind, Handle, Layer, Line, Lineweight, Space, Viewport};
+use snipecad_geom::{Vec2, Vec3};
+use snipecad_io::{read, write_dxf};
+use snipecad_render::{Options, VIEWPORT_CONTENT, build_plot};
 
 type Groups = Vec<(String, String)>;
 
@@ -38,7 +38,7 @@ fn drawing() -> (Drawing, [Handle; 3]) {
     let mut d = Drawing::new_metric();
     d.layers.push(Layer { color: Color::Index(3), lineweight: Lineweight::Mm100(25), ..Layer::new("DEMO") });
     if d.linetype("DASHED").is_none() {
-        d.linetypes.push(cadcraft_doc::library::standard_linetypes().into_iter().find(|l| l.name == "DASHED").unwrap());
+        d.linetypes.push(snipecad_doc::library::standard_linetypes().into_iter().find(|l| l.name == "DASHED").unwrap());
     }
     let line = EntityKind::Line(Line { a: Vec3::ZERO, b: Vec3::new(80.0, 0.0, 0.0) });
     d.add(&Space::Model, Common { layer: "DEMO".into(), ..Common::default() }, line).unwrap();

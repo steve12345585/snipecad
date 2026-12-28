@@ -178,7 +178,7 @@ fn a_layout_viewport_seen_from_below_keeps_its_side_and_direction() {
     for twist in [0.0, twist()] {
         let mut d = d.clone();
         d.add(&sheet, Common::default(), EntityKind::Viewport(Viewport { twist, from_below: true, ..v.clone() })).unwrap();
-        let dxf = cadcraft_io::write_dxf(&d);
+        let dxf = snipecad_io::write_dxf(&d);
         // The point of the display plane where a view from below has the drawing point `m`.
         let display = |m: Vec2| Vec2::new(-m.x, m.y).rotate(twist);
         let record: Vec<(i32, String)> = {
@@ -192,12 +192,12 @@ fn a_layout_viewport_seen_from_below_keeps_its_side_and_direction() {
         // wasm32 and FreeBSD aarch64 build without the DWG bridge; the DXF half runs everywhere.
         #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
         let from_dwg = {
-            cadcraft_io::dwg_worker::allow_in_process();
-            Some(cadcraft_io::read(&cadcraft_io::write(&d, "x.dwg").unwrap(), "x.dwg").unwrap())
+            snipecad_io::dwg_worker::allow_in_process();
+            Some(snipecad_io::read(&snipecad_io::write(&d, "x.dwg").unwrap(), "x.dwg").unwrap())
         };
         #[cfg(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64")))]
         let from_dwg = None;
-        for back in [Some(cadcraft_io::read_dxf(dxf.as_bytes()).unwrap()), from_dwg].into_iter().flatten() {
+        for back in [Some(snipecad_io::read_dxf(dxf.as_bytes()).unwrap()), from_dwg].into_iter().flatten() {
             let v = sheet_viewport(&back);
             assert!(v.from_below && close(v.view_center, SITE), "{v:?}");
             // A point beside the site is on the sheet where the display plane has it.

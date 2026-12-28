@@ -142,15 +142,15 @@ hayro-postscript = { git = "https://github.com/steve12345585/snipe-libs", rev = 
 wgpu-hal = { path = "vendor/wgpu-hal" }
 
 # Keep the complete egui family and native event bridge on reviewed fork commits.
-ecolor = { git = "https://github.com/steve12345585/snipe-egui", rev = "3825167ffcd80f99c1c72993f084d7cd86c50ba9" }
-emath = { git = "https://github.com/steve12345585/snipe-egui", rev = "3825167ffcd80f99c1c72993f084d7cd86c50ba9" }
-epaint = { git = "https://github.com/steve12345585/snipe-egui", rev = "3825167ffcd80f99c1c72993f084d7cd86c50ba9" }
-epaint_default_fonts = { git = "https://github.com/steve12345585/snipe-egui", rev = "3825167ffcd80f99c1c72993f084d7cd86c50ba9" }
-egui = { git = "https://github.com/steve12345585/snipe-egui", rev = "3825167ffcd80f99c1c72993f084d7cd86c50ba9" }
-egui-winit = { git = "https://github.com/steve12345585/snipe-egui", rev = "3825167ffcd80f99c1c72993f084d7cd86c50ba9" }
-egui-wgpu = { git = "https://github.com/steve12345585/snipe-egui", rev = "3825167ffcd80f99c1c72993f084d7cd86c50ba9" }
-egui_glow = { git = "https://github.com/steve12345585/snipe-egui", rev = "3825167ffcd80f99c1c72993f084d7cd86c50ba9" }
-egui_extras = { git = "https://github.com/steve12345585/snipe-egui", rev = "3825167ffcd80f99c1c72993f084d7cd86c50ba9" }
-egui_kittest = { git = "https://github.com/steve12345585/snipe-egui", rev = "3825167ffcd80f99c1c72993f084d7cd86c50ba9" }
-eframe = { git = "https://github.com/steve12345585/snipe-egui", rev = "3825167ffcd80f99c1c72993f084d7cd86c50ba9" }
+ecolor = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
+emath = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
+epaint = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
+epaint_default_fonts = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
+egui = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
+egui-winit = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
+egui-wgpu = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
+egui_glow = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
+egui_extras = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
+egui_kittest = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
+eframe = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
 winit = { git = "https://github.com/steve12345585/snipe-winit", rev = "60d49bec0ab21a0f085dd0f89587771d42fdeda4" }

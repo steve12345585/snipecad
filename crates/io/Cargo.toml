@@ -43,4 +43,4 @@ craft-pdf = { workspace = true, features = ["read"] }
 # dev-dependency also builds acadrust during --all-targets, breaking FreeBSD aarch64 (#2526).
 # Use the same fork revision as craft-dwg so these fixtures exercise its DWG representation.
 [target.'cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))'.dev-dependencies]
-acadrust = { git = "https://github.com/steve12345585/snipe-acadrust", rev = "468b9d8e317755209020d5d3f2f1c8a76210c47f" }
+snipe-acadrust = { git = "https://github.com/steve12345585/snipe-acadrust", rev = "e87ccf5291ad6ccb97eb10a803462d9eed55104f" }

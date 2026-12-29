@@ -5958,13 +5958,13 @@ fn proxies_keep_their_class_when_classes_are_rewritten() {
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn proxies_keep_their_class_in_dwg() {
-    use acadrust::entities::{EntityType, ExtendedEntityData};
-    use acadrust::objects::ObjectType;
+    use snipe_acadrust::entities::{EntityType, ExtendedEntityData};
+    use snipe_acadrust::objects::ObjectType;
     crate::dwg_worker::allow_in_process();
     let d = read(&proxy_file(), "p.dxf").unwrap();
     for version in [Version::R2018, Version::R2013, Version::R2010, Version::R2004] {
         let dwg = write_with(&d, "p.dwg", &SaveOptions { version: Some(version), binary: false }).unwrap();
-        let doc = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
+        let doc = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
         let class_of = |id: i32| doc.classes.iter().find(|c| i32::from(c.class_number) == id).map(|c| c.dxf_name.clone());
         let mut objects: Vec<Option<String>> = doc
             .objects
@@ -6001,10 +6001,10 @@ fn proxies_keep_their_class_in_dwg() {
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn a_proxy_whose_class_is_unknown_is_left_out_of_the_dwg() {
-    use acadrust::entities::{EntityType, ExtendedEntityData};
-    use acadrust::objects::ObjectType;
+    use snipe_acadrust::entities::{EntityType, ExtendedEntityData};
+    use snipe_acadrust::objects::ObjectType;
     let dwg = craft_dwg::dxf_to_dwg_as(&proxy_file(), "AC1032").unwrap();
-    let doc = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
+    let doc = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
     let class_of = |id: i32| doc.classes.iter().find(|c| i32::from(c.class_number) == id).map(|c| c.dxf_name.clone());
     let mut objects: Vec<Option<String>> = doc
         .objects
@@ -6050,13 +6050,13 @@ fn a_proxy_left_out_of_the_dwg_is_counted_as_unwritten() {
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn a_binary_dxf_leaves_its_proxies_out_of_the_dwg() {
-    use acadrust::entities::{EntityType, ExtendedEntityData};
-    use acadrust::objects::ObjectType;
+    use snipe_acadrust::entities::{EntityType, ExtendedEntityData};
+    use snipe_acadrust::objects::ObjectType;
     let d = read(&proxy_file(), "p.dxf").unwrap();
     let binary = write_with(&d, "p.dxf", &SaveOptions { version: Some(Version::R2018), binary: true }).unwrap();
     assert!(binary.starts_with(b"AutoCAD Binary DXF"));
     let dwg = craft_dwg::dxf_to_dwg_as(&binary, "AC1032").unwrap();
-    let doc = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
+    let doc = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
     let proxies = doc.objects.values().filter(|o| matches!(o, ObjectType::ProxyObject(_))).count()
         + doc.entities().filter(|e| matches!(e, EntityType::Extended(x) if matches!(x.data, ExtendedEntityData::Proxy(_)))).count();
     assert_eq!(proxies, 0, "no proxy with an unmapped class number");

@@ -16,12 +16,12 @@ repository = "https://github.com/steve12345585/SnipeCAD"
 # internal
 snipecad-geom = { path = "crates/geom" }
 # DXF tags: the shared reader and writer (moved from crates/dxf; craft-libs#791).
-craft-dxf = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-dwg = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-shx = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-image-codecs = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-mime = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-nightly = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-dxf = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-dwg = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-shx = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-image-codecs = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-mime = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-nightly = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 snipecad-color = { path = "crates/color" }
 snipecad-doc = { path = "crates/doc" }
 snipecad-constraints = { path = "crates/constraints" }
@@ -31,24 +31,24 @@ snipecad-io = { path = "crates/io" }
 snipecad-engine = { path = "crates/engine" }
 snipecad-ui-egui = { path = "crates/ui-egui" }
 snipecad-mcp = { path = "crates/mcp" }
-craft-mcp = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-jsonrpc = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-mcp = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-jsonrpc = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # Agents in the open window: the agent settings, the Snipe Hub's switch, the connection file and
 # the CLI's live client (`agents`), shared by every Craft app.
-craft-control = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-control = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # The agent link host (the window's control server for agents) and the Agents page of Options.
-craft-automation = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-automation = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # SVG/SVGZ import and export geometry (craft-libs#778).
-craft-svg = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-svg = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # Which paths stored in a drawing (xrefs, data links) may be opened.
-craft-docpath = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-docpath = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # PDF writing (krilla) for plots, and reading them back in tests. The root patches below pin
 # craft-pdf's patched backends to the same revision (Cargo ignores dependency-local patches).
-craft-pdf = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", default-features = false }
+craft-pdf = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", default-features = false }
 # TrueType embedding-permission classification for plotted fonts (craft-libs#778).
-craft-font-catalog = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", default-features = false }
+craft-font-catalog = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", default-features = false }
 # Delimited text (CSV/TSV) parsing (shared Craft library).
-craft-csv = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-csv = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 clap = { version = "4", features = ["derive", "env"] }
 clap_complete = "4.6.11"
 clap_mangen = { version = "0.3.3", features = ["env"] }
@@ -82,12 +82,12 @@ encoding_rs = "0.8.35"
 quick-xml = "0.42"
 
 # ui
-craft-ui = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-behavior = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-host = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-keymap = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-theme = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-window = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", features = ["ui"] }
+craft-ui = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-behavior = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-host = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-keymap = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-theme = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-window = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", features = ["ui"] }
 egui = { version = "0.37", default-features = false, features = ["default_fonts", "monochrome_emoji_fonts"] }
 # Resizable table columns (About ▸ Contributors / Models); no image loaders.
 egui_extras = { version = "0.37", default-features = false }
@@ -98,11 +98,11 @@ egui-wgpu = "0.37"
 # Monotonic time on native and web (performance.now on wasm).
 web-time = "1.1"
 # craft-update: app-specific pretend versions apply to startup and manual checks.
-craft-update = { git = "https://github.com/steve12345585/snipe-libs", version = "=0.1.0", rev = "fc41d85e34", features = ["ui"] }
+craft-update = { git = "https://github.com/steve12345585/snipe-libs", version = "=0.1.0", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", features = ["ui"] }
 rfd = "0.18"
 arboard = { version = "3.6", default-features = false }
-craft-cfb = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-fonts-build = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-cfb = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-fonts-build = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -132,12 +132,12 @@ debug = 0
 # PDF backends for craft-pdf: pinned to the same reviewed craft-libs revision as craft-pdf itself
 # (Cargo ignores dependency-local patches).
 [patch.crates-io]
-krilla = { version = "=0.8.2", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-hayro-syntax = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-hayro-jbig2 = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-hayro-interpret = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-hayro-cmap = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-hayro-postscript = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+krilla = { version = "=0.8.2", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+hayro-syntax = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+hayro-jbig2 = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+hayro-interpret = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+hayro-cmap = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+hayro-postscript = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 
 # wgpu-hal that picks a Metal language version the system compiler accepts, not the OS's alone
 # (#1631; upstream gfx-rs/wgpu#10687). See vendor/wgpu-hal/SNIPECAD.md for when to remove it.

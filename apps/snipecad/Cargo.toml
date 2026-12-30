@@ -61,7 +61,7 @@ sys-locale = "0.3"
 [target.'cfg(target_os = "macos")'.dependencies]
 muda = { version = "0.22", default-features = false }
 # Quit SnipeCAD as a close request of the main window, so the unsaved-changes question runs (#2157).
-craft-quit = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", features = ["ui"] }
+craft-quit = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", features = ["ui"] }
 # View ▸ Accessibility ▸ Animation Effects ▸ Use System Setting: the system's Reduce motion
 # (system_animations.rs). Already in Cargo.lock through muda.
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace", "NSAccessibility"] }

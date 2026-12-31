@@ -4,8 +4,8 @@
 
 // The DWG bridge is unavailable on wasm and FreeBSD ARM64 (#2526); DXF still works.
 
-use acadrust::entities::{BoundaryEdge, BoundaryPath, BoundaryPathFlags, EllipticArcEdge, EntityType, Hatch, LineEdge};
-use acadrust::types::Vector2;
+use snipe_acadrust::entities::{BoundaryEdge, BoundaryPath, BoundaryPathFlags, EllipticArcEdge, EntityType, Hatch, LineEdge};
+use snipe_acadrust::types::Vector2;
 use snipecad_doc::EntityKind;
 
 fn line(a: (f64, f64), b: (f64, f64)) -> BoundaryEdge {
@@ -36,9 +36,9 @@ fn dwg_with_elliptic_hole(start: f64, end: f64, ratio: f64) -> Vec<u8> {
         counter_clockwise: true,
     })];
     hatch.paths = vec![outer, hole];
-    let mut doc = acadrust::CadDocument::new();
+    let mut doc = snipe_acadrust::CadDocument::new();
     doc.add_entity(EntityType::Hatch(Box::new(hatch))).unwrap();
-    acadrust::DwgWriter::write_to_vec(&doc).unwrap()
+    snipe_acadrust::DwgWriter::write_to_vec(&doc).unwrap()
 }
 
 /// The x range of the hatch's hole, from the bulge polyline the drawing keeps for it.

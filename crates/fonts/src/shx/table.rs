@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use super::parse::MAX_FILE_BYTES;
 use super::{ShxError, ShxFont};
 
-/// Where an app finds font files SnipeCAD can't reach itself (a web page's file store, an
+/// Where an app finds font files CADCraft can't reach itself (a web page's file store, an
 /// app's own font folder). Called with the normalised file name (`romans.shx`); returns the
 /// file's bytes. Called without the font table's lock held.
 pub trait FontProvider: Send + Sync {
@@ -249,7 +249,14 @@ pub fn generation() -> u64 {
 /// Most times [`find`] looks again because the folders or guards changed while it read.
 const MAX_LOOKUPS: usize = 4;
 
-/// The SHX font file a style or linetype names, if SnipeCAD can find and read it.
+const INSULATION_FILE: &str = "snipecad-soft-insulation-loop.shx";
+
+fn embedded_insulation() -> Option<Arc<ShxFont>> {
+    static INSULATION: OnceLock<Option<Arc<ShxFont>>> = OnceLock::new();
+    INSULATION.get_or_init(|| ShxFont::parse(include_bytes!("snipecad-soft-insulation-loop.shx")).ok().map(Arc::new)).clone()
+}
+
+/// The SHX font file a style or linetype names, if CADCraft can find and read it.
 ///
 /// A font read while what the search may open changed is never given: the read could have used a
 /// folder or guard since dropped (a folder whose new guard refuses the file). The search runs again

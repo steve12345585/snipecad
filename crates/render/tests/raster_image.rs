@@ -5,9 +5,9 @@ use std::sync::Arc;
 
 use snipecad_color::Rgb;
 use snipecad_doc::{Block, Common, Drawing, Entity, EntityKind, Handle, Image, Insert, Line, Raster, Space, Transparency, Viewport};
-use snipecad_geom::{Vec2, Vec3};
+use snipecad_geom::{Bounds2, Vec2, Vec3};
 use snipecad_render::raster::{RasterOptions, View, render};
-use snipecad_render::{Kind, Options, build};
+use snipecad_render::{DisplayList, Kind, Options, build, build_plot};
 
 const RED: [u8; 4] = [255, 0, 0, 255];
 const GREEN: [u8; 4] = [0, 255, 0, 255];

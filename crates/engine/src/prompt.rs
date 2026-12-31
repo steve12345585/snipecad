@@ -1,6 +1,6 @@
 //! Interactive commands: prompts, inputs and the command-line coordinate grammar.
 
-use snipecad_doc::{EntityKind, Handle};
+use snipecad_doc::{Drawing, EntityKind, Handle};
 use snipecad_geom::{Mat3, Vec2, Vec3};
 use serde::Serialize;
 

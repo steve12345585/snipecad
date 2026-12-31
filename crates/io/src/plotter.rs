@@ -143,7 +143,9 @@ fn png(d: &Drawing, space: &Space, opts: &Value, of_svg: bool) -> Result<(Vec<u8
     let (width, height) = (px(sheet.size.x), px(sheet.size.y));
     let note = resolution_note(dpi, dpi * shrink, width, height);
     let lineweights = o.lineweights.unwrap_or(if space.is_paper() { page.lineweights } else { true });
-    let table = snipecad_doc::plot_style_table(d, &page.plot_style_table).map(Arc::new);
+    // A layout's SVG follows "Display plot styles".
+    let styled = !of_svg || page.show_plot_styles;
+    let table = if styled { snipecad_doc::plot_style_table(d, &page.plot_style_table).map(Arc::new) } else { None };
     // Paper units per drawing unit: the fitted scale for model space or a fitted layout, else the
     // `scale` option or 1:1, as PDF plots it.
     let fit = matches!(space, Space::Model) || o.fit == Some(true);
@@ -164,7 +166,22 @@ fn png(d: &Drawing, space: &Space, opts: &Value, of_svg: bool) -> Result<(Vec<u8
     // Chord tolerance: a fifth of a pixel.
     let tolerance = (0.2 / (k * est)).max(1e-9);
     let transparency = o.plot_transparency.unwrap_or(page.plot_transparency);
-    let ropts = snipecad_render::Options { tolerance, lineweights, plot_style_table: table, transparency, ..snipecad_render::Options::default() };
+    let mut ropts = snipecad_render::Options {
+        tolerance,
+        lineweights,
+        plot_style_table: table,
+        // Fitted to the extents, the scale is only known once the list is built: pens stay 1:1,
+        // as they do in an SVG.
+        plot_scale: if of_svg || (fit && window.is_none()) { 1.0 } else { est },
+        // Relative point sizes follow the window in an SVG.
+        view_height: window.filter(|_| of_svg).map_or(0.0, |w| w.height()),
+        transparency,
+        ..snipecad_render::Options::default()
+    };
+    if let Some((t, c)) = twist {
+        ropts.view_twist = t;
+        ropts.view_center = c;
+    }
     let mut list = snipecad_render::build_plot(d, space, &ropts);
     let half = Vec2::new(f64::from(width), f64::from(height)) / (2.0 * k);
     let b = window_bounds.unwrap_or(list.bounds);
@@ -226,24 +243,96 @@ fn svg(d: &Drawing, space: &Space, opts: &Value, background: crate::svg::SvgBack
     let o = pdf::with_saved_setup(d, space, &PdfOptions::from_json(opts));
     let (sheet, page) = sheet(d, space, &o)?;
     let window = o.window.filter(|w| !w.is_empty());
-    let table = snipecad_doc::plot_style_table(d, &page.plot_style_table).map(Arc::new);
-    let lineweights = o.lineweights.unwrap_or(true);
-    let est = fit_scale(&window.unwrap_or_else(|| d.extents(space)), &sheet, &o);
+    let transparency = o.plot_transparency.unwrap_or(page.plot_transparency);
+    // A layout's SVG follows "Display plot styles", over its sheet or a window.
+    let styled = !space.is_paper() || page.show_plot_styles;
+    let table = if styled { snipecad_doc::plot_style_table(d, &page.plot_style_table).map(Arc::new) } else { None };
+    let lineweights = o.lineweights.unwrap_or(if space.is_paper() { page.lineweights } else { true });
+    // Without a window, a layout plots in sheet coordinates.
+    if space.is_paper() && window.is_none() {
+        let ropts = snipecad_render::Options { transparency, lineweights, plot_style_table: table, ..Default::default() };
+        // Plot the layout with the same frame visibility as PDF and PNG.
+        let list = snipecad_render::build_plot(d, space, &ropts);
+        let svg = crate::svg::export_plot_list(&list, Some(sheet.bounds()), None, background, lineweights.then_some(sheet.unit_mm));
+        return Ok((svg.into_bytes(), list.undashed));
+    }
+    // Model space, or a layout's window, as plotted: the plot style table, lineweights, and the table's ends, joins and
+    // fills at the plot scale on the device's paper (a layout's are already drawn).
+    // A layout fits only when its setup or the options say so, as PNG plots it.
+    let fit = if space.is_paper() { o.fit == Some(true) } else { o.fit != Some(false) };
+    // A model plot shows the saved view, twist included, as in PDF/PNG.
+    let twist = if space.is_paper() { None } else { pdf::plot_view_twist(d, &o) };
+    let window_twist = pdf::window_turn(&o, twist);
+    let window_bounds = window.map(|w| pdf::turned_bounds(w, window_twist));
+    // The scale is fitted to the turned bounds, so the estimate is too.
+    let estimate_bounds = window_bounds.unwrap_or_else(|| pdf::turned_bounds(d.extents(space), twist));
+    let est = pdf::plot_scale(&estimate_bounds, &sheet, fit, o.scale);
     // Chord tolerance: about 0.05 mm on paper.
     let tolerance = (0.05 / (sheet.unit_mm * est)).max(1e-9);
     let tolerance = if tolerance.is_finite() { tolerance } else { snipecad_render::Options::default().tolerance };
-    let transparency = o.plot_transparency.unwrap_or(page.plot_transparency);
-    let ropts = snipecad_render::Options { tolerance, lineweights, plot_style_table: table, transparency, ..snipecad_render::Options::default() };
+    // Relative point sizes follow the plotted window (else the extents), as in PDF.
+    let view_height = window.map_or(0.0, |w| w.height());
+    let mut ropts = snipecad_render::Options {
+        tolerance,
+        view_height,
+        lineweights,
+        plot_style_table: table,
+        transparency,
+        ..snipecad_render::Options::default()
+    };
+    if let Some((t, c)) = twist {
+        ropts.view_twist = t;
+        ropts.view_center = c;
+    }
     let mut list = snipecad_render::build_plot(d, space, &ropts);
-    let s = fit_scale(&window.unwrap_or(list.bounds), &sheet, &o);
-    snipecad_render::pen::apply(&mut list, s * sheet.unit_mm);
-    Ok((crate::svg::export_list(&list, window).into_bytes(), list.undashed))
+    let b = window_bounds.unwrap_or(list.bounds);
+    let s = pdf::plot_scale(&b, &sheet, fit, o.scale);
+    let mm_per_unit = s * sheet.unit_mm;
+    snipecad_render::pen::apply(&mut list, mm_per_unit);
+    if let (Space::Paper(_), Some(window)) = (space, window) {
+        // Use PDF/PNG placement, then map the sheet and clip into the display list's coordinates.
+        let (from, to) = pdf::placement(&Space::Model, &window, fit, &sheet, &o);
+        let to_drawing = |q: Vec2| (q - to) / s + from;
+        let (min, max) = (to_drawing(Vec2::ZERO), to_drawing(sheet.size));
+        let span = max - min;
+        // The writer takes the sheet's size from the two rounded corners. Far from the origin they
+        // round to the spacing of the coordinates, and the sheet's shape drifts: refuse that.
+        let want = sheet.size / s;
+        let true_to_size = (span.x - want.x).abs() <= 1e-4 * want.x && (span.y - want.y).abs() <= 1e-4 * want.y;
+        // The SVG writer needs finite coordinates and clamps spans smaller than 1e-9.
+        if !(s.is_finite() && s > 0.0 && span.is_finite() && span.x > 1e-9 && span.y > 1e-9 && true_to_size) {
+            return Err(IoError::Format("the plot scale cannot represent the sheet in SVG".into()));
+        }
+        let area = paper::plot_area(&sheet.printable, Some((&window, from, s, to)));
+        let polygon = if area.width() > 0.0 && area.height() > 0.0 {
+            Some(area.corners().map(to_drawing))
+        } else {
+            list.prims.clear();
+            None
+        };
+        let svg = crate::svg::export_plot_list(
+            &list,
+            Some(Bounds2 { min, max }),
+            polygon.as_ref().map(|p| p.as_slice()),
+            background,
+            lineweights.then_some(mm_per_unit),
+        );
+        return Ok((svg.into_bytes(), list.undashed));
+    }
+    // Under a twist a world window is a parallelogram in list coordinates: clip to
+    // it with an SVG clipPath, not just the viewBox rectangle.
+    let clip_poly: Option<Vec<Vec2>> = match (window_twist, window) {
+        (Some((t, c)), Some(w)) => Some(w.corners().iter().map(|p| c + (*p - c).rotate(t)).collect()),
+        _ => None,
+    };
+    let svg = crate::svg::export_plot_list(&list, window_bounds, clip_poly.as_deref(), background, lineweights.then_some(mm_per_unit));
+    Ok((svg.into_bytes(), list.undashed))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use snipecad_doc::{Common, EntityKind, Line};
+    use snipecad_doc::{Common, EntityKind, Line, VportConfig, VportTile};
     use snipecad_geom::{Bounds2, Vec2, Vec3};
     use serde_json::json;
 

@@ -155,7 +155,7 @@ fn taper_spline_widths(vertices: &mut [PolyVertex], start: f64, end: f64) {
 /// flat; otherwise only objects at the polyline's height join (a line, arc or polyline at Z 0
 /// stays off one at Z 5). Ends meet within `fuzz` in plan and within 1e-6 in height, which `fuzz`
 /// doesn't widen. After a sloped line the chain's end is at the line's far end, so the next object
-/// meets it there; AutoCAD's polyline then lies in the lines' plane, SnipeCAD's keeps the source's
+/// meets it there; AutoCAD's polyline then lies in the lines' plane, CADCraft's keeps the source's
 /// elevation and runs through the objects' points seen from above.
 ///
 /// With a fuzz, `kind` says how two objects are joined across a gap.
@@ -881,7 +881,12 @@ pub(super) struct PeditM {
     /// (with those polylines and their Decurve record) for Undo.
     pub(super) multi: Vec<Handle>,
     pub(super) msel: SelectPhase,
-    pub(super) mundo: Vec<(snipecad_doc::Drawing, Vec<Handle>, std::collections::HashMap<Handle, Vec<PolyVertex>>)>,
+    pub(super) mundo: Vec<(snipecad_doc::Drawing, Vec<Handle>, HashMap<Handle, Vec<PolyVertex>>)>,
+    /// Multiple: splines accepted at the convert question, waiting for the precision that turns
+    /// them into straight segments.
+    pub(super) msplines: Vec<Handle>,
+    /// Multiple: how Join closes a gap.
+    pub(super) join_type: JoinType,
     /// Multiple: each polyline's vertices before its first Fit or Spline, which Decurve restores.
     pub(super) morig: HashMap<Handle, Vec<PolyVertex>>,
 }

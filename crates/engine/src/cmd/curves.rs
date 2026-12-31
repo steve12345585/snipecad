@@ -2,7 +2,7 @@
 //! circles (TTR/TTT), length parametrisation of curves, spline splitting and picking helpers.
 
 use snipecad_doc::{Entity, EntityKind, Handle, Prim};
-use snipecad_geom::{Arc, Circle, EPS, Line, PolyVertex, Polyline, Segment, Spline, TAU, Vec2, circle_circle, line_circle, line_line_infinite};
+use snipecad_geom::{Arc, Circle, EPS, Line, PolyVertex, Polyline, Segment, Spline, TAU, Vec2, Vec3, circle_circle, line_circle, line_line_infinite};
 
 use crate::{EngineError, Result, Session};
 

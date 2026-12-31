@@ -14,10 +14,14 @@ pub(crate) fn convert(a: &ConvertArgs, io: &mut Streams) -> Result {
     for m in read_note_messages(d, i).into_iter().chain(skipped_message(d, i)) {
         io.errln(format_args!("{m}"));
     }
-    if snipecad_io::is_image(&a.output)
-        && let Some(m) = undrawn_message(s.doc()?, i)
-    {
-        io.errln(format_args!("{m}"));
+    if snipecad_io::is_image(&a.output) {
+        let d = s.doc()?;
+        if let Some(m) = undrawn_message(d, i) {
+            io.errln(format_args!("{m}"));
+        }
+        if let Some(m) = empty_model_layouts_message(d, i) {
+            io.errln(format_args!("{m}"));
+        }
     }
     let window = export_window(&s, framing, None)?;
     let background = a.background.map(Background::svg).unwrap_or_default();

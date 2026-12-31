@@ -3,7 +3,7 @@
 //! VP Color columns. Every change runs an engine command (`layer.*`, `layerstate.*`, `vplayer`,
 //! `linetype`).
 
-use snipecad_color::{Color, Rgb, aci_rgb};
+use snipecad_color::{Color, Rgb};
 use snipecad_doc::{Handle, Layer, Lineweight};
 use egui::{Color32, Rect, RichText, Sense, Stroke, pos2, vec2};
 use serde_json::{Value, json};

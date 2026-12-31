@@ -1,6 +1,6 @@
 //! A lightweight polyline keeps its vertex identifiers (LWPOLYLINE group 91 after a vertex, DXF
 //! 2010 and later) through a save while its vertices are where they were read.
-//! Geometric constraints name a polyline's segments by these identifiers. SnipeCAD's polyline has
+//! Geometric constraints name a polyline's segments by these identifiers. CADCraft's polyline has
 //! none, so every save wrote the polyline without them, and what the constraints name was gone.
 //!
 //! The DWG is written here with acadrust, the identifiers out of order and the first vertex not
@@ -8,8 +8,8 @@
 //! module only where acadrust builds (see `main.rs`).
 use std::io::Cursor;
 
-use acadrust::entities::{EntityType, LwPolyline, LwVertex};
-use acadrust::{CadDocument, DxfVersion, Vector2};
+use snipe_acadrust::entities::{EntityType, LwPolyline, LwVertex};
+use snipe_acadrust::{CadDocument, DxfVersion, Vector2};
 use snipecad_io::{SaveOptions, Version, read, write_with};
 
 const VERTEX_IDS: [i32; 4] = [2, 5, 7, 1];
@@ -23,17 +23,17 @@ fn polyline_dwg_with(points: [(f64, f64); 4], normal_z: f64) -> Vec<u8> {
     let mut doc = CadDocument::with_version(DxfVersion::AC1032);
     let mut polyline = LwPolyline::new();
     polyline.is_closed = true;
-    polyline.normal = acadrust::Vector3::new(0.0, 0.0, normal_z);
+    polyline.normal = snipe_acadrust::Vector3::new(0.0, 0.0, normal_z);
     for (id, (x, y)) in VERTEX_IDS.iter().zip(points) {
         polyline.vertices.push(LwVertex { vertex_id: *id, ..LwVertex::new(Vector2::new(x, y)) });
     }
     doc.add_entity(EntityType::LwPolyline(polyline)).expect("add the polyline");
-    acadrust::DwgWriter::write_to_vec(&doc).expect("write the DWG")
+    snipe_acadrust::DwgWriter::write_to_vec(&doc).expect("write the DWG")
 }
 
 /// The vertex identifiers of the one lightweight polyline in DWG bytes.
 fn vertex_ids_of(dwg: &[u8]) -> Vec<i32> {
-    let doc = acadrust::DwgReader::from_stream(Cursor::new(dwg.to_vec())).read().unwrap();
+    let doc = snipe_acadrust::DwgReader::from_stream(Cursor::new(dwg.to_vec())).read().unwrap();
     doc.entities()
         .find_map(|e| match e {
             EntityType::LwPolyline(p) => Some(p.vertices.iter().map(|v| v.vertex_id).collect()),

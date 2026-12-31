@@ -47,6 +47,7 @@ impl Session {
         let ext = st.doc.extents(&Space::Model);
         // The current tile (the first), or the lone untiled view, keeps its saved twist.
         let twist = snipecad_geom::norm_angle(st.doc.vports.iter().find(|c| c.is_active()).and_then(|c| c.tiles.first()).map_or(0.0, |t| t.twist));
+        let mut too_large = false;
         if let Some(v) = saved {
             st.set_view_quiet(View { twist, ..v });
         } else if let Some(v) = crate::view::open_fit(ext, twist, self.viewport_px) {

@@ -362,16 +362,30 @@ fn make_current(s: &mut Session, p: &Value, kept: &mut bool) -> Result<Value> {
     ok()
 }
 
+/// The header variables that keep a copy of layers, as JSON: LAYERP's of all of them, and
+/// LAYUNISO's of those LAYISO turned off.
+const LAYERP: &str = "SNIPECAD_LAYERP";
+const LAYISO: &str = "SNIPECAD_LAYISO";
+
 fn prev_push(d: &mut snipecad_doc::Drawing) {
     let snap = serde_json::to_string(&d.layers).unwrap_or_default();
-    d.header.set_str("SNIPECAD_LAYERP", &snap);
+    d.header.set_str(LAYERP, &snap);
+}
+
+/// Keep the layers for LAYERP before the first change a command makes. LAYERP undoes the whole
+/// command, so one that changes layers in several steps passes the same `kept` to each of them.
+fn prev_push_once(d: &mut snipecad_doc::Drawing, kept: &mut bool) {
+    if !std::mem::replace(kept, true) {
+        prev_push(d);
+    }
 }
 
 fn run_layerp(s: &mut Session, _p: &Value) -> Result<Value> {
     let d = s.doc_mut()?;
-    let snap = d.header.str("SNIPECAD_LAYERP", "");
-    let layers: Vec<Layer> = serde_json::from_str(&snap).map_err(|_| bad("layerp", "No previous layer state."))?;
-    d.layers = layers.into();
+    let layers: Vec<Layer> = serde_json::from_str(&d.header.str(LAYERP, "")).map_err(|_| bad("layerp", "No previous layer state."))?;
+    // The settings of the layers the drawing has, not the table as it was: a layer keeps the name it
+    // was given since, one added since stays and one deleted since doesn't come back.
+    restore_layers(d, layers);
     Ok(json!({"message": "Restored previous layer states."}))
 }
 
@@ -445,7 +459,7 @@ fn run_layiso(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let d = s.doc_mut()?;
     prev_push(d);
-    d.header.set_str("SNIPECAD_LAYISO", &serde_json::to_string(&d.layers).unwrap_or_default());
+    let mut hidden: Vec<Layer> = Vec::new();
     for l in &mut d.layers {
         if l.on && !keep.iter().any(|k| k.eq_ignore_ascii_case(&l.name)) {
             hidden.push(l.clone());
@@ -463,9 +477,13 @@ fn run_layiso(s: &mut Session, p: &Value) -> Result<Value> {
 /// stays. A file can bring the variable in with layers that were off: those stay off.
 fn run_layuniso(s: &mut Session, _p: &Value) -> Result<Value> {
     let d = s.doc_mut()?;
-    let snap = d.header.str("SNIPECAD_LAYISO", "");
-    let layers: Vec<Layer> = serde_json::from_str(&snap).map_err(|_| bad("layuniso", "No isolated layers."))?;
-    d.layers = layers.into();
+    let layers: Vec<Layer> = serde_json::from_str(&d.header.str(LAYISO, "")).map_err(|_| bad("layuniso", "No isolated layers."))?;
+    let index = layer_index(d);
+    for saved in layers.iter().filter(|l| l.on) {
+        if let Some(l) = index.get(&saved.name.to_ascii_lowercase()).and_then(|&i| d.layers.get_mut(i)) {
+            l.on = true;
+        }
+    }
     ok()
 }
 
@@ -706,9 +724,11 @@ pub(crate) fn rename_linetypes_in_copies(d: &mut snipecad_doc::Drawing, renamed:
 }
 
 /// Put the saved layers back over the drawing's layers of the same name (without regard to case);
-/// saved layers the drawing no longer has are skipped. Both lists can come from a file, so the
-/// drawing's layers are looked up in an index rather than scanned per saved layer.
+/// saved layers the drawing no longer has are skipped, and the current layer is never frozen. Both
+/// lists can come from a file, so the drawing's layers are looked up in an index rather than
+/// scanned per saved layer.
 pub(crate) fn restore_layers(d: &mut snipecad_doc::Drawing, saved: Vec<Layer>) {
+    let current = d.header.str("CLAYER", "0");
     let index = layer_index(d);
     for mut layer in saved {
         if let Some(l) = index.get(&layer.name.to_ascii_lowercase()).and_then(|&i| d.layers.get_mut(i)) {

@@ -1,8 +1,8 @@
 //! Command-line behaviour of the SPLINE, POLYGON and CIRCLE prompt machines.
 
-use snipecad_doc::EntityKind;
+use snipecad_doc::{EntityKind, Handle};
 use snipecad_engine::Session;
-use snipecad_geom::Vec2;
+use snipecad_geom::{Vec2, Vec3};
 
 fn last(s: &Session) -> EntityKind {
     s.doc().unwrap().model.iter().last().map(|e| e.kind.clone()).unwrap()

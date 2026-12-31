@@ -1218,7 +1218,7 @@ impl Sink<'_> {
     /// A dimension snaps to what it draws, as in AutoCAD (into its block): the objects of its
     /// block when the drawing has one (read from a file), else the lines generated from it
     /// (Endpoint on their ends); Node on its definition points.
-    fn dimension(&mut self, d: &Drawing, dm: &snipecad_doc::Dimension, budget: &mut usize, frozen: &[String]) {
+    fn dimension(&mut self, d: &Drawing, layer: &str, dm: &snipecad_doc::Dimension, budget: &mut Budget, frozen: &[String]) {
         match dm.block.as_ref().and_then(|n| d.block(n)) {
             Some(blk) => {
                 block_leaves(d, &dimension_reference(blk, dm), layer, &Mat3::IDENTITY, None, 0, budget, Inside::snapped(frozen), &mut |be, m, _| {
@@ -1388,7 +1388,7 @@ pub(crate) fn block_leaves(
 /// How a block reference in plan maps its block's Z to the drawing's, given `outer`, the map of
 /// the coordinates it is placed in (`(z0, zs)`: drawing Z = `z0 + zs * z`); `None` for a
 /// reference in a tilted or mirrored plane, whose contents keep the reference's own Z.
-fn plan_z(common: &snipecad_doc::Common, ins: &Insert, outer: (f64, f64)) -> Option<(f64, f64)> {
+pub(crate) fn plan_z(common: &snipecad_doc::Common, ins: &Insert, outer: (f64, f64)) -> Option<(f64, f64)> {
     let n = common.extrusion;
     if n.x.abs() > 1e-9 || n.y.abs() > 1e-9 || n.z <= 0.0 {
         return None;
@@ -1399,10 +1399,96 @@ fn plan_z(common: &snipecad_doc::Common, ins: &Insert, outer: (f64, f64)) -> Opt
     (z.0.is_finite() && z.1.is_finite()).then_some(z)
 }
 
-/// Whether `e`, inside a block reference or a record's graphics, is drawn: not hidden, and on
-/// layer 0 (which takes the visible layer of what holds it) or a layer that is on and not frozen.
-fn drawn_inside(d: &Drawing, e: &snipecad_doc::Entity, frozen: &[String]) -> bool {
-    e.common.visible && (e.common.layer == "0" || (d.is_visible(e) && !frozen.iter().any(|l| l.eq_ignore_ascii_case(&e.common.layer))))
+/// The layer `e`, inside something drawn on `layer`, is drawn on: layer 0 takes that layer.
+fn layer_inside<'a>(e: &'a Entity, layer: &'a str) -> &'a str {
+    if e.common.layer == "0" { layer } else { &e.common.layer }
+}
+
+/// Whether what is on `layer` is drawn: the layer is on, and not frozen in the drawing or among
+/// `frozen`, those frozen in the viewport.
+pub(crate) fn layer_drawn(d: &Drawing, layer: &str, frozen: &[String]) -> bool {
+    d.layer(layer).is_none_or(snipecad_doc::Layer::visible) && !frozen.iter().any(|l| l.eq_ignore_ascii_case(layer))
+}
+
+/// Whether `e`, inside a block reference or a record's graphics on `layer`, is drawn: not hidden,
+/// and on a layer that is on and not frozen. A block reference on a layer that is off is gone
+/// through too: what its block has on other layers is drawn.
+pub(crate) fn drawn_inside(d: &Drawing, e: &Entity, layer: &str, frozen: &[String]) -> bool {
+    let layer = layer_inside(e, layer);
+    let outlives = || {
+        matches!(e.kind, EntityKind::Insert(_)) && d.layer(layer).is_some_and(|l| !l.frozen) && !frozen.iter().any(|l| l.eq_ignore_ascii_case(layer))
+    };
+    e.common.visible && !d.is_hidden_object(e.handle) && (layer_drawn(d, layer, frozen) || outlives())
+}
+
+/// Whether the block reference `ins`, on `layer`, draws one of its attributes, its block's
+/// definitions being `definitions`. `outer` is what layer 0 means where it is.
+pub(crate) fn attributes_draw(
+    d: &Drawing,
+    ins: &Insert,
+    definitions: &crate::select::AttributeDefinitions<'_>,
+    layers: (&str, &str),
+    frozen: &[String],
+) -> bool {
+    let attmode = d.header.i64("ATTMODE", 1);
+    ins.attribs.iter().any(|a| crate::select::attribute_drawn(d, a, definitions, layers, attmode, frozen))
+}
+
+/// Whether the block reference `ins`, `depth` blocks down, draws anything: an attribute, or an
+/// object of its block ([`block_draws`]).
+fn contents_drawn(d: &Drawing, ins: &Insert, layers: (&str, &str), frozen: &[String], depth: usize, budget: &mut usize) -> bool {
+    (!ins.attribs.is_empty() && attributes_draw(d, ins, &crate::select::attribute_definitions(d.block(&ins.block)), layers, frozen))
+        || block_draws(d, ins, layers.0, frozen, depth, budget)
+}
+
+/// Whether the block reference `ins`, `depth` blocks down on `layer`, draws an object of its block
+/// or of one nested in it. Stops at the first one found, or after `budget` objects, which goes
+/// down by those gone through.
+pub(crate) fn block_draws(d: &Drawing, ins: &Insert, layer: &str, frozen: &[String], depth: usize, budget: &mut usize) -> bool {
+    let attmode = d.header.i64("ATTMODE", 1);
+    for be in d.block(&ins.block).into_iter().flat_map(|b| b.entities.iter()) {
+        if *budget == 0 {
+            return false;
+        }
+        *budget -= 1;
+        let drawn = drawn_inside(d, be, layer, frozen)
+            && match &be.kind {
+                EntityKind::Insert(inner) => {
+                    depth + 1 < MAX_BLOCK_DEPTH && contents_drawn(d, inner, (layer_inside(be, layer), layer), frozen, depth + 1, budget)
+                }
+                // A constant one draws its value, unless the reference carries that attribute.
+                EntityKind::AttDef(a) => {
+                    let tag = snipecad_doc::TagKey(&a.tag);
+                    a.constant
+                        && snipecad_render::attribute_shown(a.invisible, attmode)
+                        && !ins.attribs.iter().any(|c| snipecad_doc::TagKey(&c.tag) == tag)
+                }
+                // By its graphics, as the renderer draws them, or by its picture.
+                EntityKind::Unknown(u) => {
+                    u.is_ole_frame()
+                        || u.graphics.iter().any(|g| {
+                            if *budget == 0 {
+                                return false;
+                            }
+                            *budget -= 1;
+                            drawn_inside(d, g, layer_inside(be, layer), frozen)
+                                && match &g.kind {
+                                    EntityKind::Insert(inner) => {
+                                        let held = layer_inside(be, layer);
+                                        depth + 1 < MAX_BLOCK_DEPTH
+                                            && contents_drawn(d, inner, (layer_inside(g, held), held), frozen, depth + 1, budget)
+                                    }
+                                    _ => true,
+                                }
+                        })
+                }
+                _ => true,
+            };
+        if drawn {
+            return true;
+        }
+    }
+    false
 }
 
 /// Calls `f` with each object the graphics of a record kept as read draw (a proxy's, #2697, or a
@@ -1416,6 +1502,7 @@ fn drawn_inside(d: &Drawing, e: &snipecad_doc::Entity, frozen: &[String]) -> boo
 fn graphics_leaves(
     d: &Drawing,
     u: &snipecad_doc::Unknown,
+    layer: &str,
     m: &Mat3,
     z: Option<(f64, f64)>,
     depth: usize,
@@ -1445,7 +1532,10 @@ pub(crate) fn drawn_graphics<'a>(
     u: &'a snipecad_doc::Unknown,
     frozen: &'a [String],
 ) -> impl Iterator<Item = &'a snipecad_doc::Entity> {
-    u.graphics.iter().filter(move |g| !matches!(g.kind, EntityKind::Hatch(_)) && drawn_inside(d, g, frozen))
+    // An OLE frame whose picture is loaded is drawn as the picture, not as its proxy graphics (render, extents).
+    let pictured = u.is_ole_frame() && snipecad_doc::ole_frame(&u.tags).is_some() && snipecad_doc::has_ole_picture(d, u);
+    let on_record = |g: &Entity| g.common.visible && g.common.layer == "0";
+    u.graphics.iter().filter(move |g| !pictured && !matches!(g.kind, EntityKind::Hatch(_)) && (on_record(g) || drawn_inside(d, g, "0", frozen)))
 }
 
 /// The reference that places a dimension's block as the renderer draws it: the block holds world

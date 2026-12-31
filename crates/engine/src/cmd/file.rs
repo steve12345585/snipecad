@@ -105,7 +105,7 @@ pub struct ImageOptions {
 /// report them; without the hooks they write through [`IoHooks`] with no such notes. The app
 /// installs the same writers as its [`IoHooks`].
 pub struct NotedIo {
-    pub write: fn(&Drawing, &str) -> std::result::Result<(Vec<u8>, Vec<String>), String>,
+    pub write: fn(&Drawing, &str, ImageOptions) -> std::result::Result<(Vec<u8>, Vec<String>), String>,
     pub plot: fn(&Drawing, &snipecad_doc::Space, &Value) -> std::result::Result<(Vec<u8>, Vec<String>), String>,
 }
 
@@ -459,8 +459,6 @@ fn write_bytes(d: &Drawing, cmd: &str, path: &str, opts: &SaveAs) -> Result<(Vec
     if opts.binary && !is_dxf(path) {
         return Err(bad(cmd, "binary applies to DXF files only"));
     }
-    // A drawing file is the drawing outside the Block Editor; an image is what is shown.
-    let d: &snipecad_doc::Drawing = if is_drawing_file(path) { s.state()?.drawing() } else { s.doc()? };
     let copy = (opts.portable_fonts && is_drawing_file(path)).then(|| Drawing { portable_fonts: true, ..d.clone() });
     let d = copy.as_ref().unwrap_or(d);
     // An image has no version: `write_as` would write the same bytes without the notes.
@@ -634,7 +632,7 @@ fn read_file_in(path: &std::path::Path, given: Option<&ReadControl>) -> std::res
             let shown = path.display();
             // The session keeps paths as text; a name that isn't Unicode could never be saved back to.
             let Some(text_path) = path.to_str() else {
-                return Err(bad("open", format!("{shown}: the file name is not valid Unicode, so SnipeCAD can't save back to it")));
+                return Err(bad("open", format!("{shown}: the file name is not valid Unicode, so CADCraft can't save back to it")));
             };
             crate::file_access::check_read(text_path).map_err(|e| bad("open", e))?;
             let cancelled = || bad("open", format!("{shown}: {OPEN_CANCELLED}"));
@@ -1071,23 +1069,11 @@ pub fn drawing_to_save(s: &Session) -> Result<std::sync::Arc<Drawing>> {
 /// #540).
 #[cfg(not(target_arch = "wasm32"))]
 fn store(path: &str, bytes: &[u8]) -> Result<()> {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        crate::file_access::check_write(path).map_err(|e| bad("save", e))?;
-        // A file in a folder still to be made has nothing to back up.
-        if is_drawing_file(path) && crate::autosave::isavebak() && crate::atomic_write::missing_folder(std::path::Path::new(path)).is_none() {
-            backup(std::path::Path::new(path))
-                .map_err(|e| bad("save", format!("{path}: the backup copy could not be written ({e}); nothing was saved")))?;
-        }
-        // Exclusively create a fresh temporary file and rename it over `path`, so a planted
-        // `<path>.snipecad-tmp` symlink cannot redirect the write onto another file (CWE-59).
-        crate::atomic_write::write_atomic_making_folders(std::path::Path::new(path), bytes).map_err(|e| bad("save", format!("{path}: {e}")))
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let name = file_name(path);
-        let deliver = deliver().ok_or_else(|| bad("save", "saving files is not available in this build; use document.bytes"))?;
-        deliver(&name, "application/octet-stream", bytes).map_err(|e| bad("save", format!("{name}: {e}")))
+    crate::file_access::check_write(path).map_err(|e| bad("save", e))?;
+    // A file in a folder still to be made has nothing to back up.
+    if is_drawing_file(path) && crate::autosave::isavebak() && crate::atomic_write::missing_folder(std::path::Path::new(path)).is_none() {
+        backup(std::path::Path::new(path))
+            .map_err(|e| bad("save", format!("{path}: the backup copy could not be written ({e}); nothing was saved")))?;
     }
     // Exclusively create a fresh temporary file and rename it over `path`, so a planted
     // `<path>.snipecad-tmp` symlink cannot redirect the write onto another file (CWE-59).
@@ -1457,20 +1443,11 @@ fn run_bytes(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(r)
 }
 
-/// Entities a DXF or DWG file doesn't keep: those of object types SnipeCAD doesn't model
-/// (3DSOLID, MULTILEADER… read from other programs' files and kept in the drawing, but
-/// not written), counted by DXF type across model space, layouts and block definitions. Saved
-/// at the drawing's own version; see [`not_saved_as`].
-pub fn not_saved(d: &Drawing) -> std::collections::BTreeMap<String, usize> {
-    let v = d.header.get("ACADVER").and_then(snipecad_doc::HVal::as_str).and_then(Version::for_acadver).unwrap_or_default();
-    not_saved_as(d, v)
-}
-
 /// Solid modeler entities whose ACIS geometry a file of AutoCAD 2013 and later keeps in its data
 /// store section, which is written back with the drawing (`Foreign::data_store`).
 const MODELER_TYPES: [&str; 3] = ["3DSOLID", "REGION", "BODY"];
 
-/// Entity types SnipeCAD doesn't model that the DWG bridge writes all the same: acadrust reads
+/// Entity types CADCraft doesn't model that the DWG bridge writes all the same: acadrust reads
 /// them from our DXF into entities of its own and writes them to DWG of every version we save,
 /// an OLE object with its frame and its embedded object's bytes unchanged, and Express Tools
 /// arc-aligned text (its proxy graphics are not kept, storytold/acadrust#33). Matched exactly:
@@ -1577,7 +1554,8 @@ fn host_dxf_lost(s: &Session, version: Version) -> std::collections::BTreeMap<St
 /// never name the same record: a solid lost before 2013 is lost in 2007 too.
 fn dxf_lost(d: &Drawing, version: Version) -> std::collections::BTreeMap<String, usize> {
     let mut lost = snipecad_doc::foreign::acis_dropped(d, version >= Version::R2013);
-    for (kind, n) in proxies_lost(d, version) {
+    let styles = DXF_COMPAT_LOST.get().map(|f| f(d, version)).unwrap_or_default();
+    for (kind, n) in proxies_lost(d, version).into_iter().chain(styles) {
         let m = lost.entry(kind).or_insert(0);
         *m = m.saturating_add(n);
     }

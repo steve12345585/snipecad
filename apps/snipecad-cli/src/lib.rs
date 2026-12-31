@@ -1,4 +1,4 @@
-//! `snipecad-cli`: headless SnipeCAD. The subcommands and their options are the clap types in
+//! `snipecad-cli`: headless CADCraft. The subcommands and their options are the clap types in
 //! `args.rs`; `snipecad-cli --help` lists them.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
@@ -49,7 +49,14 @@ fn install_io() {
     // The same writers, with what an image draws short of the drawing (dashed lines past the
     // dash limit), so EXPORT, SAVEAS and PLOT can say so.
     snipecad_engine::cmd::file::set_noted_io(snipecad_engine::cmd::file::NotedIo {
-        write: |d, name| snipecad_io::write_framed_noted(d, name, None).map_err(|e| e.to_string()),
+        write: |d, name, options| {
+            let background = match options.background {
+                snipecad_engine::cmd::file::ImageBackground::Transparent => snipecad_io::svg::SvgBackground::Transparent,
+                snipecad_engine::cmd::file::ImageBackground::White => snipecad_io::svg::SvgBackground::White,
+            };
+            snipecad_io::write_framed_noted_with_svg(d, name, None, snipecad_io::svg::SvgOptions { background, true_size: options.true_size })
+                .map_err(|e| e.to_string())
+        },
         plot: |d, space, opts| snipecad_io::plotter::plot_noted(d, space, opts).map_err(|e| e.to_string()),
     });
     snipecad_engine::cmd::file::set_image_decoder(|b| snipecad_io::raster::decode(b).map_err(|e| e.to_string()));
@@ -69,6 +76,7 @@ fn install_io() {
     // What a DXF before 2007 leaves out for its proxies' string streams (#3229).
     snipecad_engine::cmd::file::set_proxies_lost(snipecad_io::proxies_lost);
     snipecad_engine::cmd::file::set_dwg_compat_lost(snipecad_io::dwg_compat_lost);
+    snipecad_engine::cmd::file::set_dxf_compat_lost(snipecad_io::dxf_compat_lost);
     snipecad_engine::cmd::file::set_dwg_notes(snipecad_io::dwg_notes);
 }
 

@@ -2,7 +2,7 @@
 //! Volume, typed as at the command line.
 
 use snipecad_engine::Session;
-use serde_json::json;
+use serde_json::{Value, json};
 
 fn run(lines: &[&str]) -> (Session, Vec<String>) {
     let mut s = Session::new();

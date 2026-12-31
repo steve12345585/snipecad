@@ -123,7 +123,7 @@ fn metric(app: &CadApp) -> bool {
 pub fn status(app: &mut CadApp, ui: &mut egui::Ui, right: f32, cy: f32) -> f32 {
     let Some((h, vp)) = target(app) else { return right };
     let t = Tokens::get();
-    let metric = app.session.doc().is_ok_and(|d| snipecad_render::paper::paper_unit_mm(d) == 1.0);
+    let metric = metric(app);
     let scale = if vp.view_height > 0.0 { vp.height / vp.view_height } else { 0.0 };
     let p = ui.painter().clone();
     // Lock toggle.

@@ -5,7 +5,9 @@
 //! previous one. The Attribute Definition dialog answers everything but the points
 //! ([`Session::attdef_answers`]); the JSON form takes it all at once.
 
-use snipecad_doc::{AttribModes, HAlign, VAlign};
+use snipecad_doc::{Attrib, AttribModes, EntityKind, HAlign, Text, VAlign};
+use snipecad_geom::Vec2;
+use serde_json::{Value, json};
 
 use super::{
     Input, Interactive, Prompt, Result, Session, Step, StyleValues, bad, bool_or, f64_or, number, opt_str_param, point_param, point_req, str_param,

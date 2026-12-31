@@ -5,7 +5,7 @@
 //! The fixture is synthetic, laid out as the DXF Reference describes these attributes: block TAG
 //! with a multiline definition LABEL, and a reference whose LABEL attribute has its own text.
 
-use snipecad_doc::{Drawing, EntityKind};
+use snipecad_doc::{Drawing, EntityKind, MTextBackground};
 use snipecad_io::{SaveOptions, Version, read_dxf};
 
 /// DXF text from lines of `code value` (the value may be empty).

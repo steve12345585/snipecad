@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use snipecad_engine::Session;
 use snipecad_engine::cmd::file::{IoHooks, set_io};
+use snipecad_engine::doc::foreign::Foreign;
 use snipecad_engine::doc::{Common, Drawing, EntityKind, RawTag, Space, Unknown};
 use serde_json::json;
 

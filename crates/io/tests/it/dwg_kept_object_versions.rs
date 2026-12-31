@@ -1,4 +1,4 @@
-//! Objects SnipeCAD keeps without modelling them reach the DWG as the file they came from holds
+//! Objects CADCraft keeps without modelling them reach the DWG as the file they came from holds
 //! them. The DWG bridge is an R2000 DXF, and acadrust reads some objects differently by version:
 //! read as R2000, a 2013 or later file's mental ray render settings came out a class version too
 //! high (the ODA File Converter then refuses the whole DWG: "Object improperly read:
@@ -9,13 +9,13 @@
 //! The drawing is synthetic: render settings and a field in the named object dictionary, with
 //! values chosen to be told apart. The reference is acadrust's own conversion of the same DXF to
 //! the same DWG version (an older DWG can't hold everything: a 2004 field has no value flags or
-//! format), read back; SnipeCAD's DWG must hold the same objects. When the DWG is the DXF's own
+//! format), read back; CADCraft's DWG must hold the same objects. When the DWG is the DXF's own
 //! version, that reference is also checked against the DXF as read.
 
 use std::fmt::Write as _;
 use std::io::Cursor;
 
-use acadrust::objects::{ClassObjectData, Field, ObjectType};
+use snipe_acadrust::objects::{ClassObjectData, Field, ObjectType};
 use snipecad_io::{SaveOptions, Version, read, write_with};
 
 /// A minimal DXF of `version` ("AC1032"): a model space MTEXT, and in the named object dictionary
@@ -178,7 +178,7 @@ struct Kept {
     field: Option<Field>,
 }
 
-fn kept(doc: &acadrust::CadDocument) -> Kept {
+fn kept(doc: &snipe_acadrust::CadDocument) -> Kept {
     let mut k = Kept { mental_ray: None, rapid_rt: None, field: None };
     for o in doc.objects.values() {
         match o {
@@ -191,9 +191,9 @@ fn kept(doc: &acadrust::CadDocument) -> Kept {
     k
 }
 
-/// acadrust's version for a SnipeCAD one.
-fn acad(v: Version) -> acadrust::DxfVersion {
-    acadrust::DxfVersion::from_version_string(v.code())
+/// acadrust's version for a CADCraft one.
+fn acad(v: Version) -> snipe_acadrust::DxfVersion {
+    snipe_acadrust::DxfVersion::from_version_string(v.code())
 }
 
 /// The DXF of `version` saved as a `target` DWG holds the render settings and the field that
@@ -201,12 +201,12 @@ fn acad(v: Version) -> acadrust::DxfVersion {
 fn kept_objects_survive(version: &str, target: Version) {
     snipecad_io::dwg_worker::allow_in_process();
     let dxf = synthetic(version);
-    let mut source = acadrust::DxfReader::from_reader(Cursor::new(dxf.clone().into_bytes())).unwrap().read().unwrap();
+    let mut source = snipe_acadrust::DxfReader::from_reader(Cursor::new(dxf.clone().into_bytes())).unwrap().read().unwrap();
     let as_read = kept(&source);
     assert!(as_read.mental_ray.is_some() && as_read.rapid_rt.is_some() && as_read.field.is_some(), "the synthetic DXF reads");
     source.version = acad(target);
-    let direct = acadrust::DwgWriter::write_to_vec(&source).unwrap();
-    let reference = kept(&acadrust::DwgReader::from_stream(Cursor::new(direct)).read().unwrap());
+    let direct = snipe_acadrust::DwgWriter::write_to_vec(&source).unwrap();
+    let reference = kept(&snipe_acadrust::DwgReader::from_stream(Cursor::new(direct)).read().unwrap());
     if target.code() == version {
         assert_eq!(reference.mental_ray, as_read.mental_ray, "the reference DWG keeps the mental ray settings");
         assert_eq!(reference.rapid_rt, as_read.rapid_rt, "the reference DWG keeps the RapidRT settings");
@@ -215,7 +215,7 @@ fn kept_objects_survive(version: &str, target: Version) {
 
     let d = read(dxf.as_bytes(), "kept.dxf").unwrap();
     let dwg = write_with(&d, "kept.dwg", &SaveOptions { version: Some(target), binary: false }).unwrap();
-    let written = acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().unwrap();
+    let written = snipe_acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().unwrap();
     let written = kept(&written);
 
     // Every difference is listed, so a failure names all the objects that came out wrong.
@@ -245,16 +245,16 @@ fn kept_groups_keep_their_version_across_saves() {
     snipecad_io::dwg_worker::allow_in_process();
     let dxf = synthetic("AC1032");
     for (first, second) in [(Version::R2004, Version::R2004), (Version::R2010, Version::R2018), (Version::R2018, Version::R2018)] {
-        let mut source = acadrust::DxfReader::from_reader(Cursor::new(dxf.clone().into_bytes())).unwrap().read().unwrap();
+        let mut source = snipe_acadrust::DxfReader::from_reader(Cursor::new(dxf.clone().into_bytes())).unwrap().read().unwrap();
         source.version = acad(second);
-        let reference = kept(&acadrust::DwgReader::from_stream(Cursor::new(acadrust::DwgWriter::write_to_vec(&source).unwrap())).read().unwrap());
+        let reference = kept(&snipe_acadrust::DwgReader::from_stream(Cursor::new(snipe_acadrust::DwgWriter::write_to_vec(&source).unwrap())).read().unwrap());
 
         let mut d = read(dxf.as_bytes(), "kept.dxf").unwrap();
         write_with(&d, "kept.dwg", &SaveOptions { version: Some(first), binary: false }).unwrap();
         // What SAVEAS does to the drawing after writing it.
         d.header.set_str("ACADVER", first.code());
         let dwg = write_with(&d, "kept.dwg", &SaveOptions { version: Some(second), binary: false }).unwrap();
-        let written = kept(&acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().unwrap());
+        let written = kept(&snipe_acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().unwrap());
         let field = |k: &Kept| k.field.as_ref().map(|f| (f.value.clone(), f.value_string.clone()));
         assert_eq!(written.mental_ray, reference.mental_ray, "{first:?} then {second:?}: mental ray render settings");
         assert_eq!(field(&written), field(&reference), "{first:?} then {second:?}: field");
@@ -298,6 +298,6 @@ fn an_r2000_files_drawing_still_saves_as_dwg() {
     let dxf = "  0\r\nSECTION\r\n  2\r\nHEADER\r\n  9\r\n$ACADVER\r\n  1\r\nAC1015\r\n  0\r\nENDSEC\r\n  0\r\nSECTION\r\n  2\r\nENTITIES\r\n  0\r\nLINE\r\n  8\r\n0\r\n 10\r\n0\r\n 20\r\n0\r\n 30\r\n0\r\n 11\r\n10\r\n 21\r\n5\r\n 31\r\n0\r\n  0\r\nENDSEC\r\n  0\r\nEOF\r\n";
     let d = read(dxf.as_bytes(), "line.dxf").unwrap();
     let dwg = write_with(&d, "line.dwg", &SaveOptions::default()).unwrap();
-    let doc = acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().unwrap();
+    let doc = snipe_acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().unwrap();
     assert_eq!(doc.entities().count(), 1);
 }

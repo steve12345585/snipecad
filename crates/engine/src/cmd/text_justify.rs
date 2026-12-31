@@ -5,8 +5,11 @@
 //! alignment point, or an MTEXT's attachment point) is worked out from the text's own extents with
 //! the same font code the renderer places it with, so what the drawing shows does not move.
 
+mod fit;
+mod orient;
+
 use snipecad_doc::{Drawing, EntityKind, HAlign, Handle, MText, Text, VAlign};
-use snipecad_fonts::{TextFont, TextParams, baseline_start, place};
+use snipecad_fonts::{TextFont, TextParams, baseline_start};
 use snipecad_geom::{Mat3, Vec2};
 use serde_json::{Value, json};
 
@@ -126,22 +129,6 @@ fn frame(d: &Drawing, t: &Text) -> Frame {
         font,
         backwards: t.backwards,
         upside_down: t.upside_down,
-    };
-    if let (true, Some(end)) = (two_points(t.halign), t.align_pt) {
-        // As the renderer fits it between its points.
-        let len = t.insert.xy().dist(end.xy());
-        let plain = TextParams { h: snipecad_fonts::Align::Left, v: snipecad_fonts::VAlign::Baseline, align_pt: None, ..p };
-        let w = place(&f.font, &t.value, &plain).0.width;
-        if w > 1e-12 && len > 1e-12 {
-            let k = len / w;
-            if t.halign == HAlign::Aligned {
-                f.height *= k;
-            } else {
-                f.wf *= k;
-            }
-        }
-        f.rot = t.insert.xy().angle_to(end.xy());
-        f.width = len;
     }
 }
 

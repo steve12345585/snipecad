@@ -8,10 +8,12 @@
 //! name is taken gets a fresh one. Pasted objects get new handles.
 //!
 //! The clipboard can also travel as DXF text ([`system_text`], [`load_system_text`]), so a front
-//! end can put it on the system clipboard and paste it into another SnipeCAD window.
+//! end can put it on the system clipboard and paste it into another CADCraft window.
 
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
+
+use super::merge::Renames;
 
 use snipecad_doc::{Block, Drawing, Entity, EntityKind, HVal, Handle};
 use snipecad_geom::{Mat3, Vec2};

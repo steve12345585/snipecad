@@ -4,7 +4,7 @@
 use snipecad_doc::{Common, EntityKind, Insert, Line, Space};
 use snipecad_engine::Session;
 use snipecad_engine::geom::{Vec2, Vec3};
-use snipecad_engine::snap::tracking::{Acquired, CursorQuery, CursorSnap, DWELL, MAX_ACQUIRED, PathKind, polar_angles};
+use snipecad_engine::snap::tracking::{Acquired, CursorQuery, CursorSnap, DWELL, MAX_ACQUIRED, PathKind, PathShape, polar_angles};
 use snipecad_engine::snap::{self, mode};
 use serde_json::json;
 

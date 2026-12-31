@@ -8,7 +8,8 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use snipecad_doc::{Circle, Common, Entity, EntityKind, Handle};
+use snipecad_doc::foreign::{Foreign, ForeignObject, is_handle_group};
+use snipecad_doc::{Circle, Common, Entity, EntityKind, Handle, RawTag};
 use snipecad_geom::{TAU, Vec2, Vec3, ccw_sweep, norm_angle};
 use serde_json::{Value, json};
 

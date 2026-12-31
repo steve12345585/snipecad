@@ -93,12 +93,12 @@ fn render_settings_class_version_survives_the_dwg_bridge() {
 }
 
 /// The conversion mirrors how acadrust stores the value, so it is checked against acadrust itself:
-/// acadrust reads the fixture and writes it in each version, and SnipeCAD, reading any of those
+/// acadrust reads the fixture and writes it in each version, and CADCraft, reading any of those
 /// files and saving it in any version, stores what acadrust stores for that version. If acadrust
 /// changes the encoding, this fails before the DWG bridge drifts.
 #[test]
 fn render_settings_class_version_matches_what_acadrust_writes() {
-    use acadrust::DxfVersion;
+    use snipe_acadrust::DxfVersion;
     let versions = [
         (DxfVersion::AC1015, Version::R2000),
         (DxfVersion::AC1024, Version::R2010),
@@ -107,12 +107,12 @@ fn render_settings_class_version_matches_what_acadrust_writes() {
     ];
     for (kind, stored) in [("RENDERSETTINGS", 2), ("MENTALRAYRENDERSETTINGS", 2), ("RAPIDRTRENDERSETTINGS", 2)] {
         let source = std::io::Cursor::new(dxf("AC1032", kind, stored).into_bytes());
-        let mut doc = acadrust::DxfReader::from_reader(source).unwrap().read().unwrap();
+        let mut doc = snipe_acadrust::DxfReader::from_reader(source).unwrap().read().unwrap();
         let by_acadrust: Vec<(Version, String)> = versions
             .iter()
             .map(|(theirs, ours)| {
                 doc.version = *theirs;
-                (*ours, String::from_utf8(acadrust::DxfWriter::new(&doc).write_to_vec().unwrap()).unwrap())
+                (*ours, String::from_utf8(snipe_acadrust::DxfWriter::new(&doc).write_to_vec().unwrap()).unwrap())
             })
             .collect();
         let forms: Vec<Option<i64>> = by_acadrust.iter().map(|(_, text)| class_version(text, kind)).collect();

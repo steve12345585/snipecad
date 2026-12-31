@@ -32,7 +32,7 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use snipecad_doc::{Attrib, EntityKind, HAlign, Handle, Text};
+use snipecad_doc::{Attrib, Drawing, Entity, EntityKind, HAlign, Handle, Text};
 use snipecad_geom::{Mat3, Vec2, Vec3};
 use serde_json::{Value, json};
 

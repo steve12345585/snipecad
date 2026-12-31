@@ -1,4 +1,4 @@
-use snipecad_doc::Drawing;
+use snipecad_doc::{Drawing, RayLine};
 use snipecad_geom::Bounds2;
 
 use super::{

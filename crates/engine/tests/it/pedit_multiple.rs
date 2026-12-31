@@ -4,6 +4,7 @@
 
 use snipecad_engine::Session;
 use snipecad_engine::doc::EntityKind;
+use snipecad_engine::geom::Vec2;
 use serde_json::json;
 
 fn polylines(s: &Session) -> Vec<(usize, bool, f64)> {

@@ -2,7 +2,7 @@
 //! The fixed fields follow Autodesk's 2010 DXF Reference, VISUALSTYLE, pp. 208-210:
 //! https://images.autodesk.com/adsk/files/acad_dxf1.pdf
 
-use snipecad_doc::EntityKind;
+use snipecad_doc::{Common, Drawing, EntityKind, Handle, Space, Viewport};
 use snipecad_io::{SaveOptions, Version};
 
 fn source(version: &str) -> String {
@@ -29,7 +29,7 @@ fn source(version: &str) -> String {
 }
 
 #[test]
-fn legacy_visualstyles_are_reported_and_left_out_of_2007_dwg_only() {
+fn legacy_visualstyles_are_left_out_of_2007_dwg_and_2013_dxf_only() {
     snipecad_io::dwg_worker::allow_in_process();
     for from in ["AC1021", "AC1024"] {
         let drawing = snipecad_io::read_dxf(source(from).as_bytes()).unwrap();
@@ -58,7 +58,8 @@ fn legacy_visualstyles_are_reported_and_left_out_of_2007_dwg_only() {
             let (dxf, report) = snipecad_io::write_noted(&drawing, "styles.dxf", &options).unwrap();
             assert!(report.is_empty());
             let back = snipecad_io::read_dxf(&dxf).unwrap();
-            assert_eq!(back.foreign.objects.iter().filter(|object| object.kind == "VISUALSTYLE").count(), styles());
+            let kept = back.foreign.objects.iter().filter(|object| object.kind == "VISUALSTYLE").count();
+            assert_eq!(kept, if version == Version::R2013 { 0 } else { 2 }, "{version:?}");
         }
         assert_eq!(styles(), 2);
     }
@@ -86,8 +87,8 @@ fn orphaned_legacy_visualstyles_are_not_reported_as_compatibility_omissions() {
 #[test]
 fn newer_visualstyle_properties_are_kept_in_2007_dwg() {
     snipecad_io::dwg_worker::allow_in_process();
-    let document = acadrust::DxfReader::from_reader(std::io::Cursor::new(source("AC1027").into_bytes())).unwrap().read().unwrap();
-    let modern = acadrust::DxfWriter::new(&document).write_to_vec().unwrap();
+    let document = snipe_acadrust::DxfReader::from_reader(std::io::Cursor::new(source("AC1027").into_bytes())).unwrap().read().unwrap();
+    let modern = snipe_acadrust::DxfWriter::new(&document).write_to_vec().unwrap();
     let drawing = snipecad_io::read_dxf(&modern).unwrap();
     assert!(drawing.foreign.objects.iter().any(|object| object.kind == "VISUALSTYLE" && object.tags.iter().any(|tag| tag.code == 176)));
     let options = SaveOptions { version: Some(Version::R2007), binary: false };

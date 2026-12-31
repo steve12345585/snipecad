@@ -383,7 +383,9 @@ pub(crate) fn recalc(s: &mut Session, hs: Option<Vec<Handle>>) -> Result<usize> 
         let Some(EntityKind::Table(t)) = d.entity(h).map(|e| &e.kind) else { continue };
         let mut t = t.clone();
         let st = snipecad_render::table_style_of(d, &t);
-        if formula::recalc(&mut t, &st) {
+        let rows = formula::recalc(&mut t, &st);
+        if !rows.is_empty() {
+            super::fit_rows(d, &mut t, rows);
             changed.push((h, t));
         }
     }

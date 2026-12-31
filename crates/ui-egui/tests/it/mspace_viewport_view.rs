@@ -9,7 +9,7 @@ use snipecad_engine::doc::{Circle, Common, Drawing, EntityKind, Line, Space, Vie
 use snipecad_engine::geom::{Bounds2, Vec2, Vec3};
 use snipecad_engine::render::VIEWPORT_CONTENT;
 use snipecad_ui_egui::{CadApp, Services};
-use egui::vec2;
+use egui::{Event, Modifiers, PointerButton, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
@@ -55,13 +55,17 @@ fn harness(clipped: bool) -> Harness<'static, CadApp> {
     session.execute("mspace", &json!({})).unwrap();
     let mut app = CadApp::new(session, Services::default());
     app.canvas.zoom_pending = false;
-    let mut h = Harness::builder().with_context_setup(snipecad_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
-        |ui, app: &mut CadApp| {
-            app.logic(ui.ctx());
-            app.ui(ui);
-        },
-        app,
-    );
+    let mut h = Harness::builder()
+        .with_context_setup(snipecad_ui_egui::framework::install_headless)
+        .with_size(vec2(1600.0, 1000.0))
+        .with_step_dt(1.0 / 60.0)
+        .build_ui_state(
+            |ui, app: &mut CadApp| {
+                app.logic(ui.ctx());
+                app.ui(ui);
+            },
+            app,
+        );
     h.run_steps(3);
     // The first view change after opening copies the drawing, still shared with its saved
     // state; the copy is a new document to the canvas and builds once. Get it out of the way.

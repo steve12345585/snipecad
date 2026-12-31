@@ -1,8 +1,8 @@
 //! PEDIT Edit vertex Break / Straighten / Tangent / Regen and the SPLINEDIT Fit data and Edit
 //! vertex options, at the command line and in the JSON form (#554).
 
-use snipecad_doc::{EntityKind, LwPolyline};
-use snipecad_engine::Session;
+use snipecad_doc::{ConstraintKind, EntityKind, Handle, LwPolyline};
+use snipecad_engine::{Input, Session};
 use snipecad_geom::{Spline, Vec2};
 use serde_json::{Value, json};
 

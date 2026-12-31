@@ -788,7 +788,7 @@ mod tests {
         // the fill itself still painted and no record left out.
         let mut p = Painter::new(Pixmap::new(40, 20).unwrap());
         p.work = MAX_WORK - 1000;
-        let tile = Arc::new(craft_metafile::Tile { width: 256, height: 256, rgba: vec![255; 256 * 256 * 4], cell: [1.0, 1.0], origin: [0.0, 0.0] });
+        let tile = Arc::new(craft_metafile::Tile { width: 256, height: 256, rgba: vec![255; 256 * 256 * 4], cell: [1.0, 1.0], origin: [0.0, 0.0], sampled: false });
         let mut path = BezPath::new();
         path.move_to((0.0, 0.0));
         path.line_to((40.0, 0.0));

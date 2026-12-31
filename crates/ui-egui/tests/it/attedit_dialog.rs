@@ -3,7 +3,7 @@
 
 use snipecad_engine::Session;
 use snipecad_engine::doc::{EntityKind, Handle};
-use snipecad_ui_egui::{CadApp, Services, attedit, context_menu, framework::install_headless, menus};
+use snipecad_ui_egui::{CadApp, Services, attedit, context_menu, framework::install_headless, i18n, menus};
 use serde_json::json;
 
 /// A block "Tag" with attributes NO (prompt "Number") and NOTE, and one reference to it.

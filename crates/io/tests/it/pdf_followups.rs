@@ -2,8 +2,8 @@
 //! plots draw plot style ends, joins and fills as PDF does, and hyperlinks a drawing file gives
 //! its entities (`PE_URL` extended data) become PDF link annotations.
 
-use snipecad_doc::{Common, Drawing, EndStyle, EntityKind, Line, PlotStyle, PlotStyleTable, Space};
-use snipecad_geom::Vec3;
+use snipecad_doc::{Common, Drawing, EndStyle, EntityKind, Hatch, HatchLoop, Line, PlotStyle, PlotStyleTable, Space};
+use snipecad_geom::{PolyVertex, Vec2, Vec3};
 use snipecad_io::{plotter, read_dxf, write_dxf};
 use serde_json::{Value, json};
 

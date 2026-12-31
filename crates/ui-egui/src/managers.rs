@@ -413,32 +413,6 @@ struct Style {
     fields: Vec<Field>,
 }
 
-fn text_style(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) -> Action {
-    let Ok(d) = app.session.doc() else {
-        no_drawing(ctx, "Text Style", open);
-        return None;
-    };
-    let mut styles: Vec<Style> = d
-        .text_styles
-        .iter()
-        .map(|s| Style {
-            name: s.name.clone(),
-            fields: vec![
-                Field::Num("height", "Height (0 = ask)", s.height, NumRule::NonNegative),
-                Field::Num("widthFactor", "Width factor", s.width_factor, NumRule::Positive),
-                Field::Bool("backwards", "Backwards", s.backwards),
-                Field::Bool("upsideDown", "Upside down", s.upside_down),
-            ],
-        })
-        .collect();
-    if styles.is_empty() {
-        let s = snipecad_doc::TextStyle::default();
-        styles.push(Style { name: s.name, fields: Vec::new() });
-    }
-    let current = d.header.str("TEXTSTYLE", "Standard");
-    style_manager(ctx, open, "Text Style", "style", &current, &styles)
-}
-
 fn table_style(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) -> Action {
     let Ok(d) = app.session.doc() else {
         no_drawing(ctx, "Table Style", open);
@@ -681,8 +655,16 @@ fn page_setup(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) -> Action 
                 right.label(RichText::new(crate::tf!("{n} layouts selected: a change applies to all of them", n = chosen.len())).color(t.text_dim));
             }
             // Layout plotting always prints the whole sheet, so only that area is offered.
-            let paper_mm = snipecad_render::paper::page_unit_mm(d, page) == 1.0;
-            let rows = PageRows { areas: &["layout"], scale: true, center: true, paper_mm: Some(paper_mm) };
+            let unit_mm = snipecad_render::paper::page_unit_mm(d, page);
+            let rows = PageRows {
+                device: true,
+                areas: &["layout"],
+                scale: Some(unit_mm),
+                center: true,
+                paper_mm: Some(unit_mm == 1.0),
+                unit_mm,
+                svg_at_one: svg_plots_at_one(d, name, page, &choices.devices),
+            };
             egui::Grid::new("pagesetup_grid").num_columns(2).spacing(vec2(10.0, 6.0)).show(right, |ui| {
                 if let Some((k, v)) = page_rows(ui, egui::Id::unique(("pagesetup", uid, name, opened)), page, &rows, &choices, None, chosen.len() > 1)
                 {
@@ -908,22 +890,46 @@ struct PageChoices {
 
 impl PageChoices {
     fn new(ctx: &egui::Context, d: &snipecad_doc::Drawing) -> Self {
-        PageChoices { devices: device_choices(ctx), styles: snipecad_doc::plot_style_table_names(d) }
+        PageChoices { devices: device_choices(ctx), styles: snipecad_doc::plot_style_table_names(d), scales: plot_scale::offered(&d.scales) }
     }
 }
 
-/// The plotter devices (built-in, then the user's files), read again at most every 2 s: the
-/// dialogs ask every frame and user devices are files.
+/// The plotter devices (built-in, system printers, then the user's files), read again at most
+/// every 2 s: the dialogs ask every frame and user devices are files. System printers are listed
+/// in the background; while that runs the list is kept only [`DEVICES_PENDING_MS`] and the dialog
+/// redraws then, so they appear soon after it ends without the files read every frame.
 fn device_choices(ctx: &egui::Context) -> std::sync::Arc<Vec<snipecad_doc::PlotterConfig>> {
-    type Cached = (f64, std::sync::Arc<Vec<snipecad_doc::PlotterConfig>>);
-    let now = crate::now_ms();
-    if let Some((at, list)) = temp::<Cached>(ctx, "plot_devices")
-        && now - at < 2000.0
+    use snipecad_engine::cmd::plotters::{devices, system_printers_pending};
+    cached_devices(ctx, crate::now_ms(), system_printers_pending, devices)
+}
+
+/// How long the device list is kept (ms), and while system printers are being listed.
+const DEVICES_MS: f64 = 2000.0;
+const DEVICES_PENDING_MS: f64 = 250.0;
+
+/// [`device_choices`] at `now` (ms), with `load` reading the devices and `pending` telling
+/// whether system printers are being listed.
+fn cached_devices(
+    ctx: &egui::Context,
+    now: f64,
+    pending: impl FnOnce() -> bool,
+    load: impl FnOnce() -> Vec<snipecad_doc::PlotterConfig>,
+) -> std::sync::Arc<Vec<snipecad_doc::PlotterConfig>> {
+    /// When the list was made, how long it is kept (ms), and the list.
+    type Cached = (f64, f64, std::sync::Arc<Vec<snipecad_doc::PlotterConfig>>);
+    if let Some((at, ttl, list)) = temp::<Cached>(ctx, "plot_devices")
+        && now - at < ttl
     {
         return list;
     }
-    let list = std::sync::Arc::new(snipecad_engine::cmd::plotters::devices());
-    set_temp::<Cached>(ctx, "plot_devices", (now, list.clone()));
+    let list = std::sync::Arc::new(load());
+    let ttl = if pending() {
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(DEVICES_PENDING_MS / 1000.0));
+        DEVICES_PENDING_MS
+    } else {
+        DEVICES_MS
+    };
+    set_temp::<Cached>(ctx, "plot_devices", (now, ttl, list.clone()));
     list
 }
 
@@ -1012,11 +1018,10 @@ fn page_rows(
             }
             ui.separator();
         }
-        None => {
-            for p in snipecad_render::PAPER_SIZES {
-                if ui.selectable_label(p.name == page.paper, p.name).clicked() && p.name != page.paper {
-                    change = Some(("paper", json!(p.name)));
-                }
+        for name in names {
+            let on = !custom && name == page.paper;
+            if ui.selectable_label(on, name).clicked() && (force || !on) {
+                change = Some(("paper", json!(name)));
             }
         }
     });
@@ -1172,9 +1177,10 @@ fn page_rows(
 
 /// Apply a [`page_rows`] change to a page setup held by a dialog.
 /// Device and paper changes follow PAGESETUP's rules (`plotters::page_device`): a device brings
-/// its papers, orientation and printable areas.
+/// its papers, orientation and printable areas. The dialog offers only listed devices, so it
+/// never waits for the system printers.
 fn apply_page_change(page: &mut snipecad_doc::PageSetup, key: &str, v: &Value) {
-    use snipecad_engine::cmd::plotters::page_device;
+    use snipecad_engine::cmd::plotters::page_device_listed as page_device;
     match key {
         "device" => {
             let _ = page_device("plot", &json!({ "device": v }), page);
@@ -1282,6 +1288,9 @@ struct PlotState {
     uid: Option<u64>,
     /// "Model" or a layout name.
     target: String,
+    /// The sheets OK plots, in tab order (`target` alone, until others are ticked). With several,
+    /// they go into one PDF, each with its own page setup.
+    sheets: Vec<String>,
     page: snipecad_doc::PageSetup,
     /// Plot area "window" corners in drawing units: [x1, y1, x2, y2].
     window: [f64; 4],
@@ -1439,14 +1448,7 @@ fn plot_params(st: &PlotState, preview_dpi: Option<f64>) -> Value {
                 o.insert("height".into(), json!(page.height_mm));
                 o.insert("margins".into(), json!(page.margins_mm));
             }
-            None if device => {
-                o.insert("device".into(), json!(page.device));
-                o.insert("paper".into(), json!(page.paper));
-            }
-            None if snipecad_render::paper_size(&page.paper).is_some() => {
-                o.insert("device".into(), json!("None"));
-                o.insert("paper".into(), json!(page.paper));
-            }
+            // A sheet of the user's own size goes by its size and margins: no paper has its name.
             None => {
                 o.insert("device".into(), json!(if device { page.device.as_str() } else { "None" }));
                 if custom_sheet(page) {
@@ -2096,14 +2098,14 @@ mod plot_dialog_tests {
     #[test]
     fn a_device_brings_its_papers_and_the_plot_names_them() {
         let mut st = state("Model");
-        apply_page_change(&mut st.page, "device", &json!("SnipeCAD PNG"));
-        assert_eq!(st.page.device, "SnipeCAD PNG");
-        let dev = snipecad_engine::cmd::plotters::find_device("SnipeCAD PNG").unwrap();
+        apply_page_change(&mut st.page, "device", &json!("CADCraft PNG"));
+        assert_eq!(st.page.device, "CADCraft PNG");
+        let dev = snipecad_engine::cmd::plotters::find_device("CADCraft PNG").unwrap();
         assert!(dev.papers.iter().any(|p| p.name == st.page.paper), "a paper of the device: {}", st.page.paper);
         assert!(st.page.margins_mm.iter().any(|m| *m > 0.0), "the paper's printable area");
         apply_page_change(&mut st.page, "plotStyleTable", &json!("monochrome.ctb"));
         let p = plot_params(&st, None);
-        assert_eq!((p["device"].as_str(), p["paper"].as_str()), (Some("SnipeCAD PNG"), Some(st.page.paper.as_str())));
+        assert_eq!((p["device"].as_str(), p["paper"].as_str()), (Some("CADCraft PNG"), Some(st.page.paper.as_str())));
         assert_eq!(p["plotStyleTable"], json!("monochrome.ctb"));
         // The preview plots the same sheet to PNG, whatever the device.
         let q = plot_params(&st, Some(150.0));
@@ -2195,8 +2197,8 @@ mod plot_dialog_tests {
         assert_eq!((st.page.plot_area.as_str(), st.window), ("window", [2.0, 3.0, 12.0, 9.0]));
         // A cancelled pick brings the dialog back unchanged, also after a PLOTWINDOW of its own.
         app.ui.dialog = None;
-        set_temp(&ctx, PICKING_WINDOW, true);
-        app.start("plotwindow");
+        app.session.execute("plotwindow", &json!({"p1": [50, 50], "p2": [60, 60]})).unwrap();
+        pick_plot_window(&mut app, &ctx);
         app.session.input(snipecad_engine::Input::Cancel).ok();
         plot_window_resume(&mut app, &ctx);
         assert_eq!(app.ui.dialog.as_deref(), Some("plot"));

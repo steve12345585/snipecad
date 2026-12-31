@@ -1,4 +1,4 @@
-use snipecad_doc::EntityKind;
+use snipecad_doc::{Drawing, EntityKind, MText};
 use snipecad_geom::Vec3;
 
 use super::{Entity, Handle, Mat3, Result, Session, Value, Vec2, bad, bool_or, erase_kept, f64_req, json, point_param, point_req, targets};

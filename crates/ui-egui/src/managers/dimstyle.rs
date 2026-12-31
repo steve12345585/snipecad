@@ -7,7 +7,7 @@
 use std::hash::{Hash, Hasher};
 
 use snipecad_engine::doc::{DimStyle, Drawing, EntityKind};
-use snipecad_engine::properties::{DIM_PROPS, DimProp, DimPropKind, dim_value, join_post, split_post};
+use snipecad_engine::properties::{DIM_PROPS, DimProp, DimPropKind, dim_options, dim_value, join_post, split_post};
 use egui::{RichText, vec2};
 use serde_json::{Map, Value, json};
 
@@ -763,7 +763,7 @@ fn preview(ui: &mut egui::Ui, d: &Drawing, style: &DimStyle, size: egui::Vec2) {
     super::sample_picture(ui, "dimstyle_preview", hasher.finish(), size, || sample(d, style));
 }
 
-fn sample(d: &Drawing, style: &DimStyle, w: u32, h: u32, bg: egui::Color32) -> Option<egui::ColorImage> {
+fn sample(d: &Drawing, style: &DimStyle) -> Option<snipecad_engine::Session> {
     let mut s = snipecad_engine::Session::new();
     {
         let doc = s.doc_mut().ok()?;
@@ -786,15 +786,5 @@ fn sample(d: &Drawing, style: &DimStyle, w: u32, h: u32, bg: egui::Color32) -> O
     run(&mut s, "dimaligned", json!({ "p1": [l, ht * 0.6], "p2": [l * 0.7, ht], "at": [l + 1.5 * u, ht + 1.5 * u] }));
     run(&mut s, "dimangular", json!({ "vertex": [l * 0.7, ht], "p1": [0, ht], "p2": [l, ht * 0.6], "at": [l * 0.55, ht * 0.8] }));
     run(&mut s, "dimdiameter", json!({ "handle": circle, "at": [l * 0.55, ht * 0.22] }));
-    let doc = s.doc().ok()?;
-    let list = snipecad_engine::render::build(doc, &snipecad_engine::doc::Space::Model, &snipecad_engine::render::Options::default());
-    let view = snipecad_engine::render::raster::View::fit(&list.bounds, w, h, 0.06);
-    let background = snipecad_color::Rgb(bg.r(), bg.g(), bg.b());
-    let png = snipecad_engine::render::raster::render_png(
-        &list,
-        &view,
-        &snipecad_engine::render::raster::RasterOptions { background, ..Default::default() },
-    )?;
-    let img = image::load_from_memory(&png).ok()?.to_rgba8();
-    Some(egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw()))
+    Some(s)
 }

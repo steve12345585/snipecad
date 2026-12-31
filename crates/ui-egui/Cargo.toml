@@ -23,6 +23,7 @@ snipecad-engine = { workspace = true }
 snipecad-io = { workspace = true }
 craft-image-codecs = { workspace = true }
 snipecad-fonts = { workspace = true }
+craft-fonts-build = { workspace = true }
 craft-window = { workspace = true }
 egui = { workspace = true }
 egui_extras = { workspace = true }

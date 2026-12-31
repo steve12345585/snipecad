@@ -1,10 +1,18 @@
 //! Browser panel layout storage, independent of drawings and native workspace files.
 
-use snipecad_ui_egui::{UiState, docking};
+use snipecad_ui_egui::{UiState, cmdline::MAX_LINES, docking};
 use serde_json::{Value, json};
 
-#[cfg(target_arch = "wasm32")]
-pub const KEY: &str = "snipecad.panel-layout";
+#[cfg(any(test, target_arch = "wasm32"))]
+pub fn storage_key(version: u32) -> String {
+    format!("snipecad.panel-layout.v{version}")
+}
+
+/// Read the current version first, then earlier versions, then the unversioned key.
+#[cfg(any(test, target_arch = "wasm32"))]
+pub fn storage_keys(version: u32) -> impl Iterator<Item = String> {
+    (1..=version).rev().map(storage_key).chain(std::iter::once("snipecad.panel-layout".into()))
+}
 const MAX_BYTES: usize = 64 * 1024;
 
 /// Serialize validated panel placement, visibility and command history height, with a bounded record size.

@@ -7,8 +7,6 @@
 //! below need not end at the same x, so horizontal edges are split at every x on their line and
 //! a piece is boundary when an odd number of edges cover it.
 
-use std::collections::HashMap;
-
 use snipecad_geom::{Bounds2, Vec2};
 
 /// Triangle vertices beyond which a highlight is the bounding box (a hatch or wide polyline

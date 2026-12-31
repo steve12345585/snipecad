@@ -110,7 +110,7 @@ fn dxf_angular_block_text_keeps_the_decimal_separator() {
 fn dwg_angular_block_text_keeps_the_decimal_separator() {
     use std::io::Cursor;
 
-    use acadrust::entities::EntityType;
+    use snipe_acadrust::entities::EntityType;
     use snipecad_io::{SaveOptions, Version};
 
     snipecad_io::dwg_worker::allow_in_process();
@@ -118,8 +118,8 @@ fn dwg_angular_block_text_keeps_the_decimal_separator() {
         let dwg =
             snipecad_io::write_with(&angular_drawing(separator_override), "angle.dwg", &SaveOptions { version: Some(Version::R2018), binary: false })
                 .unwrap();
-        // DWG consumers use the stored *D geometry: read it directly, without SnipeCAD rendering it.
-        let stored = acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().unwrap();
+        // DWG consumers use the stored *D geometry: read it directly, without CADCraft rendering it.
+        let stored = snipe_acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().unwrap();
         let texts: Vec<&str> = stored
             .entities()
             .filter_map(|e| match e {
@@ -295,13 +295,13 @@ fn dxf_block_text_keeps_a_percent_before_a_grouped_diameter_sign() {
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn dwg_block_text_keeps_the_override_formatting() {
-    use acadrust::entities::EntityType;
+    use snipe_acadrust::entities::EntityType;
     use snipecad_io::{SaveOptions, Version};
 
     snipecad_io::dwg_worker::allow_in_process();
     for version in [None, Some(Version::R2018)] {
         let dwg = snipecad_io::write_with(&override_drawing(FORMATTED), "a.dwg", &SaveOptions { version, binary: false }).unwrap();
-        let stored = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
+        let stored = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
         let texts: Vec<&str> = stored
             .entities()
             .filter_map(|e| match e {
@@ -337,14 +337,14 @@ fn dxf_block_below_text_reads_back_as_plain_text() {
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn dwg_block_below_text_reads_back_as_plain_text() {
-    use acadrust::entities::EntityType;
+    use snipe_acadrust::entities::EntityType;
     use snipecad_io::{SaveOptions, Version};
 
     snipecad_io::dwg_worker::allow_in_process();
     for (text, plain) in [(r"<>\X%%037%%037c6", "%%c6"), (r"<>\X%%%%%%p", "%%p")] {
         let options = SaveOptions { version: Some(Version::R2018), binary: false };
         let dwg = snipecad_io::write_with(&override_drawing(text), "below.dwg", &options).unwrap();
-        let stored = acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
+        let stored = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(dwg)).read().unwrap();
         let shown: Vec<String> = stored
             .entities()
             .filter_map(|e| match e {

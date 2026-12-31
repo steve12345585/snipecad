@@ -91,10 +91,10 @@ fn dwg_mtext_caret_spaces_round_trip() -> TestResult {
             assert_eq!(craft_dwg::version(&bytes).as_deref(), Some(version.code()));
             // Inspect the stored DWG text before its DXF rendition: a compensating reader
             // must not hide corruption on save. This uses the same codec, not an external oracle.
-            let native = acadrust::DwgReader::from_stream(std::io::Cursor::new(&bytes)).read()?;
+            let native = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(&bytes)).read()?;
             for (handle, contents) in &expected {
                 let text = native.entities().find_map(|e| match e {
-                    acadrust::EntityType::MText(t) if t.common.handle.value() == handle.0 => Some(&t.value),
+                    snipe_acadrust::EntityType::MText(t) if t.common.handle.value() == handle.0 => Some(&t.value),
                     _ => None,
                 });
                 assert_eq!(text, Some(contents), "native DWG {version:?}, pass={pass}, {handle:?}");
@@ -116,8 +116,8 @@ fn bridge_caret_space_is_escaped_once_in_each_direction() -> TestResult {
     let (d, _) = drawing()?;
     let dxf = snipecad_io::write_dxf(&d);
     assert!(dxf.contains("  1\r\n^  C\r\n"), "literal caret plus authored space needs two wire spaces");
-    let native = acadrust::DxfReader::from_reader(std::io::Cursor::new(dxf.into_bytes()))?.read()?;
-    assert!(native.entities().any(|e| matches!(e, acadrust::EntityType::MText(t) if t.value == "^ C")));
+    let native = snipe_acadrust::DxfReader::from_reader(std::io::Cursor::new(dxf.into_bytes()))?.read()?;
+    assert!(native.entities().any(|e| matches!(e, snipe_acadrust::EntityType::MText(t) if t.value == "^ C")));
     let dwg = write_with(&d, "carets.dwg", &SaveOptions { version: Some(Version::R2018), binary: false })?;
     let returned = String::from_utf8(craft_dwg::dwg_to_dxf(&dwg)?)?;
     assert!(returned.contains("  1\r\n^  C\r\n"), "the return bridge must encode the separator independently of authored whitespace");

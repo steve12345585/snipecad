@@ -343,10 +343,10 @@ fn the_ai_agents_tab_shows_the_launchers_switch() {
     snipecad_ui_egui::framework::install_headless(&ctx);
     let mut a = app();
     a.ui.dialog = Some("options:agents".into());
-    a.agents = Agents::new(AgentLink::new(None, "SnipeCAD test"), AgentSwitch::fixed(false, true), None);
+    a.agents = Agents::new(AgentLink::new(None, "CADCraft test"), AgentSwitch::fixed(false, true), None);
     let text = render(&mut a, &ctx);
-    assert!(text.contains("Snipe Hub") && !text.contains("Folder agents can save to"), "{text}");
-    a.agents = Agents::new(AgentLink::new(None, "SnipeCAD test"), AgentSwitch::fixed(true, false), None);
+    assert!(text.contains("ArtCraft Launcher") && !text.contains("Folder agents can save to"), "{text}");
+    a.agents = Agents::new(AgentLink::new(None, "CADCraft test"), AgentSwitch::fixed(true, false), None);
     let text = render(&mut a, &ctx);
     for shown in ["Control Port", "Folder agents can open from", "Folder agents can save to", "is closed"] {
         assert!(text.contains(shown), "{shown}: {text}");

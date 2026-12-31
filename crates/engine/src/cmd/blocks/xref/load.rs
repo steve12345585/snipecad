@@ -14,7 +14,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use snipecad_doc::{Attrib, Drawing, Entity, EntityKind, EntityStore, MAX_BLOCK_DEPTH, XrefStatus};
+use snipecad_doc::foreign::Foreign;
+use snipecad_doc::{Attrib, Drawing, Entity, EntityKind, EntityStore, Handle, MAX_BLOCK_DEPTH, XrefStatus};
 
 use crate::doc_path::{self, Refused};
 
@@ -781,11 +782,7 @@ pub(crate) fn detach(d: &mut Drawing, key: &str) -> usize {
     d.dim_styles.retain(|t| !mine(&t.name));
     d.mleader_styles.retain(|t| !mine(&t.name));
     d.table_styles.retain(|t| !mine(&t.name));
-    let refs = |st: &EntityStore| -> Vec<snipecad_doc::Handle> {
-        st.iter().filter(|e| matches!(&e.kind, EntityKind::Insert(i) if i.block.eq_ignore_ascii_case(key))).map(|e| e.handle).collect()
-    };
-    let mut hs = refs(&d.model);
-    hs.extend(d.layouts.iter().flat_map(|l| refs(&l.entities)));
+    Foreign::forget_shared(&mut d.foreign, &["LAYER", "LTYPE", "STYLE", "DIMSTYLE"], mine);
     let mut n = hs.len();
     for h in hs {
         d.remove_entity(h);

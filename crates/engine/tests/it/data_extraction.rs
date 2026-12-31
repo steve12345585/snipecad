@@ -1,7 +1,8 @@
 //! DATAEXTRACTION / EATTEXT: block and attribute data as rows, a CSV file and a table.
 
 use snipecad_doc::EntityKind;
-use snipecad_engine::Session;
+use snipecad_engine::cmd::file::{EntityCodec, set_entity_codec};
+use snipecad_engine::{Input, Session};
 use serde_json::{Value, json};
 
 /// Blocks VALVE (tags PART, QTY) and PUMP (tag PART) with references, and an unattributed block.

@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
-use snipecad_doc::{Drawing, Entity, EntityKind, EntityStore, Handle, Space};
+use snipecad_doc::{Block, Drawing, Entity, EntityKind, EntityStore, Handle, Space};
 use serde_json::{Value, json};
 
 use crate::{Result, Session, cmd::blocks::roomtag};

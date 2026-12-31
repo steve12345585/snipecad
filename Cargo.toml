@@ -6,7 +6,7 @@ exclude = ["vendor/wgpu-hal"]
 # default-members
 
 [workspace.package]
-version = "0.22.4"
+version = "0.22.5"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
@@ -49,6 +49,10 @@ craft-pdf = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-
 craft-font-catalog = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", default-features = false }
 # Delimited text (CSV/TSV) parsing (shared Craft library).
 craft-csv = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+# System printers as plot devices: printer list and job submission (craft-libs#4859).
+craft-print = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+# EMF/WMF metafile writing for plot export.
+craft-metafile = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 clap = { version = "4", features = ["derive", "env"] }
 clap_complete = "4.6.11"
 clap_mangen = { version = "0.3.3", features = ["env"] }

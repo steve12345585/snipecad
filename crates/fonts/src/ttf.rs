@@ -592,11 +592,11 @@ fn shx_dirs(_dirs: &[PathBuf]) -> Vec<PathBuf> {
     Vec::new()
 }
 
-/// A font file SnipeCAD can use, for font lists.
+/// A font file CADCraft can use, for font lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FontFile {
     /// The name a text style stores: the file name (`arial.ttf`), or the name of a font built
-    /// into SnipeCAD.
+    /// into CADCraft.
     pub name: String,
     /// The family name inside the file, read for fonts in the user's folders.
     pub family: Option<String>,
@@ -604,7 +604,7 @@ pub struct FontFile {
     pub user: bool,
 }
 
-/// The fonts SnipeCAD can use: those in the user's folders first (with their family names),
+/// The fonts CADCraft can use: those in the user's folders first (with their family names),
 /// then the installed and built-in ones, by name.
 pub fn installed() -> Vec<FontFile> {
     /// Fonts whose family name is read for the list.
@@ -636,11 +636,11 @@ pub fn installed() -> Vec<FontFile> {
         .collect()
 }
 
-/// Whether a text style font is drawn as named: a font SnipeCAD found, or its own stroke font.
+/// Whether a text style font is drawn as named: a font CADCraft found, or its own stroke font.
 /// Other names (an SHX file, a missing TTF) are drawn with a substitute ([`crate::TextFont::resolve`]).
 pub fn available(name: &str) -> bool {
     let k = key(name);
-    // The built-in stroke font is SnipeCAD's own stand-in for the basic stroke fonts.
+    // The built-in stroke font is CADCraft's own stand-in for the basic stroke fonts.
     let stand_in = matches!(k.trim_end_matches(".shx"), "txt" | "simplex" | "romans");
     k.is_empty() || stand_in || k == crate::BUILTIN_FONT.to_ascii_lowercase() || crate::shx::find(name).is_some() || find(name).is_some()
 }
@@ -1309,9 +1309,41 @@ fn parse_cap_height_overrides(spec: &str) -> HashMap<String, f64> {
         .collect()
 }
 
-/// Cap height of a font in font units at 1000 units per em: the value `SNIPECAD_CAP_HEIGHT`
-/// pins for this font's PostScript name, else the OS/2 value, else the height of its "H",
-/// else an estimate from the ascent.
+/// A contour that encloses less area than this (font units squared, at 1000 units per em) is not
+/// part of a glyph's drawn shape: a hairline or a degenerate path (collinear points) encloses
+/// none. One unit squared is a sliver a thousandth of an em wide and an em long at most; the
+/// `f32` outline coordinates cannot add more error than a fraction of that to a real zero.
+const MIN_CONTOUR_AREA: f64 = 1.0;
+
+/// The signed area of a closed contour (shoelace formula), which is zero for a contour that
+/// encloses nothing.
+fn contour_area(c: &[Vec2]) -> f64 {
+    let Some(&last) = c.last() else { return 0.0 };
+    let (sum, _) = c.iter().fold((0.0, last), |(sum, prev), &p| (sum + prev.x * p.y - p.x * prev.y, p));
+    sum / 2.0
+}
+
+/// How high the outline of "A" reaches above the baseline, in font units at 1000 units per em:
+/// the top of the contours that enclose an area, so a stray zero-area contour above the letter
+/// does not count (that is not the `glyf` `yMax`). `None` when the face has no "A", it draws
+/// nothing, or the outline is too big to keep. Curves are flattened like every outline here, so
+/// an apex that is not an on-curve point is read a little below its true top by the flattening
+/// error, and the text is drawn from the same flattened outline, so its "A" still comes out exactly
+/// the text height. A contour that crosses itself and nets out to no area (a figure eight) counts
+/// as having none.
+fn a_outline_top(f: &FontRef) -> Option<f64> {
+    let gid = f.charmap().map('A')?;
+    let mut pen = Pen::default();
+    f.outline_glyphs().get(gid)?.draw(DrawSettings::unhinted(Size::new(UPEM), LocationRef::default()), &mut pen).ok()?;
+    pen.flush();
+    let top = pen.contours.iter().filter(|c| contour_area(c).abs() >= MIN_CONTOUR_AREA).flatten().map(|p| p.y).reduce(f64::max)?;
+    (top.is_finite() && top > 0.0).then_some(top)
+}
+
+/// Cap height of a font in font units at 1000 units per em, which is what a text's height is:
+/// the value `SNIPECAD_CAP_HEIGHT` pins for this font's PostScript name, else the top of the
+/// outline of its "A" (#4123), else the OS/2 value, else the
+/// height of its "H", else an estimate from the ascent.
 fn cap_height(f: &FontRef) -> f64 {
     let named = f.localized_strings(skrifa::string::StringId::POSTSCRIPT_NAME).next().map(|s| norm(&s.to_string()));
     if let Some(height) = named.as_deref().and_then(|n| cap_height_overrides().get(n)) {

@@ -3,6 +3,8 @@
 
 use snipecad_doc::{Common, Drawing, EntityKind, Group, Line, Space};
 use snipecad_geom::Vec3;
+#[cfg(not(target_arch = "wasm32"))]
+use snipecad_io::{SaveOptions, Version};
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]

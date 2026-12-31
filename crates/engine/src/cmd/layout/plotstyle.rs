@@ -273,11 +273,6 @@ fn table_name(cmd: &str, p: &Value) -> Result<String> {
     Ok(n.chars().take(255).collect())
 }
 
-/// The table `name` as the drawing sees it.
-fn find_table(cmd: &str, d: &Drawing, name: &str) -> Result<PlotStyleTable> {
-    snipecad_doc::plot_style_table(d, name).ok_or_else(|| bad(cmd, format!("no plot style table `{name}`")))
-}
-
 /// Store `t` in the drawing, replacing a table of the same name.
 fn store(d: &mut Drawing, t: PlotStyleTable) {
     match d.plot_style_tables.iter_mut().find(|x| x.name.eq_ignore_ascii_case(&t.name)) {

@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use snipecad_doc::{Attrib, Block, EntityKind, EntityStore, Handle};
+use snipecad_doc::{Attrib, Block, Drawing, EntityKind, EntityStore, Handle};
 use serde_json::{Value, json};
 
 use super::attribs::{attdefs, blocks_with_attdefs, check_sync, entry, flag, has_attdefs, reference_count, rename_tag, sync};

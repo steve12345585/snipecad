@@ -16,7 +16,7 @@ use std::f64::consts::{PI, TAU};
 
 use std::sync::{Arc, Mutex};
 
-use snipecad_doc::{Entity, Handle, RawTag, Space};
+use snipecad_doc::{Entity, Handle, RawTag, Space, XrefStatus};
 use snipecad_geom::Vec2;
 use craft_dxf::Tag;
 
@@ -225,7 +225,7 @@ fn to_json_bounded(v: &Value, depth: usize, budget: &mut u64) -> Option<serde_js
     })
 }
 
-/// Angle variables SnipeCAD reports and takes in degrees, as the SETVAR command shows them, which
+/// Angle variables CADCraft reports and takes in degrees, as the SETVAR command shows them, which
 /// AutoLISP's `getvar` and `setvar` give and take in radians, as AutoCAD 2024's do: each of these
 /// set to 30 by the SETVAR command, or to `(/ pi 6)` by `setvar`, reads 0.5235987755982987.
 const RADIAN_VARS: [&str; 6] = ["ANGBASE", "CHAMFERD", "DIMJOGANG", "HPANG", "POLARANG", "SNAPANG"];
@@ -799,7 +799,7 @@ fn xdata_from_list(list: &Value, allowed: &[&str]) -> Result<Option<Vec<(String,
             other => return Err(LispError::bad_arg("stringp", &other)),
         };
         snipecad_doc::check_xdata_app_name(&name).map_err(|e| bad(&e.to_string()))?;
-        if snipecad_doc::is_reserved_xdata_app(&name) {
+        if snipecad_doc::is_reserved_xdata_app(&name) && !allowed.iter().any(|a| a.eq_ignore_ascii_case(name.trim())) {
             return Err(bad(&format!("xdata application {name} is reserved")));
         }
         // The application's groups must be a proper list too: `("ACME" . 7)` would otherwise
@@ -1323,7 +1323,7 @@ pub fn entmod(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
         for (app, groups) in apps {
             snipecad_doc::set_xdata_app(&mut common.xdata, app, Some(groups));
         }
-        if common.xdata.len() > snipecad_doc::MAX_XDATA_GROUPS {
+        if common.xdata.len() > snipecad_doc::MAX_XDATA_GROUPS || crate::cmd::hatch::changes_record(&old, &common.xdata) {
             return Ok(Flow::Value(Value::Nil));
         }
     }
@@ -1670,9 +1670,9 @@ pub fn ssget(ctx: &mut Ctx<'_>, a: Vec<Value>) -> Result<Flow, LispError> {
             // same corners typed at either pick the same objects.
             let (p1, p2) = (point(0)?, point(1)?);
             let s = &*ctx.s;
-            let Ok(d) = s.doc() else { return Ok(Flow::Value(Value::Nil)) };
+            let Ok(d) = s.pick_doc() else { return Ok(Flow::Value(Value::Nil)) };
             let bx = snipecad_geom::Bounds2::from_points([p1, p2]);
-            crate::select::select_window_in(d, &space, s.viewport_frozen(), bx, mode.as_deref() == Some("C"))
+            crate::select::select_window_in(&d, &space, s.viewport_frozen(), bx, mode.as_deref() == Some("C"))
         }
         Some("F") | Some("WP") | Some("CP") => {
             let poly: Vec<Vec2> =

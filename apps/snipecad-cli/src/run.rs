@@ -1,7 +1,11 @@
 use super::args::{Background, CmdStep, Drawing, RunArgs, Step};
 use super::error::{CliError, Result};
 use super::open;
-use super::output::{Streams, export, export_framed, export_window, model_views, undrawn_message};
+use super::output::{Streams, empty_model_layouts_message, export, export_framed, export_window, model_views, undrawn_message};
+use super::template::{
+    self, BindingSpec, Budget, BudgetExceeded, FileCmd, LAST_HANDLE, LoadError, MAX_RESOLVED_BYTES, ResolvedValue, handle_group_json_len,
+    handle_json_len, string_len, value_len,
+};
 use snipecad_engine::Session;
 use snipecad_engine::doc::Handle;
 use serde_json::Value;
@@ -154,8 +158,7 @@ pub(crate) fn returned_handle(s: &Session, r: &Value) -> Option<Handle> {
 }
 
 /// The active drawing's identity ([`snipecad_engine::DocState::uid`]): a handle is only meaningful
-/// in the drawing it came from, and `new`, `open`, `document.switch` and `close` can make another
-/// drawing current.
+/// in the drawing it came from.
 fn active_drawing(s: &Session) -> Option<u64> {
     s.docs.get(s.active).map(|st| st.uid)
 }

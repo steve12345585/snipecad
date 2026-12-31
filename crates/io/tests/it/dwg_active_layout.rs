@@ -25,12 +25,12 @@ fn three_sheets() -> Drawing {
 /// The layout the DWG marks active: the one whose block the header names as paper space.
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 fn dwg_active_layout(dwg: &[u8]) -> String {
-    let doc = acadrust::DwgReader::from_stream(Cursor::new(dwg.to_vec())).read().unwrap();
+    let doc = snipe_acadrust::DwgReader::from_stream(Cursor::new(dwg.to_vec())).read().unwrap();
     let ps = doc.header.paper_space_block_handle;
     doc.objects
         .iter()
         .find_map(|(_, o)| match o {
-            acadrust::objects::ObjectType::Layout(l) if l.block_record == ps => Some(l.name.clone()),
+            snipe_acadrust::objects::ObjectType::Layout(l) if l.block_record == ps => Some(l.name.clone()),
             _ => None,
         })
         .unwrap()

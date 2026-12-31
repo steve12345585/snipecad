@@ -1,7 +1,7 @@
 //! Snap queries through the same rectangular layout viewports that the renderer displays.
 
 use snipecad_doc::{Drawing, EntityKind, Handle, Space, Viewport};
-use snipecad_geom::{Bounds2, Vec2};
+use snipecad_geom::{Bounds2, Mat3, Vec2};
 use serde::Serialize;
 
 use super::{Deferred, SnapCurve, SnapHit};

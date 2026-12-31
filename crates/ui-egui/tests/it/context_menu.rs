@@ -81,8 +81,9 @@ fn a_clipboard_picture_asks_for_a_point_in_any_drawing() {
     // The app sets this at start; the tests of this crate don't start it.
     snipecad_engine::cmd::file::set_image_decoder(|b| snipecad_io::raster::decode(b).map_err(|e| e.to_string()));
     let ctx = egui::Context::default();
-    let frame = |app: &mut CadApp, events: Vec<egui::Event>| {
-        ctx.begin_pass(egui::RawInput { events, ..Default::default() });
+    let picture = || egui::Event::PasteImage(std::sync::Arc::new(egui::ColorImage::filled([4, 2], egui::Color32::RED)));
+    let frame = |app: &mut CadApp| {
+        ctx.begin_pass(egui::RawInput { events: vec![picture()], ..Default::default() });
         snipecad_ui_egui::menus::shortcuts(app, &ctx);
         ctx.end_pass().textures_delta.clear();
     };

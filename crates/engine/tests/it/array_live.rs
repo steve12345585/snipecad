@@ -1,7 +1,7 @@
 //! The live array parameters ([`snipecad_engine::ArrayLive`]) of a running ARRAYRECT / ARRAYPOLAR:
 //! read and written from the array window, and kept in step with the command line.
 
-use snipecad_engine::doc::{EntityKind, Handle};
+use snipecad_engine::doc::{ArrayKind, ArrayParams, EntityKind, Handle};
 use snipecad_engine::geom::Vec2;
 use snipecad_engine::{ArrayLive, ArrayLiveKind, Input, Session};
 use serde_json::json;

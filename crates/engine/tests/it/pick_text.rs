@@ -3,7 +3,7 @@
 
 use snipecad_engine::Session;
 use snipecad_engine::doc::{EntityKind, Handle, Space};
-use snipecad_engine::geom::{Bounds2, Vec2};
+use snipecad_engine::geom::{Bounds2, PolyVertex, Vec2};
 use snipecad_engine::render;
 use snipecad_engine::select::pick;
 use serde_json::json;

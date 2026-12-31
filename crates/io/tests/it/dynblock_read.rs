@@ -115,27 +115,27 @@ fn with_scale_action() -> String {
         .replacen("0 BLOCKLOOKUPPARAMETER\n", &format!("{action}0 BLOCKLOOKUPPARAMETER\n"), 1)
 }
 
-/// A scale action goes through SnipeCAD's own DWG save (the bridge DXF, then acadrust) whole:
+/// A scale action goes through CADCraft's own DWG save (the bridge DXF, then acadrust) whole:
 /// the DWG holds it with its connections, and it reads back as the same action. AutoCAD refused
 /// such DWGs while acadrust left out the byte after its connections (craft-dwg's
 /// `scale_actions_keep_the_byte_autocad_reads_after_their_connections` covers the byte).
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn a_scale_action_survives_a_dwg_save() {
-    use acadrust::objects::{DynamicBlockData, DynamicBlockObject, ObjectType};
+    use snipe_acadrust::objects::{DynamicBlockData, DynamicBlockObject, ObjectType};
     snipecad_io::dwg_worker::allow_in_process();
     let d = read_dxf(dxf(&with_scale_action()).as_bytes()).unwrap();
     let before = dynamic_block(&d, "Door").unwrap();
     assert!(before.actions.iter().any(|a| a.node == 7 && matches!(a.kind, ActionKind::Scale { .. })), "{:?}", before.actions);
     let dwg = snipecad_io::write(&d, "x.dwg").unwrap();
 
-    let doc = acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
+    let doc = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(&dwg)).read().unwrap();
     let scale = doc.objects.values().find_map(|o| match o {
         ObjectType::DynamicBlock(DynamicBlockObject { data: DynamicBlockData::ScaleAction(s), .. }) => Some(s.clone()),
         _ => None,
     });
     let scale = scale.expect("the DWG has no scale action");
-    let names = |c: &[acadrust::objects::BlockConnection]| c.iter().map(|c| (c.code, c.name.clone())).collect::<Vec<_>>();
+    let names = |c: &[snipe_acadrust::objects::BlockConnection]| c.iter().map(|c| (c.code, c.name.clone())).collect::<Vec<_>>();
     assert_eq!(names(&scale.connections), [(2, "Scale".to_string()), (2, "XScale".into()), (2, "YScale".into())]);
     assert_eq!(names(&scale.action.connections), [(2, "UpdatedBaseX".to_string()), (2, "UpdatedBaseY".into())]);
     assert_eq!(scale.dwg_tail_byte, 0);

@@ -3,7 +3,7 @@
 //! of answering as if it had been transformed (#3945).
 
 use snipecad_engine::Session;
-use snipecad_engine::doc::{Common, Drawing, EntityKind, RawTag, Space, Unknown};
+use snipecad_engine::doc::{Common, Drawing, EntityKind, Handle, RawTag, Space, Unknown};
 use serde_json::{Value, json};
 
 /// A drawing with a line and a 3DSOLID kept as tags; their handles.

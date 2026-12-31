@@ -3,7 +3,7 @@
 //! `ACAD_MLINESTYLE` dictionary, as the DXF Reference describes. Foreign files read the same way,
 //! and hostile ones don't panic.
 
-use snipecad_color::Color;
+use snipecad_color::{Color, Rgb};
 use snipecad_doc::{Common, Drawing, EntityKind, MLine, MLineCaps, MLineCut, MLineElement, MLineJust, MLineStyle, Space};
 use snipecad_geom::Vec2;
 use craft_dxf::{Tag, records, sections};

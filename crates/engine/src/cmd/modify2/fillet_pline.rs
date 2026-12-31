@@ -4,6 +4,8 @@
 //! polyline opens at its first vertex, as in AutoCAD; an arc segment joins at radius 0 where the
 //! other object crosses it.
 
+use std::collections::HashMap;
+
 use snipecad_doc::{EntityKind, Handle, LwPolyline};
 use snipecad_geom::{Circle, Line, PolyVertex, Polyline, Segment, Vec2, arc_to_bulge, bulge_to_arc, line_circle, line_line_infinite};
 

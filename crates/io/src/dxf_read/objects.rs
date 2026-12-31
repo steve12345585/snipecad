@@ -192,7 +192,7 @@ impl<'a> Objects<'a> {
         out
     }
 
-    /// The text of the SnipeCAD XRECORD stored under `key` in a dictionary (its 1/3 strings).
+    /// The text of the CADCraft XRECORD stored under `key` in a dictionary (its 1/3 strings).
     pub(super) fn xrecord_text(&self, key: &str) -> Option<String> {
         let h = self.names.iter().find(|(_, n)| n.as_str() == key).map(|(h, _)| h)?;
         let tags = self.xrecords.get(h)?;
@@ -206,7 +206,13 @@ impl<'a> Objects<'a> {
         Some(text)
     }
 
-    /// Model space's UCS name ($UCSNAME, or SnipeCAD's copy when the file lost it, as through
+    /// The handles in the 340 groups of the XRECORD under `key`.
+    pub(super) fn xrecord_pointers(&self, key: &str) -> HashSet<Handle> {
+        let tags = self.names.iter().find(|(_, n)| n.as_str() == key).and_then(|(h, _)| self.xrecords.get(h).copied()).unwrap_or(&[]);
+        tags.iter().filter(|t| t.code == 340).filter_map(|t| Handle::parse_hex(t.str().trim())).collect()
+    }
+
+    /// Model space's UCS name ($UCSNAME, or CADCraft's copy when the file lost it, as through
     /// DWG): kept only while the current UCS is still exactly that named UCS, else unnamed.
     fn apply_ucs_name(&self, d: &mut Drawing) {
         let header_name = d.header.str("UCSNAME", "").trim().to_string();
@@ -271,9 +277,10 @@ impl<'a> Objects<'a> {
             let name = self.names.get(sh).cloned();
             // A table from another writer has no scale of its own: its text height is its
             // style's, so every cell style height applies as it is.
-            let height = {
-                let style = name.as_deref().unwrap_or("Standard");
-                d.table_styles.by_name(style).map_or(snipecad_doc::TableStyle::default().text_height, |s| s.text_height)
+            let (height, title, header) = {
+                let default = snipecad_doc::TableStyle::default();
+                let style = d.table_styles.by_name(name.as_deref().unwrap_or("Standard")).unwrap_or(&default);
+                (style.text_height, style.title, style.header)
             };
             let suppressed = (off.0.unwrap_or(!title), off.1.unwrap_or(!header));
             let rows = contents.get(h).map(|tags| crate::dxf_table::content_row_styles(tags)).unwrap_or_default();
@@ -467,7 +474,7 @@ impl<'a> Objects<'a> {
             d.parametric = p;
         }
         // The annotation scale list (a metric drawing without one gets the metric defaults),
-        // then SnipeCAD's annotative scaling record.
+        // then CADCraft's annotative scaling record.
         if !self.scales.is_empty() {
             d.scales = self.scales.clone();
         } else if d.header.i64("MEASUREMENT", 0) == 1 {
@@ -476,7 +483,7 @@ impl<'a> Objects<'a> {
         if let Some(p) = self.xrecord_text(crate::dxf_ext::ANNOTATION_KEY).and_then(|t| crate::dxf_ext::parse_anno(&t)) {
             crate::dxf_ext::apply_anno(d, p);
         }
-        // Saved layer states: AutoCAD's, then those of SnipeCAD's own record (a file of an
+        // Saved layer states: AutoCAD's, then those of CADCraft's own record (a file of an
         // earlier version keeps them all there) that AutoCAD's doesn't hold.
         let mut states = self.acad_layer_states(d, rx);
         if let Some(own) = self.xrecord_text(crate::dxf_ext::LAYER_STATES_KEY).and_then(|t| crate::dxf_ext::parse_layer_states(&t)) {
@@ -502,7 +509,7 @@ impl<'a> Objects<'a> {
         }
         self.apply_layout_ucss(d, rx);
         self.apply_groups(d);
-        // Standard associativity, for dimensions without SnipeCAD's exact links.
+        // Standard associativity, for dimensions without CADCraft's exact links.
         for tags in &self.dimassocs {
             dimassoc(d, tags);
         }
@@ -543,7 +550,7 @@ fn owner(tags: &[Tag]) -> Option<String> {
 }
 
 /// Page setup from a LAYOUT object's AcDbPlotSettings fields (sizes and margins in mm), and its
-/// SnipeCAD xdata in the record's `tags`.
+/// CADCraft xdata in the record's `tags`.
 pub(super) fn page_setup(t: &T, tags: &[Tag]) -> PageSetup {
     let mut p = PageSetup::default();
     let mm = |code: i32, d: f64| {
@@ -556,9 +563,9 @@ pub(super) fn page_setup(t: &T, tags: &[Tag]) -> PageSetup {
         p.height_mm = w.max(h);
     }
     p.margins_mm = [mm(40, p.margins_mm[0]), mm(41, p.margins_mm[1]), mm(42, p.margins_mm[2]), mm(43, p.margins_mm[3])];
-    // SnipeCAD's paper units come first (PSUNITS xdata: 0 inches, 1 millimetres, 2 follows
+    // CADCraft's paper units come first (PSUNITS xdata: 0 inches, 1 millimetres, 2 follows
     // MEASUREMENT), because plot paper units 0 cannot tell an explicit inch layout from an unset
-    // one: earlier SnipeCAD versions wrote 0 for every layout, so 0 alone is left to MEASUREMENT.
+    // one: earlier CADCraft versions wrote 0 for every layout, so 0 alone is left to MEASUREMENT.
     // Plot paper units 1 is millimetres (#3249).
     let units = crate::dxf_ext::xdata_list(crate::dxf_ext::xdata(tags, crate::dxf_ext::APP), "PSUNITS");
     p.paper_mm = match units.iter().find(|t| t.code == 1070).map(|t| t.i64()) {
@@ -633,7 +640,7 @@ pub(super) fn page_setup(t: &T, tags: &[Tag]) -> PageSetup {
     p
 }
 
-/// A layout's saved paper-space view (centre, height) from SnipeCAD xdata.
+/// A layout's saved paper-space view (centre, height) from CADCraft xdata.
 fn layout_view(tags: &[Tag]) -> Option<(Vec2, f64)> {
     let list = crate::dxf_ext::xdata_list(crate::dxf_ext::xdata(tags, crate::dxf_ext::APP), "PSVIEW");
     let g = |c: i32| list.iter().find(|t| t.code == c).map(Tag::f64).filter(|v| v.is_finite());
@@ -646,7 +653,7 @@ mod tests {
 
     /// A file from another writer with one record of each kind [`Objects`] keeps until the drawing
     /// is built: a LINE, a linear DIMENSION whose DIMASSOC ties its first point to the line's
-    /// start, and, named in the root dictionary, SnipeCAD's current multileader style record (an
+    /// start, and, named in the root dictionary, CADCraft's current multileader style record (an
     /// XRECORD), a table style, a multileader style and a group holding the line.
     const DXF: &str = "0\nSECTION\n2\nENTITIES\n\
         0\nLINE\n5\n1F\n8\n0\n10\n0\n20\n0\n30\n0\n11\n10\n21\n0\n31\n0\n\

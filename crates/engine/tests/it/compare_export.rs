@@ -7,7 +7,7 @@ use std::sync::Arc;
 use snipecad_engine::Session;
 use snipecad_engine::doc::color::{Color, Rgb};
 use snipecad_engine::doc::geom::Vec3;
-use snipecad_engine::doc::{Block, CellStyle, Common, Drawing, Entity, EntityKind, Handle, Insert, Layer, MLeader, Space};
+use snipecad_engine::doc::{Block, CellStyle, Circle, Common, Drawing, Entity, EntityKind, Handle, Insert, Layer, MLeader, RawTag, Space, xdata_of};
 use serde_json::json;
 
 fn insert(block: &str) -> Insert {
@@ -405,7 +405,6 @@ fn a_named_block_whose_dimension_draws_another_block_shows_the_other_definition(
 
 #[test]
 fn a_named_block_whose_dimension_block_has_another_generated_name_keeps_this_drawings_definition() {
-    use snipecad_engine::doc::{DimKind, Dimension};
     // PART holds the same dimension in both drawings; the block it draws holds the same line but
     // is named `*D1` here and `*D3` in the other drawing.
     let blocks = |drawn_name: &str, first: u64| {

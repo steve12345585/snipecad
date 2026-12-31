@@ -8,7 +8,59 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
-use snipecad_doc::Drawing;
+use snipecad_doc::foreign::{Foreign, ForeignKey, is_handle_group};
+use snipecad_doc::{Drawing, Handle};
+
+/// The names the copied source blocks take, found as `Drawing::block` finds a block: a reference
+/// may spell a name differently from its definition.
+#[derive(Default)]
+pub(crate) struct Renames {
+    pub(crate) exact: BTreeMap<String, String>,
+    upper: BTreeMap<String, String>,
+}
+
+impl Renames {
+    pub(crate) fn new(exact: BTreeMap<String, String>) -> Self {
+        let mut upper = BTreeMap::new();
+        for (from, to) in &exact {
+            upper.entry(from.to_ascii_uppercase()).or_insert_with(|| to.clone());
+        }
+        Renames { exact, upper }
+    }
+
+    pub(crate) fn get(&self, name: &str) -> Option<&String> {
+        self.exact.get(name).or_else(|| self.upper.get(&name.to_ascii_uppercase()))
+    }
+
+    /// For the command line: each block that got a free name because the source has another one
+    /// whose name differs only in case ([`block_renames`]), with that name in `d`.
+    pub(crate) fn case_notes(&self, d: &Drawing) -> Vec<String> {
+        const MAX_NOTES: usize = 20;
+        let mut spellings: HashMap<String, usize> = HashMap::new();
+        for from in self.exact.keys() {
+            *spellings.entry(from.to_ascii_uppercase()).or_default() += 1;
+        }
+        let renamed = |from: &str, to: &str| {
+            !from.starts_with('*') && !from.eq_ignore_ascii_case(to) && spellings.get(&from.to_ascii_uppercase()).is_some_and(|n| *n > 1)
+        };
+        let mut all = self.exact.iter().filter(|(from, to)| renamed(from, to) && d.blocks.contains_key(*to));
+        let mut notes: Vec<String> = all
+            .by_ref()
+            .take(MAX_NOTES)
+            .map(|(from, to)| format!("Block \"{from}\" was renamed \"{to}\": another block's name differs from it only in case."))
+            .collect();
+        let more = all.count();
+        if more > 0 {
+            notes.push(format!("Blocks renamed for the same reason, not listed: {more}."));
+        }
+        notes
+    }
+
+    /// A case-insensitive destination match can belong to another source definition.
+    pub(crate) fn copied_definition(&self, source: &Drawing, name: &str) -> bool {
+        source.block(name).is_some_and(|block| self.exact.contains_key(&block.name))
+    }
+}
 
 /// Add the entries of `theirs` whose names `ours` lacks (compared without letter case; a name that
 /// exists keeps `ours`' definition). Returns how many were added.

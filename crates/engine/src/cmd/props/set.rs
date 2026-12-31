@@ -5,8 +5,8 @@ use std::collections::{BTreeSet, HashMap};
 
 use snipecad_color::Color;
 use snipecad_doc::{
-    AnnoScale, Arc, Circle, DimStyle, Dimension, Drawing, Entity, EntityKind, HAlign, Handle, Hatch, Insert, Line, Lineweight, MText, Text,
-    Transparency, VAlign,
+    AnnoScale, Arc, Attrib, Circle, DimStyle, Dimension, Drawing, Entity, EntityKind, HAlign, Handle, Hatch, Image, Insert, Line, Lineweight, MText,
+    Polyline3d, Text, Transparency, VAlign, Viewport,
 };
 use snipecad_geom::{Vec2, Vec3};
 use serde_json::{Value, json};
@@ -161,13 +161,19 @@ impl Prepared {
                     let width_factor = num("widthFactor").filter(|x| *x > 0.0).unwrap_or(t.width_factor);
                     let oblique = num("oblique").filter(|x| x.abs() <= 85.0).map_or(t.oblique, f64::to_radians);
                     let rotation = num("rotation").map_or(t.rotation, f64::to_radians);
-                    let font = snipecad_fonts::TextFont::resolve(&d.text_style(style).cloned().unwrap_or_default().font);
-                    let w = snipecad_fonts::text_width(&font, value, height, width_factor);
+                    let w = crate::cmd::draw::styled_width(d.text_style(style), &value, height, width_factor, oblique);
                     let w = if w.is_finite() && w > 1e-9 { w } else { height.max(1e-9) };
                     out.ends.insert(*h, Vec2::polar(t.justify_point(), w, rotation));
                 }
                 EntityKind::Dimension(dm) if moves_text => {
-                    out.text_pos.insert(*h, snipecad_render::dimension_in(d, dm).text_pos);
+                    // Where Properties shows the text: in paper space a negative DIMLFAC scales it.
+                    let paper = d.space_of(*h).is_some_and(|s| s.is_paper());
+                    out.text_pos.insert(*h, snipecad_render::dimension_in_space(d, dm, paper).text_pos);
+                }
+                EntityKind::MLeader(m) if sets_dogleg && !m.leaders.is_empty() => {
+                    if let Some(b) = &m.block {
+                        out.mleader_block_x.insert(*h, mleader_block_anchor_x(d, m, b));
+                    }
                 }
                 _ => {}
             }
@@ -469,6 +475,12 @@ pub(super) fn run_set(s: &mut Session, p: &Value) -> Result<Value> {
             }
             let mut after = e.common.xdata.clone();
             super::xdata::apply(&mut after, changes);
+            if crate::cmd::hatch::changes_record(e, &after) {
+                return Err(bad(
+                    "properties.set",
+                    format!("{}: the frozen layers a hatch is traced without are kept by CADCraft and can't be set as raw data", h.hex()),
+                ));
+            }
             if after.len() > snipecad_doc::MAX_XDATA_GROUPS {
                 return Err(bad("properties.set", format!("{}: xdata would exceed {} groups", h.hex(), snipecad_doc::MAX_XDATA_GROUPS)));
             }
@@ -615,8 +627,119 @@ pub(super) fn run_set(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(left_out.result(changed, &ignored))
 }
 
-/// A multileader's text: its contents (#1081) and height.
-fn mleader<'c>(m: &mut snipecad_doc::MLeader, c: &'c Call<'_>, used: &mut Used<'c>) {
+/// A layout viewport's lock and scale (paper units per model unit, or a ratio such as "1:50").
+/// The sheet's own viewport has neither.
+fn viewport(v: &mut Viewport, c: &Call<'_>, used: &mut Used<'_>) {
+    if v.is_sheet() {
+        return;
+    }
+    if let Some(locked) = c.p.get("locked").and_then(Value::as_bool) {
+        v.locked = locked;
+        used.insert("locked");
+    }
+    if let Some(vh) = c.viewport_scale.and_then(|scale| view_height_at(v, scale)) {
+        v.view_height = vh;
+        used.insert("scale");
+    }
+}
+
+/// A 3D polyline's closing side, and the coordinates of its vertex number `vertex`, counted from 0
+/// as `vertexedit` counts them (#4005). A coordinate not given stays exactly as it is stored.
+fn polyline3d(pl: &mut Polyline3d, c: &Call<'_>, used: &mut Used<'_>) {
+    if let Some(closed) = c.p.get("closed").and_then(Value::as_bool) {
+        pl.closed = closed;
+        used.insert("closed");
+    }
+    let index = c.p.get("vertex").and_then(Value::as_u64).and_then(|i| usize::try_from(i).ok());
+    let Some(v) = index.and_then(|i| pl.points.get_mut(i)) else { return };
+    for (key, at) in [("vertexX", &mut v.x), ("vertexY", &mut v.y), ("vertexZ", &mut v.z)] {
+        if let Some(x) = c.num(key) {
+            *at = x;
+            used.insert(key);
+            used.insert("vertex");
+        }
+    }
+}
+
+/// Extents centre of a multileader's block reference, preferring its block geometry alone (as
+/// `mleader_content::apply` centres it) and falling back to the full bounds when geometry is empty.
+fn mleader_block_center(d: &Drawing, b: &Insert) -> Option<Vec2> {
+    let center_of = |ins: Insert| {
+        let probe = Entity { handle: Handle(0), common: Default::default(), kind: EntityKind::Insert(ins) };
+        let bounds = snipecad_doc::entity_bounds(d, &probe, 0);
+        (!bounds.is_empty()).then(|| bounds.center()).filter(|c| c.is_finite())
+    };
+    if !b.attribs.is_empty() { center_of(Insert { attribs: Vec::new(), ..b.clone() }).or_else(|| center_of(b.clone())) } else { center_of(b.clone()) }
+}
+
+/// X coordinate of the block's attachment anchor: its extents centre or its insertion point,
+/// whichever sits closer to a landing end (the attachment mode is not stored on the multileader).
+fn mleader_block_anchor_x(d: &Drawing, m: &snipecad_doc::MLeader, b: &Insert) -> f64 {
+    let ins = b.insert.xy();
+    let Some(ctr) = mleader_block_center(d, b) else {
+        return ins.x;
+    };
+    let land = m.landing.xy();
+    let pos = land + Vec2::new(m.dogleg, 0.0);
+    let neg = land + Vec2::new(-m.dogleg, 0.0);
+    let end_dist = |pt: Vec2| pt.dist(pos).min(pt.dist(neg));
+    let d_ins = end_dist(ins);
+    let d_ctr = end_dist(ctr);
+    if d_ctr + 1e-9 < d_ins {
+        return ctr.x;
+    }
+    if d_ins + 1e-9 < d_ctr {
+        return ins.x;
+    }
+    // Tie (e.g. a symmetric block, or one whose insertion point and centre land on opposite
+    // dogleg ends): prefer whichever sits closer to the leader-inferred landing end.
+    let leader_end = if m.leaders.first().and_then(|l| l.first()).is_some_and(|a| a.x > land.x) { neg } else { pos };
+    if ctr.dist(leader_end) + 1e-9 < ins.dist(leader_end) { ctr.x } else { ins.x }
+}
+
+/// Side the multileader's landing runs toward (`+1.0` or `-1.0`): the side of the landing that
+/// `content_x` lies on, falling back to the leader direction when it sits on the landing. For text
+/// this is the side `draw_mleader` draws; for a block the caller passes its attachment anchor X,
+/// which can differ from the insertion X `draw_mleader` uses.
+fn dogleg_dir(m: &snipecad_doc::MLeader, content_x: f64) -> f64 {
+    let dx = content_x - m.landing.x;
+    let left = dx < -1e-12 || (dx <= 1e-12 && m.leaders.first().and_then(|l| l.first()).is_some_and(|a| a.x > m.landing.x));
+    if left { -1.0 } else { 1.0 }
+}
+
+/// A multileader's landing (dogleg) length and arrowhead size (#3134), zero for none, and its
+/// text: its contents (#1081), style and height.
+fn mleader<'c>(m: &mut snipecad_doc::MLeader, c: &'c Call<'_>, h: Handle, used: &mut Used<'c>) {
+    // The attached text and block move with the landing's end. A length whose move would overflow
+    // is not applied, so it is reported as ignored rather than leaving the content behind.
+    // A stored length that is not finite gives no delta to move by: the content stays put.
+    if let Some(x) = c.num("dogleg").filter(|x| *x >= 0.0) {
+        let delta = x - m.dogleg;
+        let moves = delta.is_finite() && delta != 0.0;
+        let text_x = m.text.as_ref().filter(|_| moves).map(|t| t.insert.x + delta * dogleg_dir(m, t.insert.x));
+        let block_shift = m.block.as_ref().filter(|_| moves && !m.leaders.is_empty()).map(|b| {
+            let anchor_x = c.prep.mleader_block_x.get(&h).copied().unwrap_or(b.insert.x);
+            (b.insert.x, delta * dogleg_dir(m, anchor_x))
+        });
+        if text_x.is_none_or(f64::is_finite) && block_shift.is_none_or(|(bx, shift)| (bx + shift).is_finite()) {
+            if let (Some(t), Some(tx)) = (&mut m.text, text_x) {
+                t.insert.x = tx;
+            }
+            if let (Some(b), Some((_, shift))) = (&mut m.block, block_shift) {
+                let mut k = EntityKind::Insert(b.clone());
+                k.transform(&snipecad_geom::Mat3::translate(Vec2::new(shift, 0.0)));
+                if let EntityKind::Insert(nb) = k {
+                    *b = nb;
+                }
+            }
+            m.dogleg = x;
+            used.insert("dogleg");
+        }
+    }
+    if let Some(x) = c.num("arrowSize").filter(|x| *x >= 0.0) {
+        m.arrow_size = x;
+        used.insert("arrowSize");
+    }
     let Some(t) = &mut m.text else { return };
     if let Some(v) = str_param(c.p, "text") {
         t.contents = v.replace('\n', "\\P");

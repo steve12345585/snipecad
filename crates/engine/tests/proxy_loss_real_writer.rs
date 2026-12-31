@@ -23,6 +23,7 @@ fn install() {
     });
     set_proxies_lost(snipecad_io::proxies_lost);
     snipecad_engine::cmd::file::set_dwg_compat_lost(snipecad_io::dwg_compat_lost);
+    snipecad_engine::cmd::file::set_dxf_compat_lost(snipecad_io::dxf_compat_lost);
     snipecad_engine::cmd::file::set_dwg_notes(snipecad_io::dwg_notes);
 }
 
@@ -107,8 +108,11 @@ fn legacy_visualstyles_are_reported_where_the_file_leaves_them_out() {
     let drawing = snipecad_io::read_dxf(source.as_bytes()).unwrap();
     let mut session = Session::empty();
     session.open_drawing(drawing, "styles.dxf", None);
+    // The drawing is read as R2007, so a DWG save of it counts the omitted style.
     assert_eq!(snipecad_engine::cmd::file::loss_on_save(&session, "styles.dwg").get("VISUALSTYLE"), Some(&1));
-    for (format, version) in [("dwg", 2007), ("dwg", 2013), ("dxf", 2007)] {
+    assert!(snipecad_engine::cmd::file::loss_on_save(&session, "styles.dxf").is_empty());
+    let saves = [("dwg", 2007, true), ("dwg", 2013, false), ("dxf", 2007, false), ("dxf", 2010, false), ("dxf", 2013, true), ("dxf", 2018, true)];
+    for (format, version, lost) in saves {
         let start = session.log.len();
         let result = session.execute("document.bytes", &json!({"format": format, "version": version})).unwrap();
         if lost {

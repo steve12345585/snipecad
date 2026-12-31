@@ -8,7 +8,9 @@ use std::sync::Arc;
 use snipecad_engine::doc::Handle;
 use snipecad_engine::geom::{Bounds2, Vec2};
 use snipecad_engine::render::{DPrim, DisplayList, Kind};
-use snipecad_ui_egui::gpu::{self, CanvasCallback, GpuFaults, LAYER_HIGHLIGHT, LAYER_MASK, LAYER_VIEWPORT, MeshSlot, Stencil};
+use snipecad_ui_egui::gpu::{
+    self, CanvasCallback, GpuFaults, LAYER_DRAWING, LAYER_HIGHLIGHT, LAYER_MASK, LAYER_VIEWPORT, MeshSlot, Stencil, Weights,
+};
 use egui_wgpu::wgpu;
 use egui_wgpu::{CallbackTrait, ScreenDescriptor};
 
@@ -36,8 +38,19 @@ fn fan(outline: &[Vec2]) -> DisplayList {
 /// A callback drawing `list` on `layer`, one world unit per pixel, world (32, 32) at the centre.
 fn callback(list: &DisplayList, layer: usize, key: u64, stencil: Stencil) -> CanvasCallback {
     let slot: MeshSlot = Arc::default();
-    *slot.lock().unwrap() = Some(gpu::build_mesh(list, Vec2::ZERO, snipecad_color::Rgb(255, 255, 255), false));
-    CanvasCallback { key, slot, offset: [-32.0, -32.0], scale: 1.0, center: [32.0, 32.0], layer, xform: gpu::IDENTITY_XFORM, dash: 0.0, stencil }
+    *slot.lock().unwrap() = Some(gpu::build_mesh(list, Vec2::ZERO, snipecad_color::Rgb(255, 255, 255), Weights::Off));
+    CanvasCallback {
+        key,
+        slot,
+        offset: [-32.0, -32.0],
+        scale: 1.0,
+        center: [32.0, 32.0],
+        layer,
+        xform: gpu::IDENTITY_XFORM,
+        dash: 0.0,
+        points_per_mm: 0.0,
+        stencil,
+    }
 }
 
 /// Render the callbacks in order into a white target with a cleared stencil buffer; returns

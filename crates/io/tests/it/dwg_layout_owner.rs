@@ -25,13 +25,13 @@ fn entities_of_a_second_layout_are_owned_by_its_block() {
     let dwg = write_with(&d, "case.dwg", &SaveOptions { version: Some(Version::R2018), binary: false }).unwrap();
 
     // As written: entity mode and owner of each entity.
-    let doc = acadrust::DwgReader::from_stream(Cursor::new(dwg.clone())).read().unwrap();
-    let block_of = |h: acadrust::Handle| doc.block_records.iter().find(|b| b.handle == h).map(|b| b.name.to_ascii_uppercase());
+    let doc = snipe_acadrust::DwgReader::from_stream(Cursor::new(dwg.clone())).read().unwrap();
+    let block_of = |h: snipe_acadrust::Handle| doc.block_records.iter().find(|b| b.handle == h).map(|b| b.name.to_ascii_uppercase());
     let sheet_a = doc
         .objects
         .iter()
         .find_map(|(_, o)| match o {
-            acadrust::objects::ObjectType::Layout(l) if l.name == "SHEET_A" => Some(l.block_record),
+            snipe_acadrust::objects::ObjectType::Layout(l) if l.name == "SHEET_A" => Some(l.block_record),
             _ => None,
         })
         .unwrap();

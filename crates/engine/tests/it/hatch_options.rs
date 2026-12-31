@@ -1,8 +1,8 @@
 //! HATCH and HATCHEDIT options (#451): HPGAPTOL gap tolerance, pattern origin, separate
 //! hatches, island style, linking and unlinking boundaries, recreated boundaries, -HATCHEDIT.
 
-use snipecad_engine::doc::{EntityKind, Handle, Hatch};
-use snipecad_engine::geom::Vec2;
+use snipecad_engine::doc::{Common, EntityKind, Handle, Hatch, Line, Space};
+use snipecad_engine::geom::{Vec2, Vec3};
 use snipecad_engine::{Input, Session};
 use serde_json::{Value, json};
 

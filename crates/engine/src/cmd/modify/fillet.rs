@@ -659,7 +659,7 @@ fn unbounded_after_fillet(s: &mut Session, h: Handle, was: &EntityKind) -> Resul
         _ => return Ok(()),
     };
     let ray = snipecad_doc::RayLine { base: v3(t), dir: v3((kept - t).normalized()) };
-    doc.modify_entity(h, |e| e.kind = EntityKind::Ray(ray))?;
+    doc.modify_entity(h, |e| e.kind = inherit(was, EntityKind::Ray(ray)))?;
     Ok(())
 }
 

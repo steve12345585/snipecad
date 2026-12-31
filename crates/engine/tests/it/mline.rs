@@ -1,7 +1,7 @@
 //! Multilines (#510): the MLINE entity with its style's elements, MLSTYLE, MLEDIT, and the
 //! edits, grips, snaps, selection and rendering every object gets.
 
-use snipecad_doc::{EntityKind, Handle, MLine, Space};
+use snipecad_doc::{EntityKind, Handle, MLine, MLineStyle, Space};
 use snipecad_engine::Session;
 use snipecad_engine::snap::{self, mode};
 use snipecad_geom::Vec2;

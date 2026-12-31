@@ -25,7 +25,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use snipecad_doc::foreign::{Foreign, ForeignObject};
-use snipecad_doc::{ClipBoundary, Drawing, EntityKind, Handle, MAX_CLIP_VERTICES, RawTag};
+use snipecad_doc::{ClipBoundary, Drawing, EntityKind, HANDLE_LIMIT, Handle, MAX_CLIP_VERTICES, RawTag};
 use snipecad_geom::{Mat3, Vec2};
 
 /// The filter's extension-dictionary entry of the reference app's inverted-clip record.

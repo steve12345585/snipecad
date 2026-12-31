@@ -1,5 +1,6 @@
 //! TOLERANCE: geometric tolerances (feature control frames) and their explosion.
 
+use snipecad_color::Color;
 use snipecad_doc::{Drawing, Entity, EntityKind, GdtDatum, GdtFrame, GdtLine, GdtPrim, GdtSymbol, GdtTol, Handle, MAX_FRAME_CHARS, Tolerance};
 use snipecad_geom::{PolyVertex, Vec2};
 use serde_json::{Value, json};
@@ -293,31 +294,37 @@ pub(crate) fn explode(d: &Drawing, e: &Entity, t: &Tolerance) -> Vec<Entity> {
                 pts if pts.len() > 2 => v.push(mk(color, lwpoly(pts.iter().map(|q| PolyVertex::new(*q)).collect(), false))),
                 _ => {}
             },
-            GdtPrim::Circle { center, radius } => v.push(mk(super::helpers::circle(*center, *radius))),
-            GdtPrim::Arc { center, radius, start, end } => v.push(mk(EntityKind::Arc(snipecad_doc::Arc {
-                center: v3(*center),
-                radius: *radius,
-                start: snipecad_geom::norm_angle(*start),
-                end: snipecad_geom::norm_angle(*end),
-            }))),
-            GdtPrim::Fill([a, b, c]) => v.push(mk(EntityKind::Solid(snipecad_doc::Solid { corners: [v3(*a), v3(*b), v3(*c), v3(*c)] }))),
+            GdtPrim::Circle { center, radius } => v.push(mk(color, super::helpers::circle(*center, *radius))),
+            GdtPrim::Arc { center, radius, start, end } => v.push(mk(
+                color,
+                EntityKind::Arc(snipecad_doc::Arc {
+                    center: v3(*center),
+                    radius: *radius,
+                    start: snipecad_geom::norm_angle(*start),
+                    end: snipecad_geom::norm_angle(*end),
+                }),
+            )),
+            GdtPrim::Fill([a, b, c]) => v.push(mk(color, EntityKind::Solid(snipecad_doc::Solid { corners: [v3(*a), v3(*b), v3(*c), v3(*c)] }))),
         }
     }
     for tx in &g.texts {
-        v.push(mk(EntityKind::Text(snipecad_doc::Text {
-            insert: v3(tx.pos),
-            align_pt: None,
-            height: tx.height,
-            value: tx.value.clone(),
-            rotation: tx.rotation,
-            width_factor: wf,
-            oblique: 0.0,
-            style: st.text_style.clone(),
-            halign: Default::default(),
-            valign: Default::default(),
-            backwards: false,
-            upside_down: false,
-        })));
+        v.push(mk(
+            st.text_color,
+            EntityKind::Text(snipecad_doc::Text {
+                insert: v3(tx.pos),
+                align_pt: None,
+                height: tx.height,
+                value: tx.value.clone(),
+                rotation: tx.rotation,
+                width_factor: wf,
+                oblique: 0.0,
+                style: st.text_style.clone(),
+                halign: Default::default(),
+                valign: Default::default(),
+                backwards: false,
+                upside_down: false,
+            }),
+        ));
     }
     v
 }

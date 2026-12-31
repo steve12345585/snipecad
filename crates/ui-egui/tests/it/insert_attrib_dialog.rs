@@ -9,7 +9,7 @@ use snipecad_engine::Session;
 use snipecad_engine::doc::EntityKind;
 use snipecad_engine::geom::Vec2;
 use snipecad_ui_egui::control::ControlRequest;
-use snipecad_ui_egui::{CadApp, Services, dialogs, menus};
+use snipecad_ui_egui::{CadApp, Services, dialogs, i18n, menus};
 use egui::accesskit::Role;
 use egui::{Key, vec2};
 use egui_kittest::Harness;

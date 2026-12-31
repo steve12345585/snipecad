@@ -7,7 +7,7 @@
 use std::collections::{HashSet, VecDeque};
 use std::sync::Arc;
 
-use snipecad_doc::{Drawing, EntityKind, Handle, STANDARD_MLINE_STYLE};
+use snipecad_doc::{Block, Drawing, EntityKind, Handle, STANDARD_MLINE_STYLE};
 use serde_json::{Map, Value, json};
 
 use super::super::qselect::wildcard;
@@ -28,7 +28,7 @@ pub(in crate::cmd) enum Kind {
     TextStyles,
     ZeroLength,
     EmptyText,
-    /// An object type SnipeCAD does not have: nothing to purge.
+    /// An object type CADCraft does not have: nothing to purge.
     Absent,
     All,
 }
@@ -231,7 +231,7 @@ fn is(name: &str, list: &[&str]) -> bool {
 
 /// The linetypes an object names besides its own: its attributes' overrides, its dimension
 /// overrides, and the copy of its style a multiline keeps.
-fn linetypes_inside(e: &snipecad_doc::Entity) -> Vec<String> {
+pub(in crate::cmd) fn linetypes_inside(e: &snipecad_doc::Entity) -> Vec<String> {
     let mut out: Vec<String> = super::object_attribs(e).iter().filter_map(|a| a.props.linetype.clone()).collect();
     match &e.kind {
         EntityKind::Dimension(dm) => out.extend(

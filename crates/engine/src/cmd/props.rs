@@ -454,6 +454,94 @@ fn run_limits(s: &mut Session, p: &Value) -> Result<Value> {
     ok()
 }
 
+/// LIMITS typed or picked: asks for the lower left corner, then the upper right one, each with
+/// the current corner as its default (Enter keeps it).
+#[derive(Default)]
+struct LimitsM {
+    lower: Option<snipecad_geom::Vec2>,
+}
+
+impl LimitsM {
+    /// The current LIMMIN (before the lower corner is given) or LIMMAX (after). A corner a file
+    /// stored as a non-finite number reads as the default, so Enter never keeps it.
+    fn current(&self, s: &Session) -> snipecad_geom::Vec2 {
+        let (name, fallback) = if self.lower.is_none() { ("LIMMIN", (0.0, 0.0)) } else { ("LIMMAX", (12.0, 9.0)) };
+        let stored = s.doc().ok().and_then(|d| d.header.point(name)).map(|p| snipecad_geom::Vec2::new(p.x, p.y));
+        stored.filter(|p| p.is_finite()).unwrap_or(snipecad_geom::Vec2::new(fallback.0, fallback.1))
+    }
+}
+
+impl Interactive for LimitsM {
+    fn name(&self) -> &'static str {
+        "LIMITS"
+    }
+    fn prompt(&self, s: &Session) -> Prompt {
+        // Shown in the UCS typed points are read in, so typing the default gives the corner to the
+        // precision shown (Enter keeps the stored corner exactly).
+        let cur = s.ucs_point(self.current(s));
+        let default = format!("{:.4},{:.4}", cur.x, cur.y);
+        match self.lower {
+            None => Prompt::new("Specify lower left corner", Accept::POINT).kw(&["ON", "OFF"]).default(default),
+            Some(lo) => Prompt::new("Specify upper right corner", Accept::POINT).default(default).corner(lo),
+        }
+    }
+    /// The limits rectangle from the lower left corner to the cursor, once that corner is given.
+    fn preview(&self, _s: &Session, cursor: snipecad_geom::Vec2) -> Vec<EntityKind> {
+        match self.lower {
+            Some(lo) if cursor.is_finite() => {
+                vec![super::helpers::lwpoly(super::helpers::rect_vertices(lo, cursor), true)]
+            }
+            _ => Vec::new(),
+        }
+    }
+    fn input(&mut self, s: &mut Session, i: Input) -> Result<Step> {
+        if s.space().is_paper() {
+            s.echo(LIMITS_PAPER_SPACE);
+            return Ok(Step::Done);
+        }
+        let (p, from_enter) = match i {
+            Input::Cancel => return Ok(Step::Cancel),
+            Input::Point(p) => (p, false),
+            Input::Enter => (self.current(s), true),
+            Input::Keyword(k) if self.lower.is_none() && (k.eq_ignore_ascii_case("ON") || k.eq_ignore_ascii_case("OFF")) => {
+                s.echo("Limits checking (ON/OFF) is not supported.");
+                return Ok(Step::Done);
+            }
+            Input::Text(_) | Input::Keyword(_) => {
+                s.echo("Requires a point.");
+                return Ok(Step::Continue);
+            }
+            _ => return Ok(Step::Continue),
+        };
+        if !(p.x.is_finite() && p.y.is_finite()) {
+            s.echo("Requires a point.");
+            return Ok(Step::Continue);
+        }
+        match self.lower {
+            None => {
+                if from_enter {
+                    // Enter accepts the corner, so relative input next resolves from it (as a
+                    // typed `x,y` already does), with Z 0.
+                    s.set_last_point(p);
+                }
+                self.lower = Some(p);
+                Ok(Step::Continue)
+            }
+            Some(lo) => {
+                if !(p.x > lo.x && p.y > lo.y) {
+                    s.echo("Upper right corner must be above and to the right of lower left corner.");
+                    return Ok(Step::Continue);
+                }
+                if from_enter {
+                    s.set_last_point(p);
+                }
+                run_limits(s, &json!({ "min": [lo.x, lo.y], "max": [p.x, p.y] }))?;
+                Ok(Step::Done)
+            }
+        }
+    }
+}
+
 fn style_json(st: &snipecad_doc::TextStyle, current: &str) -> Value {
     json!({
         "name": st.name,
@@ -545,7 +633,7 @@ fn run_style_current(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// Text style names used by entities (in model, paper spaces and blocks), dimension,
 /// multileader and table styles (their cell styles), and the text of complex linetypes.
-pub(super) fn text_styles_in_use(d: &snipecad_doc::Drawing) -> Vec<String> {
+pub fn text_styles_in_use(d: &snipecad_doc::Drawing) -> Vec<String> {
     let mut out: Vec<String> = d.dim_styles.iter().map(|s| s.text_style.clone()).collect();
     out.extend(d.mleader_styles.iter().map(|s| s.text_style.clone()));
     out.extend(d.table_styles.iter().flat_map(|s| s.cell_styles.iter().map(|c| c.text_style.clone())));
@@ -553,21 +641,7 @@ pub(super) fn text_styles_in_use(d: &snipecad_doc::Drawing) -> Vec<String> {
     let stores = std::iter::once(&d.model).chain(d.layouts.iter().map(|l| &l.entities)).chain(d.blocks.values().map(|b| &b.entities));
     for st in stores {
         for e in st.iter() {
-            out.extend(super::blocks::object_attribs(e).iter().flat_map(attrib_text_styles));
-            match &e.kind {
-                EntityKind::Text(t) => out.push(t.style.clone()),
-                EntityKind::MText(t) => out.push(t.style.clone()),
-                EntityKind::AttDef(a) => out.extend(attrib_text_styles(a)),
-                EntityKind::MLeader(m) => out.extend(m.text.iter().map(|t| t.style.clone())),
-                // A dimension's own text style (a DIMTXSTY override), which a rename follows too.
-                EntityKind::Dimension(dm) => out.extend(
-                    dm.overrides
-                        .iter()
-                        .filter(|(k, _)| snipecad_doc::DimStyle::field_name(k) == Some("textStyle"))
-                        .filter_map(|(_, v)| super::blocks::purge::override_name(v)),
-                ),
-                _ => {}
-            }
+            out.extend(object_text_styles(e));
         }
     }
     out

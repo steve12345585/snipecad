@@ -39,9 +39,10 @@ pub(crate) fn viewport(b: &mut Builder, d: &Drawing, e: &Entity, vp: &snipecad_d
 }
 
 /// Whether a viewport draws anything: id 1 is the paper-space view itself, and a hidden viewport
-/// or one on a frozen layer shows neither its border nor its contents.
-fn viewport_shown(d: &Drawing, e: &Entity, vp: &snipecad_doc::Viewport) -> bool {
-    vp.id != 1 && e.common.visible && !d.is_hidden_object(e.handle) && !d.layer(&e.common.layer).is_some_and(|l| l.frozen)
+/// shows neither its border nor its contents. A viewport whose own layer is frozen still shows
+/// model space (#4610): freezing the viewports' layer is how sheets hide the borders.
+pub(crate) fn viewport_shown(d: &Drawing, e: &Entity, vp: &snipecad_doc::Viewport) -> bool {
+    vp.id != 1 && e.common.visible && !d.is_hidden_object(e.handle)
 }
 
 /// A viewport's rectangle on paper; `None` for an unusable size or centre.
@@ -102,9 +103,10 @@ pub fn viewport_content(d: &Drawing, space: &Space, handle: Handle, area: Bounds
     b.list
 }
 
-/// Model space seen through `vp`, in paper units, appended to `b`'s list clipped to `clip`;
-/// `area` (the clip's bounds on paper) picks the model objects to draw.
-fn contents(b: &mut Builder, d: &Drawing, vp: &snipecad_doc::Viewport, area: Bounds2, clip: &Clip, unit_mm: f64) {
+/// Model space seen through viewport `handle` (`vp`), in paper units, appended to `b`'s list
+/// clipped to `clip`; `area` (the clip's bounds on paper) picks the model objects to draw, and the
+/// objects inside blocks: those that cannot reach it are not built (#1719).
+fn contents(b: &mut Builder, d: &Drawing, (handle, vp): (Handle, &snipecad_doc::Viewport), area: Bounds2, clip: &Clip, unit_mm: f64) {
     if b.list.expanded >= MAX_BLOCK_EXPANSION || !vp.on {
         return;
     }
@@ -137,17 +139,6 @@ fn contents(b: &mut Builder, d: &Drawing, vp: &snipecad_doc::Viewport, area: Bou
     // PSLTSCALE on: model-space dashes are scaled so they measure the same on paper as in
     // paper space, whatever the viewport scale.
     let lt_factor = if d.header.i64("PSLTSCALE", 1) != 0 { 1.0 / s } else { 1.0 };
-    let ctx = || Ctx { lt_factor, ..top_ctx(d, xf, VIEWPORT_CONTENT, &vp.frozen_layers, &vp.layer_colors) };
-    let seen = |me: &Entity| {
-        if matches!(me.kind, EntityKind::Viewport(_)) {
-            return false;
-        }
-        if matches!(me.kind, EntityKind::Ray(_) | EntityKind::XLine(_)) {
-            return true;
-        }
-        let eb = snipecad_doc::entity_bounds(d, me, 0);
-        eb.is_empty() || eb.intersects(&win)
-    };
     // One expansion budget for the whole build: seed it with what the enclosing list has already
     // spent so a viewport's contents cannot start over with a fresh allowance and exceed the
     // documented limit (CWE-400). Both the serial sub-builder and the parallel chunks share it.

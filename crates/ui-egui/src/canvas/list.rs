@@ -270,6 +270,11 @@ pub(super) struct AnnoOthers {
 }
 
 impl AnnoOthers {
+    /// Forget what was drawn, and free it.
+    pub(super) fn clear(&mut self) {
+        self.key = None;
+        self.list = DisplayList::default();
+    }
     pub(super) fn update(&mut self, session: &snipecad_engine::Session, sel: &[Handle], scale: f64) -> &DisplayList {
         let tolerance = viewport_highlight_tolerance(scale);
         let key = session.state().ok().map(|st| {

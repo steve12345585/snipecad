@@ -1,13 +1,13 @@
 //! SnipeCAD desktop app.
 //!
-//! Usage: `snipecad [--control <port>] [--sample] [--new-window] [files…]` (`snipecad --help` lists the rest; see [`launch_args`])
+//! Usage: `snipecad [--control <port>] [--defaults <file>] [--sample] [--new-window] [files…]` (`snipecad --help` lists the rest; see [`launch_args`])
 //!
 //! `--control <port>` (or `SNIPECAD_CONTROL_PORT`) starts a localhost JSON-lines control server:
 //! `{"id":1,"method":"cmdline.input","params":{"text":"circle 0,0 5"}}` → `{"id":1,"ok":true,…}`.
 //! See `snipecad_ui_egui::control` for the methods.
 //!
-//! `SNIPECAD_VSYNC=1` presents with vsync on Linux/BSD, where the default is the low-latency
-//! present mode (`SNIPECAD_VSYNC=0` selects that elsewhere); see `snipecad_ui_egui::gpu::surface_config`.
+//! `SNIPECAD_VSYNC=1` presents with vsync on Windows and Linux/BSD, where the default is the
+//! low-latency present mode (`SNIPECAD_VSYNC=0` selects that on macOS); see `snipecad_ui_egui::gpu::surface_config`.
 //!
 //! `log` records go to standard error and `<settings dir>/logs/snipecad.log` (`RUST_LOG` sets the
 //! levels); see [`logging`]. The `SNIPECAD_*` variables are read once, at startup; see [`env`].
@@ -190,12 +190,25 @@ pub fn install_io() {
     // The same writers, with what an image draws short of the drawing (dashed lines past the
     // dash limit), so EXPORT, SAVEAS and PLOT can say so.
     snipecad_engine::cmd::file::set_noted_io(snipecad_engine::cmd::file::NotedIo {
-        write: |d, name| snipecad_io::write_framed_noted(d, name, None).map_err(|e| e.to_string()),
+        write: |d, name, options| {
+            let background = match options.background {
+                snipecad_engine::cmd::file::ImageBackground::Transparent => snipecad_io::svg::SvgBackground::Transparent,
+                snipecad_engine::cmd::file::ImageBackground::White => snipecad_io::svg::SvgBackground::White,
+            };
+            snipecad_io::write_framed_noted_with_svg(d, name, None, snipecad_io::svg::SvgOptions { background, true_size: options.true_size })
+                .map_err(|e| e.to_string())
+        },
         plot: |d, space, opts| snipecad_io::plotter::plot_noted(d, space, opts).map_err(|e| e.to_string()),
     });
     snipecad_engine::cmd::file::set_image_decoder(|b| snipecad_io::raster::decode(b).map_err(|e| e.to_string()));
     snipecad_engine::cmd::file::set_write_as(|d, name, o| {
         snipecad_io::write_with(d, name, &snipecad_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
+    });
+    // System printers, through craft-print: CUPS on macOS and Linux, the spooler on Windows.
+    #[cfg(all(any(unix, windows), not(target_arch = "wasm32")))]
+    snipecad_engine::cmd::plotters::set_system_printers(snipecad_engine::cmd::plotters::SystemPrinters {
+        list: snipecad_io::printers::printers,
+        print: |j| snipecad_io::printers::print(j.printer, j.paper, j.copies, j.title, j.pdf),
     });
     snipecad_engine::cmd::exchange::set_pdf_import(|bytes, options| snipecad_io::pdf_read::read_json(bytes, options).map_err(|e| e.to_string()));
     // AutoLISP's entget, entmake and entmod see entities as DXF groups.
@@ -210,7 +223,10 @@ pub fn install_io() {
     // What a DXF before 2007 leaves out for its proxies' string streams (#3229).
     snipecad_engine::cmd::file::set_proxies_lost(snipecad_io::proxies_lost);
     snipecad_engine::cmd::file::set_dwg_compat_lost(snipecad_io::dwg_compat_lost);
+    snipecad_engine::cmd::file::set_dxf_compat_lost(snipecad_io::dxf_compat_lost);
     snipecad_engine::cmd::file::set_dwg_notes(snipecad_io::dwg_notes);
+    // An autosave holds what a save of its version leaves out (#4870).
+    snipecad_engine::cmd::file::set_recovery_write(|d| snipecad_io::write_recovery(d).map_err(|e| e.to_string()));
 }
 
 fn services() -> Services {
@@ -272,7 +288,7 @@ fn filters(pick: &Pick) -> Vec<(&'static str, Vec<&'static str>)> {
         Pick::Pdf => vec![(i18n::t("PDF files (PDF)"), vec!["pdf"]), (i18n::t("All files"), vec!["*"])],
         Pick::Save(name) => filters_for_save(name).iter().map(|(label, ext)| (i18n::t(label), vec![*ext])).collect(),
         Pick::PlotStyleOpen | Pick::PlotStyleSave(_) => {
-            vec![(i18n::t("CADCraft plot styles (JSON)"), vec!["json"]), (i18n::t("All files"), vec!["*"])]
+            vec![(i18n::t("SnipeCAD plot styles (JSON)"), vec!["json"]), (i18n::t("All files"), vec!["*"])]
         }
         Pick::Lisp(_) => vec![(i18n::t("AutoLISP (LSP)"), vec!["lsp"]), (i18n::t("All files"), vec!["*"])],
         Pick::Pgp(_) => vec![(i18n::t("Alias files (PGP)"), vec!["pgp"])],
@@ -442,7 +458,7 @@ fn log_version() -> String {
     format!("{} ({})", reported_version(), option_env!("SNIPECAD_BUILD_SHA").unwrap_or("dev"))
 }
 
-/// Agents in the open window: while the Snipe Hub's switch (Settings › AI agents) names
+/// Agents in the open window: while the ArtCraft Launcher's switch (Settings › AI agents) names
 /// SnipeCAD, the agent link serves the control channel for `snipecad-cli mcp` and publishes
 /// `agent-connection.json` in the settings folder (`snipecad_ui_egui::agents`). `--control` manages
 /// its own server for the whole run instead. A Nightly build is not the app the launcher's switch
@@ -616,7 +632,7 @@ fn main() -> eframe::Result {
     // standard error and exits 2 before the window opens.
     let launch = launch_args::parse(launch_args::command(), arguments).unwrap_or_else(|e| e.exit());
     let vars = env::Env::read();
-    let (control_port, sample, files) = (launch.control, launch.sample, launch.files);
+    let (control_port, sample, files, defaults) = (launch.control, launch.sample, launch.files, launch.defaults);
     // A nightly launch accepts no control server: the inherited SNIPECAD_CONTROL_PORT and the
     // Launcher's agent link belong to the stable app, and a second unauthenticated surface over
     // the nightly profile is not part of the protocol.
@@ -640,7 +656,9 @@ fn main() -> eframe::Result {
             }
         }
     }
-    // A launch that only names files hands them to the SnipeCAD already running and exits.
+    // A launch that only names files hands them to the SnipeCAD already running and exits. One with
+    // `--defaults` opens them in a window of its own: the running one would take the files but never
+    // read the defaults file, and the launch would exit without checking it.
     let handed = single_instance::absolute(&files);
     let may_hand_off = handed.is_some() && !launch.new_window && !files.is_empty() && control_port.is_none() && !sample && defaults.is_none();
     let instance = match single_instance::claim(handed.as_deref().unwrap_or_default(), may_hand_off, launch_profile::current().root()) {
@@ -680,7 +698,7 @@ fn main() -> eframe::Result {
     if let Some(list) = &vars.font_fallback {
         snipecad_engine::fonts::ttf::set_fallback_fonts(list);
     }
-    let surface = snipecad_ui_egui::gpu::surface_config(vars.vsync, cfg!(all(unix, not(target_os = "macos"))));
+    let surface = snipecad_ui_egui::gpu::surface_config(vars.vsync, cfg!(any(windows, all(unix, not(target_os = "macos")))));
     // winit runs natively on a Wayland desktop: sharp at fractional scales, with working input
     // methods, and file drops from the file manager through steve12345585/snipe-winit's W15 patch.
     // SNIPECAD_X11=1 runs through XWayland instead, as a fallback where the native backend
@@ -701,8 +719,9 @@ fn main() -> eframe::Result {
         .clone()
         .or_else(|| std::env::var_os("SNIPECAD_CONFIG_DIR").and_then(|_| vars.config_dir.as_ref().map(|d| d.join("app.ron"))));
     let mut options = eframe::NativeOptions {
-        // The crosshair is drawn by the app: present without a queue on Linux/BSD, where X11
-        // swapchains hold two frames back under vsync (`SNIPECAD_VSYNC=1` restores vsync).
+        // The crosshair is drawn by the app: present without a vsync queue on Windows and Linux/BSD
+        // (X11 swapchains hold two frames back; DX12 FIFO makes each input wait a whole vblank),
+        // `SNIPECAD_VSYNC=1` restores vsync.
         wgpu_options: eframe::egui_wgpu::WgpuConfiguration::default().with_surface_config(surface),
         persistence_path: persistence_path.clone(),
         ..window_options(restores_window(persistence_path.as_deref()), renderer::STENCIL_BITS, frame.as_ref())
@@ -796,6 +815,22 @@ fn main() -> eframe::Result {
             // The user profile (Options): drafting settings, selection sizes, drawing-area colours.
             if let Some(profile) = cc.storage.and_then(|s| s.get_string(snipecad_ui_egui::options::PROFILE_KEY)) {
                 app.load_profile(&profile);
+            }
+            // `--defaults FILE`: the shared shortcut's settings win over the saved profile. A bad
+            // file sets nothing, says why in the status line and the log, and the app still starts.
+            // The status line holds one message, so the first drawing's own problem must not hide this.
+            let mut defaults_error = None;
+            if let Some(path) = &defaults {
+                match snipecad_engine::launch_defaults::load(&mut app.session, path) {
+                    Ok(names) => log::info!("defaults {}: set {}", path.display(), names.join(", ")),
+                    Err(e) => {
+                        log::warn!("defaults {e}");
+                        app.set_status(e.clone());
+                        // A drawing that fails to open later replaces the status line; the history keeps this.
+                        app.session.echo(e.clone());
+                        defaults_error = Some(e);
+                    }
+                }
             }
             if let Some(prefs) = cc.storage.and_then(|s| s.get_string(snipecad_ui_egui::PREFS_KEY)) {
                 app.load_prefs(&prefs);
@@ -902,7 +937,7 @@ fn main() -> eframe::Result {
 /// launch line is still being read, no template is read first: a slow template (a network path)
 /// would keep the window from appearing, and the file is the drawing the launch asked for. The
 /// blank drawing in the units the profile asks for (MEASUREINIT) stands in until it arrives.
-fn first_drawing(app: &mut snipecad_ui_egui::CadApp) {
+fn first_drawing(app: &mut snipecad_ui_egui::CadApp, defaults_error: Option<String>) {
     if app.session.docs.is_empty()
         && !app.opening.busy()
         && let Err(e) = app.session.execute("new", &serde_json::json!({}))
@@ -1006,7 +1041,7 @@ mod tests {
     fn the_stencil_buffer_follows_snipecad_stencil() {
         let stencils = |value: Option<&str>| {
             let vars = crate::env::Env::from_vars(|k| (k == "SNIPECAD_STENCIL").then_some(value).flatten().map(Into::into));
-            let attempts = crate::renderer::attempts(eframe::wgpu::Backends::DX12, false, vars.stencil);
+            let attempts = crate::renderer::attempts(eframe::wgpu::Backends::DX12, eframe::wgpu::Backends::all(), false, vars.stencil);
             attempts.iter().map(|a| a.stencil).collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>()
         };
         for off in ["0", "no", "NO", "false", "False", " 0 "] {
@@ -1018,7 +1053,10 @@ mod tests {
         for unset in [None, Some(""), Some("8"), Some("maybe")] {
             assert_eq!(stencils(unset), [false, true], "{unset:?}");
             let vars = crate::env::Env::from_vars(|k| (k == "SNIPECAD_STENCIL").then_some(unset).flatten().map(Into::into));
-            assert!(crate::renderer::attempts(eframe::wgpu::Backends::DX12, false, vars.stencil)[0].stencil, "{unset:?}: the first has one");
+            assert!(
+                crate::renderer::attempts(eframe::wgpu::Backends::DX12, eframe::wgpu::Backends::all(), false, vars.stencil)[0].stencil,
+                "{unset:?}: the first has one"
+            );
         }
     }
 

@@ -1779,7 +1779,7 @@ fn ring(rx: f64, ry: f64, points: usize, clockwise: bool) -> Vec<(i16, i16)> {
 /// A TrueType font whose "O" and "0" share a 128-point ring: the outline a real font's
 /// curve gives, at the same scale, with plenty of detail to simplify. It is built in code so the
 /// level-of-detail test needs no installed font and no font file in the repository (#651).
-fn fixture_font() -> &'static str {
+pub(crate) fn fixture_font() -> &'static str {
     const NAME: &str = "snipecad-render-lod.ttf";
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| snipecad_fonts::ttf::register(NAME, fixture_font_bytes()));
@@ -1856,7 +1856,7 @@ fn missing_font_falls_back_to_stroke() {
 
 #[test]
 fn backwards_and_upside_down_mirror_text() {
-    let mut d = text_doc("SnipeCAD Stroke", "ABC");
+    let mut d = text_doc("CADCraft Stroke", "ABC");
     let normal = build(&d, &Space::Model, &Options::default()).bounds;
     assert!(normal.min.x >= -1e-9 && normal.min.y >= -1e-9);
     // The text's own flags (DXF 71) mirror it, as AutoCAD's do; its style's are what new text
@@ -1913,6 +1913,128 @@ fn truetype_mtext_and_dimension_text() {
     d.add(&Space::Model, Common::default(), EntityKind::Dimension(lin_dim())).unwrap();
     let l = build(&d, &Space::Model, &Options::default());
     assert!(l.prims.iter().filter(|p| p.kind == Kind::Tris).count() > 2, "arrows plus filled glyphs");
+}
+
+#[test]
+fn mtext_inline_bylayer_takes_the_layer_colour() {
+    // Blue MTEXT on a red layer: a `\C256;` (ByLayer) run is red, the rest blue (#3135).
+    let mut d = Drawing::new_imperial();
+    d.layers.push(snipecad_doc::Layer { name: "Red".into(), color: Color::Index(1), ..Default::default() });
+    let mt = snipecad_doc::MText {
+        insert: Vec3::ZERO,
+        height: 1.0,
+        width: 0.0,
+        attach: 1,
+        rotation: 0.0,
+        style: "Standard".into(),
+        contents: "{\\C256;A}B".into(),
+        line_spacing: 1.0,
+        line_spacing_exact: false,
+        columns: None,
+        background: None,
+    };
+    let common = Common { layer: "Red".into(), color: Color::Index(5), ..Common::default() };
+    d.add(&Space::Model, common, EntityKind::MText(mt)).unwrap();
+    let l = build(&d, &Space::Model, &Options::default());
+    let colours: Vec<Rgb> = l.prims.iter().map(|p| p.color).collect();
+    assert!(colours.contains(&Rgb(255, 0, 0)), "ByLayer run in the layer's red: {colours:?}");
+    assert!(colours.contains(&Rgb(0, 0, 255)), "plain run in the object's blue: {colours:?}");
+}
+
+/// Colours typed in a dimension's text show while it is edited as they do in its saved `*D` block
+/// (#4970), for stroke fonts and for the filled glyphs of outline fonts, on screen and in a plot.
+#[test]
+fn a_dimension_draws_the_colours_typed_in_its_text() {
+    let magenta = Color::Index(6);
+    let drawing = |font: &str, text: &str| {
+        let mut d = Drawing::new_imperial();
+        d.layers.push(snipecad_doc::Layer { name: "Yellow".into(), color: Color::Index(2), ..Default::default() });
+        d.text_styles.iter_mut().for_each(|s| s.font = font.into());
+        for s in d.dim_styles.iter_mut() {
+            (s.dim_line_color, s.ext_line_color, s.text_color) = (magenta, magenta, Color::Index(4));
+        }
+        let EntityKind::Dimension(dm) = dimension_of_p() else { panic!("a dimension") };
+        (d, snipecad_doc::Dimension { text: text.into(), block: None, ..dm })
+    };
+    // The text's colour and points, in drawing order: all that isn't magenta.
+    let drawn = |mut d: Drawing, dm: snipecad_doc::Dimension, plot: bool| {
+        d.add(&Space::Model, Common { layer: "Yellow".into(), ..Common::default() }, EntityKind::Dimension(dm)).unwrap();
+        let l = if plot { build_plot(&d, &Space::Model, &Options::default()) } else { build(&d, &Space::Model, &Options::default()) };
+        let text: Vec<(Rgb, Vec<Vec2>)> = l.prims.iter().filter(|p| p.color != Rgb(255, 0, 255)).map(|p| (p.color, l.points(p).to_vec())).collect();
+        (text, l.texts.len())
+    };
+    // Red, the style's cyan, a true colour (green) and the layer's yellow.
+    let text = "{\\C1;OO}O{\\c65280;O}{\\C256;O}";
+    for (font, plot) in [("CADCraft Stroke", false), (fixture_font(), false), (fixture_font(), true)] {
+        let (d, dm) = drawing(font, text);
+        let live = drawn(d.clone(), dm.clone(), plot);
+        let mut colours: Vec<Rgb> = live.0.iter().map(|(c, _)| *c).collect();
+        colours.dedup();
+        assert_eq!(colours, [Rgb(255, 0, 0), Rgb(0, 255, 255), Rgb(0, 255, 0), Rgb(255, 255, 0)], "{font}");
+
+        let mut saved = d;
+        let mut blk = snipecad_doc::Block::new("*D1");
+        for (e, i) in dim_block_entities(&saved, &dm, "Yellow", false).into_iter().zip(1..) {
+            blk.entities.push(block_entity(i, e.common, e.kind));
+        }
+        saved.blocks.insert("*D1".into(), std::sync::Arc::new(blk));
+        let reopened = drawn(saved, snipecad_doc::Dimension { block: Some("*D1".into()), ..dm }, plot);
+        assert!(live == reopened, "{font}, plot {plot}: drawn as in the block");
+    }
+    // The part below the dimension line has colours of its own.
+    let (d, dm) = drawing("CADCraft Stroke", "{\\C1;O}\\X{\\C5;O}");
+    let (text, _) = drawn(d, dm, false);
+    let low = |colour: Rgb| text.iter().filter(|(c, _)| *c == colour).flat_map(|(_, p)| p).map(|p| p.y).fold(f64::INFINITY, f64::min);
+    assert!(low(Rgb(0, 0, 255)) < 1.0 && low(Rgb(255, 0, 0)) > 1.0 && low(Rgb(255, 0, 0)).is_finite(), "red above the line, blue below");
+}
+
+fn bylayer_run_mtext() -> EntityKind {
+    EntityKind::MText(snipecad_doc::MText {
+        insert: Vec3::ZERO,
+        height: 1.0,
+        width: 0.0,
+        attach: 1,
+        rotation: 0.0,
+        style: "Standard".into(),
+        contents: "{\\C256;A}B".into(),
+        line_spacing: 1.0,
+        line_spacing_exact: false,
+        columns: None,
+        background: None,
+    })
+}
+
+#[test]
+fn mtext_inline_bylayer_on_layer_0_in_a_block_takes_the_references_layer() {
+    // A blue MTEXT on layer 0 in a green block reference on a red layer: the `\C256;` run is red, not green.
+    let mut d = Drawing::new_imperial();
+    d.layers.push(snipecad_doc::Layer { name: "Red".into(), color: Color::Index(1), ..Default::default() });
+    let mut blk = snipecad_doc::Block::new("T");
+    blk.entities.push(block_entity(1, Common { color: Color::Index(5), ..Common::default() }, bylayer_run_mtext()));
+    d.blocks.insert("T".into(), std::sync::Arc::new(blk));
+    d.add(&Space::Model, Common { layer: "Red".into(), color: Color::Index(3), ..Common::default() }, insert_of("T")).unwrap();
+    let l = build(&d, &Space::Model, &Options::default());
+    let colours: Vec<Rgb> = l.prims.iter().map(|p| p.color).collect();
+    assert!(colours.contains(&Rgb(255, 0, 0)), "ByLayer run in the reference's red: {colours:?}");
+    assert!(!colours.contains(&Rgb(0, 255, 0)), "no run in the reference's own green: {colours:?}");
+    assert!(colours.contains(&Rgb(0, 0, 255)), "plain run in the object's blue: {colours:?}");
+}
+
+#[test]
+fn mtext_inline_bylayer_takes_a_viewports_layer_colour_override() {
+    // Seen through a viewport that shows layer Red in green, the `\C256;` run is green, not red.
+    let mut d = Drawing::new_imperial();
+    d.layers.push(snipecad_doc::Layer { name: "Red".into(), color: Color::Index(1), ..Default::default() });
+    d.add(&Space::Model, Common { layer: "Red".into(), color: Color::Index(5), ..Common::default() }, bylayer_run_mtext()).unwrap();
+    let paper = Space::Paper("Layout1".into());
+    let mut view = vp(Vec2::new(5.0, 5.0), 20.0, 20.0, Vec2::ZERO, 20.0, 2);
+    view.layer_colors = vec![("Red".into(), Color::Index(3))];
+    d.add(&paper, Common::default(), EntityKind::Viewport(view)).unwrap();
+    let l = build(&d, &paper, &Options::default());
+    let colours: Vec<Rgb> = l.prims.iter().map(|p| p.color).collect();
+    assert!(colours.contains(&Rgb(0, 255, 0)), "ByLayer run in the viewport's green: {colours:?}");
+    assert!(!colours.contains(&Rgb(255, 0, 0)), "no run in the layer's own red: {colours:?}");
+    assert!(colours.contains(&Rgb(0, 0, 255)), "plain run in the object's blue: {colours:?}");
 }
 
 fn lin_dim() -> snipecad_doc::Dimension {
@@ -2052,7 +2174,13 @@ fn dense_hatch_on_screen_is_one_solid_fill() {
 #[test]
 fn sparse_dots_keep_their_look_when_lines_are_close() {
     // Dot rows half a pixel apart but dots five pixels apart along them: not solid colour.
-    let fam = |dashes: &[f64]| snipecad_doc::library::PatternLine { angle: 0.0, origin: (0.0, 0.0), delta: (0.0, 0.5), dashes: dashes.to_vec() };
+    let fam = |dashes: &[f64]| snipecad_doc::library::PatternLine {
+        angle: 0.0,
+        origin: (0.0, 0.0),
+        delta: (0.0, 0.5),
+        dashes: dashes.to_vec(),
+        file: None,
+    };
     let sparse = Hatch { pattern_lines: vec![fam(&[0.0, -5.0])], ..pattern_hatch("MYDOTS", 1.0, (0.0, 0.0, 40.0, 40.0)) };
     assert!(!crate::hatch::reads_solid(&snipecad_doc::Drawing::new_imperial(), &sparse, 1.0));
     // Dots closer than a pixel along rows closer than a pixel: solid.
@@ -2683,8 +2811,8 @@ fn cancelled_build_stops_early() {
     let h = pattern_hatch("ANSI31", 1.0, (0.0, 0.0, 6.0, 4.0));
     let loops = loops_of(&h);
     let drawing = snipecad_doc::Drawing::new_imperial();
-    assert!(!crate::hatch::pattern_lines_until(&drawing, &h, &loops, 0.0, None, None).is_empty());
-    assert!(crate::hatch::pattern_lines_until(&drawing, &h, &loops, 0.0, None, set.as_deref()).is_empty());
+    assert!(!crate::hatch::pattern_lines_until(&drawing, &h, &loops, 0.0, None, None).runs.is_empty());
+    assert!(crate::hatch::pattern_lines_until(&drawing, &h, &loops, 0.0, None, set.as_deref()).runs.is_empty());
 }
 
 // ---------- locked-layer fade ----------
@@ -4387,8 +4515,8 @@ fn hatch_backgrounds_past_the_fill_cap_mark_the_list_truncated() {
 #[test]
 fn multiline_fills_past_the_fill_cap_mark_the_list_truncated() {
     let def = snipecad_doc::MLineStyle { fill: Some(Color::Index(3)), ..Default::default() };
-    let mline = |n| EntityKind::MLine(snipecad_doc::MLine::new(&def, &star(n), true, snipecad_doc::MLineJust::Zero, 1.0));
-    let whole = built(&drawing_of(mline(21)));
+    let mline = |outline: Vec<Vec2>| EntityKind::MLine(snipecad_doc::MLine::new(&def, &outline, true, snipecad_doc::MLineJust::Zero, 1.0));
+    let whole = built(&drawing_of(mline(star(251))));
     assert!(!whole.truncated && whole.prims.iter().any(|p| p.kind == Kind::Tris));
     assert!(built(&drawing_of(mline(past_the_cap()))).truncated);
 }
@@ -4396,9 +4524,9 @@ fn multiline_fills_past_the_fill_cap_mark_the_list_truncated() {
 /// A wipeout's mask past the fill cap marks the list: it hides less than its outline.
 #[test]
 fn wipeouts_past_the_fill_cap_mark_the_list_truncated() {
-    let wipeout = |n| EntityKind::Wipeout(snipecad_doc::Wipeout { boundary: star(n) });
-    assert!(!built(&drawing_of(wipeout(21))).truncated);
-    let cut = built(&drawing_of(wipeout(251)));
+    let wipeout = |boundary| EntityKind::Wipeout(snipecad_doc::Wipeout { boundary });
+    assert!(!built(&drawing_of(wipeout(star(251)))).truncated);
+    let cut = built(&drawing_of(wipeout(past_the_cap())));
     assert!(cut.truncated && cut.prims.iter().any(|p| p.kind == Kind::Mask));
 }
 
@@ -4410,7 +4538,7 @@ fn clipped_square(outline: Vec<Vec2>, (x0, y0, x1, y1): (f64, f64, f64, f64)) ->
     blk.entities.push(block_entity(1, Common::default(), EntityKind::Solid(snipecad_doc::Solid { corners })));
     d.blocks.insert("B".into(), std::sync::Arc::new(blk));
     let EntityKind::Insert(mut ins) = insert_of("B") else { panic!("an insert") };
-    ins.clip = Some(snipecad_doc::ClipBoundary::new(star(n)));
+    ins.clip = Some(snipecad_doc::ClipBoundary::new(outline));
     d.add(&Space::Model, Common::default(), EntityKind::Insert(ins)).unwrap();
     d
 }

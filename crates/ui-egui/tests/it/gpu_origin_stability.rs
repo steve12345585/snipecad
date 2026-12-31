@@ -6,9 +6,9 @@
 
 use snipecad_color::Color;
 use snipecad_engine::Session;
-use snipecad_engine::doc::{Common, Drawing, EntityKind, Line, Space, Viewport};
+use snipecad_engine::doc::{Common, Drawing, EntityKind, Line, Point, Space, Viewport};
 use snipecad_engine::geom::{Vec2, Vec3};
-use snipecad_ui_egui::gpu::{self, LAYER_DRAWING, LAYER_HIGHLIGHT, LAYER_VIEWPORT};
+use snipecad_ui_egui::gpu::{self, LAYER_DRAWING, LAYER_HIGHLIGHT, LAYER_HOVER, LAYER_VIEWPORT};
 use snipecad_ui_egui::{CadApp, Services};
 use egui::{Pos2, Rect, pos2, vec2};
 use egui_kittest::Harness;

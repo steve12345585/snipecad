@@ -2,7 +2,7 @@
 //! named `.dwt` that holds DXF text reads too.
 
 use snipecad_doc::{Drawing, Layer};
-use snipecad_io::{read, write};
+use snipecad_io::{SaveOptions, Version, read, write, write_with};
 
 fn office() -> Drawing {
     let mut d = Drawing::new_metric();

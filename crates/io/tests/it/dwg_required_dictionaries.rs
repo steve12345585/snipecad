@@ -1,5 +1,5 @@
 //! #1813: AutoCAD always writes an `AcDbVariableDictionary` in the named object dictionary;
-//! ezdxf, and SnipeCAD's own DXF writer, do not. Vectric Aspire 10.5 reads an AC1018 DWG without
+//! ezdxf, and CADCraft's own DXF writer, do not. Vectric Aspire 10.5 reads an AC1018 DWG without
 //! it as empty ("No data was imported..."), though it reads the same drawing as DXF (and as an
 //! AC1032 DWG) fine. The DWG bridge adds the dictionary AutoCAD writes, with its usual variables,
 //! when the DXF has none.
@@ -28,18 +28,18 @@ fn rectangle() -> Drawing {
 /// The drawing variables in the named object dictionary, with their values, or nothing when the
 /// dictionary is missing. Dictionary keys are case-insensitive in AutoCAD; its own spelling is
 /// `AcDbVariableDictionary` (the DXF Reference calls it the ACDBVARIABLEDICTIONARY).
-fn variable_dictionary(doc: &acadrust::CadDocument) -> Option<Vec<(String, String)>> {
-    let acadrust::objects::ObjectType::Dictionary(root) = doc.objects.get(&doc.header.named_objects_dict_handle)? else {
+fn variable_dictionary(doc: &snipe_acadrust::CadDocument) -> Option<Vec<(String, String)>> {
+    let snipe_acadrust::objects::ObjectType::Dictionary(root) = doc.objects.get(&doc.header.named_objects_dict_handle)? else {
         return None;
     };
-    let acadrust::objects::ObjectType::Dictionary(vars) = doc.objects.get(&root.get("AcDbVariableDictionary")?)? else {
+    let snipe_acadrust::objects::ObjectType::Dictionary(vars) = doc.objects.get(&root.get("AcDbVariableDictionary")?)? else {
         return None;
     };
     Some(
         vars.entries
             .iter()
             .filter_map(|(name, handle)| match doc.objects.get(handle) {
-                Some(acadrust::objects::ObjectType::DictionaryVariable(v)) => Some((name.clone(), v.value.clone())),
+                Some(snipe_acadrust::objects::ObjectType::DictionaryVariable(v)) => Some((name.clone(), v.value.clone())),
                 _ => None,
             })
             .collect(),
@@ -47,9 +47,9 @@ fn variable_dictionary(doc: &acadrust::CadDocument) -> Option<Vec<(String, Strin
 }
 
 /// Read a DWG back with acadrust's reader, so the assertions inspect the file as another
-/// application would rather than through SnipeCAD's own importer.
-fn read_dwg(dwg: &[u8]) -> acadrust::CadDocument {
-    acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().expect("read the DWG back")
+/// application would rather than through CADCraft's own importer.
+fn read_dwg(dwg: &[u8]) -> snipe_acadrust::CadDocument {
+    snipe_acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().expect("read the DWG back")
 }
 
 /// The value of the variable called `name`, matched case-insensitively as AutoCAD matches
@@ -58,9 +58,9 @@ fn value<'a>(vars: &'a [(String, String)], name: &str) -> Option<&'a str> {
     vars.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
 }
 
-/// #1813's regression: a DXF written without an `AcDbVariableDictionary` (as ezdxf and SnipeCAD
+/// #1813's regression: a DXF written without an `AcDbVariableDictionary` (as ezdxf and CADCraft
 /// write them) must gain AutoCAD's dictionary when exported as an AC1018 DWG, so readers that
-/// require it see the drawing's contents; the added objects must not break SnipeCAD's own read.
+/// require it see the drawing's contents; the added objects must not break CADCraft's own read.
 #[test]
 fn an_ac1018_dwg_gets_the_variable_dictionary_autocad_always_writes() {
     snipecad_io::dwg_worker::allow_in_process();
@@ -81,8 +81,8 @@ fn an_ac1018_dwg_gets_the_variable_dictionary_autocad_always_writes() {
     }
     assert!(value(&vars, "LAYEREVAL").is_some() && value(&vars, "LAYERNOTIFY").is_some(), "{vars:?}");
 
-    // The added objects don't disturb SnipeCAD's own read of the file: the rectangle is there.
-    let back = snipecad_io::read(&dwg, "rect.dwg").expect("SnipeCAD reads its own 2004 DWG");
+    // The added objects don't disturb CADCraft's own read of the file: the rectangle is there.
+    let back = snipecad_io::read(&dwg, "rect.dwg").expect("CADCraft reads its own 2004 DWG");
     assert_eq!(back.model.len(), 1);
 }
 
@@ -136,10 +136,10 @@ fn a_variable_dictionary_the_drawing_has_is_left_alone() {
     // A drawing that already has the dictionary keeps its own values and entries (here only
     // CMLEADERSTYLE, as ezdxf's add_dict_var("CMLEADERSTYLE", "Standard") writes it): a DWG
     // export must not add defaults next to them.
-    let mut source = acadrust::CadDocument::new();
-    source.version = acadrust::DxfVersion::AC1015;
+    let mut source = snipe_acadrust::CadDocument::new();
+    source.version = snipe_acadrust::DxfVersion::AC1015;
     assert!(source.set_drawing_variable("CMLEADERSTYLE", "Notes"));
-    let dxf = acadrust::DxfWriter::new(&source).write_to_vec().expect("write a DXF with the dictionary");
+    let dxf = snipe_acadrust::DxfWriter::new(&source).write_to_vec().expect("write a DXF with the dictionary");
 
     let dwg = craft_dwg::dxf_to_dwg_as(&dxf, "AC1018").expect("write the DWG");
     let doc = read_dwg(&dwg);

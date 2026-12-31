@@ -227,7 +227,14 @@ impl Interactive for MlineM {
 // MLSTYLE
 // =====================================================================================
 
-fn mline_in_use(d: &snipecad_doc::Drawing, name: &str) -> bool {
+/// Whether `name` (trimmed) is one a multiline style can have, for dialogs to check before OK.
+pub fn usable_mline_style_name(name: &str) -> bool {
+    let name = name.trim();
+    !(name.is_empty() || name.chars().count() > 31 || name.contains(['<', '>', '/', '\\', '"', ':', ';', '?', '*', '|', ',', '=', '`']))
+}
+
+/// Whether a multiline in the drawing (its layouts and blocks included) uses style `name`.
+pub fn mline_style_in_use(d: &snipecad_doc::Drawing, name: &str) -> bool {
     let uses = |e: &std::sync::Arc<Entity>| matches!(&e.kind, EntityKind::MLine(m) if m.style.eq_ignore_ascii_case(name));
     d.model.iter().any(uses) || d.layouts.iter().any(|l| l.entities.iter().any(uses)) || d.blocks.values().any(|b| b.entities.iter().any(uses))
 }

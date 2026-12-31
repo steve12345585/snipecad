@@ -5,7 +5,7 @@
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use snipecad_engine::doc::{Drawing, Handle};
+use snipecad_engine::doc::{Drawing, EntityKind, Handle};
 use snipecad_engine::properties::{Description, Kind, Row, VARIES};
 use snipecad_engine::units::AngleSettings;
 use egui::{Sense, pos2, vec2};

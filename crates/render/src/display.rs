@@ -211,6 +211,10 @@ pub struct PlotText {
     pub bounds: Bounds2,
     /// The glyph; its origin and em axes are in world coordinates.
     pub glyph: snipecad_fonts::TextGlyph,
+    /// The characters it shows after `glyph.ch`: a font can join a letter and its marks into one
+    /// glyph. At most [`PlotText::MAX_JOINED`]; empty for most glyphs. Boxed
+    /// to keep this struct small enough for a full list in the web build's 32-bit memory.
+    pub joined: Box<str>,
 }
 
 impl PlotText {

@@ -4,7 +4,7 @@
 use super::{Builder, Ctx, Ink, ink, linetype, resolve_common};
 use snipecad_color::Color;
 use snipecad_doc::{Entity, MLine};
-use snipecad_geom::Vec2;
+use snipecad_geom::{Segment, Vec2};
 
 pub(super) fn draw(b: &mut Builder, ctx: &Ctx, e: &Entity, m: &MLine, rgb: Ink, lw: f32, tol: f64) {
     let g = m.geometry();
@@ -67,7 +67,7 @@ pub(super) fn draw(b: &mut Builder, ctx: &Ctx, e: &Entity, m: &MLine, rgb: Ink, 
 
 #[allow(clippy::too_many_arguments)]
 fn stroke(b: &mut Builder, ctx: &Ctx, rgb: Ink, lw: f32, lt: Option<&snipecad_doc::Linetype>, scale: f64, min: f64, pts: &[Vec2]) {
-    match lt.filter(|_| b.opts.linetypes) {
+    match lt.filter(|lt| b.opts.linetypes && !snipecad_doc::library::is_soft_insulation(lt)) {
         Some(lt) => {
             for dash in linetype::apply(pts, lt, scale, min, b) {
                 match dash.as_slice() {

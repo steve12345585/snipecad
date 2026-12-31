@@ -6,7 +6,7 @@ pub(in crate::cmd) mod purge;
 
 use std::sync::Arc;
 
-use snipecad_doc::{Attrib, Block, Entity, EntityKind, HAlign, Handle, Insert, Text, VAlign};
+use snipecad_doc::{Attrib, Block, Drawing, Entity, EntityKind, Handle, Insert};
 use snipecad_geom::{Vec2, Vec3};
 use serde_json::{Value, json};
 
@@ -146,7 +146,13 @@ pub(crate) fn object_attribs(e: &Entity) -> &[Attrib] {
 /// Whether any of `ents` refers to block `name`, directly or through nested block references,
 /// dimension blocks and multileader block content.
 pub(crate) fn references_block(d: &snipecad_doc::Drawing, ents: &[Entity], name: &str) -> bool {
-    let mut todo: Vec<String> = ents.iter().filter_map(referenced_block).collect();
+    blocks_reach(d, ents.iter().filter_map(referenced_block).collect(), name)
+}
+
+/// Whether any of the blocks `todo` is block `name` or contains it, at any depth.
+pub(crate) fn blocks_reach(d: &snipecad_doc::Drawing, mut todo: Vec<String>, name: &str) -> bool {
+    // Definitions are compared by identity: names can differ only by case.
+    let target = d.block(name).map(std::ptr::from_ref);
     let mut seen = std::collections::HashSet::new();
     while let Some(b) = todo.pop() {
         let Some(blk) = d.block(&b) else {

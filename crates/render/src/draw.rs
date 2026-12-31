@@ -160,7 +160,9 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
     // A polyline's centre line: with PLINEGEN the pattern runs along the whole of it (stretched
     // around a closed one from its second vertex, as AutoCAD lays it); otherwise it restarts at
     // every vertex.
-    let centre_line = |b: &mut Builder, p: &snipecad_doc::LwPolyline| {
+    // `dots`: whether its dots are drawn (the band's own pass already draws those of its segments).
+    // `budget`: the points it may still sample before arcs become chords (shared by the runs of one polyline).
+    let centre_line = |b: &mut Builder, p: &snipecad_doc::LwPolyline, dots: bool, budget: &mut usize| {
         let pl = Polyline { vertices: p.vertices.clone(), closed: p.closed };
         if b.straight {
             straight_sides(b, ctx, rgb, lw, &pl);
@@ -555,14 +557,41 @@ fn ole_picture<'a>(b: &mut Builder, ctx: &Ctx<'a>, u: &snipecad_doc::Unknown) ->
 /// frame, from its two corner points (its content is not drawn). `own`: the proxy's transparency
 /// without its locked-layer fade, for its graphics.
 fn draw_unknown(b: &mut Builder, ctx: &Ctx, e: &Entity, u: &snipecad_doc::Unknown, rgb: Ink, lw: f32, own: u8) {
-    if !u.graphics.is_empty() {
+    // A picture the drawing was opened with is drawn inside the frame, and comes before proxy graphics: when the
+    // proxy draws only part of the object, the picture is the whole of it.
+    let q = if u.is_ole_frame() { snipecad_doc::ole_frame(&u.tags) } else { None };
+    let picture = q.and_then(|_| ole_picture(b, ctx, u));
+    if !u.graphics.is_empty() && picture.is_none() {
         proxy(b, ctx, e, u, own);
-    } else if let Some(q) = snipecad_doc::ole_frame(&u.tags) {
+    } else if let Some(q) = q {
+        if let Some(r) = picture {
+            let (w, h) = (f64::from(r.width()), f64::from(r.height()));
+            // The frame's corners can come in any order: the picture stands upright in the rectangle they span.
+            let (lo, hi) = (Vec2::new(q[0].x.min(q[2].x), q[0].y.min(q[2].y)), Vec2::new(q[0].x.max(q[2].x), q[0].y.max(q[2].y)));
+            let (ll, lr, ul) = (lo, Vec2::new(hi.x, lo.y), Vec2::new(lo.x, hi.y));
+            let image = snipecad_doc::Image {
+                insert: snipecad_geom::Vec3::new(ll.x, ll.y, 0.0),
+                u: snipecad_geom::Vec3::new((lr.x - ll.x) / w, (lr.y - ll.y) / w, 0.0),
+                v: snipecad_geom::Vec3::new((ul.x - ll.x) / h, (ul.y - ll.y) / h, 0.0),
+                size: Vec2::new(w, h),
+                path: String::new(),
+                name: String::new(),
+                clip: Vec::new(),
+                clipping: false,
+                display: 7,
+                brightness: 50,
+                contrast: 50,
+                fade: 0,
+                pixel_size: Vec2::new(1.0, 1.0),
+                resolution_units: 0,
+            };
+            b.image(ctx, rgb, e.handle, &image, r);
+        }
         b.polyline(ctx, rgb, lw, &q);
     }
 }
 
-fn draw_image(b: &mut Builder, ctx: &Ctx, i: &snipecad_doc::Image, rgb: Ink, lw: f32) {
+fn draw_image(b: &mut Builder, ctx: &Ctx, h: Handle, i: &snipecad_doc::Image, rgb: Ink, lw: f32) {
     let o = i.insert.xy();
     let u = i.u.xy() * i.size.x;
     let v = i.v.xy() * i.size.y;
@@ -677,7 +706,7 @@ fn draw_dimension(
 
 /// Draw a polyline with a linetype (None: continuous).
 pub(crate) fn stroke_with(b: &mut Builder, ctx: &Ctx, rgb: Ink, lw: f32, lt: Option<&snipecad_doc::Linetype>, ltscale: f64, pts: &[Vec2]) {
-    match lt.filter(|_| b.opts.linetypes) {
+    match lt.filter(|lt| b.opts.linetypes && !snipecad_doc::library::is_soft_insulation(lt)) {
         Some(lt) => {
             let min = b.opts.min_dash / ctx.xf.scale_factor().max(1e-12);
             for dash in linetype::apply(pts, lt, ltscale, min, b) {

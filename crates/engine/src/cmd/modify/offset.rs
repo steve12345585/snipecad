@@ -77,13 +77,18 @@ pub(crate) fn offset_kind(k: &EntityKind, dist: f64, side: Vec2, gap: i64) -> Op
         }
         EntityKind::Spline(sp) => {
             let pts = sp.tessellate(1e-3);
-            let n = pts.len();
-            let mid = pts.get(n / 2).copied()?;
-            let next = pts.get((n / 2 + 1).min(n.saturating_sub(1))).copied()?;
-            let left = (next - mid).cross(side - mid) > 0.0;
-            let off = offset_points(&pts, if left { dist } else { -dist }, sp.closed);
-            // A closed spline stays closed (periodic), smooth across its start point.
-            Some(EntityKind::Spline(snipecad_geom::Spline::from_fit(&decimate(&off, 40), sp.closed)))
+            let segs: Vec<Segment> = pts.windows(2).filter_map(|w| Some(Segment::Line(Line::new(*w.first()?, *w.get(1)?)))).collect();
+            let left = picked_left(&segs, sp.closed, side)?;
+            let d = if left { dist } else { -dist };
+            // As few fit points as keep the copy this close to the exact parallel curve.
+            let size = sp.bounds();
+            let tol = spline_offset_tol(size.min.dist(size.max), dist);
+            // At a corner, or past the centre of a bend, the parallel curve is not smooth: a
+            // spline through evenly spread points of it smooths it over. A closed spline stays
+            // closed (periodic) both ways, smooth across its start point.
+            Some(EntityKind::Spline(
+                sp.offset(d, tol).unwrap_or_else(|| snipecad_geom::Spline::from_fit(&decimate(&offset_points(&pts, d, sp.closed), 40), sp.closed)),
+            ))
         }
         EntityKind::XLine(r) | EntityKind::Ray(r) => {
             let ln = Line::new(r.base.xy(), r.base.xy() + r.dir.xy());

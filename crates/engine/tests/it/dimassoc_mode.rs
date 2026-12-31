@@ -1,6 +1,7 @@
 //! DIMASSOC 1 creates dimension objects without coupling them to source geometry; 2 couples them.
 use snipecad_engine::Session;
 use snipecad_engine::doc::{Dimension, EntityKind, Handle};
+use snipecad_geom::Vec2;
 use serde_json::{Value, json};
 
 /// Read the single entity handle returned by a dimension command.

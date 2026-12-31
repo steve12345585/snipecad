@@ -44,7 +44,7 @@ fn a_dwg_keeps_the_first_255_dash_elements_of_a_longer_linetype() {
             assert_eq!(lengths(&back, name).as_ref(), Some(&first), "{name} {version:?}");
         }
         // The record's total length is that of the elements it keeps.
-        let doc = acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().expect("acadrust reads the DWG");
+        let doc = snipe_acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().expect("acadrust reads the DWG");
         let long = doc.line_types.iter().find(|l| l.name == "LONG").expect("LONG");
         let kept: f64 = first.iter().map(|l| l.abs()).sum();
         assert!((long.pattern_length - kept).abs() < 1e-9, "{version:?}: {} for {kept}", long.pattern_length);

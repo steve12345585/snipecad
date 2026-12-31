@@ -74,8 +74,11 @@ pub fn layout_mtext_entity(d: &Drawing, t: &snipecad_doc::MText) -> snipecad_fon
     snipecad_fonts::layout_mtext_with(&t.contents, &params)
 }
 
-fn mtext_color(c: Option<snipecad_fonts::MTextColor>, rgb: Ink) -> Ink {
+/// The ink of an MTEXT run with inline colour `c`: `rgb` (the object's) when there is none,
+/// `layer` (its layer's) for ByLayer.
+pub(crate) fn mtext_color(c: Option<snipecad_fonts::MTextColor>, rgb: Ink, layer: Ink) -> Ink {
     match c {
+        Some(snipecad_fonts::MTextColor::Aci(256)) => layer,
         Some(snipecad_fonts::MTextColor::Aci(i)) => {
             u8::try_from(i).ok().filter(|i| *i > 0).map(|i| ink(Color::Index(i), Color::Index(7), Color::Index(7))).unwrap_or(rgb)
         }
@@ -86,6 +89,8 @@ fn mtext_color(c: Option<snipecad_fonts::MTextColor>, rgb: Ink) -> Ink {
     }
 }
 
+/// Draw an MTEXT on `layer` in the object's ink `rgb`; runs coloured ByLayer inline take the
+/// layer's ink.
 pub(crate) fn mtext(b: &mut Builder, ctx: &Ctx, layer: &str, t: &snipecad_doc::MText, rgb: Ink, lw: f32) {
     let l = layout_mtext_entity(ctx.d, t);
     let layer_name = if layer == "0" { ctx.block_layer.as_deref().unwrap_or("0") } else { layer };

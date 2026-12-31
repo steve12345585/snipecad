@@ -10,7 +10,9 @@
 
 use std::collections::HashSet;
 
-use snipecad_doc::{DimKind, DimStyle, Dimension, Drawing, Entity, EntityKind, HAlign, Handle, Lineweight, MText, Text, Transparency, VAlign};
+use snipecad_doc::{
+    Attrib, DimKind, DimStyle, Dimension, Drawing, Entity, EntityKind, HAlign, Handle, Image, Lineweight, MText, Text, Transparency, VAlign, Viewport,
+};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -865,7 +867,7 @@ fn measurement_text(dm: &Dimension, st: &DimStyle, meas: f64, paper: bool) -> St
         DimKind::Angular | DimKind::Angular3P => {
             snipecad_render::units::format_angle(meas, st.angular_unit, st.angular_decimals, (st.angular_zero_suppression & 3) * 4)
         }
-        _ => snipecad_render::format_linear_value(meas, st),
+        _ => snipecad_render::format_linear_value(meas, &DimStyle { linear_factor: st.linear_factor_in(paper), ..st.clone() }),
     }
 }
 
@@ -873,8 +875,9 @@ fn dimension_groups(c: &Ctx, ents: &[&Entity], dims: &[&Dimension]) -> Vec<Group
     let styles: Vec<DimStyle> = dims.iter().map(|dm| c.d.dim_style(&dm.style).cloned().unwrap_or_default().with_overrides(&dm.overrides)).collect();
     let values: Vec<Value> = styles.iter().map(|st| serde_json::to_value(st).unwrap_or(Value::Null)).collect();
     // Measurement and text position need each dimension's geometry.
+    let paper: Vec<bool> = ents.iter().map(|e| c.d.space_of(e.handle).is_some_and(|s| s.is_paper())).collect();
     let geometry: Option<Vec<snipecad_render::DimGeometry>> =
-        (dims.len() <= GEOMETRY_CAP).then(|| dims.iter().map(|dm| snipecad_render::dimension_in(c.d, dm)).collect());
+        (dims.len() <= GEOMETRY_CAP).then(|| dims.iter().zip(&paper).map(|(dm, p)| snipecad_render::dimension_in_space(c.d, dm, *p)).collect());
     let mut groups = vec![Group {
         name: "Misc",
         rows: vec![

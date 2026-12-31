@@ -94,7 +94,7 @@ fn a_non_circular_ellipse_edge_uses_ray_angles_in_both_directions() {
         let loops = loops_of(&drawing);
         let (max_x, min_y) = bounds(&loops[0]);
         assert!((max_x - expected).abs() < 1e-8 && (min_y - expected).abs() < 1e-8, "{start} {end} {ccw}: {max_x} {min_y}");
-        // SnipeCAD writes the sampled contour as a polyline; the geometry survives a DXF save.
+        // CADCraft writes the sampled contour as a polyline; the geometry survives a DXF save.
         let saved = snipecad_io::write_dxf(&drawing);
         let reopened = snipecad_io::read(saved.as_bytes(), "ellipse.dxf").unwrap();
         let (x2, y2) = bounds(&loops_of(&reopened)[0]);
@@ -371,8 +371,8 @@ fn a_dwg_edge_path_out_of_order_reads_as_the_outline() {
     snipecad_io::dwg_worker::allow_in_process();
     let in_order = vertices(&[line(A, B), line(B, C), line(C, D), line(D, A)]);
     let text = dxf(&[vec![line(A, B), line(D, C), line(B, C), line(A, D)]]);
-    let doc = acadrust::DxfReader::from_reader(std::io::Cursor::new(text.into_bytes())).expect("acadrust reads the DXF").read().expect("parse");
-    let dwg = acadrust::DwgWriter::write_to_vec(&doc).expect("acadrust writes a DWG");
+    let doc = snipe_acadrust::DxfReader::from_reader(std::io::Cursor::new(text.into_bytes())).expect("acadrust reads the DXF").read().expect("parse");
+    let dwg = snipe_acadrust::DwgWriter::write_to_vec(&doc).expect("acadrust writes a DWG");
     let loops = loops_of(&snipecad_io::read(&dwg, "edges.dwg").expect("read DWG"));
     assert_eq!(loops.len(), 1);
     assert_same(&loops[0].vertices, &in_order);

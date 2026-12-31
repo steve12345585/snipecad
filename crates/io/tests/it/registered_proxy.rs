@@ -1,8 +1,8 @@
 //! Synthetic application data must keep its identity as well as its bytes.
-use acadrust::classes::DxfClass;
-use acadrust::entities::{EntityCommon, EntityType, ExtendedEntity, ExtendedEntityData, Line, RegisteredClassEntityData};
-use acadrust::objects::{ProxyObjectReference, ProxyPayload, ProxyReferenceKind};
-use acadrust::types::{DxfVersion, Vector3};
+use snipe_acadrust::classes::DxfClass;
+use snipe_acadrust::entities::{EntityCommon, EntityType, ExtendedEntity, ExtendedEntityData, Line, RegisteredClassEntityData};
+use snipe_acadrust::objects::{ProxyObjectReference, ProxyPayload, ProxyReferenceKind};
+use snipe_acadrust::types::{DxfVersion, Vector3};
 use snipecad_doc::EntityKind;
 use snipecad_io::{SaveOptions, Version};
 use std::io::Cursor;
@@ -12,7 +12,7 @@ fn source(version: DxfVersion) -> Vec<u8> {
 }
 
 fn source_payload(version: DxfVersion, payload: ProxyPayload) -> Vec<u8> {
-    let mut document = acadrust::CadDocument::new();
+    let mut document = snipe_acadrust::CadDocument::new();
     document.version = version;
     document.classes.add_or_update(DxfClass::new_entity("SPDSNOTEPOSITION", "mcsDbObjectNotePosition"));
     let target = document.add_entity(EntityType::Line(Line::from_points(Vector3::ZERO, Vector3::new(10.0, 0.0, 0.0)))).unwrap();
@@ -28,7 +28,7 @@ fn source_payload(version: DxfVersion, payload: ProxyPayload) -> Vec<u8> {
             }),
         })))
         .unwrap();
-    acadrust::DwgWriter::write_to_vec(&document).unwrap()
+    snipe_acadrust::DwgWriter::write_to_vec(&document).unwrap()
 }
 
 fn check(bytes: &[u8], name: &str) -> snipecad_doc::Drawing {
@@ -50,7 +50,7 @@ fn check(bytes: &[u8], name: &str) -> snipecad_doc::Drawing {
     let sections = craft_dxf::sections(&tags);
     let classes = sections.iter().find(|s| s.name == "CLASSES").unwrap();
     let classes = craft_dxf::records(&classes.tags);
-    let decoded = acadrust::DxfReader::from_reader(Cursor::new(dxf)).unwrap().read().unwrap();
+    let decoded = snipe_acadrust::DxfReader::from_reader(Cursor::new(dxf)).unwrap().read().unwrap();
     let proxy = decoded
         .entities()
         .find_map(|e| match e {
@@ -270,7 +270,7 @@ fn unicode_class_identity_survives_the_ascii_bridge() {
     let mut drawing = snipecad_io::read(text.as_bytes(), "unicode.dxf").unwrap();
     for _ in 0..2 {
         let bytes = snipecad_io::write_with(&drawing, "copy.dwg", &SaveOptions { version: Some(Version::R2018), ..Default::default() }).unwrap();
-        let decoded = acadrust::DwgReader::from_stream(std::io::Cursor::new(&bytes)).read().unwrap();
+        let decoded = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(&bytes)).read().unwrap();
         let classes: Vec<_> = decoded.classes.iter().filter(|c| c.dxf_name == "Объект").collect();
         assert_eq!(classes.len(), 3);
         for (class, cpp) in classes.iter().zip(["Первый", "Второй", "ОбъектКласс"]) {

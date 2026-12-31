@@ -403,15 +403,13 @@ pub(super) fn run_dimspace(s: &mut Session, p: &Value) -> Result<Value> {
     let base_off = (b.defpt.xy() - b.p13.xy()).dot(n);
     let side = if base_off >= 0.0 { 1.0 } else { -1.0 };
     // Order the others by their current distance from the base line.
-    let mut others: Vec<(Handle, f64)> = hs
-        .iter()
-        .filter_map(|h| match d.entity(*h).map(|e| &e.kind) {
-            Some(EntityKind::Dimension(o)) if dimension_line_direction(o).is_some_and(|target| dir.cross(target).abs() <= snipecad_geom::EPS) => {
-                Some((*h, (o.defpt.xy() - b.defpt.xy()).dot(n) * side))
-            }
-            _ => None,
-        })
-        .collect();
+    let beyond_base = |h: &Handle| match d.entity(*h).map(|e| &e.kind) {
+        Some(EntityKind::Dimension(o)) if dimension_line_direction(o).is_some_and(|target| dir.cross(target).abs() <= snipecad_geom::EPS) => {
+            Some((o.defpt.xy() - b.defpt.xy()).dot(n) * side)
+        }
+        _ => None,
+    };
+    let mut others: Vec<(Handle, f64)> = hs.iter().filter_map(|h| Some((*h, beyond_base(h)?))).collect();
     if others.is_empty() {
         return Ok(spaced(0, &left_out));
     }

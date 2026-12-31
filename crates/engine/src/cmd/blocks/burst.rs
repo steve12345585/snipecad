@@ -1,8 +1,10 @@
 //! BURST (Express Tools): explode block references as EXPLODE does, but their visible attributes
 //! become text with the values they show instead of the block's attribute definitions.
 
+use std::collections::BTreeMap;
+
 use snipecad_color::Color;
-use snipecad_doc::{Common, Drawing, Entity, EntityKind, Handle, TagKey};
+use snipecad_doc::{Attrib, Common, Drawing, Entity, EntityKind, Handle, TagKey};
 use serde_json::{Value, json};
 
 use crate::cmd::machines::SelectRun;

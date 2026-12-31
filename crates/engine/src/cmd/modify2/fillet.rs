@@ -300,14 +300,10 @@ pub(crate) fn fillet_polyline(s: &mut Session, h: Handle, r: f64) -> Result<usiz
                 out.extend(c.arc_end);
             }
         }
-        let prev = at(i + n - 1).p;
-        let next = at(i + 1).p;
-        let t1 = v.p + (prev - v.p).normalized() * c;
-        let t2 = v.p + (next - v.p).normalized() * c;
-        let b = snipecad_geom::arc_to_bulge(turn.get(i).copied().unwrap_or(0.0));
-        out.push(PolyVertex { p: t1, bulge: b, ..v });
-        out.push(PolyVertex { p: t2, bulge: 0.0, ..v });
-        count += 1;
+    }
+    if wraps && (r > 1e-12 || corners.first().is_some_and(|c| c.turn.is_none())) {
+        // The closing arc stayed or became the fillet: the polyline starts at the end of it, as before.
+        out.rotate_left(1);
     }
     set_kind(s, h, EntityKind::LwPolyline(LwPolyline { vertices: out, ..pl.clone() }))?;
     crate::assoc::follow_step(s, &std::collections::HashMap::from([(h, pl.clone())]), false)?;

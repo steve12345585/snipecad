@@ -386,7 +386,7 @@ fn outline_path(outline: &[Vec2], view: &View) -> Option<tiny_skia::Path> {
 }
 
 /// The pixels of `r` with each colour multiplied by its alpha.
-fn premultiplied(r: &snipecad_doc::Raster) -> Option<Pixmap> {
+fn premultiplied(r: &snipecad_doc::Raster, table: Option<&[u8; 256]>) -> Option<Pixmap> {
     let mut data = Vec::with_capacity(r.rgba().len());
     for [red, green, blue, a] in r.rgba().as_chunks::<4>().0 {
         let m = |c: &u8| {

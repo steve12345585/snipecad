@@ -133,22 +133,17 @@ pub(super) fn synced(blk: &Block, defs: &[&Attrib], ins: &Insert) -> Vec<Attrib>
 }
 
 /// The references of `name` among `ents`.
-fn references<'a>(ents: impl Iterator<Item = &'a Arc<Entity>>, name: &str) -> Vec<Handle> {
-    ents.filter(|e| matches!(&e.kind, EntityKind::Insert(i) if i.block.eq_ignore_ascii_case(name))).map(|e| e.handle).collect()
-}
-
-/// Apply `f` to every reference of block `name` (in model space, layouts and other blocks);
-/// returns how many references there were.
-fn update_references(d: &mut snipecad_doc::Drawing, name: &str, mut f: impl FnMut(&mut Insert)) -> usize {
-    update_reference_entities(d, name, |e| {
-        if let EntityKind::Insert(ins) = &mut e.kind {
-            f(ins);
-        }
+fn references<'a>(d: &snipecad_doc::Drawing, ents: impl Iterator<Item = &'a Arc<Entity>>, name: &str) -> Vec<Handle> {
+    let Some(target) = d.block(name) else { return Vec::new() };
+    ents.filter_map(|e| {
+        let EntityKind::Insert(i) = &e.kind else { return None };
+        (i.block.eq_ignore_ascii_case(name) && std::ptr::eq(d.block(&i.block)?, target)).then_some(e.handle)
     })
     .collect()
 }
 
-/// [`update_references`], with `f` given the whole object.
+/// Apply an edit to every reference of block `name` in model space, layouts and other blocks.
+/// Returns how many references there were.
 pub(super) fn update_reference_entities(d: &mut snipecad_doc::Drawing, name: &str, mut update: impl FnMut(&mut Entity)) -> usize {
     let mut n = 0;
     let spaces: Vec<snipecad_doc::Space> =

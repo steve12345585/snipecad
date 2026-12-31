@@ -1,4 +1,4 @@
-//! What AutoCAD reads from SnipeCAD's DWG and DXF as it is, without recomputing it: justified
+//! What AutoCAD reads from CADCraft's DWG and DXF as it is, without recomputing it: justified
 //! text's insertion point (#1050), DIMPOST (#1053), the current dimension style and its header
 //! variables (#1051), the colours of a dimension's `*D` block (#1052) and the stored measurement
 //! of a rotated linear dimension (#1054) and of angular dimensions.
@@ -181,9 +181,9 @@ fn text_starts(dxf: &str) -> Vec<(String, snipecad_geom::Vec2)> {
     out
 }
 
-/// Justified TEXT made in SnipeCAD (insertion point = alignment point) is written with its
+/// Justified TEXT made in CADCraft (insertion point = alignment point) is written with its
 /// baseline start in group 10, for every justification and rotated too: placed baseline-left at
-/// the written group 10, each text covers what SnipeCAD draws for the justified one. Left Middle
+/// the written group 10, each text covers what CADCraft draws for the justified one. Left Middle
 /// and Left Bottom were kept at the alignment point, half or a third of a height off, because
 /// that point passed for AutoCAD's own (test by @lee-cyrille-maskell, from their fix for #1050).
 #[test]
@@ -326,15 +326,100 @@ fn negative_dimlfac_follows_the_dimension_space() {
     assert!((stored_measurement(&paper) - 200.0).abs() < 1e-9, "paper space uses the absolute DIMLFAC");
 }
 
-/// Group 42 in SnipeCAD's direct DXF output.
+/// The number in the text of the dimension block CADCraft's direct DXF output writes.
+fn block_text_value(d: &Drawing) -> f64 {
+    block_text_value_in(&write_dxf(d))
+}
+
+/// The same number in the DXF read back from `d`'s DWG.
+fn block_text_value_dwg(d: &Drawing) -> f64 {
+    block_text_value_in(&dxf_of_dwg(d))
+}
+
+fn block_text_value_in(dxf: &str) -> f64 {
+    let t = tags(dxf);
+    let mtext = t.iter().position(|(c, v)| *c == 0 && v == "MTEXT").expect("the dimension block's text");
+    let text = &t[mtext..].iter().find(|(c, _)| *c == 1).expect("its group 1").1;
+    let value = text.rsplit(';').next().unwrap_or(text);
+    value.chars().filter(|c| c.is_ascii_digit() || matches!(c, '-' | '.')).collect::<String>().parse().unwrap()
+}
+
+#[test]
+fn negative_dimlfac_text_follows_the_dimension_space() {
+    let model = with_linear_factor(linear(0.0), -2.0);
+    let raw = block_text_value(&with_linear_factor(linear(0.0), 1.0));
+    assert!(raw > 0.0);
+    let in_model = block_text_value(&model);
+    assert!((in_model - raw).abs() < 1e-9, "model space writes the measurement unscaled, not {in_model}");
+
+    let entity = model.model.iter().next().expect("the linear dimension");
+    let mut paper = Drawing::new_metric();
+    paper.dim_styles = model.dim_styles.clone();
+    paper.add(&Space::Paper("Layout1".into()), entity.common.clone(), entity.kind.clone()).unwrap();
+    let in_paper = block_text_value(&paper);
+    assert!((in_paper - 2.0 * raw).abs() < 1e-9, "paper space writes it times the absolute DIMLFAC, not {in_paper}");
+
+    // DWG goes through the same writer.
+    let (in_model, in_paper) = (block_text_value_dwg(&model), block_text_value_dwg(&paper));
+    assert!((in_model - raw).abs() < 1e-9 && (in_paper - 2.0 * raw).abs() < 1e-9, "DWG: model {in_model}, paper {in_paper}, unscaled {raw}");
+}
+
+#[test]
+fn negative_dimlfac_text_midpoint_follows_the_dimension_space() {
+    // Text over the first extension line (DIMJUST 3) sits further along it the longer it is.
+    let in_paper = |factor: f64| {
+        let mut model = with_linear_factor(linear(0.0), factor);
+        model.dim_styles.last_mut().expect("S25").text_just = 3;
+        let entity = model.model.iter().next().expect("the linear dimension");
+        let mut paper = Drawing::new_metric();
+        paper.dim_styles = model.dim_styles.clone();
+        paper.add(&Space::Paper("Layout1".into()), entity.common.clone(), entity.kind.clone()).unwrap();
+        text_midpoint_dxf(&paper)
+    };
+    let (scaled, negative, unscaled) = (in_paper(1000.0), in_paper(-1000.0), in_paper(1.0));
+    assert!((scaled.1 - unscaled.1).abs() > 1e-6, "the longer number moves the text: {scaled:?} vs {unscaled:?}");
+    assert!(
+        (negative.0 - scaled.0).abs() < 1e-9 && (negative.1 - scaled.1).abs() < 1e-9,
+        "paper space places it as DIMLFAC 1000: {negative:?} vs {scaled:?}"
+    );
+}
+
+#[test]
+fn negative_dimlfac_on_a_later_layout_writes_paper_space_values() {
+    // Layouts after the first are written inside their *Paper_Space blocks, not in ENTITIES.
+    let on_layout = |layout: &str| {
+        let mut model = with_linear_factor(linear(0.0), -1000.0);
+        model.dim_styles.last_mut().expect("S25").text_just = 3;
+        let entity = model.model.iter().next().expect("the linear dimension");
+        let mut paper = Drawing::new_metric();
+        paper.dim_styles = model.dim_styles.clone();
+        paper.add(&Space::Paper(layout.into()), entity.common.clone(), entity.kind.clone()).unwrap();
+        (stored_measurement_dxf(&paper), text_midpoint_dxf(&paper), block_text_value(&paper))
+    };
+    let (first, later) = (on_layout("Layout1"), on_layout("Layout2"));
+    assert!((first.0 - 100_000.0).abs() < 1e-6 && (first.2 - first.0).abs() < 1e-6, "the first layout: {first:?}");
+    assert!((later.2 - later.0).abs() < 1e-6, "group 42 and the block text agree on a later layout: {later:?}");
+    assert!((later.0 - first.0).abs() < 1e-6, "group 42 as on the first layout: {later:?} vs {first:?}");
+    assert!((later.1.0 - first.1.0).abs() < 1e-9 && (later.1.1 - first.1.1).abs() < 1e-9, "group 11 as on the first layout: {later:?} vs {first:?}");
+}
+
+/// Group 11 (the text midpoint) in CADCraft's direct DXF output.
+fn text_midpoint_dxf(d: &Drawing) -> (f64, f64) {
+    let t = tags(&write_dxf(d));
+    let dim = t.iter().position(|(c, v)| *c == 0 && v == "DIMENSION").unwrap();
+    let group = |code: i32| t[dim..].iter().find(|(c, _)| *c == code).unwrap().1.parse::<f64>().unwrap();
+    (group(11), group(21))
+}
+
+/// Group 42 in CADCraft's direct DXF output.
 fn stored_measurement_dxf(d: &Drawing) -> f64 {
     let t = tags(&write_dxf(d));
     let dim = t.iter().position(|(c, v)| *c == 0 && v == "DIMENSION").unwrap();
     t[dim..].iter().find(|(c, _)| *c == 42).unwrap().1.parse().unwrap()
 }
 
-/// Group 42 of a dimension in the DXF AutoCAD reads from `d`'s DWG.
-fn stored_measurement(d: &Drawing) -> f64 {
+/// The DXF of `d`'s DWG.
+fn dxf_of_dwg(d: &Drawing) -> String {
     snipecad_io::dwg_worker::allow_in_process();
     let dwg = write_with(d, "case.dwg", &SaveOptions { version: Some(Version::R2018), binary: false }).unwrap();
     String::from_utf8(craft_dwg::dwg_to_dxf(&dwg).unwrap()).unwrap()
@@ -376,7 +461,7 @@ fn an_angular_dimension_stores_its_angle_in_radians() {
 }
 
 /// A justified text read from AutoCAD keeps AutoCAD's insertion point (exact for its own fonts)
-/// when it is near SnipeCAD's; only a stale one (the alignment point, or a text that has since
+/// when it is near CADCraft's; only a stale one (the alignment point, or a text that has since
 /// changed length) is replaced.
 #[test]
 fn an_insertion_point_from_autocad_is_kept() {
@@ -385,7 +470,7 @@ fn an_insertion_point_from_autocad_is_kept() {
     let ours = 100.0 - snipecad_fonts::line_width("MIDDLE CENTER", 5.0, 1.0) / 2.0;
     let mut k = text("MIDDLE CENTER", at, HAlign::Center, VAlign::Middle);
     if let EntityKind::Text(t) = &mut k {
-        // AutoCAD's font is a little narrower than SnipeCAD's.
+        // AutoCAD's font is a little narrower than CADCraft's.
         t.insert = Vec3::new(ours + 2.5, 47.5, 0.0);
     }
     d.add(&Space::Model, Common::default(), k).unwrap();
@@ -397,7 +482,7 @@ fn an_insertion_point_from_autocad_is_kept() {
 
 /// A justified text read from a file and then changed is written with the baseline start of what
 /// it now shows, however small the change; one left untouched keeps the group 10 it was read
-/// with, even where that differs a little from SnipeCAD's own (#3729). A string one letter longer
+/// with, even where that differs a little from CADCraft's own (#3729). A string one letter longer
 /// moves the start by less than the tolerance that keeps another program's group 10.
 #[test]
 fn an_edited_justified_text_writes_its_new_baseline_start() {
@@ -408,7 +493,7 @@ fn an_edited_justified_text_writes_its_new_baseline_start() {
     for (i, &(h, v)) in just.iter().enumerate() {
         d.add(&Space::Model, Common::default(), text("ABCDEFGHIJ", Vec3::new(100.0, 20.0 * i as f64, 0.0), h, v)).unwrap();
     }
-    // Another program's font: its baseline starts a little off SnipeCAD's.
+    // Another program's font: its baseline starts a little off CADCraft's.
     let ours = text_starts(&write_dxf(&d));
     let handles: Vec<_> = d.model.iter().map(|e| e.handle).collect();
     for (h, (_, p)) in handles.iter().zip(&ours) {
@@ -497,7 +582,7 @@ fn shift_text_starts(dxf: &str, dx: f64) -> String {
 }
 
 /// A text nobody touched keeps the group 10 its file gave it, however far that is from where
-/// SnipeCAD's font would start the baseline: another program's font can be much narrower or
+/// CADCraft's font would start the baseline: another program's font can be much narrower or
 /// wider, and an empty attribute has no width here at all. Only a text that has changed, or one
 /// nothing is known about, is judged by that distance.
 #[test]
@@ -508,7 +593,7 @@ fn an_untouched_justified_text_keeps_a_far_insertion_point() {
         d.add(&Space::Model, Common::default(), text("ABCDEFGHIJ", Vec3::new(100.0, 20.0 * i as f64, 0.0), h, v)).unwrap();
     }
     // The file as another program might have written it: every baseline starts three text
-    // heights further along than SnipeCAD's font puts it.
+    // heights further along than CADCraft's font puts it.
     let own = write_dxf(&d);
     let ours = text_starts(&own);
     let far = read(shift_text_starts(&own, 15.0).as_bytes(), "far.dxf").unwrap();

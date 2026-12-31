@@ -8,7 +8,7 @@ use snipecad_engine::Session;
 use snipecad_engine::cmd::file::{IoHooks, set_io, set_write_as};
 use snipecad_engine::doc::{Common, EntityKind, RawTag, Space, Unknown};
 use snipecad_ui_egui::save_changed::Choice;
-use snipecad_ui_egui::{CadApp, Services, closing, menus, save_loss};
+use snipecad_ui_egui::{CadApp, Services, closing, menus, save_loss, saveas};
 use serde_json::json;
 
 /// The same hooks the other modules of this binary install, so whichever runs first, reading and
@@ -38,7 +38,7 @@ pub(crate) fn opened(dir: &Folder, name: &str, services: Services) -> (CadApp, S
 pub(crate) struct Folder(std::path::PathBuf);
 
 impl Folder {
-    fn new(tag: &str) -> Self {
+    pub(crate) fn new(tag: &str) -> Self {
         let dir = std::env::temp_dir().join(format!("snipecad-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("create the test's folder");

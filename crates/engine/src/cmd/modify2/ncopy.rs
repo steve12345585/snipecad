@@ -9,8 +9,22 @@ use crate::snap::plan_z;
 // NCOPY
 // =====================================================================================
 
-/// The leaf objects of a block reference in world coordinates (nested references expanded).
-fn nested_leaves(d: &snipecad_doc::Drawing, ins: &snipecad_doc::Insert, m: &Mat3, depth: usize, out: &mut Vec<(Common, EntityKind)>) {
+/// Block entities one NCOPY may visit in all, leaves or not: references to shared, empty or
+/// repeated sub-blocks multiply the visits (not the leaves) with each level of nesting.
+const MAX_VISITS: usize = 1_000_000;
+
+/// The leaf objects of a block reference in world coordinates (nested references expanded). `z` is
+/// the height of the insertion point and the Z scale, as [`plan_z`] gives them; `None` leaves the
+/// heights as the block has them. An error when the nesting needs more than [`MAX_VISITS`] visits.
+fn nested_leaves(
+    d: &snipecad_doc::Drawing,
+    ins: &snipecad_doc::Insert,
+    m: &Mat3,
+    z: Option<(f64, f64)>,
+    depth: usize,
+    visits: &mut usize,
+    out: &mut Vec<(Common, EntityKind)>,
+) -> Result<()> {
     if depth >= MAX_BLOCK_DEPTH || out.len() >= MAX_GEN {
         return Ok(());
     }

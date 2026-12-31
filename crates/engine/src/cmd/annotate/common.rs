@@ -73,12 +73,14 @@ pub(super) fn add_measured(s: &mut Session, mut k: EntityKind) -> Result<Handle>
     if let EntityKind::Dimension(dm) = &mut k
         && let Ok(d) = s.doc()
     {
-        let style = d.dim_style(&dm.style).cloned().unwrap_or_default();
-        let g = snipecad_render::dimension_geometry(dm, &style, d.header.f64("DIMSCALE", 1.0));
-        dm.measurement = g.measurement;
-        // The text position the writer puts in group 11 when the user has not placed the text.
-        if !dm.user_text_pos {
-            dm.text_mid = g.text_pos.to3(0.0);
+        crate::assoc::remeasure(dm, d, s.space().is_paper());
+        // DIMLFAC can carry a finite length out of range. Refuse before the dimension is added,
+        // so the drawing and the dimension DIMCONTINUE and DIMBASELINE go on from stay as they were.
+        if !dm.measurement.is_finite() {
+            return Err(super::bad(
+                "dimension",
+                "the result is too large: the dimension would get an infinite or undefined measurement. Nothing was changed",
+            ));
         }
     }
     let h = s.add_dimension(k)?;
@@ -201,7 +203,7 @@ pub(super) fn circle_at(s: &Session, p: Vec2) -> Option<RadialTarget> {
     // Inside a layout viewport, what its frozen layers hold isn't drawn there.
     let frozen = s.state().ok().and_then(|st| st.active_viewport().map(|(_, vp)| vp.frozen_layers)).unwrap_or_default();
     let inside = crate::snap::Inside::drawn(&frozen);
-    crate::snap::block_leaves(d, ins, &snipecad_geom::Mat3::IDENTITY, None, 0, &mut budget, inside, &mut |entity, m, _| {
+    crate::snap::block_leaves(d, ins, layer, &snipecad_geom::Mat3::IDENTITY, None, 0, &mut budget, inside, &mut |entity, m, _| {
         let k = &entity.kind;
         // Measured on what is drawn, as any pick measures (text inside its box, a SOLID inside
         // its fill, a ray only ahead of its start), on the object placed by the reference. A curve

@@ -9,7 +9,7 @@
 
 use std::io::Cursor;
 
-use acadrust::objects::{AssociativeData, ObjectType};
+use snipe_acadrust::objects::{AssociativeData, ObjectType};
 use snipecad_io::{SaveOptions, Version, write_with};
 
 /// A drawing of `acadver` whose named object dictionary holds a constraint group with two
@@ -35,7 +35,7 @@ fn dxf(acadver: &str, modern: bool) -> String {
 }
 
 /// The (id, status, connections) of every non-root node of the document's constraint group.
-fn nodes(doc: &acadrust::CadDocument) -> Vec<(i32, u8, Vec<i32>)> {
+fn nodes(doc: &snipe_acadrust::CadDocument) -> Vec<(i32, u8, Vec<i32>)> {
     let group = doc.objects.values().find_map(|o| match o {
         ObjectType::Associative(a) => match &a.data {
             AssociativeData::ConstraintGroup(g) => Some(g.clone()),
@@ -62,7 +62,7 @@ fn constraint_group_nodes_survive_the_dwg_bridge() {
     for (acadver, modern) in [("AC1032", true), ("AC1024", false)] {
         for version in [Version::R2018, Version::R2010, Version::R2004, Version::R2000] {
             let dwg = save(&dxf(acadver, modern), "a.dwg", version);
-            let doc = acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().expect("acadrust reads the DWG");
+            let doc = snipe_acadrust::DwgReader::from_stream(Cursor::new(dwg)).read().expect("acadrust reads the DWG");
             assert_eq!(nodes(&doc), expected(), "{acadver} drawing saved as {version:?} DWG");
         }
     }
@@ -73,7 +73,7 @@ fn constraint_group_nodes_follow_the_dxf_version() {
     for (acadver, modern) in [("AC1032", true), ("AC1024", false)] {
         for version in [Version::R2018, Version::R2013, Version::R2010, Version::R2000] {
             let out = save(&dxf(acadver, modern), "a.dxf", version);
-            let doc = acadrust::DxfReader::from_reader(Cursor::new(out)).expect("dxf").read().expect("acadrust reads the DXF");
+            let doc = snipe_acadrust::DxfReader::from_reader(Cursor::new(out)).expect("dxf").read().expect("acadrust reads the DXF");
             assert_eq!(nodes(&doc), expected(), "{acadver} drawing saved as {version:?} DXF");
         }
     }

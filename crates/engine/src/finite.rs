@@ -9,7 +9,7 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use snipecad_doc::{Drawing, Entity, EntityStore, Handle, entity_bounds};
+use snipecad_doc::{BlockBoundsCache, Drawing, Entity, EntityStore, Handle, entity_bounds_cached};
 use serde::Serialize;
 use serde::ser;
 

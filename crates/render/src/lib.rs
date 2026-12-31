@@ -1,4 +1,4 @@
-//! SnipeCAD rendering.
+//! CADCraft rendering.
 //!
 //! [`build`] turns a drawing space into a [`DisplayList`]: world-space polylines, filled
 //! triangles and points, each tagged with its top-level entity handle and resolved colour.
@@ -710,7 +710,7 @@ impl<'a> Builder<'a> {
         });
     }
     /// The pixels of image `i` over its rectangle, cut to its clip boundary.
-    fn image(&mut self, ctx: &Ctx, color: Ink, i: &snipecad_doc::Image, raster: &std::sync::Arc<snipecad_doc::Raster>) {
+    fn image(&mut self, ctx: &Ctx, color: Ink, object: Handle, i: &snipecad_doc::Image, raster: &std::sync::Arc<snipecad_doc::Raster>) {
         // Where the entity puts its picture: the top-left corner, and one of its pixels to the
         // right and down.
         let top_left = ctx.xf.apply(i.insert.xy() + i.v.xy() * i.size.y);

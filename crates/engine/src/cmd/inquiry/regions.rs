@@ -2,7 +2,7 @@
 //! line+arc boundaries.
 
 use snipecad_doc::{EntityKind, Handle, HatchLoop, MAX_REGION_LOOPS, Region};
-use snipecad_geom::{Line, Vec2, line_line, point_in_polygon};
+use snipecad_geom::bool2d::{BoolError, BoolOp, boolean_regions};
 use serde_json::{Value, json};
 
 use super::super::machines::{SelOutcome, SelectPhase, SelectRun};

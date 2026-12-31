@@ -190,6 +190,9 @@ fn left_out(w: &snipecad_io::roundtrip::corpus::Walk) -> Vec<String> {
 pub(crate) fn roundtrip(a: &RoundtripArgs, io: &mut Streams) -> Result {
     use snipecad_io::roundtrip::corpus;
     let path = a.path.clone().or_else(|| std::env::var_os("SNIPECAD_CORPUS_DIR").map(Into::into)).ok_or(RoundtripError::NoPath)?;
+    if a.baseline.is_some() && !path.is_dir() {
+        return Err(RoundtripError::BaselineNeedsFolder.into());
+    }
     let mut missed = Vec::new();
     let (root, files, out) = if path.is_dir() {
         let out = a.out.clone().unwrap_or_else(|| path.join("report"));
@@ -249,6 +252,11 @@ pub(crate) fn roundtrip(a: &RoundtripArgs, io: &mut Streams) -> Result {
     let (md, json) = report.write(&out).map_err(|source| RoundtripError::Report { path: out.clone(), source })?;
     io.outln(format_args!("report: {}", md.display()));
     io.outln(format_args!("        {}", json.display()));
+    if a.baseline.is_some() && !missed.is_empty() {
+        // A folder the walk could not read in full is not the corpus the baseline lists.
+        return Err(RoundtripError::BaselineIncomplete(missed).into());
+    }
+    baseline_step(a, &report, &out, io)?;
     // SNIPECAD_CORPUS_STRICT=1: a file that doesn't open, save or reopen, or records a writer
     // leaves out, fail the run (the report is written first).
     if std::env::var("SNIPECAD_CORPUS_STRICT").is_ok_and(|v| v == "1") {

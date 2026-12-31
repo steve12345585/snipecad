@@ -50,16 +50,16 @@ fn table_cell_heights_keep_inheritance_through_dwg() {
     // A style record can be present for metadata without overriding its text height.
     // Write that synthetic representation directly so no earlier DXF conversion can
     // turn the unused default into an explicit override before this import.
-    let mut doc = acadrust::DwgReader::from_stream(std::io::Cursor::new(bytes)).read().unwrap();
+    let mut doc = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(bytes)).read().unwrap();
     let table = doc
         .entities_mut()
         .find_map(|e| match e {
-            acadrust::entities::EntityType::Table(t) => Some(t),
+            snipe_acadrust::entities::EntityType::Table(t) => Some(t),
             _ => None,
         })
         .unwrap();
-    table.rows[0].cells[0].style = Some(acadrust::entities::table::CellStyle::new());
-    let bytes = acadrust::DwgWriter::write_to_vec(&doc).unwrap();
+    table.rows[0].cells[0].style = Some(snipe_acadrust::entities::table::CellStyle::new());
+    let bytes = snipe_acadrust::DwgWriter::write_to_vec(&doc).unwrap();
     check(&snipecad_io::read(&bytes, "height.dwg").unwrap());
 }
 
@@ -72,29 +72,29 @@ fn table_cell_heights_keep_inheritance_through_dxf() {
 // ---- cells with their own style record (review on #2588) ----
 
 #[cfg(not(all(target_os = "freebsd", target_arch = "aarch64")))]
-use acadrust::entities::table::{CellContent, CellStyle, CellStylePropertyFlags};
+use snipe_acadrust::entities::table::{CellContent, CellStyle, CellStylePropertyFlags};
 
 /// Write the drawing as a DWG, edit its first cell through acadrust (`edit`), write it again as a
-/// DWG (or, with `as_dxf`, as a DXF by acadrust's writer) and read it with SnipeCAD. Returns the first cell's
+/// DWG (or, with `as_dxf`, as a DXF by acadrust's writer) and read it with CADCraft. Returns the first cell's
 /// text height override.
 #[cfg(not(all(target_os = "freebsd", target_arch = "aarch64")))]
-fn first_cell_height(as_dxf: bool, edit: impl FnOnce(&mut acadrust::entities::table::TableCell)) -> Option<f64> {
+fn first_cell_height(as_dxf: bool, edit: impl FnOnce(&mut snipe_acadrust::entities::table::TableCell)) -> Option<f64> {
     snipecad_io::dwg_worker::allow_in_process();
     let bytes = snipecad_io::write(&drawing(), "height.dwg").unwrap();
-    let mut doc = acadrust::DwgReader::from_stream(std::io::Cursor::new(bytes)).read().unwrap();
+    let mut doc = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(bytes)).read().unwrap();
     let table = doc
         .entities_mut()
         .find_map(|e| match e {
-            acadrust::entities::EntityType::Table(t) => Some(t),
+            snipe_acadrust::entities::EntityType::Table(t) => Some(t),
             _ => None,
         })
         .unwrap();
     edit(&mut table.rows[0].cells[0]);
     let d = if as_dxf {
-        let bytes = acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
+        let bytes = snipe_acadrust::DxfWriter::new(&doc).write_to_vec().unwrap();
         snipecad_io::read(&bytes, "height.dxf").unwrap()
     } else {
-        let bytes = acadrust::DwgWriter::write_to_vec(&doc).unwrap();
+        let bytes = snipe_acadrust::DwgWriter::write_to_vec(&doc).unwrap();
         snipecad_io::read(&bytes, "height.dwg").unwrap()
     };
     d.model
@@ -125,7 +125,7 @@ fn a_cell_style_with_the_text_height_flag_keeps_its_height() {
 #[cfg(not(all(target_os = "freebsd", target_arch = "aarch64")))]
 fn content_with_format_override_bit_128_keeps_its_own_height() {
     // acadrust writes the content's height as group 144 and the style's as 140; they differ here
-    // so the result shows which one SnipeCAD honoured.
+    // so the result shows which one CADCraft honoured.
     let h = first_cell_height(false, |c| {
         c.style = Some(styled(0.5, CellStylePropertyFlags::NONE));
         if c.contents.is_empty() {

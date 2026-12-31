@@ -2,7 +2,7 @@
 //! written as a native MULTILEADER (#459). A balloon's block attribute index counts the block's
 //! definitions from 1, as AutoCAD writes it.
 
-use snipecad_doc::{Block, Common, Drawing, Entity, EntityKind, Handle, Insert, Line, MLeader, Space};
+use snipecad_doc::{Attrib, Block, Common, Drawing, Entity, EntityKind, HAlign, Handle, Insert, Line, MLeader, Space, Text, VAlign};
 use snipecad_geom::Vec3;
 
 #[test]

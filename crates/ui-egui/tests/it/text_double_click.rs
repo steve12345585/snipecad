@@ -1,7 +1,7 @@
 //! Double-clicking text with no command running edits it, as in AutoCAD (#842).
 
-use snipecad_engine::doc::EntityKind;
-use snipecad_engine::geom::Vec2;
+use snipecad_engine::doc::{Common, EntityKind, Space, Viewport};
+use snipecad_engine::geom::{Vec2, Vec3};
 use snipecad_engine::{Input, Session};
 use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, ImeEvent, Key, Modifiers, PointerButton, Pos2, vec2};

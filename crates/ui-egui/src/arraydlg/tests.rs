@@ -1,4 +1,4 @@
-use snipecad_doc::Space;
+use snipecad_doc::{ArrayKind, Space};
 use snipecad_engine::doc::Handle;
 use snipecad_engine::{ArrayLiveKind, Session};
 use snipecad_geom::Vec2;

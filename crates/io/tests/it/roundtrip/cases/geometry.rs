@@ -5,7 +5,7 @@ use snipecad_doc::{
     Arc, Common, Ellipse, EntityKind, Face3d, Hatch, HatchLoop, Image, Leader, LwPolyline, MText, MTextColumnType, MTextColumns, Point, Polyline3d,
     RayLine, Solid, Table, TableCell, Wipeout,
 };
-use snipecad_geom::{PolyVertex, Spline, Vec2, Vec3};
+use snipecad_geom::{FitOptions, KnotParam, PolyVertex, Spline, Vec2, Vec3};
 
 use super::{Case, entity_case};
 

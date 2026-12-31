@@ -1,7 +1,8 @@
 //! Regions (REGION): a closed planar area bounded by loops of lines and arcs. Outer loops add
 //! area, island loops (holes) take it away; loops don't cross.
 
-use snipecad_geom::{Bounds2, PolyVertex, Polyline, Segment, Vec2, point_in_polygon};
+use snipecad_geom::bool2d::LoopQuery;
+use snipecad_geom::{Bounds2, PolyVertex, Polyline, Segment, Vec2};
 use serde::{Deserialize, Serialize};
 
 use super::HatchLoop;
@@ -141,10 +142,12 @@ impl Region {
     /// Exact analytical area, perimeter, bounding box, centroid and second moments (outer loops
     /// counted counter-clockwise, islands clockwise).
     pub fn props(&self) -> RegionProps {
-        let tol = self.fine_tol();
-        let (mut a, mut cx, mut cy, mut ixx, mut iyy, mut ixy) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-        for (l, pts) in self.loops.iter().zip(self.tessellate(tol)) {
-            let signed = snipecad_geom::shoelace(&pts);
+        let b = self.bounds();
+        let origin = if b.is_empty() { Vec2::ZERO } else { b.min };
+        let (mut a, mut mx, mut my, mut ixx_o, mut iyy_o, mut ixy_o) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        for l in &self.loops {
+            let poly = Polyline { vertices: l.vertices.clone(), closed: true };
+            let m = poly.moments(origin);
             // Outer loops add, islands subtract, whatever way they run.
             let flip = if (m.area >= 0.0) == l.outer { 1.0 } else { -1.0 };
             a += m.area * flip;

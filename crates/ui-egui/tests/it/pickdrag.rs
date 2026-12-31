@@ -1,5 +1,6 @@
 //! OPTIONS checkbox and real pointer gestures share the saved PICKDRAG preference.
 use snipecad_engine::Session;
+use snipecad_engine::doc::EntityKind;
 use snipecad_engine::geom::Vec2;
 use snipecad_ui_egui::{CadApp, Services};
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};

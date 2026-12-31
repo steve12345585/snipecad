@@ -1,5 +1,5 @@
 //! Design tokens. Colours were measured from the reference look (dark slate chrome, near-black
-//! navy model space) and are SnipeCAD's own values; every widget reads them from here.
+//! navy model space) and are CADCraft's own values; every widget reads them from here.
 //!
 //! Two palettes: [`Tokens::DARK`] (the original look) and [`Tokens::LIGHT`]. The interface theme
 //! changes the chrome (title and tool bar, menus, palettes, tabs, command line, status bar,
@@ -19,7 +19,7 @@ pub enum ThemePref {
     /// Follow the operating system's light/dark appearance, live.
     System,
     Light,
-    /// The default: SnipeCAD's original look.
+    /// The default: CADCraft's original look.
     #[default]
     Dark,
 }
@@ -353,315 +353,20 @@ pub fn ui_fonts() -> craft_ui::fonts::UiFonts<'static> {
     craft_ui::fonts::UiFonts::new(&I18N_SCRIPTS).craft_faces(craft_embedded_faces())
 }
 
-/// The fonts [`install_fonts`] installs for `language`.
-fn language_fonts(language: &str) -> egui::FontDefinitions {
-    #[cfg(test)]
-    LANGUAGE_FONT_READS.with(|n| n.set(n.get() + 1));
-    let mut fonts = egui::FontDefinitions::default();
-    let mut added: Vec<(String, std::sync::Arc<egui::FontData>)> = Vec::new();
-    #[cfg(not(target_arch = "wasm32"))]
-    let chinese = language.starts_with("zh");
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        for path in installed(system_ui_candidates()) {
-            // A Vietnamese interface takes the first one with its letters.
-            if language == "vi" && vietnamese_font() != Some(path.as_path()) {
-                continue;
-            }
-            if let Some(bytes) = read_capped(&path, MAX_UI_FONT_BYTES) {
-                fonts.font_data.insert("system-ui".into(), std::sync::Arc::new(egui::FontData::from_owned(bytes)));
-                if let Some(f) = fonts.families.get_mut(&FontFamily::Proportional) {
-                    f.insert(0, "system-ui".into());
-                }
-                // Keep Hack first in Monospace, then use the system face for glyphs Hack lacks.
-                if let Some(f) = fonts.families.get_mut(&FontFamily::Monospace) {
-                    let at = f.iter().position(|name| name == "Hack").map_or(0, |i| i + 1);
-                    f.insert(at, "system-ui".into());
-                }
-                break;
-            }
-        }
-        let mut paths: Vec<&std::path::Path> = Vec::new();
-        if !chinese {
-            paths.extend(japanese_font());
-        }
-        paths.extend(cjk_font());
-        paths.dedup();
-        added.extend(
-            paths
-                .into_iter()
-                .filter_map(|p| read_capped(p, MAX_UI_FONT_BYTES))
-                .enumerate()
-                .map(|(i, bytes)| (format!("system-cjk-{i}"), std::sync::Arc::new(egui::FontData::from_owned(bytes)))),
-        );
-        // العربية: an installed Arabic face after the Latin ones (egui's bundled faces carry no
-        // Arabic glyphs), for the Arabic interface.
-        if language == "ar"
-            && let Some(bytes) = arabic_font().and_then(|p| read_capped(p, MAX_UI_FONT_BYTES))
-        {
-            added.push(("system-arabic".into(), std::sync::Arc::new(egui::FontData::from_owned(bytes))));
-        }
-        // עברית: an installed Hebrew face after the Latin ones (egui's bundled faces carry no
-        // Hebrew glyphs), loaded in every interface so the language picker can show עברית.
-        if let Some(face) = hebrew_font() {
-            let mut data = egui::FontData::from_owned(face.bytes.as_ref().clone());
-            data.index = face.index;
-            added.push(("system-hebrew".into(), std::sync::Arc::new(data)));
-        }
-        // தமிழ்: likewise an installed Tamil face, for the Tamil interface.
-        if language == "ta"
-            && let Some(bytes) = tamil_font().and_then(|p| read_capped(p, MAX_UI_FONT_BYTES))
-        {
-            added.push(("system-tamil".into(), std::sync::Arc::new(egui::FontData::from_owned(bytes))));
-        }
-    }
-    let embedded: Vec<_> = snipecad_fonts::CRAFT_FONTS.iter().collect();
-    added.extend(
-        embedded_ui_faces(&embedded, language)
-            .into_iter()
-            .map(|f| (format!("craft-{}", f.stem()), std::sync::Arc::new(egui::FontData::from_static(f.bytes)))),
-    );
-    // Korean: Noto Sans CJK and most CJK fonts above already cover Hangul; else a Hangul font.
-    if language == "ko"
-        && !cjk_covers_hangul()
-        && let Some(face) = korean_font()
-    {
-        let mut data = egui::FontData::from_owned(face.bytes.as_ref().clone());
-        data.index = face.index;
-        added.push(("korean-ui".into(), std::sync::Arc::new(data)));
-    }
-    for (name, data) in added {
-        fonts.font_data.insert(name.clone(), data);
-        for family in [FontFamily::Proportional, FontFamily::Monospace] {
-            if let Some(f) = fonts.families.get_mut(&family) {
-                f.push(name.clone());
-            }
-        }
-    }
-    // `default_fonts` supplies Ubuntu-Light (Proportional) and Hack (Monospace). Hack also
-    // carries the modifier symbols (⇧) that proportional shortcut labels use; keep it as a
-    // bounded late fallback when Ubuntu-Light lacks one. The monochrome emoji face (enabled by
-    // `monochrome_emoji_fonts`) supplies ⌘ in both families.
-    if fonts.font_data.contains_key("Hack")
-        && let Some(f) = fonts.families.get_mut(&FontFamily::Proportional)
-        && !f.iter().any(|name| name == "Hack")
-    {
-        f.push("Hack".into());
-    }
-    fonts
+/// Registers the fetcher used by the web build's on-demand interface font stack
+/// (`served_faces`). Call before the first frame.
+#[cfg(target_arch = "wasm32")]
+pub fn set_font_fetcher(fetcher: std::sync::Arc<dyn craft_ui::fonts::FontFetcher>) {
+    let _ = WEB_FONT_FETCHER.set(fetcher);
 }
 
 #[cfg(target_arch = "wasm32")]
 static WEB_FONT_FETCHER: std::sync::OnceLock<std::sync::Arc<dyn craft_ui::fonts::FontFetcher>> = std::sync::OnceLock::new();
 
-impl Scripts {
-    pub const NONE: Scripts = Scripts(0);
-    pub const HANGUL: Scripts = Scripts(1);
-    pub const THAI: Scripts = Scripts(1 << 1);
-    pub const DEVANAGARI: Scripts = Scripts(1 << 2);
-    pub const ARABIC: Scripts = Scripts(1 << 3);
-    pub const HEBREW: Scripts = Scripts(1 << 4);
-    /// Each script with a character a font must have to show it.
-    #[cfg(not(target_arch = "wasm32"))]
-    const SAMPLES: [(Scripts, char); 5] =
-        [(Scripts::HANGUL, '한'), (Scripts::THAI, 'ก'), (Scripts::DEVANAGARI, 'क'), (Scripts::ARABIC, 'ع'), (Scripts::HEBREW, 'א')];
-
-    /// The script of `c`, if it is one of these.
-    pub fn of_char(c: char) -> Scripts {
-        match u32::from(c) {
-            0x0590..=0x05FF | 0xFB1D..=0xFB4F => Scripts::HEBREW,
-            // The Arabic blocks only: not the intervening Syriac, Thaana, NKo, Samaritan or Mandaic blocks, and
-            // not U+FEFF (the byte order mark, which can lead any name).
-            0x0600..=0x06FF | 0x0750..=0x077F | 0x08A0..=0x08FF | 0xFB50..=0xFDFF | 0xFE70..=0xFEFE => Scripts::ARABIC,
-            0x0900..=0x097F | 0xA8E0..=0xA8FF => Scripts::DEVANAGARI,
-            0x0E00..=0x0E7F => Scripts::THAI,
-            0x1100..=0x11FF | 0x3130..=0x318F | 0xA960..=0xA97F | 0xAC00..=0xD7FF => Scripts::HANGUL,
-            _ => Scripts::NONE,
-        }
-    }
-
-    /// The scripts of `text`'s characters.
-    pub fn of(text: &str) -> Scripts {
-        text.chars().fold(Scripts::NONE, |s, c| s | Scripts::of_char(c))
-    }
-
-    pub fn contains(self, other: Scripts) -> bool {
-        self.0 & other.0 == other.0
-    }
-
-    pub fn is_empty(self) -> bool {
-        self.0 == 0
-    }
-
-    #[cfg(not(target_arch = "wasm32"))]
-    fn without(self, other: Scripts) -> Scripts {
-        Scripts(self.0 & !other.0)
-    }
-}
-
-impl std::ops::BitOr for Scripts {
-    type Output = Scripts;
-    fn bitor(self, rhs: Scripts) -> Scripts {
-        Scripts(self.0 | rhs.0)
-    }
-}
-
-impl std::ops::BitOrAssign for Scripts {
-    fn bitor_assign(&mut self, rhs: Scripts) {
-        self.0 |= rhs.0;
-    }
-}
-
-/// Faces read for names' scripts. They stay for the process, so showing a script again never
-/// re-reads a file, and egui shares these `Arc`s on every install instead of copying the bytes.
-#[cfg(not(target_arch = "wasm32"))]
-#[derive(Default)]
-struct NameFonts {
-    faces: Vec<std::sync::Arc<egui::FontData>>,
-    /// The interface font `resolved` was worked out against: whether the UI font has a script
-    /// depends on it, so a new one (another interface language) starts the answers over.
-    primary: Option<std::sync::Arc<egui::FontData>>,
-    /// Scripts looked for, with the face that shows them (`None`: the UI font has them).
-    resolved: Vec<(Scripts, Option<usize>)>,
-    /// Scripts no installed font showed, with the font table's [`snipecad_fonts::ttf::generation`]
-    /// when that was found out. They are looked for again once the table changes (the user changed
-    /// the font folders), not on a timer.
-    unfound: Vec<(Scripts, u64)>,
-    /// Scripts being looked for off the UI thread.
-    loading: Scripts,
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn same_primary(a: &Option<std::sync::Arc<egui::FontData>>, b: &Option<std::sync::Arc<egui::FontData>>) -> bool {
-    match (a, b) {
-        (Some(a), Some(b)) => std::sync::Arc::ptr_eq(a, b),
-        (None, None) => true,
-        _ => false,
-    }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-impl NameFonts {
-    /// Forget the misses found out against an older font table, so they are searched again.
-    fn drop_stale_unfound(&mut self, generation: u64) {
-        self.unfound.retain(|(_, g)| *g == generation);
-    }
-
-    /// Forget what was worked out against another interface font.
-    fn use_primary(&mut self, primary: &Option<std::sync::Arc<egui::FontData>>) {
-        if !same_primary(&self.primary, primary) {
-            self.primary = primary.clone();
-            self.resolved.clear();
-            self.unfound.clear();
-            self.faces.clear();
-        }
-    }
-
-    /// Return cached faces and reserve pending lookups before the cache is unlocked.
-    fn plan_lookup(
-        &mut self,
-        needed: Scripts,
-        primary: &Option<std::sync::Arc<egui::FontData>>,
-        generation: u64,
-    ) -> (Vec<(String, std::sync::Arc<egui::FontData>)>, Scripts) {
-        self.use_primary(primary);
-        self.drop_stale_unfound(generation);
-        let (mut shown, mut missing) = (Vec::new(), Scripts::NONE);
-        for (s, _) in Scripts::SAMPLES {
-            if !needed.contains(s) {
-                continue;
-            }
-            match self.resolved.iter().find(|(k, _)| *k == s) {
-                Some((_, Some(i))) if !shown.contains(i) => shown.push(*i),
-                Some(_) => {}
-                None if self.unfound.iter().any(|(k, _)| *k == s) => {}
-                None => missing |= s,
-            }
-        }
-        let out = shown.into_iter().filter_map(|i| Some((format!("names-fallback-{i}"), self.faces.get(i)?.clone()))).collect();
-        let missing = missing.without(self.loading);
-        self.loading |= missing;
-        (out, missing)
-    }
-}
-
-/// Clears a search's scripts from `loading` when it ends, also when the loader panics, so they are
-/// looked for again instead of staying "loading" for good.
-#[cfg(not(target_arch = "wasm32"))]
-struct LoadingGuard(Scripts, Option<egui::Context>);
-
-#[cfg(not(target_arch = "wasm32"))]
-impl Drop for LoadingGuard {
-    fn drop(&mut self) {
-        let mut c = name_fonts();
-        c.loading = c.loading.without(self.0);
-        drop(c);
-        NAME_FONTS_LOADED.fetch_add(1, std::sync::atomic::Ordering::Release);
-        if let Some(ctx) = &self.1 {
-            ctx.request_repaint();
-        }
-    }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn name_fonts() -> std::sync::MutexGuard<'static, NameFonts> {
-    static CACHE: std::sync::OnceLock<std::sync::Mutex<NameFonts>> = std::sync::OnceLock::new();
-    CACHE.get_or_init(Default::default).lock().unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
-/// Bumped each time faces for names finish loading off the UI thread, so the caller installs the
-/// fonts again to show them.
-static NAME_FONTS_LOADED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-/// Changes when faces for names' scripts finished loading since they were asked for.
-pub fn fonts_generation() -> u64 {
-    // The font table's change count is part of it: a changed table makes the caller look again
-    // for scripts no font showed.
-    NAME_FONTS_LOADED.load(std::sync::atomic::Ordering::Acquire).wrapping_add(snipecad_fonts::ttf::generation())
-}
-
-/// [`install_fonts`], then a face for each of `names`' scripts the interface language's fonts
-/// don't cover (a Korean layer name in an English interface; a Thai, Devanagari, Arabic or Hebrew
-/// drawing name), found the way drawing text finds one ([`snipecad_fonts::ttf::fallback_for`]).
-/// Faces not read yet are looked for off the UI thread; [`fonts_generation`] changes when they
-/// are ready, and installing again shows them.
-pub fn install_fonts_for(ctx: &egui::Context, language: &str, names: Scripts) {
-    crate::mtext_editor::install_diameter_glyph(ctx);
-    #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
-    let mut fonts = cached_language_fonts(language);
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let primary = fonts.font_data.get("system-ui").cloned();
-        for (name, data) in name_faces(ctx, language, names, primary) {
-            fonts.font_data.insert(name.clone(), data);
-            for family in [FontFamily::Proportional, FontFamily::Monospace] {
-                if let Some(f) = fonts.families.get_mut(&family) {
-                    f.push(name.clone());
-                }
-            }
-        }
-    }
-    #[cfg(target_arch = "wasm32")]
-    let _ = names;
-    craft_ui::fonts::load(ctx, fonts);
-}
-
-/// [`language_fonts`] for `language`, read once: installing again for another name's script or
-/// when faces finish loading reuses them (a clone shares their `Arc`s) instead of reading the UI
-/// and CJK font files on the UI thread again. Only the last language is kept, so trying several
-/// interface languages doesn't keep a copy of the large font files for each. Fonts are installed
-/// on the UI thread, so the entry is that thread's.
-fn cached_language_fonts(language: &str) -> egui::FontDefinitions {
-    thread_local! {
-        static READ: std::cell::RefCell<Option<(String, egui::FontDefinitions)>> = const { std::cell::RefCell::new(None) };
-    }
-    READ.with_borrow_mut(|read| match read {
-        Some((l, fonts)) if l == language => fonts.clone(),
-        _ => {
-            let fonts = language_fonts(language);
-            *read = Some((language.to_string(), fonts.clone()));
-            fonts
-        }
+fn craft_embedded_faces() -> &'static [craft_ui::fonts::EmbeddedFace] {
+    static FACES: std::sync::OnceLock<Vec<craft_ui::fonts::EmbeddedFace>> = std::sync::OnceLock::new();
+    FACES.get_or_init(|| {
+        snipecad_fonts::CRAFT_FONTS.iter().map(|f| craft_ui::fonts::EmbeddedFace::new(f.family, f.style, f.scripts, f.bytes)).collect()
     })
 }
 
@@ -681,28 +386,6 @@ fn web_ui_fonts<'a>(
         Some(fetcher) => fonts.fetcher(fetcher),
         None => fonts,
     }
-    if language == "ar" {
-        needed = needed.without(Scripts::ARABIC);
-    }
-    let mut c = name_fonts();
-    let (out, missing) = c.plan_lookup(needed, &primary, snipecad_fonts::ttf::generation());
-    drop(c);
-    if !missing.is_empty() {
-        let worker_ctx = ctx.clone();
-        let spawned = std::thread::Builder::new().name("ui-fonts".into()).spawn(move || {
-            let _loading = LoadingGuard(missing, Some(worker_ctx));
-            load_name_faces(missing, primary);
-        });
-        if let Err(e) = spawned {
-            log::warn!("interface fonts for other scripts not loaded: {e}");
-            let mut c = name_fonts();
-            c.loading = c.loading.without(missing);
-            drop(c);
-            NAME_FONTS_LOADED.fetch_add(1, std::sync::atomic::Ordering::Release);
-            ctx.request_repaint_after(std::time::Duration::from_secs(1));
-        }
-    }
-    out
 }
 /// Builds the font stack with the system UI face first in Proportional when available.
 /// Monospace keeps Hack first, followed by the same system face.
@@ -715,27 +398,9 @@ fn build_font_stack(language: &str) -> craft_ui::fonts::Stack {
     let proportional = craft_ui::fonts::FontRef::proportional();
     let monospace = craft_ui::fonts::FontRef::monospace();
 
-/// Look for faces for `missing` (off the UI thread) and record them in the cache. `primary` is the
-/// interface font the search is for; if the interface changed meanwhile the answers are dropped.
-#[cfg(not(target_arch = "wasm32"))]
-fn load_name_faces(missing: Scripts, primary: Option<std::sync::Arc<egui::FontData>>) {
-    use snipecad_fonts::ttf::{Face, fallback_for};
-    let generation = snipecad_fonts::ttf::generation();
-    let face_of_primary = primary.as_deref().and_then(|d| Face::new(std::sync::Arc::new(d.bytes().to_vec()), d.index));
-    // For each script: `Ok(None)` the UI font has it, `Ok(Some)` a face that does, `Err` none does.
-    let mut found: Vec<(Scripts, Result<Option<Face>, ()>)> = Vec::new();
-    for (s, sample) in Scripts::SAMPLES {
-        if !missing.contains(s) {
-            continue;
-        }
-        let face = if face_of_primary.as_ref().is_some_and(|p| p.has_glyph(sample)) || (s == Scripts::HANGUL && cjk_covers_hangul()) {
-            Ok(None)
-        } else if let Some(f) = found.iter().filter_map(|(_, f)| f.as_ref().ok()?.as_ref()).find(|f| f.has_glyph(sample)) {
-            Ok(Some(f.clone()))
-        } else {
-            fallback_for(sample).map(Some).ok_or(())
-        };
-        found.push((s, face));
+    // Append cross-family fallbacks for shortcut symbols (⇧) and Greek (Δ).
+    if let Some(hack) = defaults.font_data.get("Hack") {
+        stack.insert(&proportional, usize::MAX, "Hack", (**hack).clone());
     }
     if let Some(inter) = defaults.font_data.get("Inter-Regular") {
         stack.insert(&monospace, usize::MAX, "Inter-Regular", (**inter).clone());
@@ -932,32 +597,6 @@ pub fn shows_vietnamese(language: &str) -> bool {
         let _ = language;
         false
     }
-}
-
-/// The faces `build.rs` embedded from craft-fonts that the interface loads, in order: every CJK
-/// face, because file, layout and layer names can be Japanese or Chinese whatever the interface
-/// shows (#513), with the interface's own face leading. A sans-serif face reads best, and a
-/// Chinese interface takes the face with its own glyphs ahead of a Japanese one — a Japanese face
-/// shares most ideographs but lacks the simplified-only ones (图 园 测), which would be tofu.
-/// The Georgian and Hebrew faces follow in every language (egui's bundled faces carry no
-/// Georgian or Hebrew glyphs, and the picker names them ქართული and עברית); العربية adds its Arabic
-/// face after those, and தமிழ் its Tamil face.
-fn embedded_ui_faces<'a>(faces: &[&'a snipecad_fonts::CraftFont], language: &str) -> Vec<&'a snipecad_fonts::CraftFont> {
-    let cjk = |f: &&snipecad_fonts::CraftFont| f.style == "Regular" && f.scripts.iter().any(|s| matches!(*s, "Jpan" | "Hans" | "Hant"));
-    let mut out: Vec<_> = faces.iter().copied().filter(cjk).collect();
-    out.sort_by_key(|f| !f.family.contains("Gothic") && !f.family.contains("Sans"));
-    if language.starts_with("zh") {
-        out.sort_by_key(|f| !f.scripts.contains(&"Hans"));
-    }
-    out.extend(faces.iter().copied().filter(|f| f.style == "Regular" && f.scripts.contains(&"Geor")));
-    out.extend(faces.iter().copied().filter(|f| f.style == "Regular" && f.scripts.contains(&"Hebr")));
-    if language == "ar" {
-        out.extend(faces.iter().copied().filter(|f| f.style == "Regular" && f.scripts.contains(&"Arab")));
-    }
-    if language == "ta" {
-        out.extend(faces.iter().copied().filter(|f| f.style == "Regular" && f.scripts.contains(&"Taml")));
-    }
-    out
 }
 
 /// Largest interface font file read or embedded face copied (CJK collections are 15–60 MB).
@@ -1499,17 +1138,11 @@ fn korean_face(bytes: std::sync::Arc<Vec<u8>>) -> Option<snipecad_fonts::ttf::Fa
 pub fn cjk_covers_hangul() -> bool {
     static COVERS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *COVERS.get_or_init(|| {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            // egui uses a collection's first face, and each letter from the first font with it.
-            let first_covers = |p: &std::path::Path| {
-                read_capped(p, MAX_UI_FONT_BYTES)
-                    .and_then(|bytes| snipecad_fonts::ttf::faces(&std::sync::Arc::new(bytes)).into_iter().next())
-                    .is_some_and(|face| covers_hangul(&face))
-            };
-            if cjk_font().is_some_and(first_covers) {
-                return true;
-            }
+        // The faces egui loads for Chinese, either script's: a system whose only CJK font is a
+        // Traditional one (JhengHei) covers Hangul just as a Simplified one does, and the
+        // regional face of a collection is the one that will actually render.
+        if ["zh", "zh-TW"].iter().any(|language| cjk_face_for(language).is_some_and(covers_hangul)) {
+            return true;
         }
         snipecad_fonts::CRAFT_FONTS
             .iter()
@@ -1699,22 +1332,115 @@ mod tests {
         assert_eq!(super::ui_font_choice(installed(), true, |_| false), None);
     }
 
-    /// Per-script installation keeps the Vietnamese primary face and cached language choice.
-    #[cfg(not(target_arch = "wasm32"))]
-    #[test]
-    fn vietnamese_primary_survives_installing_name_scripts() {
-        let Some(_) = super::vietnamese_font() else { return };
-        let ctx = egui::Context::default();
-        super::install_fonts_for(&ctx, "vi", super::Scripts::THAI);
-        let fonts = super::cached_language_fonts("vi");
-        let data = fonts.font_data.get("system-ui").expect("Vietnamese primary");
-        let face = snipecad_fonts::ttf::Face::new(std::sync::Arc::new(data.font.as_ref().as_ref().to_vec()), data.index).expect("valid face");
-        assert!(super::covers_vietnamese(&face));
-        assert_eq!(fonts.families[&egui::FontFamily::Proportional].first().map(String::as_str), Some("system-ui"));
-        // A second installation must still choose the same language's primary face.
-        super::install_fonts_for(&ctx, "vi", super::Scripts::NONE);
-        assert!(std::sync::Arc::ptr_eq(data, &super::cached_language_fonts("vi").font_data["system-ui"]));
+    /// WCAG 2.x contrast ratio of two opaque colours (1 to 21).
+    fn contrast(a: egui::Color32, b: egui::Color32) -> f64 {
+        let lin = |c: u8| {
+            let c = f64::from(c) / 255.0;
+            if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+        };
+        let lum = |c: egui::Color32| 0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b());
+        let (hi, lo) = (lum(a).max(lum(b)), lum(a).min(lum(b)));
+        (hi + 0.05) / (lo + 0.05)
     }
+
+    /// The text colours of the dark theme read at WCAG AA (4.5:1 for normal text) on the six
+    /// surfaces below: the panels, chrome, fields and lists (#4170). The dim and faint colours
+    /// stay below the main one, so the hierarchy remains.
+    #[test]
+    fn dark_theme_text_reads_at_aa_on_its_surfaces() {
+        let t = super::Tokens::DARK;
+        let surfaces = [
+            ("panel", t.panel),
+            ("chrome", t.chrome),
+            ("chrome_dark", t.chrome_dark),
+            ("field", t.field),
+            ("list_bg", t.list_bg),
+            ("list_row", t.list_row),
+        ];
+        let texts = [("text", t.text), ("text_dim", t.text_dim), ("text_faint", t.text_faint), ("warn", t.warn), ("cmd_keyword", t.cmd_keyword)];
+        let mut failing = Vec::new();
+        for (tn, tc) in texts {
+            for (sn, sc) in surfaces {
+                let ratio = contrast(tc, sc);
+                if ratio < 4.5 {
+                    failing.push(format!("{tn} on {sn}: {ratio:.2}:1"));
+                }
+            }
+        }
+        assert!(failing.is_empty(), "below 4.5:1: {failing:?}");
+        let on_panel = |c| contrast(c, t.panel);
+        assert!(on_panel(t.text) > on_panel(t.text_dim) && on_panel(t.text_dim) > on_panel(t.text_faint), "text, dim and faint stay in that order");
+    }
+
+    /// The numbers on the MTEXT editor's ruler are 8 pt text on `control`. `text_faint` reads
+    /// about 3.3:1 there in the dark theme, so the ruler draws them in `text` (#4170).
+    #[test]
+    fn ruler_labels_read_at_aa_on_control() {
+        for (name, t) in [("dark", super::Tokens::DARK), ("light", super::Tokens::LIGHT)] {
+            let ratio = contrast(t.text, t.control);
+            assert!(ratio >= 4.5, "{name}: text on control is {ratio:.2}:1");
+        }
+    }
+
+    /// Graphics aids drawn straight on the drawing area (grip dimension lines, extension lines,
+    /// the unit circle of SCALE's reLative option) keep 3:1 over the surface under them: the
+    /// theme's own model background, a white and a black model background, the sheet of a
+    /// layout tab and the grey around it (its own pair), in both themes. The dark theme's panel
+    /// text tokens (`text_dim`, `text_faint`) do not on a white surface. Mid-grey backgrounds are
+    /// not covered: `canvas_ink` itself is near 2:1 there.
+    #[test]
+    fn drawing_area_aids_keep_graphic_contrast_on_default_white_and_black_backgrounds_and_the_sheet() {
+        for (name, base) in [("dark", super::Tokens::DARK), ("light", super::Tokens::LIGHT)] {
+            let surfaces = [("default", base.canvas), ("white", egui::Color32::WHITE), ("black", egui::Color32::BLACK), ("sheet", base.paper)];
+            for (surface_name, surface) in surfaces {
+                let (ink, faint) = base.aids_over(surface);
+                for (inkname, c) in [("ink", ink), ("faint", faint)] {
+                    let ratio = contrast(c, surface);
+                    assert!(ratio >= 3.0, "{name} theme over {surface_name}: {inkname} is {ratio:.2}:1");
+                }
+                assert!(contrast(ink, surface) > contrast(faint, surface), "{name}/{surface_name}: faint stays fainter");
+            }
+            // The grey around a layout tab's sheet has its own pair.
+            let (ink, faint) = super::Tokens::aids_over_sheet_surround();
+            for (inkname, c) in [("ink", ink), ("faint", faint)] {
+                let ratio = contrast(c, super::SHEET_SURROUND);
+                assert!(ratio >= 3.0, "{name} theme over the sheet surround: {inkname} is {ratio:.2}:1");
+            }
+            assert!(contrast(ink, super::SHEET_SURROUND) > contrast(faint, super::SHEET_SURROUND));
+        }
+    }
+
+    /// COMPARE dims the whole view by painting the canvas colour at three quarters opacity over
+    /// it, the sheet and the grey around it included. The aids drawn over it (as on a drawing area
+    /// with no sheet) read at least as well as the colours they had before #4170 (`text_dim` and
+    /// `text_faint` of each theme), over the theme's default drawing area dimmed over the sheet
+    /// and over the grey around it.
+    #[test]
+    fn aids_over_a_dimmed_comparison_view_are_no_worse_than_the_colours_they_had() {
+        let dim = |c: egui::Color32, under: egui::Color32| {
+            let m = |a: u8, b: u8| (f32::from(a) * 0.75 + f32::from(b) * 0.25).round() as u8;
+            egui::Color32::from_rgb(m(c.r(), under.r()), m(c.g(), under.g()), m(c.b(), under.b()))
+        };
+        let rgb = egui::Color32::from_rgb;
+        // The theme's text_dim and text_faint before #4170.
+        for (name, base, old_ink, old_faint) in [
+            ("dark", super::Tokens::DARK, rgb(0xa3, 0xaa, 0xb4), rgb(0x87, 0x8d, 0x96)),
+            ("light", super::Tokens::LIGHT, rgb(0x47, 0x50, 0x5c), rgb(0x62, 0x6a, 0x76)),
+        ] {
+            let (ink, faint) = base.aids_over(base.canvas);
+            for (under_name, under) in [("sheet", base.paper), ("surround", super::SHEET_SURROUND)] {
+                let d = dim(base.canvas, under);
+                assert!(contrast(ink, d) >= contrast(old_ink, d), "{name}/{under_name}: ink {:.2} vs {:.2}", contrast(ink, d), contrast(old_ink, d));
+                assert!(
+                    contrast(faint, d) >= contrast(old_faint, d),
+                    "{name}/{under_name}: faint {:.2} vs {:.2}",
+                    contrast(faint, d),
+                    contrast(old_faint, d)
+                );
+            }
+        }
+    }
+
     use snipecad_fonts::CraftFont;
 
     /// A face shaped like `build.rs` writes them, with no font file (as in `snipecad-fonts`).

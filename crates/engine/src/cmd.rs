@@ -76,7 +76,7 @@ pub mod machines;
 pub mod options;
 
 use snipecad_doc::Handle;
-use snipecad_geom::Vec2;
+use snipecad_geom::{Vec2, Vec3};
 use serde::Serialize;
 use serde_json::Value;
 

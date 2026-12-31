@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use snipecad_doc::{Attrib, EntityKind, Handle};
+use snipecad_doc::{Attrib, EntityKind, Handle, TagKey};
 use snipecad_engine::Session;
 use serde_json::json;
 

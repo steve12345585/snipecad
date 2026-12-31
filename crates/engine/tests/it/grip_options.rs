@@ -4,7 +4,7 @@
 
 use snipecad_engine::Session;
 use snipecad_engine::doc::{EntityKind, Handle};
-use snipecad_engine::geom::Vec2;
+use snipecad_engine::geom::{Vec2, Vec3};
 use serde_json::json;
 
 fn line(s: &mut Session, a: [f64; 2], b: [f64; 2]) -> Handle {

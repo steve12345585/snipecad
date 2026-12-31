@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use snipecad_color::Color;
+use snipecad_color::{Color, Rgb};
 use snipecad_doc::{
     Drawing, Entity, EntityKind, EntityStore, MAX_MLINE_CUTS, MAX_MLINE_ELEMENTS, MAX_MLINE_VERTICES, MLine, MLineCaps, MLineCut, MLineElement,
     MLineJust, MLineStyle, MLineVertex, STANDARD_MLINE_STYLE,

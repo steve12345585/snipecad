@@ -10,6 +10,7 @@
 use snipecad_doc::{DimKind, DimStyle, Dimension};
 use snipecad_fonts::{MTextParams, TextFont};
 use snipecad_geom::Vec2;
+use craft_dxf::mtext_tokens::{StackMode, Token, Tokens};
 
 use crate::units::{NumFormat, format_decimal, format_linear};
 
@@ -55,6 +56,9 @@ pub struct DimGeometry {
     pub text_glyphs: Vec<Vec<Vec<Vec2>>>,
     /// The font glyphs of `text_glyphs` (outline indices into it).
     pub text_runs: Vec<snipecad_fonts::TextGlyph>,
+    /// The colours typed in the text (`\C`, `\c`): the runs that together make up `text` and
+    /// `text_glyphs`, in their order.
+    pub text_colors: Vec<TextColorRun>,
     pub text_pos: Vec2,
     /// The measured value (DXF group 42): a length, or the angle in radians.
     pub measurement: f64,
@@ -627,12 +631,7 @@ pub(super) fn geometry_with_style(
             // Horizontal text on a vertical or sloped line is on the line, which goes round it.
             g.cut_under_text([(text_mid, (wa, ha)), (below_mid, (wb, hb))], text_angle, gap);
             let l = snipecad_fonts::layout_mtext_with(&below, &params(below_mid, text_angle));
-            for p in l.pieces {
-                let base = g.text_glyphs.len();
-                g.text_runs.extend(p.shaped.text.into_iter().map(|t| snipecad_fonts::TextGlyph { outline: t.outline + base, ..t }));
-                g.text.extend(p.shaped.strokes);
-                g.text_glyphs.extend(p.shaped.glyphs);
-            }
+            g.add_text(l.pieces);
             g.below = Some((decode_value(&snipecad_fonts::plain_mtext(&below)), below_mid));
         }
         g.mtext = above;
@@ -663,12 +662,7 @@ pub(super) fn geometry_with_style(
     g.value = decode_value(&snipecad_fonts::plain_mtext(&g.mtext));
     if !g.mtext.is_empty() {
         let l = snipecad_fonts::layout_mtext_with(&g.mtext, &params(text_mid, text_angle));
-        for p in l.pieces {
-            let base = g.text_glyphs.len();
-            g.text_runs.extend(p.shaped.text.into_iter().map(|t| snipecad_fonts::TextGlyph { outline: t.outline + base, ..t }));
-            g.text.extend(p.shaped.strokes);
-            g.text_glyphs.extend(p.shaped.glyphs);
-        }
+        g.add_text(l.pieces);
     }
     g.text_pos = text_mid;
     g.text_angle = text_angle;

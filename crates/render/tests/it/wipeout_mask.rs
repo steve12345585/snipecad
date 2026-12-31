@@ -2,7 +2,7 @@
 //! WIPEOUTFRAME (issue #291).
 
 use snipecad_color::Rgb;
-use snipecad_doc::{Common, Drawing, EntityKind, Line, Space, Wipeout};
+use snipecad_doc::{Common, Drawing, EntityKind, Line, Space, Transparency, Wipeout};
 use snipecad_geom::{Vec2, Vec3};
 use snipecad_render::raster::{RasterOptions, View, render};
 use snipecad_render::{DisplayList, Kind, Options, build, build_plot};

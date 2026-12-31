@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
-use snipecad_doc::{Drawing, EntityKind, Image, Raster};
+use snipecad_doc::{Block, Drawing, Entity, EntityKind, Handle, Image, Raster};
 use snipecad_geom::Vec2;
 use serde_json::{Value, json};
 
@@ -219,9 +219,75 @@ pub(crate) fn after_open(s: &mut Session, i: usize) {
     }
 }
 
-/// Read and decode into `rasters` the files of `paths` that are not in it yet, for a drawing at
-/// `host`. Returns one message per file that could not be loaded.
-fn load_missing(paths: &[String], host: Option<&str>, rasters: &mut snipecad_doc::Rasters) -> Vec<String> {
+/// The bytes of pixels a BMP file will decode to, from its header (width and height at bytes 18 and 22, or 16 bits each
+/// at 18 and 20 in the 12-byte header of the oldest bitmaps); 0 when it has none, which leaves the decision to the decoder.
+fn bmp_bytes(file: &[u8]) -> u64 {
+    let field =
+        |at: usize| file.get(at..at + 4).and_then(|b| b.try_into().ok()).map_or(0, |b: [u8; 4]| u64::from(i32::from_le_bytes(b).unsigned_abs()));
+    let short = |at: usize| file.get(at..at + 2).and_then(|b| b.try_into().ok()).map_or(0, |b: [u8; 2]| u64::from(u16::from_le_bytes(b)));
+    if field(14) == 12 {
+        return short(18).saturating_mul(short(20)).saturating_mul(4);
+    }
+    field(18).saturating_mul(field(22)).saturating_mul(4)
+}
+
+/// Decode the picture of each OLE object of `d` that holds a bitmap into `rasters`, under
+/// [`snipecad_doc::ole_key`]. The object itself is not changed. Whether any was added, and how many bytes of
+/// pixels were kept, and one message for the pictures left out for the memory limit.
+fn load_ole_pictures(d: &Drawing, rasters: &mut snipecad_doc::Rasters) -> (bool, u64, Vec<String>) {
+    let model = std::iter::once(&d.model);
+    let layouts = d.layouts.iter().map(|l| &l.entities);
+    let blocks = d.blocks.values().map(|b| &b.entities);
+    // The pictures the host's reader already put in the drawing count, as do those loaded here.
+    let mut kept_bytes = rasters.bytes();
+    let mut added = false;
+    // Keys tried in this pass: a later copy of an object whose picture did not load or did not fit is not decoded again.
+    let mut tried = std::collections::HashSet::new();
+    let mut left_out = 0usize;
+    let mut in_part = 0usize;
+    for e in model.chain(layouts).chain(blocks).flat_map(|store| store.iter()) {
+        let EntityKind::Unknown(u) = &e.kind else { continue };
+        if !u.is_ole_frame() {
+            continue;
+        }
+        let Some(key) = snipecad_doc::ole_key(&u.tags) else { continue };
+        if rasters.get_ole(key).is_some() || !tried.insert(key) {
+            continue;
+        }
+        // Opening a drawing does not decode without end: with the memory limit used up, or after as many objects as
+        // image files are read, the rest are left out unread.
+        if kept_bytes >= MAX_LOADED_BYTES || tried.len() > MAX_IMAGE_FILES {
+            left_out += 1;
+            continue;
+        }
+        let data = snipecad_doc::ole_data(&u.tags, usize::try_from(MAX_IMAGE_BYTES).unwrap_or(usize::MAX));
+        // A metafile (cells or text pasted from an office program) is played onto a bitmap, and a bitmap is
+        // decoded. The metafile is tried first, but one that does not play is not the end: a bitmap can look like
+        // one (its width and a later pixel can spell the signature), so the bitmap decoder gets its turn. It goes
+        // through `decode`, which holds a decoder that panics on a damaged bitmap to this one picture.
+        let played = snipecad_doc::ole_emf_bytes(&data).and_then(|emf| snipecad_render::emf::rasterize_checked(&emf));
+        let partial = played.as_ref().is_some_and(|(_, partial)| *partial);
+        let picture = played.map(|(r, _)| r).or_else(|| {
+            let file = snipecad_doc::ole_bitmap_file(&data)?;
+            // The size the bitmap will have is in its header: one that cannot fit is not decoded to find that out.
+            if kept_bytes.saturating_add(bmp_bytes(&file)) > MAX_LOADED_BYTES {
+                left_out += 1;
+                return None;
+            }
+            decode(&file).ok()
+        });
+        let Some(r) = picture else { continue };
+        // One that does not fit is left out, and counts for nothing; a smaller one after it may still fit.
+        let bytes = bytes_of(&r);
+        if kept_bytes.saturating_add(bytes) > MAX_LOADED_BYTES {
+            left_out += 1;
+            continue;
+        }
+        kept_bytes += bytes;
+        in_part += usize::from(partial);
+        rasters.insert_ole(key, Arc::new(r));
+        added = true;
+    }
     let mut notes = Vec::new();
     if left_out > 0 {
         notes.push(format!(

@@ -5,15 +5,15 @@
 //! The DWG is written here with acadrust, giving the second 3D-polyline vertex the highest
 //! handle: exactly what an editing program produces when it inserts a vertex.
 
-use acadrust::entities::{EntityType, Polyline3D, Vertex3DPolyline};
-use acadrust::types::{DxfVersion, Handle, Vector3};
+use snipe_acadrust::entities::{EntityType, Polyline3D, Vertex3DPolyline};
+use snipe_acadrust::types::{DxfVersion, Handle, Vector3};
 use snipecad_doc::EntityKind;
 use snipecad_geom::Vec3;
 
 /// A drawing with one 6-vertex 3D polyline whose vertex handles are not ascending: the second
 /// vertex is the newest (highest) handle.
 fn dwg_with_out_of_order_vertex_handles(version: DxfVersion) -> Vec<u8> {
-    let mut doc = acadrust::CadDocument::with_version(version);
+    let mut doc = snipe_acadrust::CadDocument::with_version(version);
     let handles = [0x113C, 0x1141, 0x113D, 0x113E, 0x113F, 0x1140];
     let points = [(0.0, 0.0, 0.0), (10.0, 0.0, 1.0), (10.0, 10.0, 2.0), (0.0, 10.0, 3.0), (0.0, 20.0, 4.0), (10.0, 20.0, 5.0)];
     let mut polyline = Polyline3D::new();
@@ -28,7 +28,7 @@ fn dwg_with_out_of_order_vertex_handles(version: DxfVersion) -> Vec<u8> {
         })
         .collect();
     doc.add_entity(EntityType::Polyline3D(polyline)).expect("add the polyline");
-    acadrust::DwgWriter::write_to_vec(&doc).expect("write the DWG")
+    snipe_acadrust::DwgWriter::write_to_vec(&doc).expect("write the DWG")
 }
 
 /// Reads `dwg` through `snipecad_io::read` and returns the points of its only 3D polyline, in the

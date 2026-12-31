@@ -1,8 +1,8 @@
 //! Readers recognise a saved revision cloud (#1570): a closed polyline with `RevcloudProps`
 //! xdata whose every arc has bulge 0.520567 (they accept 0.02 either way; 0.5 was just outside).
 
-use snipecad_engine::Session;
 use snipecad_engine::doc::{Drawing, EntityKind, Handle, RawTag};
+use snipecad_engine::{Input, Session};
 use serde_json::{Value, json};
 
 const BULGE: f64 = 0.520567050552;

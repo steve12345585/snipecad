@@ -1,8 +1,11 @@
 //! FILLET and CHAMFER options at the command line: Trim, Multiple, Undo, and CHAMFER's Angle,
 //! mEthod and Polyline.
 
+use std::f64::consts::PI;
+
 use snipecad_engine::Session;
-use snipecad_engine::doc::EntityKind;
+use snipecad_engine::doc::{Arc, Ellipse, EntityKind, Line, LwPolyline, RayLine};
+use snipecad_engine::geom::{PolyVertex, Vec2, Vec3, bulge_to_arc};
 use serde_json::json;
 
 type Seg = ((f64, f64), (f64, f64));

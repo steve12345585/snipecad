@@ -1,16 +1,16 @@
 //! Plotter configurations: PLOTTERMANAGER / -PLOTTERMANAGER, and the device and paper a page
 //! setup or a plot uses.
 //!
-//! The built-in devices (`SnipeCAD PDF`, `SnipeCAD PNG`, `SnipeCAD SVG`) come first. They offer
+//! The built-in devices (`CADCraft PDF`, `CADCraft PNG`, `CADCraft SVG`) come first. They offer
 //! the standard ISO and ANSI/ARCH paper sizes with 5 mm (ISO) or quarter-inch (inch sizes)
 //! margins. User devices are `*.plotter.json` files ([`snipecad_doc::PlotterConfig`],
 //! `docs/plotters.md`) in a folder the host provides through [`set_plotter_store`]. Without
-//! one, native builds use the `plotters` folder of the SnipeCAD settings directory and the web
+//! one, native builds use the `plotters` folder of the CADCraft settings directory and the web
 //! keeps them for the session.
 
 use std::sync::{Mutex, OnceLock};
 
-use snipecad_doc::{DevicePaper, Orientation, PageSetup, PlotOutput, PlotterConfig};
+use snipecad_doc::{DevicePaper, Drawing, Orientation, PageSetup, PlotOutput, PlotterConfig};
 use snipecad_geom::{Bounds2, Vec2};
 use serde_json::{Value, json};
 
@@ -61,7 +61,7 @@ impl PlotterStore {
         }
     }
 
-    /// The `plotters` folder of the SnipeCAD settings directory ([`crate::settings_dir::current`]).
+    /// The `plotters` folder of the CADCraft settings directory ([`crate::settings_dir::current`]).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn settings_folder() -> PlotterStore {
         fn dir() -> std::result::Result<std::path::PathBuf, String> {
@@ -305,9 +305,9 @@ const MAX_DEVICES: usize = 1000;
 
 /// The built-in devices: name, output, description.
 const BUILTIN: [(&str, PlotOutput, &str); 3] = [
-    ("SnipeCAD PDF", PlotOutput::Pdf, "Vector PDF"),
-    ("SnipeCAD PNG", PlotOutput::Png, "Raster PNG image"),
-    ("SnipeCAD SVG", PlotOutput::Svg, "Vector SVG image"),
+    ("CADCraft PDF", PlotOutput::Pdf, "Vector PDF"),
+    ("CADCraft PNG", PlotOutput::Png, "Raster PNG image"),
+    ("CADCraft SVG", PlotOutput::Svg, "Vector SVG image"),
 ];
 
 /// A page setup's "no device" name.
@@ -761,7 +761,7 @@ impl Interactive for PlotWindowM {
             _ => Ok(Step::Continue),
         }
     }
-    fn preview(&self, _s: &Session, c: Vec2) -> Vec<snipecad_doc::EntityKind> {
+    fn preview(&self, s: &Session, c: Vec2) -> Vec<snipecad_doc::EntityKind> {
         let Some(a) = self.first else { return Vec::new() };
         // The rectangle as the view shows it: square to the screen in a turned view.
         let t = screen_twist(s);
@@ -955,7 +955,7 @@ fn run_plottermanager(_s: &mut Session, p: &Value) -> Result<Value> {
                         Some(o) => o.as_str().and_then(PlotOutput::parse).ok_or_else(|| bad(cmd, "`output` must be pdf, png or svg"))?,
                         None => PlotOutput::Pdf,
                     };
-                    let (b, o, _) = BUILTIN.iter().find(|(_, o, _)| *o == output).copied().unwrap_or(("SnipeCAD PDF", PlotOutput::Pdf, ""));
+                    let (b, o, _) = BUILTIN.iter().find(|(_, o, _)| *o == output).copied().unwrap_or(("CADCraft PDF", PlotOutput::Pdf, ""));
                     builtin(b, o, "")
                 }
             };
@@ -988,7 +988,10 @@ fn run_plottermanager(_s: &mut Session, p: &Value) -> Result<Value> {
             if is_builtin(&name) {
                 return Err(bad(cmd, format!("`{name}` is built in and can't be deleted")));
             }
-            let c = find_device(&name).ok_or_else(|| unknown_device(cmd, &name))?;
+            let c = named_device(&name).ok_or_else(|| unknown_device(cmd, &name))?;
+            if c.system {
+                return Err(system_read_only(cmd, &c.name));
+            }
             let file = snipecad_doc::plotter_file_name(&c.name).ok_or_else(|| bad(cmd, "the plotter has no name"))?;
             (store().delete)(&file).map_err(|e| bad(cmd, e))?;
             Ok(json!({ "deleted": c.name }))

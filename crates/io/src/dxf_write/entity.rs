@@ -39,6 +39,15 @@ pub(super) fn hatch_reactors(d: &Drawing) -> HashMap<Handle, Vec<String>> {
 /// (128) per face that names them (the others draw nothing and are dropped, as on read). Counts
 /// and indices are 16-bit groups (71–74), and no index is above the vertex count: a mesh too large
 /// for them is written as its 3D faces rather than with numbers cut short.
+/// Two numbers with the same bits: unlike `==`, -0.0 differs from 0.0 and a NaN equals itself.
+fn same(a: f64, b: f64) -> bool {
+    a.to_bits() == b.to_bits()
+}
+
+fn same2(a: (f64, f64), b: (f64, f64)) -> bool {
+    same(a.0, b.0) && same(a.1, b.1)
+}
+
 fn polyface(w: &mut W, d: &Drawing, e: &Entity, m: &snipecad_doc::PolyfaceMesh, owner: &str, paper: bool, cx: &Ctx) {
     let faces: Vec<&[i32; 4]> = m.faces.iter().filter(|f| m.face3d(f).is_some()).collect();
     let max = usize::try_from(i16::MAX).unwrap_or(usize::MAX);
@@ -372,29 +381,17 @@ fn write_text_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper: boo
             // Line spacing style: 1 = at least, 2 = exactly.
             w.i(73, if t.line_spacing_exact { 2 } else { 1 });
             w.f(44, t.line_spacing);
-            // Why: Strict DXF parsers (e.g. AutoCAD 2027) reject conditional MTEXT background tags
-            // (63/421/45) when group 90 disables the mask or color bit; emit only tags active for
-            // the current bitmask, and keep them before column tags (75/101) where the reader stops.
-            if let Some(bg) = &t.background {
-                let mask = bg.mask & 0x03;
-                if mask != 0 {
-                    w.i(90, i64::from(mask));
-                    let uses_window_bg = (mask & 2) != 0;
-                    if !uses_window_bg
-                        && (mask & 1) != 0
-                        && let Some(c) = bg.color
-                    {
-                        match c {
-                            Color::True(rgb) => {
-                                w.i(63, i64::from(snipecad_color::nearest_aci(rgb)));
-                                w.i(421, i64::from(rgb.to_u32()));
-                            }
-                            c => w.i(63, i64::from(c.to_aci())),
-                        }
-                    }
-                    let scale = if bg.scale.is_finite() { bg.scale.clamp(1.0, 5.0) } else { 1.5 };
-                    w.f(45, scale);
-                }
+            // Before the column tags (75/101), where the reader stops.
+            background_tags(w, t);
+            let embedded = cx.target >= Version::R2018 && !cx.legacy_columns;
+            if let Some(c) = t.columns.as_ref().filter(|c| cx.bridge && !embedded && c.heights.is_empty()) {
+                // The height all columns have: the DWG writer takes it from here only. With an
+                // embedded object it is among the column tags.
+                w.f(46, c.height);
+            }
+            w.t.extend(crate::dxf_read::mtext_dxf::column_tags(t, embedded));
+            if cx.target < Version::R2018 {
+                w.xdata(crate::dxf_read::mtext_dxf::columns_xdata(t));
             }
             cx.anno_xdata(w, e);
             if cx.linked_texts.contains(&e.handle) {
@@ -488,8 +485,15 @@ fn write_dimension_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper
             Some(EntityKind::Dimension(s)) => s,
             _ => dm,
         };
-        let g = snipecad_render::dimension_geometry(at, &style, d.header.f64("DIMSCALE", 1.0));
-        w.p(11, if dm.user_text_pos { dm.text_mid } else { g.text_pos.to3(0.0) });
+        // Measured in the dimension's space, as its regenerated block is (a negative DIMLFAC
+        // scales the text in paper space only).
+        let font = snipecad_render::DimText { width_factor: 1.0, ..Default::default() };
+        let g = snipecad_render::dimension_geometry_in(at, &style, d.header.f64("DIMSCALE", 1.0), &font, in_paper);
+        // The text midpoint: where the user put it, or, for a dimension unchanged since it was
+        // read (its block written as read), where the file had it, which is where that block
+        // draws the text; otherwise where the regenerated block puts it.
+        let as_read = cx.dim_blocks_as_read.contains(&e.handle) && dm.text_mid.is_finite();
+        w.p(11, if dm.user_text_pos || as_read { dm.text_mid } else { g.text_pos.to3(0.0) });
         // Group 12: a block read from a file keeps the dimension's moved-by offset (AutoCAD
         // draws the block translated by it); regenerated geometry already sits where the
         // definition points place it, so it writes no offset.
@@ -504,7 +508,7 @@ fn write_dimension_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper
             DimKind::Radius => 4,
             DimKind::Angular3P => 5,
             DimKind::Ordinate { x_type } => 6 | if x_type { 64 } else { 0 },
-            // Written as aligned, marked by SnipeCAD xdata (see `dim_xdata`).
+            // Written as aligned, marked by CADCraft xdata (see `dim_xdata`).
             DimKind::ArcLength => 1,
         };
         w.i(70, ty | 32 | if dm.user_text_pos { 128 } else { 0 });
@@ -899,7 +903,7 @@ fn write_viewport_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper:
         let clip = v.clip.filter(|h| *h != e.handle && d.entity(*h).is_some());
         let flags = 32768 | if v.locked { 16384 } else { 0 } | if clip.is_some() { 65536 } else { 0 } | if v.on { 0 } else { 131072 };
         // AutoCAD's frozen-layer list, before group 90 as in the DXF Reference: one pointer per
-        // layer, to its LAYER record. A name with no record goes in SnipeCAD's xdata below.
+        // layer, to its LAYER record. A name with no record goes in CADCraft's xdata below.
         let mut unrecorded: Vec<String> = Vec::new();
         for name in &v.frozen_layers {
             match w.layers.get(&name.to_ascii_uppercase()).cloned() {
@@ -933,7 +937,7 @@ fn write_viewport_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper:
         }
         let has_ucs_names = ucs_names.0.is_some() || ucs_names.1.is_some();
         let has_extra = v.extra.iter().any(|t| !crate::dxf_raw::is_pointer(t.code));
-        // One SnipeCAD xdata group holds all the lists: readers stop at the first group of an app.
+        // One CADCraft xdata group holds all the lists: readers stop at the first group of an app.
         if !unrecorded.is_empty() || !v.layer_colors.is_empty() || has_ucs_names || has_extra {
             w.s(1001, dxf_ext::APP);
             if !unrecorded.is_empty() {
@@ -993,7 +997,7 @@ fn write_other_entity(w: &mut W, _d: &Drawing, e: &Entity, owner: &str, paper: b
             w.s(1, &t.text);
             w.p(11, t.dir);
         }
-        // Entity types SnipeCAD doesn't model aren't written; the save command reports them.
+        // Entity types CADCraft doesn't model aren't written; the save command reports them.
         EntityKind::Unknown(_) => {}
         _ => {}
     }
@@ -1045,10 +1049,8 @@ fn mleader_fallback(w: &mut W, d: &Drawing, e: &Entity, m: &MLeader, owner: &str
 
 /// A hatch's gradient fill (DXF Reference, HATCH group codes 450–470): two-colour gradient
 /// with its rotation (radians), shift (0 = centered, 1 = shifted) and per-colour 463 records
-/// carrying ACI (63) and, for true colours, the RGB value (421). Those groups belong to R2004+
-/// files, so the same gradient also travels as `SNIPECAD` xdata, which survives this R2000
-/// file's conversion to DWG (where the native fields don't exist).
-fn gradient(w: &mut W, g: &Gradient) {
+/// carrying ACI (63) and, for true colours, the RGB value (421).
+fn gradient_groups(w: &mut W, g: &Gradient) {
     w.i(450, 1);
     w.i(451, 0);
     w.f(460, g.angle);

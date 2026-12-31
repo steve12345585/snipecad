@@ -4,7 +4,10 @@
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 mod motion;
 
-use snipecad_ui_egui::{CadApp, spacemouse::Status};
+use snipecad_ui_egui::{
+    CadApp,
+    spacemouse::{Status, bindings},
+};
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 use std::time::Duration;
 use std::{

@@ -380,28 +380,9 @@ impl EntityKind {
                 if let Some(c) = &mut t.columns {
                     c.scale(s);
                 }
-                t.rotation = snipecad_geom::norm_angle(t.rotation + rot);
-            }
-            EntityKind::Insert(i) => {
-                t3(&mut i.insert);
-                i.scale.x *= s;
-                i.scale.y *= s;
-                i.scale.z *= s;
-                i.rotation = snipecad_geom::norm_angle(i.rotation + rot);
-                // Mirrored as AutoCAD 2024 mirrors a block reference: the X scale factor
-                // negated, the rotation 180 degrees plus twice the mirror line's angle less the
-                // old one, and a MINSERT grid's columns running the other way.
-                if mirror {
-                    i.scale.x = -i.scale.x;
-                    i.rotation = snipecad_geom::norm_angle(std::f64::consts::PI + rot - (i.rotation - rot));
-                    i.col_spacing = -i.col_spacing;
-                }
-                for a in &mut i.attribs {
-                    transform_text(&mut a.text, m, s, rot, false);
-                    a.transform_multiline(m);
-                }
-                i.col_spacing *= s;
-                i.row_spacing *= s;
+                // Reflected, the text takes its mirrored direction, as the contents of a block do.
+                // MIRROR itself keeps the angle (`mirror_kind`).
+                t.rotation = reflected_rotation(t.rotation, rot, mirror);
             }
             EntityKind::Insert(i) => transform_insert(i, m, s, rot, mirror),
             EntityKind::Dimension(d) => {
@@ -517,8 +498,7 @@ impl EntityKind {
             EntityKind::Tolerance(t) => {
                 t3(&mut t.insert);
                 // Like text with MIRRTEXT = 0: a mirrored frame keeps reading left to right.
-                let a = if mirror { t.rotation() } else { t.rotation() + rot };
-                t.dir = Vec2::from_angle(snipecad_geom::norm_angle(a)).to3(0.0);
+                t.dir = Vec2::from_angle(readable_rotation(t.rotation(), rot, mirror)).to3(0.0);
             }
             EntityKind::Unknown(u) if u.is_ole_frame() => crate::ole_frame_transform(&mut u.tags, m),
             EntityKind::Unknown(_) => {}
@@ -742,8 +722,19 @@ fn transform_text(t: &mut Text, m: &Mat3, s: f64, rot: f64, mirror: bool) {
         a.y = q.y;
     }
     t.height *= s;
-    // MIRRTEXT = 0 (the default): mirrored text keeps reading left to right.
-    t.rotation = snipecad_geom::norm_angle(t.rotation + if mirror { 0.0 } else { rot });
+    t.rotation = readable_rotation(t.rotation, rot, mirror);
+}
+
+/// The rotation of text after a transform that turns by `rot`. A mirroring transform leaves it as
+/// it is, so mirrored text keeps reading left to right (MIRRTEXT 0): adding `rot` would turn it
+/// upside down about a vertical mirror line. TEXT and TOLERANCE follow this rule.
+fn readable_rotation(rotation: f64, rot: f64, mirror: bool) -> f64 {
+    snipecad_geom::norm_angle(if mirror { rotation } else { rotation + rot })
+}
+
+/// The rotation of text that a mirroring transform reflects along with the rest.
+fn reflected_rotation(rotation: f64, rot: f64, mirror: bool) -> f64 {
+    snipecad_geom::norm_angle(if mirror { rot - rotation } else { rotation + rot })
 }
 
 #[cfg(test)]

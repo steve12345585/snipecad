@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
-use snipecad_doc::{Drawing, Entity, EntityKind, Handle, Insert, MAX_BLOCK_DEPTH, Space};
+use snipecad_doc::{CellStyle, Drawing, Entity, EntityKind, Handle, Insert, MAX_BLOCK_DEPTH, Space};
 use snipecad_geom::{Mat3, Vec2};
 use serde_json::{Value, json};
 

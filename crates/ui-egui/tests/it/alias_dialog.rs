@@ -9,6 +9,7 @@ use snipecad_engine::Session;
 use snipecad_engine::cmd::resolve_alias;
 use snipecad_ui_egui::aliasdlg::Form;
 use snipecad_ui_egui::{CadApp, Services, dialogs, theme};
+use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;

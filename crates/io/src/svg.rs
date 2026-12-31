@@ -2,7 +2,7 @@
 
 use snipecad_color::Rgb;
 use snipecad_doc::{Drawing, Space};
-use snipecad_geom::Bounds2;
+use snipecad_geom::{Bounds2, Vec2};
 use snipecad_render::Kind;
 
 /// The background of an SVG export.
@@ -81,17 +81,138 @@ pub fn export_window_with(d: &Drawing, space: &Space, window: Option<Bounds2>, t
 
 /// [`export_window_with`] and the list's [`snipecad_render::DisplayList::undashed`].
 pub(crate) fn export_noted(d: &Drawing, space: &Space, window: Option<Bounds2>, transparency: bool) -> (String, usize) {
+    export_noted_with(d, space, window, transparency, SvgBackground::White)
+}
+
+/// [`export_noted`] with `background`.
+pub fn export_noted_with(d: &Drawing, space: &Space, window: Option<Bounds2>, transparency: bool, background: SvgBackground) -> (String, usize) {
+    let output = render(d, space, window, transparency, background);
+    (output.svg, output.undashed)
+}
+
+pub(super) struct Output {
+    pub svg: String,
+    pub undashed: usize,
+    pub has_geometry: bool,
+}
+
+pub(super) fn render(d: &Drawing, space: &Space, window: Option<Bounds2>, transparency: bool, background: SvgBackground) -> Output {
     let list = snipecad_render::build(d, space, &snipecad_render::Options { transparency, ..snipecad_render::Options::default() });
-    (export_list(&list, window), list.undashed)
+    render_list(&list, window, None, background, None, None)
 }
 
-/// Opacity for a transparent primitive (none for an opaque one or a wipeout's mask).
+/// The export at its true size, `mm` millimetres per drawing unit ([`SvgOptions::true_size`]), or
+/// an error when the picture has no size or one that numbers can't hold.
+pub(super) fn render_true_size(
+    d: &Drawing,
+    space: &Space,
+    window: Option<Bounds2>,
+    transparency: bool,
+    background: SvgBackground,
+    mm: f64,
+) -> crate::Result<Output> {
+    /// 1000 km: no part is as large, and the numbers still hold a hundredth of a millimetre.
+    const MAX_MM: f64 = 1e9;
+    let window = window.filter(|w| !w.is_empty());
+    // Curves within 0.01 mm of their true shape. The curves keep their own limit of a millionth of
+    // the radius (more than that only on one over 10 m) and of the points along a spline.
+    let default = snipecad_render::Options::default();
+    let tolerance = default.tolerance.min(0.01 / mm);
+    let list = snipecad_render::build_plot(d, space, &snipecad_render::Options { transparency, tolerance, ..default });
+    // A cutter would make a part with pieces missing, or cut dashes as one line.
+    if list.truncated {
+        return Err(crate::IoError::Format("the drawing has too much detail to write all of it at its true size".into()));
+    }
+    let area = window.unwrap_or(list.bounds);
+    if area.is_empty() {
+        return Err(crate::IoError::Format("nothing that plots has a size, so there is no true size to write".into()));
+    }
+    // A viewer draws nothing of a picture without a height, such as that of one horizontal line.
+    let least = 1.0 / mm;
+    let grow = Vec2::new((least - area.width()).max(0.0) / 2.0, (least - area.height()).max(0.0) / 2.0);
+    let area = Bounds2 { min: area.min - grow, max: area.max + grow };
+    let (short, long) = (area.width().min(area.height()), area.width().max(area.height()));
+    // The writer takes sides under 1e-9 units as none; far from the origin the numbers are too
+    // coarse to widen a short side.
+    if !(short > 1e-8 && short * mm > 0.999 && long * mm <= MAX_MM) {
+        return Err(crate::IoError::Format(
+            "the drawing is too large, too small or too far from the origin for its true size in millimetres; check its unit (UNITS)".into(),
+        ));
+    }
+    Ok(render_list(&list, Some(area), None, background, None, Some(mm)))
+}
+
+/// Opacity for a transparent primitive, a transparent wipeout's mask included (none for an
+/// opaque one).
+/// The part of the line (a ray from `base`, or both ways) through `base` along `dir` that lies in
+/// the box `lo`..`hi`, as its two ends, or `None` when it has no finite part there. Every sum is
+/// of a point in the box and a distance inside it, so none overflows when the box is finite.
+fn clip_infinite(base: Vec2, dir: Vec2, lo: Vec2, hi: Vec2, ray: bool) -> Option<(Vec2, Vec2)> {
+    let (mut t0, mut t1) = (if ray { 0.0 } else { f64::NEG_INFINITY }, f64::INFINITY);
+    for (p, d, l, h) in [(base.x, dir.x, lo.x, hi.x), (base.y, dir.y, lo.y, hi.y)] {
+        if d == 0.0 {
+            if !(l..=h).contains(&p) {
+                return None;
+            }
+        } else {
+            let (a, b) = ((l - p) / d, (h - p) / d);
+            t0 = t0.max(a.min(b));
+            t1 = t1.min(a.max(b));
+        }
+    }
+    if !(t0 <= t1 && t0.is_finite() && t1.is_finite()) {
+        return None;
+    }
+    let (a, e) = (base + dir * t0, base + dir * t1);
+    (a.is_finite() && e.is_finite()).then_some((a, e))
+}
+
 fn opacity(p: &snipecad_render::DPrim) -> Option<String> {
-    (p.kind != Kind::Mask && p.transparency != 0).then(|| format!("{:.2}", f64::from(p.alpha()) / 255.0))
+    (p.transparency != 0).then(|| format!("{:.2}", f64::from(p.alpha()) / 255.0))
 }
 
-/// Write a display list (as [`export_window`] does for a space's own).
+/// Write a display list (as [`export_window`] does for a space's own) on a white background.
 pub fn export_list(list: &snipecad_render::DisplayList, window: Option<Bounds2>) -> String {
+    export_list_with(list, window, None, SvgBackground::White)
+}
+
+/// [`export_list`] with `background`; without a page background (transparent), no full-page white
+/// rectangle is written, so empty areas stay transparent and the drawing shows through.
+pub fn export_list_with_background(list: &snipecad_render::DisplayList, window: Option<Bounds2>, background: SvgBackground) -> String {
+    export_list_with(list, window, None, background)
+}
+
+/// [`export_list_with_background`] clipping the drawing to `polygon`, if given.
+pub fn export_list_with(
+    list: &snipecad_render::DisplayList,
+    window: Option<Bounds2>,
+    polygon: Option<&[snipecad_geom::Vec2]>,
+    background: SvgBackground,
+) -> String {
+    render_list(list, window, polygon, background, None, None).svg
+}
+
+/// Write a plot. Pass millimetres per display-list unit when plotting with lineweights,
+/// or `None` to use the legacy SVG hairline for all strokes.
+pub(crate) fn export_plot_list(
+    list: &snipecad_render::DisplayList,
+    window: Option<Bounds2>,
+    polygon: Option<&[snipecad_geom::Vec2]>,
+    background: SvgBackground,
+    mm_per_unit: Option<f64>,
+) -> String {
+    render_list(list, window, polygon, background, mm_per_unit, None).svg
+}
+
+/// `true_size` is millimetres per display-list unit when the picture states its size.
+fn render_list(
+    list: &snipecad_render::DisplayList,
+    window: Option<Bounds2>,
+    polygon: Option<&[snipecad_geom::Vec2]>,
+    background: SvgBackground,
+    mm_per_unit: Option<f64>,
+    true_size: Option<f64>,
+) -> Output {
     let window = window.filter(|w| !w.is_empty());
     let b = window.unwrap_or(list.bounds);
     // A single point (or a zero-size window) has no extent: show a unit box centred on it.

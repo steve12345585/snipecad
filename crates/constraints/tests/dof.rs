@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use snipecad_constraints::{DofStatus, SolveError, SolveOptions, add, all_satisfied, dof, solve};
+use snipecad_constraints::{DofStatus, SolveError, SolveOptions, add, all_satisfied, dof, holds, solve};
 use snipecad_doc::{
     Arc as DArc, Block, Circle as DCircle, Common, Constraint, ConstraintKind as K, DistAxis, Drawing, Ellipse as DEllipse, Entity, EntityKind,
     GeomRef, Handle, Insert, Line as DLine, Point as DPoint, Space, Sub,

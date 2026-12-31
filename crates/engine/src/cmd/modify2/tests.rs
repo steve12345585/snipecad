@@ -1,5 +1,5 @@
 use snipecad_doc::{EntityKind, Handle, Space};
-use snipecad_geom::{Arc, Polyline, Vec2};
+use snipecad_geom::{Arc, Line, PolyVertex, Polyline, Segment, Vec2, Vec3};
 use serde_json::{Value, json};
 
 use super::Chain;

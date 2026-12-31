@@ -3,7 +3,7 @@
 //! Read-only.
 
 use snipecad_doc::{Entity, EntityKind};
-use snipecad_geom::{Bounds2, Polyline, Vec2, intersect_segments};
+use snipecad_geom::{Bounds2, Polyline, Segment, Vec2, intersect_segments};
 use serde_json::{Value, json};
 
 use super::super::bad;

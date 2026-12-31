@@ -1,4 +1,4 @@
-//! The SnipeCAD drawing database.
+//! The CADCraft drawing database.
 //!
 //! A [`Drawing`] holds the header variables, symbol tables (layers, linetypes, styles), block
 //! definitions, model space and paper-space layouts. Entity collections are copy-on-write
@@ -57,7 +57,51 @@ pub use xclip::{ClipBoundary, MAX_CLIP_VERTICES};
 /// growth. A file's handles keep their identity, however high they are (#913, #939).
 pub const HANDLE_LIMIT: u64 = u64::MAX - 0xFFFF_FFFF;
 
-/// File data SnipeCAD doesn't model, kept for saving (#528).
+/// The furthest handle seed a drawing and its copies have reached ([`Drawing::handle_floor`]),
+/// counted in passes through the handle range: off the top the seed goes on at the bottom of the
+/// reserved band in the next pass. A copy left in an earlier pass (an undo step from before the
+/// wrap) starts where the latest pass stands, not at its own seed near the top, which a later copy
+/// already gave out.
+/// Cloning shares the furthest point and copies the drawing's own pass: the copies an undo keeps
+/// are the same drawing at other times.
+#[derive(Clone, Debug, Default)]
+pub struct HandleFloor {
+    /// The furthest (pass, seed) reached by any copy.
+    reached: std::sync::Arc<std::sync::Mutex<(u64, u64)>>,
+    /// The pass this drawing's `handseed` is in.
+    pass: u64,
+}
+
+impl HandleFloor {
+    fn reached(&self) -> (u64, u64) {
+        *self.reached.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+    /// The pass a new handle is taken in and the seed it starts from: this drawing's own seed,
+    /// or the furthest one reached in that pass if higher; the latest pass's seed if a copy went
+    /// on past the top meanwhile.
+    fn start(&self, seed: u64) -> (u64, u64) {
+        let (pass, reached) = self.reached();
+        match pass.cmp(&self.pass) {
+            std::cmp::Ordering::Greater => (pass, reached),
+            std::cmp::Ordering::Equal => (pass, seed.max(reached)),
+            std::cmp::Ordering::Less => (self.pass, seed),
+        }
+    }
+    fn raise(&self, pass: u64, seed: u64) {
+        let mut reached = self.reached.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        *reached = (*reached).max((pass, seed));
+    }
+}
+
+/// Always equal: the floor is the session's history of a drawing, not its content, so two
+/// drawings with the same objects and seed compare equal whatever was undone in either.
+impl PartialEq for HandleFloor {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+/// File data CADCraft doesn't model, kept for saving (#528).
 pub mod dynblock;
 pub mod foreign;
 /// The cancel flag and progress a host shares with a file read on another thread (#3830).
@@ -109,7 +153,7 @@ impl Space {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Drawing {
     pub header: Header,
-    /// File data SnipeCAD does not model, written back on save.
+    /// File data CADCraft does not model, written back on save.
     pub foreign: std::sync::Arc<foreign::Foreign>,
     /// Layers in table order; [`Drawing::layer`] looks them up by name.
     pub layers: NamedList<Layer>,
@@ -190,7 +234,7 @@ pub struct Drawing {
     /// file), counted by the section they came from. Never written to a file.
     pub skipped_records: BTreeMap<String, usize>,
     /// A save option, set on the copy SAVEAS `portableFonts` writes: the file gets Windows fonts
-    /// for the Linux fonts of text styles, and each style keeps its own in SnipeCAD xdata, so the
+    /// for the Linux fonts of text styles, and each style keeps its own in CADCraft xdata, so the
     /// drawing reopens with it. Never set on an open drawing.
     pub portable_fonts: bool,
     /// The pixels of the raster images that are loaded (IMAGE). Never written to a file.
@@ -315,10 +359,11 @@ impl Drawing {
         self.handle_floor = HandleFloor { reached: std::sync::Arc::new(std::sync::Mutex::new(reached)), pass: self.handle_floor.pass };
     }
     /// The handle [`Drawing::new_handle`] gives out next (AutoCAD's `HANDSEED`), without taking it:
-    /// the first one at or above the seed that nothing holds. It skips
-    /// - the handles the drawing's file gave the objects SnipeCAD writes itself
+    /// the first one nothing holds, at or above the seed and the floor ([`Drawing::handle_floor`]);
+    /// for a copy still in a pass before a wrap, at or above the latest pass's seed instead. It skips
+    /// - the handles the drawing's file gave the objects CADCraft writes itself
     ///   ([`foreign::Foreign::handles`]): AutoLISP names those objects by them, and a file
-    ///   SnipeCAD wrote numbers them above its `$HANDSEED` (#495);
+    ///   CADCraft wrote numbers them above its `$HANDSEED` (#495);
     /// - handles an object or a file record being read holds in the reserved band above
     ///   [`HANDLE_LIMIT`]. A hostile or damaged file may name a `$HANDSEED` there, and a file
     ///   object may hold that same handle; the seed does not follow a file's handles in the band,

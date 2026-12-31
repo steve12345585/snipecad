@@ -6,7 +6,7 @@
 
 use snipecad_doc::{Common, DimKind, DimStyle, Dimension, Drawing, EntityKind, Linetype, Space};
 use snipecad_geom::Vec3;
-use snipecad_io::{read_dxf, write_dxf};
+use snipecad_io::{SaveOptions, Version, read_dxf, write_dxf};
 
 fn styled() -> DimStyle {
     DimStyle {

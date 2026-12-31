@@ -51,7 +51,7 @@ pub(super) fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("refedit", "Edit Reference In-Place", run_refedit)
             .menu(&["Tools", "Xref and Block In-place Editing", "Edit Reference In-Place"])
             .alias(&["-refedit"])
-            .params("{handle? | handles? | name? (a block or xref reference, default the selection), path?: [handles of nested block references, outermost first] | nested?: block name (the first nested reference to it), objects?: [block object handles] (default all)} → {block, insert, working: [handles], faded, path, xref?: {name, file, version: its $ACADVER, binary}}. Editing an xref writes its file back on REFCLOSE Save, in the version and form it was read in (refused for versions SnipeCAD does not write, such as R12).")
+            .params("{handle? | handles? | name? (a block or xref reference, default the selection), path?: [handles of nested block references, outermost first] | nested?: block name (the first nested reference to it), objects?: [block object handles] (default all)} → {block, insert, working: [handles], faded, path, xref?: {name, file, version: its $ACADVER, binary}}. Editing an xref writes its file back on REFCLOSE Save, in the version and form it was read in (refused for versions CADCraft does not write, such as R12).")
             .enabled(has_doc)
             .interactive(|_| Ok(Box::new(RefeditM::default()))),
         CommandSpec::new("refedit.levels", "Reference Nesting Levels", run_levels)
@@ -230,7 +230,8 @@ fn unequal_scale() -> crate::EngineError {
 
 /// The levels from top reference `ins` down `path` (references inside the block definitions).
 fn levels(d: &Drawing, ins: &snipecad_doc::Insert, path: &[Handle]) -> Result<Vec<Level>> {
-    let mut block = d.block(&ins.block).cloned().ok_or_else(|| bad("refedit", format!("block \"{}\" not found", ins.block)))?;
+    let entry = |name: &str| super::block_entry(d, name).map(|(key, block)| (key.clone(), block.clone()));
+    let (mut key, mut block) = entry(&ins.block).ok_or_else(|| bad("refedit", format!("block \"{}\" not found", ins.block)))?;
     if several(ins) {
         return Err(several_refused(&ins.block));
     }
@@ -409,7 +410,7 @@ fn source_handles(blk: &Block, src: &Drawing, inner: Option<&str>) -> Result<Vec
 /// The version (`$ACADVER` code) and form (binary DXF or not) of the xref's file `file`, read as
 /// `src` from bytes beginning with `head` (one read: the file is not opened again), so it is
 /// written back as it was: a DWG's version is its first bytes, a DXF's the `$ACADVER` it was read
-/// with. Refused when SnipeCAD can't write that version (an R12 DXF, AC1009): saving would change
+/// with. Refused when CADCraft can't write that version (an R12 DXF, AC1009): saving would change
 /// it, and the xref is often someone else's file.
 fn file_form(file: &std::path::Path, src: &Drawing, head: &[u8]) -> Result<(Option<String>, bool)> {
     let dwg = head
@@ -424,7 +425,7 @@ fn file_form(file: &std::path::Path, src: &Drawing, head: &[u8]) -> Result<(Opti
         return Err(bad(
             "refedit",
             format!(
-                "{} is an {code} file, and SnipeCAD writes only 2000 to 2018 files, so the edit couldn't be saved in the file's own version; open it with XOPEN instead",
+                "{} is an {code} file, and CADCraft writes only 2000 to 2018 files, so the edit couldn't be saved in the file's own version; open it with XOPEN instead",
                 file.display()
             ),
         ));

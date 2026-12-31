@@ -1,7 +1,7 @@
 //! Polygon filling: even-odd regions to triangles (slab decomposition), wide polylines.
 
 use snipecad_doc::LwPolyline;
-use snipecad_geom::{MAX_TESSELLATED_POINTS, Polyline, Segment, Vec2};
+use snipecad_geom::{Arc, Bounds2, MAX_TESSELLATED_POINTS, PolyVertex, Polyline, Segment, Vec2, arc_segments};
 
 use crate::pen::MITER_LIMIT;
 

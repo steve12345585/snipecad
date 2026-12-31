@@ -7,8 +7,8 @@
 //! the text ([`ATOM_BASE`] + n) that [`Formatted::to_contents`] writes back as the original
 //! code, so opening and closing the editor never loses them.
 
-use snipecad_fonts::ParaProps;
 pub use snipecad_fonts::{ListStyle, MTextColor, ParaAlign, TabKind};
+use snipecad_fonts::{ParaProps, swap_red_blue};
 
 /// Largest paragraph indent or tab stop, in drawing units.
 const MAX_INDENT: f64 = 1e6;

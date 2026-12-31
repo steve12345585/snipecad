@@ -527,8 +527,8 @@ fn write_pdf(d: &Drawing, items: &[(Space, PdfOptions)], o: &PdfOptions, text_as
         let links = all_links(d, o);
         let title = if o.title.is_empty() { items.first().map(|(s, _)| sheet_name(s)).unwrap_or_default() } else { o.title.clone() };
         let metadata = Metadata {
-            creator: "SnipeCAD".into(),
-            producer: "SnipeCAD".into(),
+            creator: "CADCraft".into(),
+            producer: "CADCraft".into(),
             title: Some(title.chars().take(MAX_TEXT).collect()),
             ..Metadata::default()
         };
@@ -687,7 +687,7 @@ fn sheet(d: &Drawing, space: &Space, o: &PdfOptions, links_to: &[(Handle, String
     let sheet = Sheet::from_page(&page, unit_mm);
     let lineweights = o.lineweights.unwrap_or(if space.is_paper() { page.lineweights } else { true });
     let plot_style_table = snipecad_doc::plot_style_table(d, &page.plot_style_table).map(std::sync::Arc::new);
-    let ropts = snipecad_render::Options {
+    let mut ropts = snipecad_render::Options {
         transparency: o.plot_transparency.unwrap_or(page.plot_transparency),
         tolerance: 0.001,
         coarser_hatches: COARSER_HATCHES,
@@ -725,8 +725,10 @@ fn sheet(d: &Drawing, space: &Space, o: &PdfOptions, links_to: &[(Handle, String
     let tolerance = if tol.is_finite() && tol > 0.0 { tol } else { ropts.tolerance };
     // Relative point sizes follow the plotted window (else the extents).
     let view_height = window.map(|w| w.height()).unwrap_or(0.0);
-    let list = snipecad_render::build_plot(d, space, &snipecad_render::Options { tolerance, view_height, ..ropts });
-    let b = window.unwrap_or(list.bounds);
+    // Fitted to the extents, the scale is only known once the list is built: a layout's pens stay 1:1.
+    let pen_scale = if fit && window.is_none() { 1.0 } else { est };
+    let list = snipecad_render::build_plot(d, space, &snipecad_render::Options { tolerance, view_height, plot_scale: pen_scale, ..ropts });
+    let b = window_bounds.unwrap_or(list.bounds);
     let s = plot_scale(&b, &sheet, fit, o.scale);
     // A layout plotted over a window is placed like model space: the window on the printable area.
     // So is a layout's extents (a saved "extents" plot area), centred or at the plot offset (#3821).
@@ -832,7 +834,13 @@ fn pe_url(xdata: &[snipecad_doc::RawTag]) -> Option<String> {
 
 /// Link annotation rectangles: the area (in points) each linked entity covers on the sheet,
 /// clipped to the plot area.
-fn links(list: &snipecad_render::DisplayList, map: &Map, clip_pt: &Bounds2, links: &[(Handle, String)]) -> Vec<(Bounds2, String)> {
+fn links(
+    list: &snipecad_render::DisplayList,
+    map: &Map,
+    clip_pt: &Bounds2,
+    clip_poly: Option<&[Vec2]>,
+    links: &[(Handle, String)],
+) -> Vec<(Bounds2, String)> {
     if links.is_empty() {
         return Vec::new();
     }
@@ -1081,7 +1089,7 @@ struct StrokeStyle {
 
 /// Encode a raster as PNG so the PDF preserves exact `(width, height)` in `IHDR` (avoiding
 /// `KrillaImage::from_rgba8`'s dimension-blind pixel hash) and omits `/SMask` for opaque images.
-fn encode_png(r: &snipecad_doc::Raster) -> Option<Vec<u8>> {
+pub(crate) fn encode_png(r: &snipecad_doc::Raster, tone: snipecad_render::Tone) -> Option<Vec<u8>> {
     use craft_image_codecs::{ChannelLayout, EncodeOptions, Image as CodecImage, PngRows};
     let (w, h) = (r.width(), r.height());
     let stride = usize::try_from(w).ok()?.checked_mul(4).filter(|n| *n > 0)?;
@@ -1118,8 +1126,12 @@ fn encode_png(r: &snipecad_doc::Raster) -> Option<Vec<u8>> {
     Some(out)
 }
 
-fn krilla_image(r: &std::sync::Arc<snipecad_doc::Raster>, cache: &mut std::collections::HashMap<(usize, u32, u32), KrillaImage>) -> KrillaImage {
-    let key = (std::sync::Arc::as_ptr(r) as usize, r.width(), r.height());
+/// The images written so far, by their pixels, size and tone: one picture placed twice is stored
+/// once, unless its brightness or contrast differ.
+type ImageCache = std::collections::HashMap<(usize, u32, u32, snipecad_render::Tone), KrillaImage>;
+
+fn krilla_image(r: &std::sync::Arc<snipecad_doc::Raster>, tone: snipecad_render::Tone, cache: &mut ImageCache) -> KrillaImage {
+    let key = (std::sync::Arc::as_ptr(r) as usize, r.width(), r.height(), tone);
     if let Some(existing) = cache.get(&key) {
         return existing.clone();
     }
@@ -1138,13 +1150,7 @@ fn krilla_image(r: &std::sync::Arc<snipecad_doc::Raster>, cache: &mut std::colle
 
 /// Draw a raster image onto the Y-up PDF surface, respecting its world-to-page transform,
 /// clip outlines and fade/transparency.
-fn draw_raster_image(
-    s: &mut Surface<'_>,
-    p: &SheetPage,
-    img: &snipecad_render::DImage,
-    t: u8,
-    cache: &mut std::collections::HashMap<(usize, u32, u32), KrillaImage>,
-) {
+fn draw_raster_image(s: &mut Surface<'_>, p: &SheetPage, img: &snipecad_render::DImage, t: u8, cache: &mut ImageCache) {
     let (w, h) = (img.raster.width(), img.raster.height());
     if w == 0 || h == 0 {
         return;
@@ -1278,8 +1284,8 @@ fn marks(s: &mut Surface<'_>, p: &SheetPage, groups: &Groups, fonts: &mut fonts:
         if raw.iter().any(|q| !q.is_finite()) {
             continue;
         }
-        // A wipeout's mask always hides what is under it.
-        let t = if prim.kind == Kind::Mask { 0 } else { prim.transparency.min(snipecad_render::MAX_TRANSPARENCY) };
+        // A wipeout's mask hides what is under it, or fades it when the wipeout is transparent.
+        let t = prim.transparency.min(snipecad_render::MAX_TRANSPARENCY);
         let w = f64::from(prim.lw) * PT_PER_MM;
         let w = if w.is_finite() && w > 0.0 { w.min(100.0) } else { 0.0 };
         let m = Mark { rgb, t, w };

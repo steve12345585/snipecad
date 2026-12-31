@@ -5,7 +5,7 @@
 //! has no thickness while a polyline's keeps it.
 
 use snipecad_engine::Session;
-use snipecad_engine::doc::{Arc, Circle, Common, EntityKind, Handle, Line, LwPolyline, Point, PolyfaceMesh};
+use snipecad_engine::doc::{Arc, Circle, Common, EntityKind, Handle, Hatch, Line, LwPolyline, Point, PolyfaceMesh};
 use snipecad_engine::geom::{PolyVertex, Vec2, Vec3};
 use serde_json::json;
 

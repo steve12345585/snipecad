@@ -353,7 +353,7 @@ fn face_z(c: &[Vec3; 4], p: Vec2) -> Option<f64> {
             return None;
         }
         let inside = snipecad_geom::point_in_polygon(&[a.xy(), b.xy(), d.xy()], p);
-        inside.then(|| a.z - (n.x * (p.x - a.x) + n.y * (p.y - a.y)) / n.z)
+        inside.then_some(a.z - (n.x * (p.x - a.x) + n.y * (p.y - a.y)) / n.z)
     };
     tri(c[0], c[1], c[2]).or_else(|| if c[3] == c[2] { None } else { tri(c[0], c[2], c[3]) })
 }
@@ -396,7 +396,7 @@ fn list_text(s: &Session, h: Handle) -> String {
                 fmt_d(s, c.center.z),
                 fmt_d(s, c.radius),
                 fmt_d(s, c.radius * snipecad_geom::TAU),
-                fmt_d(s, c.radius * c.radius * snipecad_geom::PI)
+                fmt_area(s, c.radius * c.radius * snipecad_geom::PI)
             ));
         }
         EntityKind::Arc(a) => {
@@ -589,24 +589,7 @@ pub(super) fn object_area(s: &Session, h: Handle) -> Result<(f64, f64)> {
             // fall short as the ellipse flattens: 0.3% on a 100:1 one).
             (snipecad_geom::PI * a * b, arc.arc_length_from(0.0, snipecad_geom::TAU))
         }
-        EntityKind::Hatch(hh) => {
-            // Odd parity, as drawn: a loop nested inside an odd number of other loops is an unfilled
-            // island. The loops the fill keeps (a repeated loop once; an outer loop and an island
-            // that are the same boundary cancel), each measured exactly with its arcs.
-            let kept = snipecad_render::hatch_fill_loop_indices(hh, 1e-3);
-            let geoms: Vec<Polyline> =
-                kept.iter().filter_map(|(i, _)| hh.loops.get(*i)).map(|l| Polyline { vertices: l.vertices.clone(), closed: true }).collect();
-            let polys: Vec<Vec<Vec2>> = kept.into_iter().map(|(_, p)| p).collect();
-            let mut total = (0.0, 0.0);
-            for (i, g) in geoms.iter().enumerate() {
-                // As the fill tests nesting: an edge's middle (a vertex may touch the loop around).
-                let probe = polys.get(i).and_then(|p| snipecad_render::hatch_loop_probe(p));
-                let depth = probe.map_or(0, |pt| polys.iter().enumerate().filter(|(j, q)| *j != i && snipecad_geom::point_in_polygon(q, pt)).count());
-                total.0 += if depth % 2 == 0 { g.area().abs() } else { -g.area().abs() };
-                total.1 += g.len();
-            }
-            total
-        }
+        EntityKind::Hatch(hh) => hatch_area(hh, usize::MAX).ok_or_else(|| bad("area", "object has no area"))?,
         EntityKind::Region(r) => (r.area(), r.perimeter()),
         // Like an open polyline: the area closed by the chord, the perimeter its own length.
         EntityKind::Spline(sp) if sp.is_valid() => {
@@ -644,8 +627,67 @@ fn run_status(s: &mut Session, _p: &Value) -> Result<Value> {
     Ok(json!({ "message": msg }))
 }
 
-fn entity_summary(e: &snipecad_doc::Entity) -> Value {
-    json!({ "handle": e.handle.hex(), "type": e.kind.type_name(), "layer": e.common.layer, "color": e.common.color.name(), "transparency": super::props::transparency_value(e.common.transparency), "geometry": e.kind })
+/// Each block's attribute definitions by tag, built once however many references a query reads.
+type AttDefs<'d> = HashMap<&'d str, BTreeMap<snipecad_doc::TagKey<'d>, &'d Entity>>;
+
+/// The layer of each of an Insert's attributes (see `Attrib::effective_layer`), in order.
+fn attrib_layers<'d>(d: &'d snipecad_doc::Drawing, e: &Entity, i: &'d snipecad_doc::Insert, cache: &mut AttDefs<'d>) -> Vec<String> {
+    if i.attribs.is_empty() {
+        return Vec::new();
+    }
+    let defs = cache.entry(i.block.as_str()).or_insert_with(|| d.block(&i.block).map(|b| b.attdefs_by_tag()).unwrap_or_default());
+    i.attribs
+        .iter()
+        .map(|a| {
+            let def = defs.get(&snipecad_doc::TagKey(a.tag.as_str()));
+            a.effective_layer(&e.common, def.map(|de| &de.common))
+        })
+        .collect()
+}
+
+fn entity_summary<'d>(d: &'d snipecad_doc::Drawing, e: &'d Entity) -> Value {
+    let mut v = json!({ "handle": e.handle.hex(), "type": e.kind.type_name(), "layer": e.common.layer, "color": e.common.color.name(), "transparency": super::props::transparency_value(e.common.transparency), "geometry": e.kind });
+    // Each attribute also reports the layer it is on: its `props` only hold what it sets itself.
+    if let EntityKind::Insert(i) = &e.kind
+        && let Some(list) = v.pointer_mut("/geometry/attribs").and_then(Value::as_array_mut)
+    {
+        for (a, layer) in list.iter_mut().zip(attrib_layers(d, e, i, &mut AttDefs::new())) {
+            if let Some(o) = a.as_object_mut() {
+                o.insert("effectiveLayer".into(), json!(layer));
+            }
+        }
+    }
+    v
+}
+
+/// The brief form of an entity (#4581): handle, type, layer and a minimal geometry — a block
+/// reference as its block, placement and {TAG: value} attributes, not their full text objects;
+/// a line as its endpoints; TEXT and MTEXT as the insertion point and the plain string. Kinds
+/// without a compact form keep their full geometry — polylines among them, so a bulge, width or
+/// elevation is never silently dropped. Attributes map by tag: repeated tags keep the last value.
+fn entity_brief(e: &snipecad_doc::Entity) -> Value {
+    use snipecad_doc::EntityKind as K;
+    let geometry = match &e.kind {
+        K::Line(l) => json!({ "a": l.a, "b": l.b }),
+        K::Text(t) => json!({ "insert": t.insert, "text": t.value }),
+        K::MText(t) => json!({ "insert": t.insert, "text": snipecad_fonts::plain_mtext(&t.contents) }),
+        K::Insert(i) => {
+            let mut g = json!({
+                "block": i.block, "insert": i.insert, "rotation": i.rotation, "scale": i.scale,
+                "attribs": i.attribs.iter().map(|a| (a.tag.clone(), a.text.value.clone())).collect::<std::collections::BTreeMap<_, _>>(),
+            });
+            // A MINSERT reads as more than one reference.
+            if i.cols > 1 || i.rows > 1 {
+                g["cols"] = json!(i.cols);
+                g["rows"] = json!(i.rows);
+                g["colSpacing"] = json!(i.col_spacing);
+                g["rowSpacing"] = json!(i.row_spacing);
+            }
+            g
+        }
+        _ => json!(e.kind),
+    };
+    json!({ "handle": e.handle.hex(), "type": e.kind.type_name(), "layer": e.common.layer, "geometry": geometry })
 }
 
 fn run_inspect(s: &mut Session, p: &Value) -> Result<Value> {
@@ -836,7 +878,10 @@ fn run_texts(s: &mut Session, p: &Value) -> Result<Value> {
         if !matches!(e.kind, EntityKind::Insert(_)) && layer.as_ref().is_some_and(|l| e.common.layer.to_lowercase() != *l) {
             continue;
         }
-        let mut push = |ty: &str, value: String, at: snipecad_geom::Vec3, height: f64, rotation: f64, style: &str, tag: Option<&str>| {
+        if (tag.is_some() || block.is_some()) && !matches!(e.kind, EntityKind::Insert(_)) {
+            continue;
+        }
+        let mut push = |ty: &str, value: String, at: snipecad_geom::Vec3, height: f64, rotation: f64, style: &str, tag: Option<(&str, &str)>| {
             let value = value.trim().to_string();
             let row_layer = tag.map_or(e.common.layer.as_str(), |(_, l)| l);
             if value.is_empty()
@@ -857,7 +902,10 @@ fn run_texts(s: &mut Session, p: &Value) -> Result<Value> {
             found.push(v);
         };
         match &e.kind {
-            EntityKind::Text(t) => push("Text", t.value.clone(), t.insert, t.height, t.rotation, &t.style, None),
+            EntityKind::Text(t) => {
+                let rotation = if e.common.matches_layout_orientation() { 0.0 } else { t.rotation };
+                push("Text", t.value.clone(), crate::cmd::ucs::text_origin(&st.doc, t, rotation), t.height, t.rotation, &t.style, None)
+            }
             EntityKind::MText(t) => push("MText", snipecad_fonts::plain_mtext(&t.contents), t.insert, t.height, t.rotation, &t.style, None),
             EntityKind::Insert(i) => {
                 // A dynamic block reference with values of its own shows an anonymous copy (`*U12`):

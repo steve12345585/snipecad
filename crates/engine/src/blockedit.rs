@@ -18,7 +18,7 @@
 
 use std::sync::Arc;
 
-use snipecad_doc::{Drawing, EntityKind, EntityStore};
+use snipecad_doc::{Block, Drawing, EntityStore, Handle};
 use snipecad_geom::{Mat3, Vec2};
 
 use crate::{DocState, EngineError, Result, Snapshot};
@@ -345,7 +345,7 @@ impl BlockEdit {
         let template = editor.blocks.get(source).or_else(|| host.blocks.get(&self.name));
         let mut b = match template {
             Some(b) => (**b).clone(),
-            None => snipecad_doc::Block::new(name),
+            None => Block::new(name),
         };
         // Block names are case-insensitive: an existing block keeps its name's spelling.
         let key = crate::cmd::blocks::block_entry(&d, name).map(|(key, _)| key.clone()).unwrap_or_else(|| name.to_string());
@@ -449,9 +449,9 @@ impl DocState {
             });
             return Ok(());
         }
-        let block = match self.doc.block(name) {
-            None if create => Arc::new(snipecad_doc::Block::new(name)),
-            _ => {
+        let (key, block) = match crate::cmd::blocks::block_entry(&self.doc, name) {
+            None if create => (name.to_string(), Arc::new(Block::new(name))),
+            found => {
                 if let Some(why) = refusal(&self.doc, name) {
                     return Err(EngineError::Other(why));
                 }

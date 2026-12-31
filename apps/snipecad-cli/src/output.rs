@@ -3,6 +3,7 @@ use super::error::Result;
 use snipecad_engine::doc::Space;
 use snipecad_engine::geom::{Bounds2, Vec2};
 use snipecad_engine::{Session, View};
+use snipecad_io::svg::SvgBackground;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -143,9 +144,9 @@ pub(crate) fn export(s: &Session, out: &Path, background: SvgBackground, io: &mu
     export_framed(s, out, None, background, io)
 }
 
-pub(crate) fn export_framed(s: &Session, out: &Path, window: Option<Bounds2>, io: &mut Streams) -> Result {
-    let d = s.doc()?;
-    let (bytes, notes) = snipecad_io::write_framed_noted(d, out, window)?;
+pub(crate) fn export_framed(s: &Session, out: &Path, window: Option<Bounds2>, background: SvgBackground, io: &mut Streams) -> Result {
+    let d = &*s.state()?.shown_drawing();
+    let (bytes, notes) = snipecad_io::write_framed_noted_with_background(d, out, window, background)?;
     let folder = write_atomic(out, &bytes)?;
     report_new_folder(folder, io);
     io.errln(format_args!("wrote {} ({} bytes)", out.display(), bytes.len()));
@@ -153,11 +154,10 @@ pub(crate) fn export_framed(s: &Session, out: &Path, window: Option<Bounds2>, io
     for note in notes {
         io.errln(format_args!("{}: {note}", out.display()));
     }
+    if let Some(m) = snipecad_engine::cmd::file::left_out_message(d, &out.to_string_lossy()) {
+        io.errln(format_args!("{m}"));
+    }
     if snipecad_engine::cmd::file::drops_unknown(out) {
-        let lost = snipecad_engine::cmd::file::not_saved(d);
-        if let Some(m) = snipecad_engine::cmd::file::not_saved_message(&lost) {
-            io.errln(format_args!("{m}"));
-        }
         for note in snipecad_engine::cmd::file::dwg_notes(d) {
             io.errln(format_args!("{note}"));
         }
@@ -175,7 +175,10 @@ pub(crate) fn undrawn_message(d: &snipecad_engine::doc::Drawing, path: &str) -> 
         // not, which gets a note of its own.
         if let snipecad_engine::doc::EntityKind::Unknown(u) = &e.kind {
             if u.is_ole_frame() && snipecad_engine::doc::ole_frame(&u.tags).is_some() {
-                ole = ole.saturating_add(1);
+                // A bitmap is drawn inside the frame: nothing is left out.
+                if snipecad_engine::doc::ole_key(&u.tags).and_then(|k| d.rasters.get_ole(k)).is_none() {
+                    ole = ole.saturating_add(1);
+                }
                 continue;
             }
             // One with proxy graphics draws them (#2697, #3438).

@@ -10,7 +10,7 @@ use std::any::Any;
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use snipecad_doc::EntityKind;
+use snipecad_doc::{Drawing, EntityKind};
 use snipecad_geom::Vec2;
 
 use crate::cmd::Factory;

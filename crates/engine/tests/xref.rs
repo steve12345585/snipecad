@@ -8,8 +8,12 @@ use std::sync::Arc;
 use snipecad_engine::Session;
 use snipecad_engine::cmd::file::{IoHooks, set_io};
 use snipecad_engine::doc::color::Color;
-use snipecad_engine::doc::geom::Vec3;
-use snipecad_engine::doc::{Block, Circle, Drawing, Entity, EntityKind, Handle, Insert, Layer, Line, Linetype, MAX_BLOCK_DEPTH, XrefStatus};
+use snipecad_engine::doc::foreign::{ForeignExtra, ForeignObject};
+use snipecad_engine::doc::geom::{Bounds2, Vec3};
+use snipecad_engine::doc::{
+    Block, Circle, Common, DimStyle, Drawing, Entity, EntityKind, Handle, Insert, Layer, Leader, Line, Linetype, MAX_BLOCK_DEPTH, MLeader,
+    MLeaderStyle, RawTag, Space, Table, TableCell, TableStyle, TextStyle, Viewport, XrefStatus,
+};
 use serde_json::json;
 
 #[path = "support/temp_dir.rs"]
@@ -23,9 +27,14 @@ thread_local! {
 
 fn hooks() {
     set_io(IoHooks {
-        read: |b, name| snipecad_io::read(b, name).map_err(|e| e.to_string()),
+        read: |b, name| {
+            if Path::new(name).ends_with("shared.dxf") {
+                CHILD_READS.set(CHILD_READS.get() + 1);
+            }
+            snipecad_io::read(b, name).map_err(|e| e.to_string())
+        },
         write: |d, name| snipecad_io::write(d, name).map_err(|e| e.to_string()),
-        plot: None,
+        plot: Some(|d, space, opts| snipecad_io::plotter::plot(d, space, opts).map_err(|e| e.to_string())),
     });
 }
 

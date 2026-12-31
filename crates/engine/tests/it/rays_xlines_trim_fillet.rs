@@ -2,7 +2,9 @@
 //! is a line, what is left of an xline is a ray, as in AutoCAD. EXTEND moves a ray's base (#1236).
 
 use snipecad_engine::Session;
-use snipecad_engine::doc::EntityKind;
+use snipecad_engine::doc::{Common, EntityKind, Handle, RayLine, Space};
+use snipecad_engine::geom::{Vec2, Vec3};
+use snipecad_engine::grips::GripMode;
 
 fn r(v: f64) -> f64 {
     (v * 1e6).round() / 1e6 + 0.0

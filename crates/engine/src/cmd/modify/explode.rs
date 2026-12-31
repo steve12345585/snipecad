@@ -1,3 +1,6 @@
+use std::borrow::Cow;
+use std::collections::{HashMap, HashSet};
+
 use snipecad_geom::{Ellipse as GEllipse, Mat3};
 
 use super::{Entity, EntityKind, Handle, PolyVertex, Polyline, Result, Segment, Session, Value, Vec2, arc_at, json, line, lwpoly, targets, v3};
@@ -54,9 +57,20 @@ fn stretched_pieces(be: &Entity, m: &Mat3) -> Option<Vec<Entity>> {
     Some(kinds.into_iter().map(|kind| Entity { handle, common: common.clone(), kind }).collect())
 }
 
-fn explode_block_ref(d: &snipecad_doc::Drawing, e: &Entity, ins: &snipecad_doc::Insert) -> Option<Vec<Entity>> {
-    if let Some(items) = crate::cmd::array::explode_array(d, e) {
-        return Some(items);
+/// Put `piece`, made from the object `from` of block `blk` and already placed in plan, at the
+/// heights the reference `ins` (with properties `common`) draws it at: Z from the block's base
+/// point, times the reference's Z scale, from its insertion point. A reference in a tilted or
+/// mirrored plane leaves the heights alone, as [`crate::snap::plan_z`] does; splines, regions,
+/// wipeouts and proxies hold no height.
+pub(crate) fn place_in_z(
+    common: &snipecad_doc::Common,
+    ins: &snipecad_doc::Insert,
+    blk: &snipecad_doc::Block,
+    from: &EntityKind,
+    piece: &mut Entity,
+) {
+    if let Some(z) = crate::snap::plan_z(common, ins, (0.0, 1.0)) {
+        place_at(z, blk.base.z, from, piece);
     }
 }
 
@@ -171,27 +185,78 @@ fn explode_block_ref(d: &snipecad_doc::Drawing, e: &Entity, ins: &snipecad_doc::
     let blk = d.block(&ins.block)?;
     let m = ins.transform(blk.base.xy());
     let stretched = m.similarity_scale().is_none();
-    Some(
-        blk.entities
-            .iter()
-            .flat_map(|be| {
-                stretched.then(|| stretched_pieces(be, &m)).flatten().unwrap_or_else(|| {
-                    let mut ne = (**be).clone();
-                    ne.kind.transform(&m);
-                    vec![ne]
-                })
-            })
-            .map(|mut ne| {
-                if ne.common.layer == "0" {
-                    ne.common.layer = e.common.layer.clone();
-                }
-                if ne.common.color == snipecad_color::Color::ByBlock {
-                    ne.common.color = e.common.color;
-                }
-                ne
-            })
-            .collect(),
-    )
+    let mut out = Vec::new();
+    let mut kept = false;
+    for be in block_objects(d, e, blk) {
+        if is_skewed(&be, &m) {
+            if !kept {
+                let rest = snipecad_doc::Insert { attribs: Vec::new(), clip: None, ..ins.clone() };
+                let mut rest = Entity { handle: e.handle, common: e.common.clone(), kind: EntityKind::Insert(rest) };
+                rest.common.xdata.clear();
+                out.push(rest);
+                kept = true;
+            }
+            continue;
+        }
+        kept = false;
+        let mut pieces = stretched.then(|| stretched_pieces(&be, &m)).flatten().unwrap_or_else(|| {
+            let mut ne = (*be).clone();
+            ne.kind.transform(&m);
+            vec![ne]
+        });
+        for ne in &mut pieces {
+            place_in_z(&e.common, ins, blk, &be.kind, ne);
+            if array {
+                crate::cmd::array::by_block(e, ne);
+            }
+            inherit_from_reference(d, e, ne, is_proxy_block(blk));
+        }
+        out.append(&mut pieces);
+    }
+    Some(out)
+}
+
+/// Whether a block is the picture of a proxy made by [`proxies_to_blocks`]: its name and its description,
+/// which a block of the user's making does not carry together.
+fn is_proxy_block(b: &snipecad_doc::Block) -> bool {
+    b.name.starts_with("PROXY_") && b.description.starts_with("Picture of a ") && b.description.ends_with(" object")
+}
+
+/// What a piece of an exploded reference takes from the reference: layer 0 becomes the reference's
+/// layer, and ByBlock colour becomes the reference's colour.
+///
+/// For the picture of a proxy (`proxy`, its own object or the generated `PROXY_*` block) ByBlock
+/// linetype and lineweight become the reference's too, since that picture was never a block of the
+/// user's making. A reference that is itself ByLayer passes on what its layer gives only when the
+/// piece stays on another layer: on the reference's own layer the piece stays ByLayer and keeps
+/// following it.
+fn inherit_from_reference(d: &snipecad_doc::Drawing, reference: &Entity, piece: &mut Entity, proxy: bool) {
+    if piece.common.layer == "0" {
+        piece.common.layer = reference.common.layer.clone();
+    }
+    let own_layer = piece.common.layer.eq_ignore_ascii_case(&reference.common.layer);
+    let layer = if proxy && !own_layer { d.layer(&reference.common.layer) } else { None };
+    if piece.common.color == snipecad_color::Color::ByBlock {
+        piece.common.color = match (reference.common.color, layer) {
+            (snipecad_color::Color::ByLayer, Some(l)) => l.color,
+            (c, _) => c,
+        };
+    }
+    if !proxy {
+        return;
+    }
+    if piece.common.linetype.eq_ignore_ascii_case("ByBlock") {
+        piece.common.linetype = match layer {
+            Some(l) if reference.common.linetype.eq_ignore_ascii_case("ByLayer") => l.linetype.clone(),
+            _ => reference.common.linetype.clone(),
+        };
+    }
+    if piece.common.lineweight == snipecad_doc::Lineweight::ByBlock {
+        piece.common.lineweight = match (reference.common.lineweight, layer) {
+            (snipecad_doc::Lineweight::ByLayer, Some(l)) => l.lineweight,
+            (w, _) => w,
+        };
+    }
 }
 
 fn explode_mtext(e: &Entity, m: &snipecad_doc::MText) -> Vec<Entity> {
@@ -204,7 +269,7 @@ fn explode_mtext(e: &Entity, m: &snipecad_doc::MText) -> Vec<Entity> {
                 handle: Handle(0),
                 common: e.common.clone(),
                 kind: EntityKind::Text(snipecad_doc::Text {
-                    insert: v3(at),
+                    insert: at.to3(m.insert.z),
                     align_pt: None,
                     height: m.height,
                     value: l.into(),
@@ -240,8 +305,20 @@ fn segment_entities(e: &Entity, segs: impl IntoIterator<Item = Segment>) -> Vec<
 fn explode_dimension(d: &snipecad_doc::Drawing, e: &Entity, dm: &snipecad_doc::Dimension) -> Vec<Entity> {
     // The dimension as drawn: its overrides, DIMSCALE (0 = the drawing's) and text font.
     let style = d.dim_style(&dm.style).cloned().unwrap_or_default().with_overrides(&dm.overrides);
-    let g = snipecad_render::dimension_in(d, dm);
-    let line_entity = |l: &Vec<Vec2>| {
+    let g = snipecad_render::dimension_in_space(d, dm, d.space_of(e.handle).is_some_and(|s| s.is_paper()));
+    // Each piece in the style colour it is drawn in (DIMCLRD, DIMCLRE, DIMCLRT, DIMTFILLCLR),
+    // ByBlock being the dimension's own colour.
+    let in_color = |color: snipecad_doc::color::Color| {
+        let color = if color == snipecad_doc::color::Color::ByBlock { e.common.color } else { color };
+        snipecad_doc::Common { color, ..e.common.clone() }
+    };
+    let (dim_c, ext_c, text_c) = (in_color(style.dim_line_color), in_color(style.ext_line_color), in_color(style.text_color));
+    let line_entity = |(i, l): (usize, &Vec<Vec2>)| {
+        let common = match g.line_roles.get(i) {
+            Some(snipecad_render::LineRole::Ext) => &ext_c,
+            _ => &dim_c,
+        }
+        .clone();
         if l.len() == 2 {
             Some(Entity { handle: Handle(0), common, kind: line(*l.first()?, *l.get(1)?) })
         } else {
@@ -256,7 +333,7 @@ fn explode_dimension(d: &snipecad_doc::Drawing, e: &Entity, dm: &snipecad_doc::D
         if let [a, b, c] = t.as_slice() {
             v.push(Entity {
                 handle: Handle(0),
-                common: e.common.clone(),
+                common: dim_c.clone(),
                 kind: EntityKind::Solid(snipecad_doc::Solid { corners: [v3(*a), v3(*b), v3(*c), v3(*c)] }),
             });
         }
@@ -266,11 +343,9 @@ fn explode_dimension(d: &snipecad_doc::Drawing, e: &Entity, dm: &snipecad_doc::D
     if style.text_fill == 2
         && let [p0, p1, p2, p3] = g.text_fill.as_slice()
     {
-        let fill = style.text_fill_color;
-        let color = if fill == snipecad_doc::color::Color::ByBlock { e.common.color } else { fill };
         v.push(Entity {
             handle: Handle(0),
-            common: snipecad_doc::Common { color, ..e.common.clone() },
+            common: in_color(style.text_fill_color),
             kind: EntityKind::Solid(snipecad_doc::Solid { corners: [v3(*p0), v3(*p1), v3(*p3), v3(*p2)] }),
         });
     }
@@ -284,9 +359,9 @@ fn explode_dimension(d: &snipecad_doc::Drawing, e: &Entity, dm: &snipecad_doc::D
     for (contents, at) in above.into_iter().chain(below) {
         v.push(Entity {
             handle: Handle(0),
-            common: e.common.clone(),
+            common: text_c.clone(),
             kind: EntityKind::MText(snipecad_doc::MText {
-                insert: v3(g.text_pos),
+                insert: v3(at),
                 height: g.text_height,
                 width: 0.0,
                 attach: 5,
@@ -301,6 +376,66 @@ fn explode_dimension(d: &snipecad_doc::Drawing, e: &Entity, dm: &snipecad_doc::D
         });
     }
     v
+}
+
+/// A multileader as drawn: each leader line (a LINE from two points, otherwise an LWPOLYLINE
+/// through its points, or through a spline leader's tessellated curve), its closed arrowhead as a
+/// SOLID, the landing line, then the MTEXT or block reference. The leader, arrowhead and landing
+/// pieces sit at the landing's elevation; the MTEXT and block reference keep their own. `None`
+/// (left whole) when a leader point is off that plane, as the pieces are drawn flat, or when there
+/// are no pieces to emit.
+fn explode_mleader(e: &Entity, m: &snipecad_doc::MLeader) -> Option<Vec<Entity>> {
+    if !mleader_is_flat(m) {
+        return None;
+    }
+    let z = m.landing.z;
+    let piece = |kind| Entity { handle: Handle(0), common: e.common.clone(), kind };
+    // `draw_mleader` draws leader and landing paths continuously regardless of entity or layer
+    // linetype; attached block content keeps the multileader's own properties.
+    let path_common = snipecad_doc::Common { linetype: "Continuous".into(), ..e.common.clone() };
+    let path_piece = |kind| Entity { handle: Handle(0), common: path_common.clone(), kind };
+    let line_at = |a: Vec2, b: Vec2| EntityKind::Line(snipecad_doc::Line { a: a.to3(z), b: b.to3(z) });
+    let mut v = Vec::new();
+    for pts in m.leader_paths() {
+        match pts.as_slice() {
+            [a, b] => v.push(path_piece(line_at(*a, *b))),
+            [_, _, _, ..] => {
+                let vertices = pts.iter().map(|p| PolyVertex::new(*p)).collect();
+                let pl = snipecad_doc::LwPolyline { vertices, closed: false, const_width: 0.0, elevation: z, plinegen: false };
+                v.push(path_piece(EntityKind::LwPolyline(pl)));
+            }
+            _ => {}
+        }
+        if let (Some(a), Some(n)) = (pts.first(), pts.get(1))
+            && m.arrow_size > 0.0
+            && !a.near(*n, 1e-12)
+            && let [p0, p1, p2] = snipecad_render::arrow(*a, (*a - *n).normalized(), m.arrow_size).as_slice()
+        {
+            v.push(piece(EntityKind::Solid(snipecad_doc::Solid { corners: [p0.to3(z), p1.to3(z), p2.to3(z), p2.to3(z)] })));
+        }
+    }
+    let content_x = m.text.as_ref().map(|t| t.insert.x).or(m.block.as_ref().map(|b| b.insert.x));
+    if let Some(cx) = content_x
+        && m.dogleg > 0.0
+        && (m.text.is_some() || !m.leaders.is_empty())
+    {
+        let land = m.landing.xy();
+        let dir = if cx >= land.x { 1.0 } else { -1.0 };
+        v.push(path_piece(line_at(land, land + Vec2::new(m.dogleg * dir, 0.0))));
+    }
+    if let Some(t) = &m.text {
+        v.push(piece(EntityKind::MText(t.clone())));
+    }
+    if let Some(b) = &m.block {
+        v.push(piece(EntityKind::Insert(b.clone())));
+    }
+    (!v.is_empty()).then_some(v)
+}
+
+/// Every leader point lies at the landing's elevation.
+fn mleader_is_flat(m: &snipecad_doc::MLeader) -> bool {
+    let z = m.landing.z;
+    m.leaders.iter().flatten().all(|p| (p.z - z).abs() <= 1e-9 * (1.0 + z.abs()))
 }
 
 pub(crate) fn explode_kind(d: &snipecad_doc::Drawing, e: &Entity) -> Option<Vec<Entity>> {
@@ -322,15 +457,18 @@ pub(crate) fn explode_kind(d: &snipecad_doc::Drawing, e: &Entity) -> Option<Vec<
         EntityKind::Insert(ins) => explode_block_ref(d, e, ins),
         // A helix explodes into its spline (seen from above).
         EntityKind::Helix(h) => Some(vec![Entity { handle: Handle(0), common: e.common.clone(), kind: EntityKind::Spline(h.spline()) }]),
-        EntityKind::Polyline3d(p) => Some(
-            p.points
-                .windows(2)
-                .filter_map(|w| {
-                    let kind = EntityKind::Line(snipecad_doc::Line { a: *w.first()?, b: *w.get(1)? });
-                    Some(Entity { handle: Handle(0), common: e.common.clone(), kind })
-                })
-                .collect(),
-        ),
+        EntityKind::Polyline3d(p) => {
+            // A closed one has a side back to its start, unless its points already end there.
+            let closing = p.points.last().copied().zip(p.points.first().copied()).filter(|(a, b)| p.closed && a != b);
+            Some(
+                p.points
+                    .windows(2)
+                    .filter_map(|w| Some((*w.first()?, *w.get(1)?)))
+                    .chain(closing)
+                    .map(|(a, b)| Entity { handle: Handle(0), common: e.common.clone(), kind: EntityKind::Line(snipecad_doc::Line { a, b }) })
+                    .collect(),
+            )
+        }
         // A polyface mesh explodes into its 3D faces; one without any stays as it is.
         EntityKind::PolyfaceMesh(m) => {
             let faces = m.faces3d();

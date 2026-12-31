@@ -1,7 +1,7 @@
 //! Raster images in DXF (DXF Reference: IMAGE entity; IMAGEDEF, IMAGEDEF_REACTOR and
 //! RASTERVARIABLES objects). An IMAGE entity holds the placement, clip boundary and display
 //! settings; it points (group 340) to an IMAGEDEF object holding the file path, which the
-//! `ACAD_IMAGE_DICT` dictionary names. SnipeCAD keeps this data so images survive save and
+//! `ACAD_IMAGE_DICT` dictionary names. CADCraft keeps this data so images survive save and
 //! reopen; the pixels themselves are not loaded.
 
 use std::collections::{HashMap, HashSet};
@@ -212,8 +212,9 @@ fn def_name(i: &Image) -> String {
     if stem.is_empty() { "Image".to_string() } else { stem.to_string() }
 }
 
-/// Allocate the IMAGEDEF, IMAGEDEF_REACTOR and dictionary handles for every image entity.
-pub(crate) fn plan<'a>(entities: impl Iterator<Item = &'a snipecad_doc::Entity>, mut next: impl FnMut() -> String) -> Plan {
+/// Allocate the IMAGEDEF, IMAGEDEF_REACTOR and dictionary handles. The RASTERVARIABLES object
+/// is needed when there are images or when an explicit IMAGEFRAME must survive in an empty drawing.
+pub(crate) fn plan<'a>(entities: impl Iterator<Item = &'a snipecad_doc::Entity>, frame: Option<i64>, mut next: impl FnMut() -> String) -> Plan {
     let mut p = Plan::default();
     let mut index: HashMap<(String, String), usize> = HashMap::new();
     let mut used: HashSet<String> = HashSet::new();

@@ -1,7 +1,7 @@
 //! View menu: ZOOM (with Realtime and Dynamic), PAN, REGEN, REDRAW, named views (VIEW), the view
 //! twist (DVIEW TWist), layout switching.
 
-use snipecad_doc::{BlockBoundsCache, Drawing, Space, entity_bounds, entity_bounds_cached};
+use snipecad_doc::{BlockBoundsCache, Drawing, Space, entity_bounds_cached};
 use snipecad_geom::{Bounds2, Vec2};
 use serde_json::{Value, json};
 
@@ -413,22 +413,8 @@ fn run_layout_set(s: &mut Session, p: &Value) -> Result<Value> {
     st.space = space.clone();
     st.mspace = None;
     st.selection.clear();
-    if let Space::Paper(n) = &space
-        && !st.views.iter().any(|(sp, _)| sp == &space)
-    {
-        // Why: fit only visible content on the automatic initial switch so far-away geometry on
-        // turned-off layers does not push the visible title block out of sight; explicit
-        // ZOOM Extents continues to use `Drawing::extents` (which includes turned-off layers).
-        let ext = visible_extents(&st.doc, &space);
-        if !ext.is_empty() && ext.width().is_finite() && ext.height().is_finite() {
-            let aspect = st.zoom_aspect(vw / vh.max(1.0));
-            let (center, bw, bh) = View::twisted_box(ext, 0.0);
-            let height = bh.max(bw / aspect.max(1e-6)).max(1e-6) * 1.15;
-            st.set_view_quiet(View { center, height, twist: 0.0 });
-        } else if let Some(sh) = snipecad_render::paper::sheet(&st.doc, n) {
-            // Default paper view: the layout's sheet in its own paper units.
-            st.set_view_quiet(View { center: sh.bounds().center(), height: sh.size.y * 1.15, twist: 0.0 });
-        }
+    if matches!(space, Space::Paper(_)) && !st.views.iter().any(|(sp, _)| sp == &space) {
+        fit_paper_view(st, (vw, vh));
     }
     s.touch();
     ok()

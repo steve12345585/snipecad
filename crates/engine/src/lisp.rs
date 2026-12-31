@@ -67,7 +67,7 @@ pub struct Env {
     pub files: HashMap<u32, builtins::LispFile>,
     pub next_file: u32,
     /// Entities `entdel` deleted (it brings them back when called again), with their space.
-    pub deleted: HashMap<Handle, (snipecad_doc::Space, Arc<snipecad_doc::Entity>)>,
+    pub deleted: HashMap<Handle, DeletedEntity>,
     /// Every entity's handle in creation order (`entlast`, `entnext`), with clones of the spaces
     /// it was taken from (model space, then each layout): it is reused only while the drawing's
     /// spaces still share every chunk with them ([`snipecad_doc::EntityStore::same_as`]).

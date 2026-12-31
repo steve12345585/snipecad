@@ -5,7 +5,7 @@ use super::{Bounds2, Drawing, Entity, EntityKind, Handle, HashMap, Layout, Vec2,
 /// Layouts with viewports but without the paper-space viewport (id 1, the sheet itself), keyed
 /// by their first viewport. AutoCAD and DWG take a layout's first viewport as its paper-space
 /// viewport (DWG does not store viewport ids; readers number them in order), so a layout made in
-/// SnipeCAD, whose paper-space viewport is implicit, gets one written ahead of its viewports.
+/// CADCraft, whose paper-space viewport is implicit, gets one written ahead of its viewports.
 pub(super) fn paper_views(d: &Drawing) -> HashMap<Handle, usize> {
     let mut out = HashMap::new();
     'layouts: for (i, l) in d.layouts.iter().enumerate() {
@@ -43,7 +43,7 @@ fn sheet_scale(l: &Layout) -> f64 {
 }
 
 /// The paper-space viewport (id 1) of the layout whose first viewport is `e`, if it needs one
-/// ([`paper_views`]): the whole sheet, viewed 1:1. Marked with SnipeCAD xdata so that our reader
+/// ([`paper_views`]): the whole sheet, viewed 1:1. Marked with CADCraft xdata so that our reader
 /// leaves it implicit again.
 pub(super) fn paper_view(w: &mut W, d: &Drawing, e: &Entity, owner: &str, cx: &Ctx) {
     let Some(l) = cx.paper_views.get(&e.handle).and_then(|i| d.layouts.get(*i)) else { return };
@@ -85,10 +85,31 @@ pub(super) fn vport_table(w: &mut W, d: &Drawing, ext: Bounds2) {
         .find(|c| c.is_active() && c.tiles.len() == 1)
         .and_then(|c| c.tiles.first())
         .map_or(0.0, |t| snipecad_geom::norm_angle(t.twist));
-    let (center, height) = match d.header.saved_view() {
-        Some(v) => v,
-        None if ext.is_empty() => (Vec2::new(6.0, 4.5), 9.0),
-        None if twist == 0.0 => (ext.center(), (ext.height().max(ext.width() / ASPECT) * 1.1).max(1e-6)),
+    let stored_single = d.vports.iter().find(|c| c.is_active() && c.tiles.len() == 1).and_then(|c| c.tiles.first());
+    // The stored single tile's own aspect (group 41) is the saved view's
+    // display aspect; a never-stored value, or an unusable one (subnormal,
+    // non-positive, non-finite), falls back to the normal aspect.
+    let stored_aspect = stored_single.and_then(|t| (t.aspect.is_normal() && t.aspect > 0.0).then_some(t.aspect)).unwrap_or(ASPECT);
+    // The extents fitted to a width and height through an aspect: a stored
+    // aspect too tiny to fit through (width / aspect overflows) retries with
+    // the normal fallback aspect, and that same aspect is what gets written —
+    // a height of 9 beside an unusable 1e-320 aspect shows nothing.
+    let fit = |width: f64, height: f64| -> (f64, f64) {
+        let fit = height.max(width / stored_aspect) * 1.1;
+        if fit.is_finite() {
+            (fit.max(1e-6), stored_aspect)
+        } else {
+            let fit = height.max(width / ASPECT) * 1.1;
+            (if fit.is_finite() { fit.max(1e-6) } else { 9.0 }, ASPECT)
+        }
+    };
+    let (center, height, aspect) = match d.header.saved_view() {
+        Some(v) => (v.0, v.1, stored_aspect),
+        None if ext.is_empty() => (Vec2::new(6.0, 4.5), 9.0, stored_aspect),
+        None if twist == 0.0 => {
+            let (height, aspect) = fit(ext.width(), ext.height());
+            (ext.center(), height, aspect)
+        }
         // The extents fitted as the turned view sees them.
         None => {
             let r = Bounds2::from_points(ext.corners().map(|p| p.rotate(twist)));

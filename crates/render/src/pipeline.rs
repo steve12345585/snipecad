@@ -32,6 +32,10 @@ pub struct Options {
     /// Plot style table to draw with. When `None`, [`build`] of a layout whose page setup has
     /// "Display plot styles" on uses the layout's table; [`build_plot`] uses none.
     pub plot_style_table: Option<std::sync::Arc<snipecad_doc::PlotStyleTable>>,
+    /// Paper units per drawing unit when a layout is plotted at a scale (1 = full size); on screen,
+    /// the scale its page setup saves. The layout's pens are drawn for it, so they keep their width
+    /// on paper.
+    pub plot_scale: f64,
     /// The area being looked at (world units of the space being built), for on-screen builds:
     /// hatch patterns are only generated inside it. `None` = everywhere (plots, exports, most picks;
     /// a pick near a point of a huge block reference sets it, [`build_entities_near`]).
@@ -131,7 +135,7 @@ fn build_space(d: &Drawing, space: &Space, opts: &Options, plotting: bool) -> Di
 
 /// The layers frozen in a layout's paper-space viewport (id 1), which hide the layout's own
 /// objects; empty when the layout has no such viewport.
-fn main_viewport_frozen(store: &snipecad_doc::EntityStore) -> Vec<String> {
+pub(crate) fn main_viewport_frozen(store: &snipecad_doc::EntityStore) -> Vec<String> {
     store
         .iter()
         .find_map(|e| match &e.kind {
@@ -302,7 +306,7 @@ pub(crate) const PARALLEL_CHUNK: usize = 256;
 /// styles keep the one-thread path (they run once, and their pens and per-primitive layers are
 /// built along the way).
 #[cfg(not(target_arch = "wasm32"))]
-fn build_parallel(b: &mut Builder, d: &Drawing, store: &snipecad_doc::EntityStore) {
+fn build_parallel(b: &mut Builder, d: &Drawing, ents: &[&std::sync::Arc<Entity>]) {
     use rayon::prelude::*;
     let budget = std::sync::atomic::AtomicUsize::new(0);
     let (opts, plotting, straight, points, max_points, prims, max_prims, dashes, max_dashes, loops, fade) =

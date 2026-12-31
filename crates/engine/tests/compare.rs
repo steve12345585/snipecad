@@ -6,7 +6,7 @@ use std::sync::Arc;
 use snipecad_engine::Session;
 use snipecad_engine::cmd::file::{IoHooks, set_io};
 use snipecad_engine::doc::geom::Vec3;
-use snipecad_engine::doc::{Block, Common, Drawing, Entity, EntityKind, Insert, Line, Space};
+use snipecad_engine::doc::{Block, Common, Drawing, Entity, EntityKind, Handle, Insert, Line, RawTag, Space};
 use serde_json::{Value, json};
 
 fn line(ax: f64, ay: f64, bx: f64, by: f64) -> EntityKind {

@@ -101,7 +101,7 @@ fn tabs(panel: Panel) -> Node<Panel> {
     Node::tabs(vec![panel], 0)
 }
 
-/// The saved panel arrangement: craft-ui's workspace over SnipeCAD's panels.
+/// The saved panel arrangement: craft-ui's workspace over CADCraft's panels.
 pub type Workspace = craft_behavior::dock::Workspace<Panel>;
 
 /// The saved panel identities changed with the Text Style Manager. Version 2 uses the
@@ -524,7 +524,7 @@ struct DockSpecs {
 impl PanelSpecs<Panel> for DockSpecs {
     fn spec(&self, panel: &Panel) -> PanelSpec {
         let label = Panel::EVERY.iter().position(|p| p == panel).and_then(|index| self.labels.get(index)).cloned().unwrap_or_default();
-        // Every panel is SnipeCAD's own egui code: the dock runs it with the window's style.
+        // Every panel is CADCraft's own egui code: the dock runs it with the window's style.
         let mut spec = PanelSpec::new(label).limits(panel_limits(panel)).host_body();
         if let Some(glyph) = PanelGlyph::of(*panel) {
             spec = spec.icon(IconSpec::glyph(glyph));
@@ -550,7 +550,7 @@ fn refresh_specs(app: &mut crate::CadApp) {
     }
 }
 
-/// A palette's icon in a column collapsed to icons and in its flyout cell, painted by SnipeCAD's own icon painter.
+/// A palette's icon in a column collapsed to icons and in its flyout cell, painted by CADCraft's own icon painter.
 #[derive(Debug, PartialEq)]
 struct PanelGlyph(crate::icons::Icon);
 
@@ -582,7 +582,7 @@ impl MemoProps for PanelGlyph {
 }
 
 impl Glyph for PanelGlyph {
-    /// SnipeCAD's icons keep their own colours (blue for created geometry, orange for picked points), so the dock's
+    /// CADCraft's icons keep their own colours (blue for created geometry, orange for picked points), so the dock's
     /// ink is not applied.
     fn paint(&self, painter: &egui::Painter, _tokens: &UiTokens, rect: Rect, _color: egui::Color32, _mirrored: bool) {
         crate::icons::paint(painter, rect, self.0, false);
@@ -685,7 +685,9 @@ pub fn native_input_blocked(app: &crate::CadApp, ctx: &egui::Context) -> bool {
 /// The dock's panels over the app in one pass.
 struct Panels<'a> {
     app: &'a mut crate::CadApp,
-    /// The floating panels' own OS windows in which one of SnipeCAD's widgets had the keyboard after its body ran.
+    /// The panel explicitly opened or activated during this pass.
+    raised: Option<Panel>,
+    /// The floating panels' own OS windows in which one of CADCraft's widgets had the keyboard after its body ran.
     focused_windows: Vec<egui::ViewportId>,
 }
 

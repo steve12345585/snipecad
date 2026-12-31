@@ -282,7 +282,7 @@ pub(crate) fn join(s: &mut Session, hs: &[Handle]) -> Result<Option<Handle>> {
             EntityKind::Line(l) => vec![piece((l.a.xy(), l.b.xy()), (h0, h1), 0.0, None)],
             EntityKind::Arc(a) => {
                 let arc = Arc::new(a.center.xy(), a.radius, a.start, a.end);
-                vec![piece((arc.start_point(), arc.end_point()), (a.center.z, a.center.z), snipecad_geom::arc_to_bulge(arc.sweep()), None)]
+                vec![piece((arc.start_point(), arc.end_point()), (h0, h1), snipecad_geom::arc_to_bulge(arc.sweep()), None)]
             }
             // Repeated vertices included: AutoCAD 2024 keeps them.
             EntityKind::LwPolyline(p) if !p.closed => p
@@ -584,9 +584,14 @@ fn join_on_source(s: &mut Session, hs: &[Handle]) -> Result<Option<Handle>> {
     let tol = 1e-6;
     let (kind, joined) = match &src.kind {
         EntityKind::Line(l) => {
-            let (a, b) = (l.a.xy(), l.b.xy());
-            let len = a.dist(b);
-            let lines: Vec<&snipecad_doc::Line> = rest
+            // Compared in space, so sloped lines join too (AutoCAD 2025, #4483). A source whose ends
+            // are less than `tol` apart in height counts as level: there a line may be off by up to
+            // `tol` in plan and in height, each on its own.
+            let run = l.b - l.a;
+            let level = run.z.abs() < tol;
+            let run = if level { run.xy().to3(0.0) } else { run };
+            let len = run.len();
+            let mut lines: Vec<_> = rest
                 .iter()
                 .filter_map(|e| match &e.kind {
                     EntityKind::Line(o) => Some((e.handle, o)),
@@ -609,8 +614,9 @@ fn join_on_source(s: &mut Session, hs: &[Handle]) -> Result<Option<Handle>> {
             }
             let ts = lines.iter().flat_map(|(_, o)| [o.a, o.b]).map(|p| (p - l.a).dot(u)).chain([0.0, len]);
             let (t0, t1) = ts.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), t| (lo.min(t), hi.max(t)));
-            let at = |t: f64| (a + u * t).to3(l.a.z);
-            EntityKind::Line(snipecad_doc::Line { a: at(t0), b: if t1 == len { l.b } else { at(t1) } })
+            let at = |t: f64| l.a + u * t;
+            let kind = EntityKind::Line(snipecad_doc::Line { a: at(t0), b: if t1 == len { l.b } else { at(t1) } });
+            (kind, lines.into_iter().map(|(h, _)| h).collect::<Vec<_>>())
         }
         EntityKind::Arc(g) => {
             let arcs: Vec<&snipecad_doc::Arc> = rest
@@ -641,7 +647,7 @@ fn join_on_source(s: &mut Session, hs: &[Handle]) -> Result<Option<Handle>> {
                 return Ok(Some(nh));
             }
             let end = if far > snipecad_geom::ccw_sweep(g.start, g.end) { norm_angle(g.start + far) } else { g.end };
-            EntityKind::Arc(snipecad_doc::Arc { end, ..g.clone() })
+            (EntityKind::Arc(snipecad_doc::Arc { end, ..g.clone() }), hs[1..].to_vec())
         }
         _ => return Ok(None),
     };

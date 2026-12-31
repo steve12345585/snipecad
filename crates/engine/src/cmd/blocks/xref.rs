@@ -12,7 +12,7 @@ pub(crate) mod load;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use snipecad_doc::{Block, Drawing, EntityKind, EntityStore, XrefStatus};
+use snipecad_doc::{Block, Drawing, EntityKind, EntityStore, Space, XrefStatus};
 use snipecad_geom::Vec2;
 use serde_json::{Value, json};
 
@@ -68,13 +68,28 @@ pub(crate) fn after_open(s: &mut Session, i: usize) {
     // Room labels corrected on opening are a change to save.
     let unchanged = Arc::ptr_eq(&st.doc, &st.saved);
     let out = load::load_all(Arc::make_mut(&mut st.doc), path.as_deref());
-    st.saved = st.doc.clone();
+    if unchanged {
+        st.saved = st.doc.clone();
+    }
     let ext = st.doc.extents(&snipecad_doc::Space::Model);
-    if !ext.is_empty() && crate::view::saved_view(&st.doc).is_none() {
-        // Fit in the frame of the saved twist, which open_drawing has restored.
-        let twist = st.view().twist;
-        let (center, w, h) = crate::View::twisted_box(ext, twist);
-        st.set_view_quiet(crate::View { center, height: (h.max(w * px.1 / px.0.max(1.0)) * 1.1).max(1e-6), twist });
+    if refit && !ext.is_empty() {
+        // Extents too large for a view keep the view open_drawing chose.
+        match crate::view::open_fit(ext, twist, px) {
+            Some(v) => {
+                st.set_model_view_quiet(v);
+                st.open_fit_refused = false;
+            }
+            None => st.open_fit_refused = true,
+        }
+    }
+    // Said only when the view shown is the one refused: not for a layout's own fit.
+    let too_large = st.view_refused() && !host_too_large;
+    // A layout shown with no sheet view of its own was fitted before the xrefs came in: fit it
+    // again with them. One saved at a sheet view keeps it.
+    if let snipecad_doc::Space::Paper(name) = st.space.clone()
+        && st.doc.layout(&name).is_some_and(|l| crate::view::sheet_view(l).is_none())
+    {
+        crate::cmd::view::fit_paper_view(st, px);
     }
     echo_all(s, &out);
     if too_large {

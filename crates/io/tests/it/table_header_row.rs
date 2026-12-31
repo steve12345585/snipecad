@@ -2,7 +2,7 @@
 
 #![cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 
-use acadrust::entities::{EntityType, table::Table as ForeignTable};
+use snipe_acadrust::entities::{EntityType, table::Table as ForeignTable};
 use snipecad_doc::{Common, Drawing, EntityKind, Space, Table, TableCell, TableStyle};
 
 fn table_of(d: &Drawing) -> Table {
@@ -11,7 +11,7 @@ fn table_of(d: &Drawing) -> Table {
 
 /// A four-row table with a merged first row, as another program would leave it: without CADCraft's
 /// data, in a DWG of the version `version`, after `edit`.
-fn foreign(version: acadrust::DxfVersion, header_on: bool, edit: impl FnOnce(&mut ForeignTable)) -> Vec<u8> {
+fn foreign(version: snipe_acadrust::DxfVersion, header_on: bool, edit: impl FnOnce(&mut ForeignTable)) -> Vec<u8> {
     snipecad_io::dwg_worker::allow_in_process();
     let mut d = Drawing::new_imperial();
     d.table_styles.push(TableStyle { name: "Parts".into(), header: header_on, ..TableStyle::default() });
@@ -29,12 +29,12 @@ fn foreign(version: acadrust::DxfVersion, header_on: bool, edit: impl FnOnce(&mu
     };
     d.add(&Space::Model, Common::default(), EntityKind::Table(table)).unwrap();
     let bytes = snipecad_io::write(&d, "parts.dwg").unwrap();
-    let mut doc = acadrust::DwgReader::from_stream(std::io::Cursor::new(bytes)).read().unwrap();
+    let mut doc = snipe_acadrust::DwgReader::from_stream(std::io::Cursor::new(bytes)).read().unwrap();
     doc.version = version;
     let table = doc.entities_mut().find_map(|e| if let EntityType::Table(t) = e { Some(t) } else { None }).unwrap();
     table.common.extended_data = Default::default();
     edit(table);
-    acadrust::DwgWriter::write_to_vec(&doc).unwrap()
+    snipe_acadrust::DwgWriter::write_to_vec(&doc).unwrap()
 }
 
 fn row_kinds(bytes: &[u8]) -> Vec<String> {
@@ -59,7 +59,7 @@ fn each_row_gets_the_cell_style_the_file_gives_it() {
         // No row has a number: as the table style shows.
         ([0, 0, 0, 0], ["Title", "Header", "Data", "Data"]),
     ] {
-        let bytes = foreign(acadrust::DxfVersion::AC1032, true, |t| {
+        let bytes = foreign(snipe_acadrust::DxfVersion::AC1032, true, |t| {
             // The table's name is not read as the start of a row.
             t.name = "TABLEROW_BEGIN".into();
             for (row, n) in t.rows.iter_mut().zip(numbers) {
@@ -85,9 +85,9 @@ fn each_row_gets_the_cell_style_the_file_gives_it() {
 fn an_older_table_has_the_header_row_its_style_shows() {
     let suppress = |t: &mut ForeignTable| {
         t.legacy_style_override =
-            Some(acadrust::entities::table::LegacyTableStyleOverride { flags: 2, header_suppressed: Some(true), ..Default::default() });
+            Some(snipe_acadrust::entities::table::LegacyTableStyleOverride { flags: 2, header_suppressed: Some(true), ..Default::default() });
     };
-    let version = acadrust::DxfVersion::AC1018;
+    let version = snipe_acadrust::DxfVersion::AC1018;
     assert_eq!(row_kinds(&foreign(version, true, |_| {})), ["Title", "Header", "Data", "Data"]);
     assert_eq!(row_kinds(&foreign(version, false, |_| {})), ["Title", "Data", "Data", "Data"]);
     assert_eq!(row_kinds(&foreign(version, true, suppress)), ["Title", "Data", "Data", "Data"]);

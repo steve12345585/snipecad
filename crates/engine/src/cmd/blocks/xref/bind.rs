@@ -11,7 +11,10 @@ use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
-use snipecad_doc::{Drawing, EntityStore, MAX_BLOCK_DEPTH, XrefStatus};
+use snipecad_doc::foreign::Foreign;
+use snipecad_doc::{Block, Drawing, Entity, EntityKind, EntityStore, Handle, MAX_BLOCK_DEPTH, Named, NamedList, TextStyle, XrefStatus};
+use serde::Serialize;
+use serde_json::Value;
 
 use super::load::{Sym, has_prefix, rename_refs};
 use crate::cmd::{bad, blocks::roomtag};
@@ -476,16 +479,32 @@ fn xbind_in(d: &mut Drawing, sym: Sym, name: &str, depth: usize, copied: &mut Ha
                 map.insert((s, n.to_ascii_uppercase()), to);
             }
             let get = |s: Sym, n: &str| map.get(&(s, n.to_ascii_uppercase())).cloned();
-            let mut nb = snipecad_doc::Block::new(&new);
-            nb.base = b.base;
-            nb.description = b.description.clone();
-            nb.explodable = b.explodable;
-            nb.units = b.units;
-            for e in b.entities.iter() {
-                let mut e = (**e).clone();
-                e.handle = d.new_handle();
-                rename_refs(&mut e, &get);
-                nb.entities.push(e);
+            // Named after its dependencies: another block can have the same flattened name, and
+            // only the renamed objects compare with an earlier copy.
+            let mut copy = Block::new(key);
+            copy.base = b.base;
+            copy.description = b.description.clone();
+            copy.explodable = b.explodable;
+            copy.units = b.units;
+            let objects = b
+                .entities
+                .iter()
+                .map(|e| {
+                    let mut e = (**e).clone();
+                    roomtag::cut(&mut e);
+                    rename_refs(&mut e, &get);
+                    e
+                })
+                .collect();
+            xbind_block(d, key, &rest, copy, objects)
+        }
+        // Not bound by name, only with a block whose multileaders or tables use them.
+        Sym::MLeaderStyle => {
+            let Some(mut t) = d.mleader_styles.iter().find(|t| t.name.eq_ignore_ascii_case(name)).cloned() else {
+                return Err(format!("no multileader style \"{name}\""));
+            };
+            if dep(&t.text_style) {
+                t.text_style = xbind_in(d, Sym::Style, &t.text_style, depth + 1, copied)?;
             }
             let mut table = NamedList::from(std::mem::take(&mut d.mleader_styles));
             let new = xbind_record(&mut table, key, &rest, t, |t, new| t.name = new, same_record);

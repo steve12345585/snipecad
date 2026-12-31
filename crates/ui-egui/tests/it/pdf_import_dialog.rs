@@ -1,9 +1,9 @@
 //! PDF import exposes named placement controls and gives the page field initial keyboard focus.
 
-use snipecad_engine::Session;
 use snipecad_engine::cmd::exchange::set_pdf_import;
 use snipecad_engine::doc::{Common, Drawing, EntityKind, Line, Space};
-use snipecad_engine::geom::Vec3;
+use snipecad_engine::geom::{Vec2, Vec3};
+use snipecad_engine::{Input, Session};
 use snipecad_ui_egui::{CadApp, Services};
 use egui::accesskit::{Action, ActionData, ActionRequest, Live, Role};
 use egui_kittest::Harness;

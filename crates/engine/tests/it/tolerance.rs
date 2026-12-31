@@ -1,9 +1,10 @@
 //! TOLERANCE (#420): feature control frames from the JSON form and the command line, edited by
 //! MOVE / ROTATE / MIRROR, exploded into plain geometry and text, hostile input refused.
 
-use snipecad_engine::Session;
-use snipecad_engine::doc::{EntityKind, Tolerance};
-use snipecad_engine::geom::Vec3;
+use snipecad_engine::doc::color::Color;
+use snipecad_engine::doc::{EntityKind, GdtPrim, Space, Tolerance};
+use snipecad_engine::geom::{Bounds2, Vec2, Vec3};
+use snipecad_engine::{Session, render, select};
 use serde_json::json;
 
 fn tolerance(s: &Session) -> (String, Tolerance) {

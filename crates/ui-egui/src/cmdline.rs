@@ -5,6 +5,7 @@
 use std::collections::HashSet;
 
 use snipecad_engine::Input;
+use egui::text::CCursor;
 use egui::{Key, Pos2, Rect, Sense, Stroke, pos2, vec2};
 
 use crate::CadApp;
@@ -207,8 +208,28 @@ fn suggestions(prefix: &str, is_own_command: &dyn Fn(&str) -> bool) -> Vec<Sugge
         seen_ids.insert(c.id);
     }
 
-    // 3. Command alias prefix matches (for commands not yet added).
-    let mut alias_matches: Vec<(&'static str, &'static snipecad_engine::CommandSpec)> = Vec::new();
+    // 3. Alias prefix matches: every one of the user's aliases (ALIASEDIT, PGP import), and one
+    //    built-in alias per command not yet added. A built-in alias the user gave to another
+    //    command is not offered for its old command, since Enter would run the user's.
+    //    A user alias is looked up as typed too: with the Greek-layout fallback `p` holds the Latin
+    //    keys, and an alias the user named in Greek would be missed.
+    // The flag marks a user alias.
+    let mut alias_matches: Vec<(String, &'static snipecad_engine::CommandSpec, bool)> = Vec::new();
+    let as_typed = prefix.to_ascii_lowercase();
+    let mut user_aliases = snipecad_engine::cmd::file::user_aliases_starting_with(&p);
+    if as_typed != p {
+        user_aliases.extend(snipecad_engine::cmd::file::user_aliases_starting_with(&as_typed));
+    }
+    for (alias, id) in user_aliases {
+        if let Some(c) = snipecad_engine::cmd::find_command(&id)
+            && !c.id.contains('.')
+            // The exact match above already shows `p`; a command's own name wins over an alias.
+            && alias != p
+            && snipecad_engine::cmd::find_command(&alias).is_none()
+        {
+            alias_matches.push((alias, c, true));
+        }
+    }
     for c in snipecad_engine::command_specs() {
         if c.id.contains('.') || seen_ids.contains(c.id) {
             continue;

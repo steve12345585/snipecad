@@ -1,6 +1,6 @@
 //! Edit menu: undo/redo, clipboard, selection.
 
-use snipecad_doc::{Entity, Handle, entity_bounds};
+use snipecad_doc::{BlockBoundsCache, Entity, Handle, entity_bounds_cached};
 use snipecad_geom::{Bounds2, Mat3, Vec2};
 use serde_json::{Value, json};
 
@@ -744,6 +744,9 @@ impl Interactive for PasteM {
         Some(crate::prompt::Drag { handles: Vec::new(), matrix: Mat3::translate(c - s.clipboard_base), extra: Vec::new(), clipboard: true })
     }
     fn preview(&self, s: &Session, c: Vec2) -> Vec<snipecad_doc::EntityKind> {
+        if !self.same_clipboard(s) {
+            return Vec::new();
+        }
         let m = Mat3::translate(c - s.clipboard_base);
         s.clipboard
             .iter()

@@ -3,7 +3,7 @@
 //! configurations (#463).
 
 use snipecad_doc::geom::Vec2;
-use snipecad_doc::{Drawing, NamedView, VportConfig, VportTile};
+use snipecad_doc::{Common, Drawing, EntityKind, Line, NamedView, RawTag, Space, Table, TableCell, Unknown, VportConfig, VportTile};
 use snipecad_io::{read_dxf, write_dxf};
 
 fn round_trip(d: &Drawing) -> Drawing {
@@ -36,7 +36,7 @@ fn model_and_paper_views_round_trip() {
     }
 }
 
-/// Another program's paper space view (flag 70 = 1, no SnipeCAD xdata) and a hostile twist.
+/// Another program's paper space view (flag 70 = 1, no CADCraft xdata) and a hostile twist.
 #[test]
 fn foreign_paper_view_and_hostile_twist() {
     let tags: &[(i32, &str)] = &[

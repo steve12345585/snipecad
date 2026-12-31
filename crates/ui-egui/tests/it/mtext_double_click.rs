@@ -5,6 +5,7 @@ use snipecad_engine::Session;
 use snipecad_engine::doc::{EntityKind, Handle};
 use snipecad_engine::geom::Vec2;
 use snipecad_ui_egui::{CadApp, Services};
+use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{Queryable, by};

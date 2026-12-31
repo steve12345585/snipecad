@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use snipecad_engine::doc::geom::Vec3;
-use snipecad_engine::doc::{Block, Circle, Common, Entity, EntityKind, Handle, Insert, Space};
+use snipecad_engine::doc::{Block, CellStyle, Circle, Common, Drawing, Entity, EntityKind, Handle, Insert, Space, TextStyle};
 use snipecad_engine::{Input, Session};
 use serde_json::{Value, json};
 

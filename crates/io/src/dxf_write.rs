@@ -7,6 +7,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use snipecad_color::Color;
+use snipecad_doc::foreign::{Foreign, ForeignObject, old_visual_style};
 use snipecad_doc::{
     AssocSnap, Attrib, Block, Common, DimAssoc, DimKind, DimStyle, Dimension, Drawing, Entity, EntityKind, EntityStore, Gradient, Group, HAlign,
     HVal, Handle, Hatch, Layout, Leader, Line, Lineweight, LwPolyline, MLeader, MLeaderStyle, MText, PageSetup, Point, RawTag, Solid, Space, Table,
@@ -164,7 +165,68 @@ pub fn tags(d: &Drawing, version: Version) -> Vec<Tag> {
 
 /// [`tags`], with the foreign objects the file keeps, by their handles in the drawing.
 fn tags_kept(d: &Drawing, version: Version) -> (Vec<Tag>, std::collections::HashSet<snipecad_doc::Handle>) {
-    let (mut tags, kept, _) = sections::tags_kept_for(d, version, version, version < Version::R2004, false);
+    file_tags(d, version, version < Version::R2013)
+}
+
+/// Whether the kept object `o` is a visual style in the older layout from a file before 2013. A DXF
+/// of 2013 or later doesn't take one over, as it would mix that layout with its own (#4785). It
+/// keeps those that were read from a 2013 or later file, or from one that doesn't say its version:
+/// another program can write that layout there, as the DXF Reference has it. The file is the one the
+/// style itself is from, which for one that came in with a block is the block's (#4966). An autosave
+/// says when that can't be told from its own version ([`recovery_tags`]).
+pub(crate) fn from_older_file(f: &Foreign, o: &ForeignObject) -> bool {
+    old_visual_style(o) && {
+        let source = f.style_source(o.handle);
+        source.older || source.version.as_deref().and_then(Version::for_acadver).is_some_and(|from| from < Version::R2013)
+    }
+}
+
+/// The tags of a file to recover the drawing from, when they have to differ from a save's: it holds
+/// the visual styles that a save of `version` leaves out, and says where they came from, so that a
+/// save of the recovered drawing leaves them out as before (#4870).
+pub(crate) fn recovery_tags(d: &Drawing, version: Version) -> Option<Vec<Tag>> {
+    let old: Vec<&ForeignObject> = d.foreign.objects.iter().filter(|o| old_visual_style(o)).collect();
+    let older: Vec<Handle> = old.iter().filter(|o| from_older_file(&d.foreign, o)).map(|o| o.handle).collect();
+    let modern = version >= Version::R2013;
+    if older.len() == old.len() {
+        // Read back from an earlier version, they all are from one again.
+        if !modern || older.is_empty() {
+            return None;
+        }
+        let mut d = d.clone();
+        Arc::make_mut(&mut d.foreign).older_styles = true;
+        return Some(file_tags(&d, version, true).0);
+    }
+    // Read back from a 2013 or later version, none of them is from an earlier one again. A file of
+    // an earlier version has to say so, also for the drawing's own styles after a SAVEAS to one.
+    if modern && older.is_empty() {
+        return None;
+    }
+    let mut d = d.clone();
+    // `new_handle` would give out kept objects' handles, and move the seed the file records.
+    let mut free = crate::dxf_clip::Free::new(&d);
+    let (root, record) = (free.take(), free.take());
+    let group = |code, value: String| RawTag { code, value };
+    let mut tags = vec![group(5, record.hex()), group(330, root.hex()), group(100, "AcDbXrecord".into()), group(280, "1".into())];
+    tags.push(group(1, crate::dxf_ext::OLDER_STYLES_LISTED.into()));
+    // Pointers, because the file gives the styles new handles.
+    tags.extend(older.iter().map(|h| group(340, h.hex())));
+    let f = Arc::make_mut(&mut d.foreign);
+    f.older_styles = false;
+    f.targets.insert(root, ("NOD".to_string(), String::new()));
+    f.dictionary.push((crate::dxf_ext::OLDER_STYLES_KEY.to_string(), record));
+    f.objects.push(ForeignObject { handle: record, kind: "XRECORD".to_string(), tags });
+    Some(file_tags(&d, version, true).0)
+}
+
+/// The tags AutoLISP reads the drawing's non-graphic records from: a 2018 file's, with the visual
+/// styles such a file leaves out, which the drawing still has.
+pub(crate) fn record_tags(d: &Drawing) -> Vec<Tag> {
+    file_tags(d, Version::R2018, true).0
+}
+
+fn file_tags(d: &Drawing, version: Version, old_visual_styles: bool) -> (Vec<Tag>, std::collections::HashSet<snipecad_doc::Handle>) {
+    let (mut tags, kept, _) = sections::tags_kept_for(d, version, version, version < Version::R2004, false, old_visual_styles);
     // Kept proxies in this version's layout (#3229). Not for the DWG bridge, whose writer reads
     // them in the layout of the DWG they came from.
     proxy::proxy_layout(&mut tags, version);
@@ -275,7 +337,7 @@ pub fn dxf_compat_lost(d: &Drawing, version: Version) -> craft_dwg::Unwritten {
     lost
 }
 
-fn legacy_visualstyles_kept(d: &Drawing, kept: &HashSet<snipecad_doc::Handle>) -> usize {
+fn legacy_visualstyles_kept(d: &Drawing, kept: &std::collections::HashSet<snipecad_doc::Handle>) -> usize {
     d.foreign.objects.iter().filter(|object| kept.contains(&object.handle) && legacy_visual_style(object)).count()
 }
 

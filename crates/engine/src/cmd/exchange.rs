@@ -10,6 +10,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use super::merge::Renames;
+
 use snipecad_color::Rgb;
 use snipecad_doc::{Drawing, Entity, EntityKind, Space};
 use snipecad_geom::{Bounds2, Mat3, Vec2};
@@ -70,7 +72,7 @@ pub fn specs() -> Vec<CommandSpec> {
         })
         .params("not available yet")
         .noundo(),
-        CommandSpec::new("3dorbit", "Orbit", |_, _| Err(EngineError::Other("3DORBIT is not available yet: SnipeCAD draws in 2D (plan view) only".into())))
+        CommandSpec::new("3dorbit", "Orbit", |_, _| Err(EngineError::Other("3DORBIT is not available yet: CADCraft draws in 2D (plan view) only".into())))
             .alias(&["3do", "orbit"])
             .params("not available yet")
             .noundo(),
@@ -532,8 +534,23 @@ fn run_preview(s: &mut Session, p: &Value) -> Result<Value> {
         page.landscape = l;
     }
     // A layout's saved page setup (plot window, scale to fit, scale, centring) applies unless the call says otherwise (#2493).
-    // An explicit `fit: false` without a `scale` asks for the plain 1:1 plot.
-    let plain = p.get("fit").and_then(Value::as_bool) == Some(false) && p.get("scale").is_none();
+    // An explicit `fit: false` without a `scale` asks for the plain 1:1 plot. A `scale` that isn't a
+    // positive number (null, 0, text) is no scale, as in the PDF.
+    let given_scale = p.get("scale").and_then(Value::as_f64).filter(|v| v.is_finite() && *v > 0.0);
+    let plain = p.get("fit").and_then(Value::as_bool) == Some(false) && given_scale.is_none();
+    // An explicit plot offset (millimetres) must be a finite pair within the limit, as for a plot.
+    let valid_offset = |o: [f64; 2]| o.iter().all(|v| v.is_finite() && v.abs() <= snipecad_render::paper::MAX_PLOT_OFFSET_MM);
+    let explicit_offset = match p.get("offset") {
+        None => None,
+        Some(raw) => {
+            let pair = raw.as_array().filter(|a| a.len() == 2).and_then(|a| Some([a.first()?.as_f64()?, a.get(1)?.as_f64()?]));
+            let max = snipecad_render::paper::MAX_PLOT_OFFSET_MM;
+            Some(
+                pair.filter(|o| valid_offset(*o))
+                    .ok_or_else(|| bad("preview", format!("plot offset must contain exactly two finite values from -{max} to {max} mm")))?,
+            )
+        }
+    };
     let saved = if space.is_paper() && !plain { snipecad_render::paper::saved_plot(&page) } else { Default::default() };
     let sheet = Sheet::from_page(&page, paper::page_unit_mm(d, &page));
     let lineweights = p.get("lineweights").and_then(Value::as_bool).unwrap_or(if space.is_paper() { page.lineweights } else { true });
@@ -548,7 +565,7 @@ fn run_preview(s: &mut Session, p: &Value) -> Result<Value> {
     // Curves are flattened to about half a pixel.
     let est = plot_scale(&saved.window.unwrap_or_else(|| d.extents(&space)), &sheet, fit, scale);
     let tol = 0.5 / (px_per_paper_unit * est);
-    let ropts = snipecad_render::Options {
+    let mut ropts = snipecad_render::Options {
         tolerance: if tol.is_finite() && tol > 0.0 { tol } else { 0.01 },
         min_dash: 0.0,
         text: true,
@@ -557,6 +574,20 @@ fn run_preview(s: &mut Session, p: &Value) -> Result<Value> {
         transparency,
         ..Default::default()
     };
+    // The preview turns with the Model tab's live view (the active tile's on a tiled Model tab),
+    // as the PDF/PNG plots do.
+    let twist = if matches!(space, Space::Model) {
+        match live_model_view {
+            Some(v) => Drawing::model_plot_twist(v.twist, v.center),
+            None => d.active_model_view_twist(),
+        }
+    } else {
+        None
+    };
+    if let Some((t, c)) = twist {
+        ropts.view_twist = t;
+        ropts.view_center = c;
+    }
     let list = snipecad_render::build_plot(d, &space, &ropts);
     let b = saved.window.unwrap_or(list.bounds);
     // Paper point q shows drawing point (q - to) / k + from.

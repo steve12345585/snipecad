@@ -10,7 +10,7 @@ pub(crate) use patfile::{drawing_lines, user_pattern};
 
 use snipecad_color::Color;
 use snipecad_doc::library::{MIN_HATCH_PATTERN_SCALE, is_supported_hatch_pattern_scale};
-use snipecad_doc::{Drawing, Entity, EntityKind, Gradient, Handle, Hatch, HatchLoop, Space, entity_bounds};
+use snipecad_doc::{Drawing, Entity, EntityKind, Gradient, Handle, Hatch, HatchLoop, Space, ViewportBounds, entity_bounds};
 use snipecad_geom::{Bounds2, PolyVertex, Polyline, Vec2, point_in_polygon};
 use serde_json::{Value, json};
 use std::collections::HashSet;
@@ -694,13 +694,15 @@ fn dedup_islands(candidates: Vec<IslandCandidate>, tol: f64, ftol: f64) -> Vec<H
 fn loops_at_in(s: &Session, p: Vec2, only: Option<&HashSet<Handle>>, islands: bool, merge_crossing: bool) -> Result<Vec<HatchLoop>> {
     let d = s.doc()?;
     let space = s.space();
-    let ext = d.extents(&space);
-    let tol = ((ext.width() + ext.height()) * 1e-9).max(1e-9);
-    let (polys, owners, pieces, ftol) = outlines(d, &space, None);
-    // A line that ends on a flattened curve (an ellipse) can stop short of its chords.
-    let polys = snipecad_geom::region::snap_ends(&polys, ftol, tol);
-    let found = snipecad_geom::region::boundary_at_gap(&polys, p, tol, gap_tolerance(d))
-        .ok_or_else(|| EngineError::Other("Valid hatch boundary not found.".into()))?;
+    let frozen = s.viewport_frozen();
+    let ext = candidate_extents(d, &space, frozen, only, Some(p));
+    let tol = trace_tol(ext);
+    let outlines = outlines(d, &space, frozen, only, ext);
+    let ftol = outlines.ftol;
+    // Only the curves around the point are searched (#1014).
+    let near = window::boundary_near(&outlines, p, tol, gap_tolerance(d), window::radii(ext.width() + ext.height()))?;
+    let (owners, pieces) = (near.owners(&outlines), near.pieces(&outlines));
+    let found = near.boundary;
     let outer = found.outer;
     let ob = Bounds2::from_points(outer.iter().copied());
     let sources = handles_of(&owners, &found.outer_sources);
@@ -738,7 +740,12 @@ fn loops_at_in(s: &Session, p: Vec2, only: Option<&HashSet<Handle>>, islands: bo
                 }
                 let pts = Polyline { vertices: vs.clone(), closed: true }.tessellate(tol.max(lb.width() * 1e-3));
                 let inside = pts.iter().all(|q| point_in_polygon(&outer, *q) || outer.iter().any(|o| o.near(*q, tol * 10.0)));
-                let same_as_outer = (snipecad_geom::shoelace(&pts).abs() - snipecad_geom::shoelace(&outer).abs()).abs() < tol.max(1e-6) * 1000.0;
+                // A copy of the outer loop lies on it: a loop just inside it (a thin strip
+                // between them) has nearly the same area but is still an island. Straight edges
+                // compare at tracing precision; curves also within the flattening of the outer.
+                let eps = if vs.iter().any(|v| v.bulge != 0.0) { (tol * 10.0).max(ftol * 2.0) } else { tol * 10.0 };
+                let same_as_outer = (snipecad_geom::shoelace(&pts).abs() - snipecad_geom::shoelace(&outer).abs()).abs() < tol.max(1e-6) * 1000.0
+                    && pts.iter().all(|q| on_outline(&outer, *q, eps));
                 if inside && !same_as_outer && !point_in_polygon(&pts, p) {
                     let curve = entity_curve
                         .take()

@@ -120,16 +120,16 @@ fn a_layout_record_without_its_marker_takes_no_plot_flags_as_its_own() {
     }
 }
 
-/// The DWG bridge carries a DWG's layout flags into the DXF SnipeCAD reads: a DWG another program
+/// The DWG bridge carries a DWG's layout flags into the DXF CADCraft reads: a DWG another program
 /// wrote with PSLTSCALE off and LIMCHECK on in its layout converts to a DXF that says so.
 // The DWG bridge is unavailable on wasm and FreeBSD ARM64 (#2526).
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn a_dwg_layouts_flags_reach_the_converted_dxf() {
-    let mut doc = acadrust::CadDocument::new();
+    let mut doc = snipe_acadrust::CadDocument::new();
     let mut set = 0;
     for o in doc.objects.values_mut() {
-        if let acadrust::objects::ObjectType::Layout(l) = o
+        if let snipe_acadrust::objects::ObjectType::Layout(l) = o
             && l.name == "Layout1"
         {
             l.flags = 2;
@@ -137,7 +137,7 @@ fn a_dwg_layouts_flags_reach_the_converted_dxf() {
         }
     }
     assert_eq!(set, 1, "the DWG has a paper-space layout");
-    let dwg = acadrust::DwgWriter::write_to_vec(&doc).expect("DWG");
+    let dwg = snipe_acadrust::DwgWriter::write_to_vec(&doc).expect("DWG");
     snipecad_io::dwg_worker::allow_in_process();
     let d = read(&dwg, "sheet.dwg").expect("read the DWG");
     let flags = layout_flags(&write_dxf(&d));
@@ -146,8 +146,8 @@ fn a_dwg_layouts_flags_reach_the_converted_dxf() {
 
 #[test]
 fn a_layout_without_its_own_flags_takes_psltscale() {
-    // A layout made in SnipeCAD has no flags of its own: it gets the drawing's PSLTSCALE, the
-    // value SnipeCAD draws every layout with, and LIMCHECK off, as SnipeCAD has no limits check.
+    // A layout made in CADCraft has no flags of its own: it gets the drawing's PSLTSCALE, the
+    // value CADCraft draws every layout with, and LIMCHECK off, as CADCraft has no limits check.
     for psltscale in [0, 1] {
         let mut d = Drawing::new_imperial();
         d.header.set_i64("PSLTSCALE", psltscale);

@@ -69,9 +69,54 @@ pub(crate) fn proxy(b: &mut Builder, ctx: &Ctx, e: &Entity, u: &snipecad_doc::Un
     }
 }
 
-/// `own` is the reference's resolved transparency without its locked-layer fade: what ByBlock
-/// children inherit (a child fades only for its own layer).
-pub(crate) fn insert(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &snipecad_doc::Insert, rgb: Ink, own: u8) {
+/// Use the exact axes of a quarter turn for the straight-edge selection pass.
+fn exact_quarter_turn(angle: f64) -> Option<Mat3> {
+    use std::f64::consts::{FRAC_PI_2, PI, TAU};
+    match angle.rem_euclid(TAU) {
+        0.0 => Some(Mat3::IDENTITY),
+        FRAC_PI_2 => Some(Mat3 { a: 0.0, b: 1.0, c: -1.0, d: 0.0, ..Mat3::IDENTITY }),
+        PI => Some(Mat3::scale(-1.0, -1.0)),
+        a if a == PI + FRAC_PI_2 => Some(Mat3 { a: 0.0, b: -1.0, c: 1.0, d: 0.0, ..Mat3::IDENTITY }),
+        _ => None,
+    }
+}
+
+/// Whether any object of the drawing may draw past its box ([`draws_past_box`]). Not (the common
+/// case, and the one the cull is for) when no linetype of the drawing is decorated, or none is laid
+/// out (a pick), and no plot style can widen a line or bring its own decorated linetype.
+fn may_draw_past_box(b: &Builder, ctx: &Ctx) -> bool {
+    (ctx.cull.is_some_and(|c| c.decorated_linetypes) && b.opts.linetypes && b.opts.text) || b.styles.is_some_and(|s| s.may_draw_past_box())
+}
+
+/// Whether `e`, drawn in `ctx`, can draw past its box before the viewport clips it, so culling it
+/// by its box would lose what shows: text or shapes of its effective linetype (its own, its
+/// layer's, the block reference's, or a plot style's in its place), or a plot style's line ends
+/// and joins on a line wider than [`pen::WIDE_MM`] (#3898).
+fn draws_past_box(b: &Builder, ctx: &Ctx, e: &Entity) -> bool {
+    if !may_draw_past_box(b, ctx) {
+        return false;
+    }
+    let (rgb, lw, lt, ..) = resolve(ctx, e, b.plotting);
+    let named = b.styles.and_then(|s| s.named_index(ctx, &e.common));
+    let lt = match b.styles.and_then(|s| s.linetype(rgb, named)) {
+        Some(over) => over,
+        None => lt,
+    };
+    // The draw lays out linetypes and builds their texts and shapes only when the options ask.
+    if lt.as_ref().is_some_and(crate::decorated) && b.opts.linetypes && b.opts.text {
+        return true;
+    }
+    b.styles.is_some_and(|s| {
+        let lw = if b.opts.lineweights { lw } else { 0.0 };
+        s.pen(rgb, named).shapes_lines() && s.apply(rgb, named, lw, b.opts.lineweights).1 > pen::WIDE_MM
+    })
+}
+
+/// Draw block reference `e`. `own` is the reference's resolved transparency without its
+/// locked-layer fade: what ByBlock children inherit (a child fades only for its own layer).
+/// `shown`: the reference itself is visible; when not (its layer is off), only the block's objects
+/// and attributes on layers of their own are drawn, and no clip frame.
+pub(crate) fn insert(b: &mut Builder, ctx: &Ctx, e: &Entity, ins: &snipecad_doc::Insert, rgb: Ink, own: u8, shown: bool) {
     if ctx.depth >= snipecad_doc::MAX_BLOCK_DEPTH {
         return;
     }

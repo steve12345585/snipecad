@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use snipecad_doc::{Drawing, Entity, Handle};
+use snipecad_doc::{AssocSnap, Drawing, Entity, EntityKind, Handle};
 use snipecad_geom::{Mat3, Vec2, Vec3};
 use serde_json::{Value, json};
 
@@ -174,7 +174,10 @@ fn with_objects(src: &Drawing, ents: impl Iterator<Item = Entity>) -> Drawing {
     d.mline_styles = src.mline_styles.clone();
     d.scales = src.scales.clone();
     d.blocks = src.blocks.clone();
+    d.blocks.remove(crate::blockedit::OUTSIDE);
     d.header.set("INSBASE", snipecad_doc::HVal::Point(Vec3::ZERO));
+    // No new handle is one of the source's: a link to an object that is not written names nothing.
+    d.handseed = d.handseed.max(src.handseed);
     // The copied blocks keep their objects' handles, so the new ones start above them.
     let kept: Vec<Handle> = d.blocks.values().flat_map(|b| b.entities.iter().map(|e| e.handle)).collect();
     for h in kept {

@@ -237,17 +237,8 @@ pub(crate) fn array_objects(d: &Drawing, e: &Entity) -> Option<Vec<Entity>> {
 fn placed(parent: &Entity, blk: &Block, child: &Entity, m: &Mat3, heights: bool) -> Entity {
     let mut ne = child.clone();
     ne.kind.transform(m);
-    if ne.common.layer == "0" {
-        ne.common.layer = parent.common.layer.clone();
-    }
-    if ne.common.color == snipecad_color::Color::ByBlock {
-        ne.common.color = parent.common.color;
-    }
-    if ne.common.linetype.eq_ignore_ascii_case("ByBlock") {
-        ne.common.linetype = parent.common.linetype.clone();
-    }
-    if ne.common.lineweight == snipecad_doc::Lineweight::ByBlock {
-        ne.common.lineweight = parent.common.lineweight;
+    if heights && let EntityKind::Insert(ins) = &parent.kind {
+        place_in_z(&parent.common, ins, blk, &child.kind, &mut ne);
     }
     by_block(parent, &mut ne);
     ne
@@ -271,7 +262,8 @@ pub(crate) fn by_block(parent: &Entity, piece: &mut Entity) {
 }
 
 fn bounds(d: &Drawing, hs: &[Handle]) -> Bounds2 {
-    hs.iter().filter_map(|h| d.entity(*h).map(|e| snipecad_doc::entity_bounds(d, e, 0))).fold(Bounds2::EMPTY, |a, b| a.union(&b))
+    let mut cache = snipecad_doc::BlockBoundsCache::default();
+    hs.iter().filter_map(|h| d.entity(*h)).fold(Bounds2::EMPTY, |a, e| a.union(&snipecad_doc::entity_bounds_cached(d, e, 0, &mut cache)))
 }
 
 /// The key point of `ents`, placed by `m`, nearest `at`: one of their grips (end points,

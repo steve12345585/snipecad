@@ -18,6 +18,7 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
+snipecad-constraints = { workspace = true }
 snipecad-engine = { workspace = true }
 snipecad-io = { workspace = true }
 snipecad-mcp = { workspace = true }

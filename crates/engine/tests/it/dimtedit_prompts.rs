@@ -2,7 +2,7 @@
 //! Left/Right/Center/Home/Angle.
 
 use snipecad_engine::Session;
-use snipecad_engine::doc::{Dimension, EntityKind};
+use snipecad_engine::doc::{Dimension, EntityKind, Handle};
 use snipecad_engine::geom::Vec2;
 
 fn the_dim(s: &Session) -> Dimension {

@@ -33,34 +33,7 @@ pub fn hit_polylines(d: &Drawing, e: &Entity, tol: f64) -> Vec<Vec<Vec2>> {
 /// it. Selection also picks a reference by a boundary whose frame is hidden ([`insert_lines`]).
 pub(crate) fn hit_polylines_in<'a>(d: &'a Drawing, e: &Entity, view: &mut ViewportBounds<'a>, tol: f64) -> Vec<Vec<Vec2>> {
     if matches!(e.kind, EntityKind::Insert(_)) {
-        let list = insert_geometry(d, e, tol, view.frozen());
-        return list
-            .prims
-            .iter()
-            .flat_map(|p| match p.kind {
-                // A fill is drawn without an outline: it is hit on the closed boundary of what it
-                // covers, not on each triangle (a SOLID's diagonal is no edge of it).
-                snipecad_render::Kind::Tris | snipecad_render::Kind::Mask => list.fill_outlines(p),
-                snipecad_render::Kind::Infinite { ray } => match list.points(p) {
-                    [base, dir] => {
-                        let far = 1e9;
-                        vec![vec![if ray { *base } else { *base - *dir * far }, *base + *dir * far]]
-                    }
-                    _ => Vec::new(),
-                },
-                // An image's points are its unclipped corners: it is hit on the outline of what
-                // it shows, so a clipped-away part doesn't pick the reference.
-                snipecad_render::Kind::Image { index } => match list.images.get(index as usize) {
-                    Some(img) if img.clips.is_empty() => {
-                        let [a, b, c, d] = img.corners();
-                        vec![vec![a, b, c, d, a]]
-                    }
-                    Some(img) => shown_image_tris(img).as_chunks::<3>().0.iter().map(|t| vec![t[0], t[1], t[2], t[0]]).collect(),
-                    None => Vec::new(),
-                },
-                _ => vec![list.points(p).to_vec()],
-            })
-            .collect();
+        return drawn_insert_polylines(d, e, tol, view.frozen());
     }
     match &e.kind {
         EntityKind::Text(_)
@@ -84,29 +57,9 @@ pub(crate) fn hit_polylines_in<'a>(d: &'a Drawing, e: &Entity, view: &mut Viewpo
                 return Vec::new();
             }
             let c = b.corners();
-            let mut v = vec![vec![c[0], c[1], c[2], c[3], c[0]]];
-            if matches!(e.kind, EntityKind::Dimension(_) | EntityKind::MLeader(_)) || draws_a_block(e) {
-                let list = snipecad_render::build_entities_in_viewport(
-                    d,
-                    std::iter::once(e),
-                    &snipecad_render::Options { tolerance: tol, text: false, linetypes: false, ..Default::default() },
-                    view.frozen(),
-                );
-                // Picked on what they draw (their text inside its box, see `in_text`), not on their
-                // bounding box: its edges run through empty space, out to a dimension's definition
-                // points or a block's farthest object. A fill (a SOLID, TRACE, solid hatch or
-                // arrowhead) and a text background (DIMTFILL, a Mask) are drawn without an outline,
-                // so they are hit on the closed boundary of what they cover: a triangle list read as
-                // one polyline missed each triangle's closing edge and joined one triangle to the
-                // next through empty space (a background's diagonal across its text).
-                v = list
-                    .prims
-                    .iter()
-                    .flat_map(|p| match p.kind {
-                        snipecad_render::Kind::Tris | snipecad_render::Kind::Mask => list.fill_outlines(p),
-                        _ => vec![list.points(p).to_vec()],
-                    })
-                    .collect();
+            match drawn {
+                Some(hit) => hit.polys.to_vecs(),
+                None => vec![vec![c[0], c[1], c[2], c[3], c[0]]],
             }
         }
         EntityKind::Tolerance(t) => frame_lines(snipecad_render::tolerance_in(d, t)),
@@ -228,9 +181,242 @@ fn outline_in(d: &Drawing, e: &Entity, view: &ViewportBounds<'_>, b: Bounds2) ->
 }
 
 /// What the layout viewport that freezes the layers in `frozen` draws of the block reference `e`
-/// (none frozen: what the drawing shows), for hit testing at `tol`.
-fn insert_geometry(d: &Drawing, e: &Entity, tol: f64, frozen: &[String]) -> snipecad_render::DisplayList {
-    snipecad_render::build_entities_in_viewport(
+/// (none frozen: what the drawing shows), for hit testing at `tol`, and the polylines it is hit
+/// along ([`insert_polylines`]). An active XCLIP boundary is included even where XCLIPFRAME hides
+/// its frame: the reference is selected by its boundary, on each copy the renderer draws, at the
+/// scale it draws it.
+///
+/// Building it tessellates the whole block, every nested block and every glyph of its text, and
+/// outlines every fill: a floor plan kept as one block took milliseconds per call, and the
+/// rollover highlight calls this on every cursor move over the reference. The result is cached
+/// (`hit_geom_cache`) for as long as nothing it is built from has changed, with the boxes around
+/// its text ([`text_outlines_of`]). The fills are here only while they fit in the cache
+/// ([`Part::Lines`]).
+fn insert_lines(d: &Drawing, e: &Entity, tol: f64, frozen: &[String]) -> std::sync::Arc<hit_geom_cache::Hit> {
+    hit_geom_cache::get_with(d, e, tol, frozen, Part::Lines, || whole_insert_geometry(d, e, tol, frozen))
+}
+
+/// The same for a pick: of a reference too large to keep whole, only its text boxes
+/// ([`Part::Text`]), its other geometry built near each point tested
+/// ([`insert_distance`]). A reference that is [`heavy`] is taken to be one from the start:
+/// drawing all of it once only to find it too large cost its first pick up to a second (blocks
+/// of 150,000-vertex polylines and wide pattern hatches). One that turns out too large anyway
+/// becomes one after its first pick.
+fn insert_hit_for_pick(d: &Drawing, e: &Entity, tol: f64, frozen: &[String]) -> std::sync::Arc<hit_geom_cache::Hit> {
+    hit_geom_cache::get_with(d, e, tol, frozen, Part::Text, || match &e.kind {
+        EntityKind::Insert(ins) if heavy(d, ins) => hit_geom_cache::Hit {
+            list: Default::default(),
+            image_tris: Vec::new(),
+            polys: Default::default(),
+            bounds: Bounds2::EMPTY,
+            text: text_outlines_of(d, e, &ViewportBounds::new(frozen)),
+            part: Part::Text,
+        },
+        _ => whole_insert_geometry(d, e, tol, frozen),
+    })
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Builds of all of a block reference ([`whole_insert_geometry`]) on this thread.
+    static WHOLE_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The weight ([`object_weight`]) of what a block reference draws from which a pick takes it to
+/// be too large to keep ([`insert_hit_for_pick`]): about the number of points that make a kept
+/// entry pass [`hit_geom_cache`]'s limit for one object.
+const HEAVY: usize = 250_000;
+
+/// Roughly how many points `e` draws, read from the object without drawing it: a polyline's
+/// vertices, a hatch's boundary and the pattern lines across it, a spline's control points,
+/// a text's glyphs. Only good enough to tell a block of a million points from an ordinary one.
+fn object_weight(e: &Entity) -> usize {
+    match &e.kind {
+        EntityKind::LwPolyline(p) => {
+            let wide = p.const_width > 0.0 || p.vertices.iter().any(|v| v.start_width > 0.0 || v.end_width > 0.0);
+            p.vertices.len() * if wide { 6 } else { 1 }
+        }
+        EntityKind::Polyline3d(p) => p.points.len(),
+        EntityKind::Spline(s) => 8 * s.control.len().max(s.fit.len()),
+        EntityKind::Text(t) => 30 * t.value.len().max(1),
+        EntityKind::MText(t) => 30 * t.contents.len().max(10),
+        EntityKind::AttDef(_) => 300,
+        EntityKind::Tolerance(t) => 30 * t.text.len().max(10),
+        EntityKind::Hatch(h) => {
+            let boundary: usize = h.loops.iter().map(|l| l.vertices.len()).sum();
+            if h.solid {
+                return 3 * boundary;
+            }
+            let b = Bounds2::from_points(h.loops.iter().flat_map(|l| l.vertices.iter().map(|v| v.p)));
+            let across = if b.is_empty() { 0.0 } else { (b.max - b.min).len() };
+            let scale = if h.scale.is_finite() && h.scale > 0.0 { h.scale } else { 1.0 };
+            // A pattern line every offset across the hatch, each cut into its dashes and at the
+            // boundary; a pattern read by name taken as ANSI31 (one line, 1/8" apart).
+            let lines: f64 = if h.pattern_lines.is_empty() {
+                across / (3.175 * scale)
+            } else {
+                h.pattern_lines
+                    .iter()
+                    .map(|l| across / (l.delta.1.abs() * scale).max(across / 10_000.0).max(1e-9) * (1 + l.dashes.len()) as f64)
+                    .sum()
+            };
+            boundary + (2.0 * lines.min(1e7)) as usize
+        }
+        _ => 4,
+    }
+}
+
+/// Whether the reference `ins` draws at least [`HEAVY`] by [`object_weight`], its nested
+/// blocks counted in each of their copies. It stops as soon as it knows.
+fn heavy(d: &Drawing, ins: &snipecad_doc::Insert) -> bool {
+    fn add(d: &Drawing, ins: &snipecad_doc::Insert, depth: usize, left: &mut usize) -> bool {
+        if depth >= snipecad_doc::MAX_BLOCK_DEPTH {
+            return false;
+        }
+        for a in &ins.attribs {
+            *left = left.saturating_sub(30 * a.text.value.len().max(1));
+            if *left == 0 {
+                return true;
+            }
+        }
+        let Some(blk) = d.block(&ins.block) else { return false };
+        if blk.entities.is_empty() {
+            return false;
+        }
+        let copies = (ins.rows.max(1) as usize).saturating_mul(ins.cols.max(1) as usize);
+        for _ in 0..copies {
+            for be in blk.entities.iter() {
+                // At least 1 each, so an array of empty objects ends the count too.
+                *left = left.saturating_sub(object_weight(be).max(1));
+                if *left == 0 {
+                    return true;
+                }
+                if let EntityKind::Insert(inner) = &be.kind
+                    && add(d, inner, depth + 1, left)
+                {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+    let mut left = HEAVY;
+    add(d, ins, 0, &mut left)
+}
+
+/// Distance from `p` to what the block reference `e` draws, as [`insert_lines`] measures it,
+/// where it is at most `reach`: beyond that it may be any larger value. For a reference kept
+/// only in part ([`insert_hit_for_pick`]) only what can come within `reach` of `p` is drawn
+/// ([`snipecad_render::build_entities_near`], hatch patterns and glyphs only there, as on screen):
+/// the objects of its block whose box is farther away are not, so a pick on a block of a million
+/// points reads the few near the cursor. With no limit (`reach` infinite, for the distance itself)
+/// nothing is left out, and all of it is drawn.
+fn insert_distance(d: &Drawing, e: &Entity, tol: f64, frozen: &[String], p: Vec2, reach: f64) -> f64 {
+    let hit = if reach.is_finite() { insert_hit_for_pick(d, e, tol, frozen) } else { insert_lines(d, e, tol, frozen) };
+    if hit.part != Part::Text {
+        return hit.polys.iter().map(|pl| dist_to_polyline(pl, p)).fold(f64::INFINITY, f64::min);
+    }
+    let win = Bounds2::new(p, p).expand(reach);
+    let near = drawn_near(d, e, tol, frozen, win);
+    insert_polylines_near(&near, Some(win)).iter().map(|pl| dist_to_polyline(pl, p)).fold(f64::INFINITY, f64::min)
+}
+
+/// What the block reference `e` draws inside `win`, without building all of it: the objects of
+/// its block whose box reaches `win`, each whole, hatch patterns only there.
+fn drawn_near(d: &Drawing, e: &Entity, tol: f64, frozen: &[String], win: Bounds2) -> snipecad_render::DisplayList {
+    let kept = hit_geom_cache::block_boxes(d, frozen);
+    let mut boxes = kept.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let near = snipecad_render::build_entities_near(
+        d,
+        std::iter::once(e),
+        // As in the whole build: a hidden XCLIP frame is still picked.
+        &snipecad_render::Options { tolerance: tol, linetypes: false, view: Some(win), clip_frames: true, ..Default::default() },
+        frozen,
+        win,
+        &mut boxes,
+    );
+    boxes.trim(hit_geom_cache::MAX_IDLE_BOX_BYTES, hit_geom_cache::MAX_BOX_BYTES);
+    near
+}
+
+/// The hit geometry of a block reference for a test that only asks about what lies inside `win`
+/// (a crossing window or a fence): the kept geometry where it has what is asked for, else what
+/// the reference draws near `win` ([`drawn_near`]), built once. An array of 30,000 copies of a
+/// block with a few texts took half a second to draw for each crossing window over one of them.
+struct InsertNear<'a> {
+    d: &'a Drawing,
+    e: &'a Entity,
+    tol: f64,
+    frozen: &'a [String],
+    win: Bounds2,
+    kept: std::sync::Arc<hit_geom_cache::Hit>,
+    near: std::cell::OnceCell<hit_geom_cache::Hit>,
+}
+
+impl<'a> InsertNear<'a> {
+    /// For a block reference `e`; `None` for any other object.
+    fn new(d: &'a Drawing, e: &'a Entity, tol: f64, frozen: &'a [String], win: Bounds2) -> Option<Self> {
+        if !matches!(e.kind, EntityKind::Insert(_)) {
+            return None;
+        }
+        let kept = insert_hit_for_pick(d, e, tol, frozen);
+        // What touches the edge of `win` counts.
+        Some(Self { d, e, tol, frozen, win: win.expand(tol), kept, near: std::cell::OnceCell::new() })
+    }
+
+    /// Geometry with at least `need` of what the reference draws inside `win`.
+    fn with(&self, need: Part) -> &hit_geom_cache::Hit {
+        if self.kept.part >= need {
+            return &self.kept;
+        }
+        self.near.get_or_init(|| {
+            let list = drawn_near(self.d, self.e, self.tol, self.frozen, self.win);
+            let polys = insert_polylines_near(&list, Some(self.win));
+            let (list, image_tris) = hit_geom_cache::fills_only(list);
+            hit_geom_cache::Hit { list, image_tris, polys, bounds: Bounds2::EMPTY, text: Default::default(), part: Part::Whole }
+        })
+    }
+
+    /// The polylines and text boxes a crossing window or a fence tests.
+    fn polylines(&self) -> Vec<Vec<Vec2>> {
+        let mut polys = self.with(Part::Lines).polys.to_vecs();
+        polys.extend(self.kept.text.near(Some(self.win)));
+        polys
+    }
+}
+
+/// What the block reference `e` draws, all of it: its hit polylines, fills, images and text
+/// boxes ([`insert_lines`]).
+fn whole_insert_geometry(d: &Drawing, e: &Entity, tol: f64, frozen: &[String]) -> hit_geom_cache::Hit {
+    #[cfg(test)]
+    WHOLE_BUILDS.set(WHOLE_BUILDS.get() + 1);
+    let list = snipecad_render::build_entities_in_viewport(
+        d,
+        std::iter::once(e),
+        &snipecad_render::Options { tolerance: tol, linetypes: false, clip_frames: true, ..Default::default() },
+        frozen,
+    );
+    let text = text_outlines_of(d, e, &ViewportBounds::new(frozen));
+    let polys = insert_polylines(&list);
+    let (list, image_tris) = hit_geom_cache::fills_only(list);
+    hit_geom_cache::Hit { list, image_tris, polys, bounds: Bounds2::EMPTY, text, part: Part::Whole }
+}
+
+/// The polylines the block reference `e` draws, as XCLIPFRAME shows the frames of its XCLIP
+/// boundaries (see [`hit_polylines_in`]). With the frames shown they are those of
+/// [`insert_lines`], kept; with them hidden that geometry has them too (for selection), so
+/// a reference that can draw one ([`can_draw_a_clip_frame`]) is drawn again without them, as
+/// these commands need it once per object. One that cannot (most of them) has the same
+/// polylines either way and keeps using the cached geometry.
+fn drawn_insert_polylines(d: &Drawing, e: &Entity, tol: f64, frozen: &[String]) -> Vec<Vec<Vec2>> {
+    let clipped = match &e.kind {
+        EntityKind::Insert(ins) => can_draw_a_clip_frame(d, ins),
+        _ => false,
+    };
+    if d.header.i64("XCLIPFRAME", 2) != 0 || !clipped {
+        return insert_lines(d, e, tol, frozen).polys.to_vecs();
+    }
+    let list = snipecad_render::build_entities_in_viewport(
         d,
         std::iter::once(e),
         &snipecad_render::Options { tolerance: tol, linetypes: false, ..Default::default() },
@@ -819,10 +1005,6 @@ fn insert_fill_hits_box(list: &hit_geom_cache::Hit, bx: &Bounds2) -> bool {
         return true;
     }
     list.prims.iter().any(|p| {
-        if let snipecad_render::Kind::Image { index } = p.kind {
-            let Some(img) = list.images.get(index as usize) else { return false };
-            return !snipecad_render::clip::clip_triangles(&shown_image_tris(img), bx).is_empty();
-        }
         if !matches!(p.kind, snipecad_render::Kind::Tris | snipecad_render::Kind::Mask) {
             return false;
         }
@@ -1069,7 +1251,8 @@ fn text_outlines_of(d: &Drawing, e: &Entity, view: &ViewportBounds<'_>) -> TextB
                     .collect()
             }
             None => {
-                let g = snipecad_render::dimension_in(d, dm);
+                // The text as drawn: in paper space a negative DIMLFAC scales it.
+                let g = snipecad_render::dimension_in_space(d, dm, d.space_of(e.handle).is_some_and(|s| s.is_paper()));
                 text_box(g.text.iter().flatten().chain(g.text_glyphs.iter().flatten().flatten()).copied(), g.text_angle).into_iter().collect()
             }
         },
@@ -1111,48 +1294,88 @@ impl BlockTextWork {
 
 /// [`text_outlines`] of the block reference `e` (`ins`): the attributes ATTDISP shows, and in
 /// every copy of its block (MINSERT rows and columns, placed as the renderer places them) the
-/// block's own shown text and the values of its constant attribute definitions. The text of
-/// nested blocks is not included.
-fn insert_text_outlines(d: &Drawing, e: &Entity, ins: &snipecad_doc::Insert, view: &ViewportBounds<'_>) -> Vec<Vec<Vec2>> {
-    // The renderer's hit geometry already clips these glyphs. An unclipped synthetic box would
-    // bring back text that the clip hides.
-    if ins.clip.as_ref().is_some_and(snipecad_doc::ClipBoundary::active) {
-        return Vec::new();
-    }
-    // The attributes ATTDISP shows, as the renderer draws them.
-    let attmode = d.header.i64("ATTMODE", 1);
-    let block = d.block(&ins.block);
+/// block's own shown text, the values of its constant attribute definitions and, the same way,
+/// the text of the block references nested in it, down to `MAX_BLOCK_DEPTH`.
+fn insert_text_outlines(d: &Drawing, e: &Entity, ins: &snipecad_doc::Insert, view: &ViewportBounds<'_>) -> TextBoxes {
+    let mut work = BlockTextWork { left: MAX_BLOCK_TEXT_WORK, boxes: std::collections::HashMap::new(), out: TextBoxes::default() };
+    reference_text_outlines(d, ins, snipecad_geom::Mat3::IDENTITY, (&e.common.layer, "0"), 0, view, &mut work);
+    work.out
+}
+
+/// The first attribute definition of each tag in `block`, by its properties.
+pub(crate) fn attribute_definitions(block: Option<&std::sync::Arc<snipecad_doc::Block>>) -> AttributeDefinitions<'_> {
     let mut definitions = std::collections::BTreeMap::new();
     for part in block.into_iter().flat_map(|b| b.entities.iter()) {
         if let EntityKind::AttDef(definition) = &part.kind {
             definitions.entry(snipecad_doc::TagKey(&definition.tag)).or_insert(&part.common);
         }
     }
-    let mut out: Vec<Vec<Vec2>> = ins
-        .attribs
-        .iter()
-        .filter(|a| {
-            let definition = definitions.get(&snipecad_doc::TagKey(&a.tag));
-            // Definition layer 0 inherits the reference's layer. An explicit layer 0 on a
-            // top-level attribute stays on layer 0.
-            let layer = a
-                .props
-                .layer
-                .as_deref()
-                .or_else(|| definition.map(|common| common.layer.as_str()).filter(|layer| *layer != "0"))
-                .unwrap_or(&e.common.layer);
-            // As the renderer draws it: an attribute a dynamic block's visibility state hides with
-            // its definition is not drawn, so it is not picked either.
-            snipecad_render::attribute_shown(a.invisible, attmode)
-                && !a.modes.hidden
-                && definition.is_none_or(|common| common.visible)
-                && d.layer(layer).is_none_or(snipecad_doc::Layer::visible)
-                && !view.frozen().iter().any(|name| name.eq_ignore_ascii_case(layer))
-        })
-        .filter_map(|a| attribute_box(d, a))
-        .collect();
-    let Some(blk) = block else { return out };
-    // The shown text of the block, in block coordinates: its own TEXT and MTEXT, and a constant
+    definitions
+}
+pub(crate) type AttributeDefinitions<'a> = std::collections::BTreeMap<snipecad_doc::TagKey<'a>, &'a snipecad_doc::Common>;
+
+/// Whether the attribute `a` of a block reference is drawn under `attmode` (ATTMODE), its block's
+/// definitions being `definitions`. `layer` is the layer the reference draws on and `outer` is
+/// what layer 0 means where the reference is; `frozen` are the layers frozen in the viewport.
+pub(crate) fn attribute_drawn(
+    d: &Drawing,
+    a: &snipecad_doc::Attrib,
+    definitions: &AttributeDefinitions<'_>,
+    (layer, outer): (&str, &str),
+    attmode: i64,
+    frozen: &[String],
+) -> bool {
+    let definition = definitions.get(&snipecad_doc::TagKey(&a.tag));
+    // Definition layer 0 inherits the reference's layer. An explicit layer 0 on the
+    // attribute stays on layer 0 where the reference is.
+    let layer = match a.props.layer.as_deref() {
+        Some("0") => outer,
+        Some(own) => own,
+        None => definition.map(|common| common.layer.as_str()).filter(|l| *l != "0").unwrap_or(layer),
+    };
+    // As the renderer draws it: an attribute a dynamic block's visibility state hides with
+    // its definition is not drawn, so it is not picked either.
+    snipecad_render::attribute_shown(a.invisible, attmode)
+        && !a.modes.hidden
+        && definition.is_none_or(|common| common.visible)
+        && crate::snap::layer_drawn(d, layer, frozen)
+}
+
+/// Adds to `work.out` the text boxes of the block reference `ins`, drawn `depth` blocks down,
+/// placed in drawing coordinates by `to` (the placement of the references it is nested in). Each
+/// box is placed once, straight into drawing coordinates, so running out of work later never
+/// takes back a box already placed. `layer` is the layer the reference draws on (layer 0
+/// already resolved), the layer its block's layer-0 objects take; `outer` is what layer 0 means
+/// where the reference itself is (the enclosing reference's layer, "0" at the top).
+fn reference_text_outlines<'a>(
+    d: &'a Drawing,
+    ins: &'a snipecad_doc::Insert,
+    to: snipecad_geom::Mat3,
+    (layer, outer): (&'a str, &'a str),
+    depth: usize,
+    view: &ViewportBounds<'_>,
+    work: &mut BlockTextWork,
+) {
+    // The renderer's hit geometry already clips these glyphs. An unclipped synthetic box would
+    // bring back text that the clip hides. Past the deepest level the renderer draws nothing.
+    if ins.clip.as_ref().is_some_and(snipecad_doc::ClipBoundary::active) || depth >= snipecad_doc::MAX_BLOCK_DEPTH {
+        return;
+    }
+    // The attributes ATTDISP shows, as the renderer draws them.
+    let attmode = d.header.i64("ATTMODE", 1);
+    let block = d.block(&ins.block);
+    let definitions = attribute_definitions(block);
+    for a in &ins.attribs {
+        if !work.take() {
+            return;
+        }
+        let shown = attribute_drawn(d, a, &definitions, (layer, outer), attmode, view.frozen());
+        if let Some(o) = shown.then(|| attribute_box(d, a)).flatten() {
+            work.out.single.push(o.into_iter().map(|q| to.apply(q)).collect());
+        }
+    }
+    let Some(blk) = block else { return };
+    // The shown text of the block, in block coordinates: its own TEXT and MTEXT, a constant
     // attribute definition's value unless the reference carries an attribute of that tag (then
     // that attribute is drawn instead, as the renderer does), and the nested references.
     let carried = ins.attribs_by_tag();
@@ -1184,24 +1407,57 @@ fn insert_text_outlines(d: &Drawing, e: &Entity, ins: &snipecad_doc::Insert, vie
             EntityKind::Text(t) if upright && t.rotation != 0.0 => plain_text_box(d, &snipecad_doc::Text { rotation: 0.0, ..t.clone() }),
             EntityKind::MText(t) => mtext_box(d, t),
             EntityKind::Text(t) => plain_text_box(d, t),
-            EntityKind::AttDef(a)
-                if a.constant && snipecad_render::attribute_shown(a.invisible, attmode) && !carried.contains_key(&snipecad_doc::TagKey(&a.tag)) =>
-            {
-                attribute_box(d, a)
-            }
+            // A constant definition is drawn as text that keeps the definition's own properties,
+            // so one set to match the layout's orientation is drawn upright too.
+            EntityKind::AttDef(a) if upright => match a.multiline_text() {
+                Some(m) => mtext_box(d, &snipecad_doc::MText { rotation: 0.0, ..m }),
+                None => plain_text_box(d, &snipecad_doc::Text { rotation: 0.0, ..a.text.clone() }),
+            },
+            EntityKind::AttDef(a) => attribute_box(d, a),
             _ => None,
         });
         boxes.extend(o.clone());
     }
-    let place = ins.transform(blk.base.xy());
-    let (cols, rows) = (ins.cols.clamp(1, 10_000), ins.rows.clamp(1, 10_000));
-    'copies: for r in 0..rows {
-        for c in 0..cols {
-            let off = Vec2::new(ins.col_spacing * f64::from(c), ins.row_spacing * f64::from(r)).rotate(ins.rotation);
-            let m = snipecad_geom::Mat3::translate(off).then_before(place);
-            for o in &local {
-                if out.len() >= MAX_COPY_TEXT_OUTLINES {
-                    break 'copies;
+    // The block's own boxes before any nested reference is entered, so the work a large nested
+    // reference takes cannot leave them out. Those of an array are placed for its first copy, the
+    // others being moved from it.
+    if !boxes.is_empty()
+        && let Some(first) = ins.copy_transforms(blk.base.xy()).next()
+    {
+        let m = to.then_before(first);
+        let mut placed = Vec::with_capacity(boxes.len());
+        for o in &boxes {
+            // Each box placed is one unit of work.
+            if !work.take() {
+                break;
+            }
+            placed.push(o.iter().map(|q| m.apply(*q)).collect::<Vec<Vec2>>());
+        }
+        let (rows, cols) = ins.array_size();
+        if (rows, cols) == (1, 1) {
+            work.out.single.append(&mut placed);
+        } else if !placed.is_empty() {
+            // (With no work left there is no box to repeat, only copies to go through.)
+            let step = (to.apply_vec(ins.copy_offset(0, 1)), to.apply_vec(ins.copy_offset(1, 0)));
+            // Copies on top of each other are one.
+            let count = |step: Vec2, n: u32| if step == Vec2::ZERO { 1 } else { n };
+            work.out.arrays.push(TextArray {
+                bounds: Bounds2::from_points(placed.iter().flatten().copied()),
+                boxes: placed,
+                step,
+                size: (count(step.0, cols), count(step.1, rows)),
+            });
+        }
+    }
+    // Every nested reference entered takes one unit of work, so a huge array costs no more than
+    // the work left.
+    if !nested_refs.is_empty() {
+        for copy in ins.copy_transforms(blk.base.xy()) {
+            let m = to.then_before(copy);
+            for &(nested, inner) in &nested_refs {
+                // Each nested reference entered is one unit of work.
+                if !work.take() {
+                    return;
                 }
                 reference_text_outlines(d, nested, m, (inner, layer), depth + 1, view, work);
             }
@@ -1302,7 +1558,7 @@ fn part_drawn(d: &Drawing, layer: &str, be: &Entity) -> bool {
     if !be.common.visible {
         return false;
     }
-    let layer = if be.common.layer == "0" { e.common.layer.as_str() } else { be.common.layer.as_str() };
+    let layer = if be.common.layer == "0" { layer } else { be.common.layer.as_str() };
     d.layer(layer).is_none_or(snipecad_doc::Layer::visible)
 }
 
@@ -1315,9 +1571,9 @@ pub(crate) fn on_frozen_layer(frozen: &[String], e: &Entity) -> bool {
 /// The last object of `store`, in draw order, that is not on one of the layers in `frozen`, the
 /// layers frozen in the layout viewport the selection is made through: what the Last option
 /// takes there. With no such layers it is the last object, whether the drawing shows it or not.
-/// A proxy is passed over: no selection takes one in ([`kept_as_read`]).
-pub(crate) fn last_in(store: &snipecad_doc::EntityStore, frozen: &[String]) -> Option<Handle> {
-    store.iter_rev().find(|e| !kept_as_read(&e.kind) && !on_frozen_layer(frozen, e)).map(|e| e.handle)
+/// A proxy is passed over: no selection takes one in ([`kept_as_read`]); nor a layout's own viewport ([`is_sheet_viewport`]).
+pub(crate) fn last_in(store: &snipecad_doc::EntityStore, space: &Space, frozen: &[String]) -> Option<Handle> {
+    store.iter_rev().find(|e| !kept_as_read(&e.kind) && !is_sheet_viewport(space, e) && !on_frozen_layer(frozen, e)).map(|e| e.handle)
 }
 
 /// Whether the drawing shows `e`: it is visible ([`Drawing::is_visible`]), or it is a block
@@ -1377,7 +1633,8 @@ impl<'a> Shown<'a> {
 /// on one of the layers in `frozen`, the layers frozen in the layout viewport the selection is
 /// made through ([`crate::DocState::viewport_frozen`]; empty anywhere else), and commands can
 /// edit it. A viewport shows model space, so `frozen` goes with a selection in model space only.
-/// A proxy (or another record SnipeCAD keeps as it was read) is drawn and snapped to, but never
+/// A layout's own viewport (id 1) is neither drawn nor selected ([`is_sheet_viewport`]). A proxy (or
+/// another record SnipeCAD keeps as it was read) is drawn and snapped to, but never
 /// selected: commands can't edit it, and saving writes its record as it was read.
 pub(crate) fn selectable(d: &Drawing, space: &Space, e: &Entity, frozen: &[String]) -> bool {
     Shown::new(d, frozen).selectable(space, e)
@@ -1432,11 +1689,11 @@ pub(crate) fn kept_as_read(k: &EntityKind) -> bool {
 /// Entities to test, in the order to test them, each with its bounds when already known.
 pub(crate) type Cands<'a> = Box<dyn Iterator<Item = (&'a Entity, Option<Bounds2>)> + 'a>;
 
-/// Whether an MTEXT's contents draw nothing (empty, or only spaces and `\~`): it has no glyph
-/// strokes, and the document's bounds for it are empty so it stays out of the drawing extents.
-/// Called for every MTEXT when the spatial index is built, so it does not allocate.
+/// Whether an MTEXT's contents draw nothing (empty, or only spaces, `\~` and formatting codes that
+/// draw no line, see [`snipecad_geom::is_blank_mtext`]): it has no glyph strokes, and the
+/// document's bounds for it are empty so it stays out of the drawing extents. The same test as those bounds use, so a text without bounds always has a frame.
 fn is_blank_mtext(t: &snipecad_doc::MText) -> bool {
-    t.contents.split(r"\~").all(|s| s.chars().all(char::is_whitespace))
+    snipecad_geom::is_blank_mtext(&t.contents)
 }
 
 /// The frame a blank MTEXT is picked in (#2810), for a top-level MTEXT and for a multileader's
@@ -1704,13 +1961,21 @@ fn drawn_text_placed(d: &Drawing, e: &Entity) -> Option<(Vec<Vec<Vec2>>, f64, Op
             &scaled
         }
     };
-    let line = |sh: snipecad_fonts::Shaped| sh.strokes.into_iter().chain(sh.glyphs.into_iter().flatten()).collect::<Vec<_>>();
-    let strokes = match &e.kind {
-        EntityKind::Text(t) if e.common.matches_layout_orientation() => {
-            line(snipecad_render::place_text_entity(d, &snipecad_doc::Text { rotation: 0.0, ..t.clone() }, &t.value).0)
-        }
-        EntityKind::Text(t) => line(snipecad_render::place_text_entity(d, t, &t.value).0),
-        EntityKind::AttDef(a) => line(snipecad_render::place_text_entity(d, &a.text, &a.tag).0),
+    let line = |t: &snipecad_doc::Text, value: &str| {
+        let sh = snipecad_render::place_text_entity(d, t, value).0;
+        // The angle the fonts draw the line at (`place` takes a rotation that isn't finite as 0).
+        let angle = if matches!(t.halign, snipecad_doc::HAlign::Aligned | snipecad_doc::HAlign::Fit) {
+            snipecad_render::fitted_text_entity(d, t, value).rotation
+        } else {
+            t.rotation
+        };
+        let strokes = sh.strokes.into_iter().chain(sh.glyphs.into_iter().flatten()).collect::<Vec<_>>();
+        (strokes, if angle.is_finite() { angle } else { 0.0 }, Some(t.justify_point()).filter(|p| p.is_finite()))
+    };
+    let (strokes, angle, origin) = match &e.kind {
+        EntityKind::Text(t) if e.common.matches_layout_orientation() => line(&snipecad_doc::Text { rotation: 0.0, ..t.clone() }, &t.value),
+        EntityKind::Text(t) => line(t, &t.value),
+        EntityKind::AttDef(a) => line(&a.text, &a.tag),
         EntityKind::MText(t) => {
             let upright;
             let t = if e.common.matches_layout_orientation() && t.rotation != 0.0 {
@@ -1719,7 +1984,7 @@ fn drawn_text_placed(d: &Drawing, e: &Entity) -> Option<(Vec<Vec<Vec2>>, f64, Op
             } else {
                 t
             };
-            snipecad_render::layout_mtext_entity(d, t).strokes
+            (snipecad_render::layout_mtext_entity(d, t).strokes, if t.rotation.is_finite() { t.rotation } else { 0.0 }, None)
         }
         _ => return None,
     };
@@ -2203,7 +2468,7 @@ fn fence_hits_with(
         let polys = selection_polylines(d, e, &mut view, tol, near.as_ref());
         let crossed = fence_lines.iter().any(|fl| {
             polys.iter().any(|pl| {
-                pl.windows(2).any(|w| w.first().zip(w.get(1)).is_some_and(|(p, q)| snipecad_geom::line_line(&fl, &Line::new(*p, *q)).is_some()))
+                pl.windows(2).any(|w| w.first().zip(w.get(1)).is_some_and(|(p, q)| snipecad_geom::line_line(fl, &Line::new(*p, *q)).is_some()))
             })
         });
         let along = include_overlap && !crossed && has_straight_overlap(d, e, tol, frozen, &fence_lines);
@@ -2405,7 +2670,7 @@ impl SelectMode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use snipecad_doc::{Common, Image, Raster, RayLine};
+    use snipecad_doc::{Common, Hatch, HatchLoop, Image, Raster, RayLine};
     use snipecad_geom::Vec3;
 
     fn fence_hits(kind: EntityKind, fence: [(f64, f64); 2]) -> usize {

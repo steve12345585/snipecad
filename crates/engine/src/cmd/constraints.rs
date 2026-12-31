@@ -1106,7 +1106,7 @@ fn infer_after(s: &mut Session, before: &Drawing) {
         if placed.contains(&e.handle) || !cs::supported(&e.kind) || !d.is_visible(e) {
             continue;
         }
-        let b = snipecad_doc::entity_bounds(d, e, 0).expand(tol);
+        let b = snipecad_doc::entity_bounds_cached(d, e, 0, &mut cache).expand(tol);
         if pts.iter().any(|p| b.contains(*p)) {
             if others.len() < 150 {
                 others.push(e.handle);

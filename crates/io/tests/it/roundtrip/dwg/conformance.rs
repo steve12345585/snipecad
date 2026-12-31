@@ -1,11 +1,11 @@
 //! Independent bridge expectations, not an independent DWG codec. Writer checks inspect native
-//! objects without SnipeCAD's reader; reader fixtures originate in native objects without our
+//! objects without CADCraft's reader; reader fixtures originate in native objects without our
 //! DXF writer. acadrust still supplies the binary codec in both directions, so these tests do
 //! not establish interoperability with another DWG implementation. All fixtures are synthetic.
 
 use super::super::cases;
-use acadrust::types::Vector3;
-use acadrust::{CadDocument, DwgReader, DwgWriter, DxfVersion, EntityType};
+use snipe_acadrust::types::Vector3;
+use snipe_acadrust::{CadDocument, DwgReader, DwgWriter, DxfVersion, EntityType};
 use snipecad_doc::{Circle, Common, EntityKind, Line, Text};
 use snipecad_geom::Vec3;
 use snipecad_io::{SaveOptions, Version, read, write_with};
@@ -67,9 +67,9 @@ fn reader_accepts_native_fixtures_without_our_writer() {
     for version in [DxfVersion::AC1015, DxfVersion::AC1018, DxfVersion::AC1021, DxfVersion::AC1024, DxfVersion::AC1027, DxfVersion::AC1032] {
         let mut native = CadDocument::with_version(version);
         let handles = [
-            native.add_entity(EntityType::Line(acadrust::entities::Line::from_coords(1.25, -2.5, 3.75, -4.5, 5.25, -6.75))).unwrap(),
-            native.add_entity(EntityType::Circle(acadrust::entities::Circle::from_coords(7.25, -8.5, 9.75, 2.125))).unwrap(),
-            native.add_entity(EntityType::Text(acadrust::entities::Text::with_value("Independent Ø", Vector3::new(-3.25, 4.5, 1.75)))).unwrap(),
+            native.add_entity(EntityType::Line(snipe_acadrust::entities::Line::from_coords(1.25, -2.5, 3.75, -4.5, 5.25, -6.75))).unwrap(),
+            native.add_entity(EntityType::Circle(snipe_acadrust::entities::Circle::from_coords(7.25, -8.5, 9.75, 2.125))).unwrap(),
+            native.add_entity(EntityType::Text(snipe_acadrust::entities::Text::with_value("Independent Ø", Vector3::new(-3.25, 4.5, 1.75)))).unwrap(),
         ];
         let expected = [
             EntityKind::Line(Line { a: Vec3::new(1.25, -2.5, 3.75), b: Vec3::new(-4.5, 5.25, -6.75) }),

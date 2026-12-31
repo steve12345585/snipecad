@@ -157,6 +157,7 @@ if has deb || has rpm; then
   export NFPM_NAME="snipecad"
   export NFPM_BIN="snipecad"
   export NFPM_CLI="snipecad-cli"
+  export NFPM_APP_ID="$APP_ID"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     NIGHTLY_DESK_ID="$APP_ID.nightly-v1"
     export NFPM_NAME="snipecad-nightly"

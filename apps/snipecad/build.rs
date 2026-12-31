@@ -52,7 +52,7 @@ fn main() {
     res.set_icon(build_channel::windows_icon_path(nightly))
         .set("ProductName", if nightly { "SnipeCAD Nightly" } else { "SnipeCAD" })
         .set("FileDescription", if nightly { "SnipeCAD Nightly computer-aided design" } else { "SnipeCAD computer-aided design" })
-        .set("CompanyName", "Learning Machines LLC")
+        .set("CompanyName", "Snipe Group Limited")
         .set("LegalCopyright", "Copyright (c) 2026 Snipe Team and the SnipeCAD contributors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "snipecad.exe")
         .set("InternalName", "snipecad");

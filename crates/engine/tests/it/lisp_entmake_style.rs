@@ -146,7 +146,7 @@ fn entmake_style_reads_the_xdata_of_a_truetype_or_annotative_style() {
     assert!(s.doc().unwrap().text_style("An0").is_some_and(|st| !st.annotative));
     let made = s.doc().unwrap().text_styles.len();
     assert_eq!(made, before + 4);
-    // A bad -3 group, an application the style can't keep and CADCraft's own data are refused.
+    // A bad -3 group, an application the style can't keep and SnipeCAD's own data are refused.
     for (i, x) in
         ["(-3 . 7)", "(-3 (\"ACME\" (1000 . \"x\")))", "(-3 (\"SNIPECAD\" (1000 . \"FONT\") (1000 . \"Arial\")))", "(-3 (\"ACAD\" (1999 . \"x\")))"]
             .iter()

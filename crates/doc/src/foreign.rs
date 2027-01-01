@@ -1,4 +1,4 @@
-//! Data from a drawing file that CADCraft does not model, kept so that saving the drawing writes
+//! Data from a drawing file that SnipeCAD does not model, kept so that saving the drawing writes
 //! it back: other programs' objects, extension dictionaries, xdata and properties (#528).
 //!
 //! It is kept as the file's own DXF groups, with the file's handles. The file reader fills it and
@@ -14,13 +14,13 @@ use crate::{Handle, RawTag};
 mod copies;
 pub use copies::follow_handles;
 
-/// What a file handle stood for when the object it named is one CADCraft writes itself (under a
+/// What a file handle stood for when the object it named is one SnipeCAD writes itself (under a
 /// new handle on save): a kind and an upper-case name, e.g. `("LAYER", "WALLS")`,
 /// `("TABLE", "LAYER")`, `("BLOCK", "DOOR")`, `("NOD", "")` for the named object dictionary and
 /// `("NOD", "ACAD_GROUP")` for one of its entries.
 pub type ForeignKey = (String, String);
 
-/// A non-graphical object of a type or role CADCraft does not model.
+/// A non-graphical object of a type or role SnipeCAD does not model.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ForeignObject {
     /// Its handle in the file it came from (kept on save).
@@ -40,7 +40,7 @@ pub struct StyleSource {
     pub older: bool,
 }
 
-/// What an entity, table record or block carries beyond what CADCraft models.
+/// What an entity, table record or block carries beyond what SnipeCAD models.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ForeignExtra {
     /// Its extension dictionary (one of [`Foreign::objects`]).
@@ -97,7 +97,7 @@ impl ForeignExtra {
     }
 }
 
-/// Everything of a file CADCraft keeps without modelling it.
+/// Everything of a file SnipeCAD keeps without modelling it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Foreign {
     /// Original two-point text (justified, aligned or fit) and style, by entity handle and
@@ -119,20 +119,20 @@ pub struct Foreign {
     pub complete_class_table: bool,
     /// Kept objects, in file order.
     pub objects: Vec<ForeignObject>,
-    /// Entries of the named object dictionary that CADCraft doesn't write itself: (key, object).
+    /// Entries of the named object dictionary that SnipeCAD doesn't write itself: (key, object).
     pub dictionary: Vec<(String, Handle)>,
     /// Extras of entities, by handle.
     pub entities: BTreeMap<Handle, ForeignExtra>,
     /// Extras of table records (`("LAYER", "WALLS")`), tables (`("TABLE", "LAYER")`) and blocks
     /// (`("BLOCK", "DOOR")`), by [`ForeignKey`].
     pub records: BTreeMap<ForeignKey, ForeignExtra>,
-    /// The roles of the file handles the kept data refers to, for objects CADCraft rewrites.
+    /// The roles of the file handles the kept data refers to, for objects SnipeCAD rewrites.
     pub targets: BTreeMap<Handle, ForeignKey>,
     /// The upper-case names of the file's classes in its CLASSES order, kept when the file has
     /// proxy objects or entities: a proxy's class number (group 91) is 500 plus its class's place
     /// here, and saving renumbers it to the written CLASSES (#1812).
     pub class_order: Vec<String>,
-    /// The roles of every file handle of an object CADCraft writes itself (table records, tables,
+    /// The roles of every file handle of an object SnipeCAD writes itself (table records, tables,
     /// blocks, the named object dictionary and its entries), so that AutoLISP names those objects
     /// as the file did (`handent`). Saving gives them new handles; not part of [`Foreign::is_empty`].
     pub handles: BTreeMap<Handle, ForeignKey>,
@@ -231,7 +231,7 @@ impl Foreign {
         self.records.keys().any(hit) || self.targets.values().any(hit)
     }
 
-    /// The materials a file holds, which CADCraft keeps without modelling them: the entries of
+    /// The materials a file holds, which SnipeCAD keeps without modelling them: the entries of
     /// the named object dictionary's `ACAD_MATERIAL` dictionary, as (name as kept, handle of the
     /// MATERIAL object), in the dictionary's order. Objects and layers name a material by its
     /// handle (group 347), so a material's name is only in the dictionary key and the MATERIAL's

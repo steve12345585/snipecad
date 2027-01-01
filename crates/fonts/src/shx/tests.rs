@@ -379,7 +379,7 @@ fn text_metrics_follow_the_font() {
 /// A font whose glyphs keep a left bearing, as Hershey Roman Simplex does: "1" draws its ink 6..11
 /// of a 20-unit advance, "7" 3..17, under a cap of 21.
 const LEFT_BEARING_FONT: &str = "\
-;; CADCraft test font with left bearings (written for the tests)
+;; SnipeCAD test font with left bearings (written for the tests)
 *0,4,snipecad bearing test
 21,7,0,0
 *49,16,c49

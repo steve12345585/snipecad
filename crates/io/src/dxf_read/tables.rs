@@ -69,7 +69,7 @@ fn annotative(tags: &[Tag]) -> bool {
     list.iter().filter(|t| t.code == 1070).nth(1).is_some_and(|t| t.i64() != 0)
 }
 
-/// A text style's font: CADCraft's own font name from `SNIPECAD` xdata (`1000 FONT`, name)
+/// A text style's font: SnipeCAD's own font name from `SNIPECAD` xdata (`1000 FONT`, name)
 /// while the font file is still the `txt` or Windows font written for other readers; the TrueType
 /// family of the style's `ACAD` xdata (`1000` typeface) when it has no font file (how AutoCAD
 /// stores TrueType styles); otherwise the file.
@@ -251,7 +251,7 @@ pub(super) fn tables(tags: &[Tag], d: &mut Drawing, rx: &mut Rx) -> crate::Resul
                 let field = |key: &str| {
                     x.iter().position(|t| t.code == 1000 && t.str() == key).and_then(|i| x.get(i + 1)).filter(|t| t.code == 1000).map(Tag::str)
                 };
-                // 70 bit 1: a paper space view; its layout is CADCraft xdata.
+                // 70 bit 1: a paper space view; its layout is SnipeCAD xdata.
                 let layout = (t.i(70).unwrap_or(0) & 1 != 0).then(|| field("LAYOUT").unwrap_or_default());
                 let layer_state = field("LAYERSTATE");
                 let v = NamedView { name: name.clone(), center, height: h, width: w, layer_state, twist, layout, view3d: view3d(&t) };
@@ -288,7 +288,7 @@ pub(super) fn tables(tags: &[Tag], d: &mut Drawing, rx: &mut Rx) -> crate::Resul
                 }
                 // The xdata overrides the group: the DWG bridge supplies a zero group for what a
                 // DWG has no field for (DIMFXL before 2007), and our xdata has the value. Not the
-                // jog angle, which our files can carry in both (for older CADCraft versions):
+                // jog angle, which our files can carry in both (for older SnipeCAD versions):
                 // another editor may have changed the group but left the xdata as it was, so there
                 // the xdata only stands in for a missing or unusable group.
                 for (field, v) in crate::dxf_ext::read_newer_dimvars(tg, &rx.styles, &rx.brs, &rx.ltypes) {

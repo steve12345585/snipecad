@@ -1,4 +1,4 @@
-//! `snipecad-cli`: headless CADCraft. The subcommands and their options are the clap types in
+//! `snipecad-cli`: headless SnipeCAD. The subcommands and their options are the clap types in
 //! `args.rs`; `snipecad-cli --help` lists them.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 

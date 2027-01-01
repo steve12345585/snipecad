@@ -56,12 +56,12 @@ fn a_device_that_disagrees_with_the_extension_is_refused() {
     let dir = std::env::temp_dir().join(format!("snipecad-plot-format-mismatch-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("m.pdf");
-    let e = s.execute("plot", &json!({ "path": out.to_string_lossy(), "layout": "Model", "device": "CADCraft PNG" })).unwrap_err();
-    assert!(e.to_string().contains("CADCraft PNG") && e.to_string().contains("pdf"), "{e}");
+    let e = s.execute("plot", &json!({ "path": out.to_string_lossy(), "layout": "Model", "device": "SnipeCAD PNG" })).unwrap_err();
+    assert!(e.to_string().contains("SnipeCAD PNG") && e.to_string().contains("pdf"), "{e}");
     assert!(!out.exists(), "nothing is written");
     // A device that agrees works, and "None" leaves the extension in charge.
     let ok = dir.join("m.png");
-    let r = s.execute("plot", &json!({ "path": ok.to_string_lossy(), "layout": "Model", "device": "CADCraft PNG" })).unwrap();
+    let r = s.execute("plot", &json!({ "path": ok.to_string_lossy(), "layout": "Model", "device": "SnipeCAD PNG" })).unwrap();
     assert_eq!((r["format"].as_str(), magic(&ok)), (Some("png"), b"\x89PNG\r".to_vec()));
     let none = dir.join("n.svg");
     s.execute("plot", &json!({ "path": none.to_string_lossy(), "layout": "Model", "device": "None" })).unwrap();
@@ -231,7 +231,7 @@ fn plot_display_uses_the_visible_rectangle_in_a_turned_view() {
         s.doc_mut().unwrap().add(&Space::Model, common, EntityKind::Line(line)).unwrap();
     }
     let mut colors = |area: &str, window: Value| {
-        let opts = json!({ "layout": "Model", "device": "CADCraft PNG", "plotArea": area, "window": window,
+        let opts = json!({ "layout": "Model", "device": "SnipeCAD PNG", "plotArea": area, "window": window,
             "width": 140, "height": 140, "margins": [5, 5, 5, 5], "resolution": 100, "lineweights": true });
         let result = s.execute("plot", &opts).unwrap();
         let png = base64_decode(result["data"].as_str().unwrap()).unwrap();

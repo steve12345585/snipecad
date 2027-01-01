@@ -202,7 +202,7 @@ fn valid_style_name(name: &str) -> bool {
     valid_name(name) && !logical(name) && !name.chars().any(char::is_control)
 }
 
-/// The drawing's materials (kept from its file: CADCraft doesn't model them), by name.
+/// The drawing's materials (kept from its file: SnipeCAD doesn't model them), by name.
 fn material_names(d: &Drawing) -> Vec<String> {
     d.foreign.materials().into_iter().map(|(n, _)| n.trim().to_string()).collect()
 }
@@ -269,7 +269,7 @@ pub(super) fn material(s: &mut Session, from: &str, to: &str) -> Result<()> {
 }
 
 /// Whether the drawing uses colour-dependent plot styles (PSTYLEMODE 1, the default, and what a
-/// drawing made in CADCraft has: only a file read with PSTYLEMODE 0 has named ones). Their styles
+/// drawing made in SnipeCAD has: only a file read with PSTYLEMODE 0 has named ones). Their styles
 /// aren't renamed, by analogy with the plot style table editor's help ("You cannot rename plot
 /// styles in a color-dependent plot style table", help.autodesk.com
 /// GUID-79BA202E-41F5-4B30-838D-81193935CC52), which is about renaming a style in a table.
@@ -328,7 +328,7 @@ fn kept_only(name: &str) -> String {
 /// objects (in block definitions too), the layers of saved layer states and CPLOTSTYLE. The plot
 /// style tables are left as they are (STYLESMANAGER edits them): an object whose new name the
 /// table it plots with lacks plots with that table's Normal style, and one whose new name the
-/// table defines plots with that style. What the file kept for objects CADCraft doesn't model
+/// table defines plots with that style. What the file kept for objects SnipeCAD doesn't model
 /// names the style by the dictionary entry's role, which follows the new name.
 pub(super) fn plotstyle(s: &mut Session, from: &str, to: &str) -> Result<()> {
     if let Some(why) = drawing_wide_refusal(s, "plotstyle") {

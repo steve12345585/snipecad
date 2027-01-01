@@ -1766,7 +1766,7 @@ menu	Modify	Hiệu chỉnh
 	A segment is too small for the tile capture precision.	Một đoạn quá nhỏ so với độ chính xác lấy mẫu ô.
 	A sheet of the width and height you type	Một tờ giấy có chiều rộng và chiều cao bạn nhập
 	A text style with this name already exists.	Đã có kiểu chữ mang tên này.
-	AI apps reach the open CADCraft window once ArtCraft Launcher › Settings › AI agents is available on this computer. Until then they work with CADCraft without a window.	Ứng dụng AI truy cập cửa sổ CADCraft đang mở khi ArtCraft Launcher › Settings › AI agents có sẵn trên máy này. Trước đó, chúng làm việc với CADCraft mà không cần cửa sổ.
+	AI apps reach the open SnipeCAD window once Snipe Hub › Settings › AI agents is available on this computer. Until then they work with SnipeCAD without a window.	Ứng dụng AI truy cập cửa sổ SnipeCAD đang mở khi Snipe Hub › Settings › AI agents có sẵn trên máy này. Trước đó, chúng làm việc với SnipeCAD mà không cần cửa sổ.
 	AI apps work with the desktop app; the web version has no connection for them.	Ứng dụng AI làm việc với ứng dụng desktop; phiên bản web không có kết nối cho chúng.
 	ATTDEF could not start	Không thể khởi động ATTDEF
 	Add line family	Thêm nhóm nét
@@ -1851,7 +1851,7 @@ menu	Modify	Hiệu chỉnh
 	Not a point: {text}	Không phải là điểm: {text}
 	Not a positive height: {text}	Chiều cao không hợp lệ (phải lớn hơn 0): {text}
 	Not an angle: {text}	Không phải là góc: {text}
-	Not available yet: CADCraft doesn't keep this setting.	Chưa khả dụng: CADCraft không lưu thiết lập này.
+	Not available yet: SnipeCAD doesn't keep this setting.	Chưa khả dụng: SnipeCAD không lưu thiết lập này.
 	Not changed (edit them one reference at a time, in Edit Attributes): {tags}	Không thay đổi (sửa từng tham chiếu một trong Sửa attribute): {tags}
 	Number of copies	Số bản sao
 	Object color	Màu đối tượng

@@ -1812,7 +1812,7 @@ menu	View	Näytä
 	Use spaces between dashes: positive draws, negative skips, zero marks a dot.	Erota katkoviiva-arvot välilyönneillä: positiivinen piirtää, negatiivinen ohittaa, nolla merkitsee pisteen.
 	Who Has	Kenellä auki
 	{n} in the working set	Työjoukossa: {n}
-	AI apps reach the open CADCraft window once ArtCraft Launcher › Settings › AI agents is available on this computer. Until then they work with CADCraft without a window.	AI-sovellukset saavat yhteyden avoimeen CADCraft-ikkunaan, kun ArtCraft Launcher › Settings › AI agents on käytettävissä tällä tietokoneella. Siihen asti ne käyttävät CADCraftia ilman ikkunaa.
+	AI apps reach the open SnipeCAD window once Snipe Hub › Settings › AI agents is available on this computer. Until then they work with SnipeCAD without a window.	AI-sovellukset saavat yhteyden avoimeen SnipeCAD-ikkunaan, kun Snipe Hub › Settings › AI agents on käytettävissä tällä tietokoneella. Siihen asti ne käyttävät SnipeCADia ilman ikkunaa.
 	AI apps work with the desktop app; the web version has no connection for them.	AI-sovellukset toimivat työpöytäsovelluksen kanssa; verkkoversiossa niille ei ole yhteyttä.
 	Black	Musta
 	Block name:	Lohkon nimi:
@@ -1876,13 +1876,13 @@ menu	View	Näytä
 	Match text orientation to layout	Sovita tekstin suunta asetteluun
 	New Text Style	Uusi tekstityyli
 	New and the first drawing at startup use these units.	Uusi piirustus ja käynnistyksen ensimmäinen piirustus käyttävät näitä yksiköitä.
-	Not available yet: CADCraft doesn't keep this setting.	Ei vielä käytettävissä: CADCraft ei tallenna tätä asetusta.
+	Not available yet: SnipeCAD doesn't keep this setting.	Ei vielä käytettävissä: SnipeCAD ei tallenna tätä asetusta.
 	Oblique Angle	Vinouskulma
 	Paper Text Height	Tekstin korkeus paperilla
 	Regular	Normaali
 	Reset	Palauta
 	Search fonts	Hae fontteja
-	Show a basic title bar for the window buttons above CADCraft's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	Näytä yksinkertainen otsikkopalkki ikkunapainikkeita varten CADCraftin oman yläpuolella. GNOME ei piirrä sovelluksille otsikkopalkkeja, joten tämä ei noudata sen teemaa.
+	Show a basic title bar for the window buttons above SnipeCAD's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	Näytä yksinkertainen otsikkopalkki ikkunapainikkeita varten SnipeCADin oman yläpuolella. GNOME ei piirrä sovelluksille otsikkopalkkeja, joten tämä ei noudata sen teemaa.
 	Size	Koko
 	Source	Lähde
 	Style Name	Tyylin nimi

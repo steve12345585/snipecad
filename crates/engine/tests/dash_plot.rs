@@ -420,7 +420,7 @@ fn typed_answers_plot_as_the_same_json_parameters() {
         "view-turned-screen",
         "-PLOT Y
 Model
-CADCraft PDF
+SnipeCAD PDF
 A4
 M P N V
 Detail
@@ -430,7 +430,7 @@ Y A
 {out}
 N Y
 ",
-        json!({ "layout": "Model", "device": "CADCraft PDF", "paper": "A4", "landscape": false, "plotArea": "window",
+        json!({ "layout": "Model", "device": "SnipeCAD PDF", "paper": "A4", "landscape": false, "plotArea": "window",
             "window": [[lo.0, lo.1], [hi.0, hi.1]], "twist": 0, "fit": true, "center": true, "plotStyleTable": "None", "lineweights": true }),
     );
     same(
@@ -438,7 +438,7 @@ N Y
         "window-turned",
         "-PLOT Y
 Model
-CADCraft PDF
+SnipeCAD PDF
 A4
 M P N W 0,0 40,-8 F C Y
 .
@@ -446,7 +446,7 @@ Y A
 {out}
 N Y
 ",
-        json!({ "layout": "Model", "device": "CADCraft PDF", "paper": "A4", "landscape": false, "plotArea": "window",
+        json!({ "layout": "Model", "device": "SnipeCAD PDF", "paper": "A4", "landscape": false, "plotArea": "window",
             "window": [[0, 0], [40, -8]], "twist": 45, "fit": true, "center": true, "plotStyleTable": "None", "lineweights": true }),
     );
 }
@@ -613,7 +613,7 @@ fn a_layout_is_offered_the_plot_area_it_really_plots() {
 
     // A real stored window is what the plot covers: it is shown, and the sheet is refused.
     store_plot_area(&mut s, "Layout1", "window", [0.0, 0.0, 100.0, 50.0]);
-    for device in ["CADCraft PDF", "CADCraft PNG", "CADCraft SVG"] {
+    for device in ["SnipeCAD PDF", "SnipeCAD PNG", "SnipeCAD SVG"] {
         s.script(&format!("-PLOT Y\nLayout1\n{device}\n\nM P N\n")).unwrap();
         let question = asked(&s);
         assert!(question.contains("<Window>"), "{device}: {question}");
@@ -649,7 +649,7 @@ fn an_svg_device_places_a_layouts_saved_window_but_plots_the_sheet_for_saved_ext
     use snipecad_engine::doc::{Common, EntityKind, Line, Space};
     let mut s = session();
     let dir = TempDir::new("dash-plot-svg-layout");
-    s.execute("pagesetup", &json!({ "layout": "Layout1", "device": "CADCraft SVG", "paper": "A4", "landscape": false })).unwrap();
+    s.execute("pagesetup", &json!({ "layout": "Layout1", "device": "SnipeCAD SVG", "paper": "A4", "landscape": false })).unwrap();
     let paper = Space::Paper("Layout1".into());
     let line = EntityKind::Line(Line { a: Vec3::new(10.0, 10.0, 0.0), b: Vec3::new(60.0, 40.0, 0.0) });
     s.doc_mut().unwrap().add(&paper, Common::default(), line).unwrap();
@@ -761,7 +761,7 @@ fn limits_without_an_area_are_refused_at_the_area_question() {
 fn enter_keeps_a_custom_sheet_on_the_layouts_device() {
     let mut s = session();
     let dir = TempDir::new("dash-plot-custom-sheet");
-    s.execute("pagesetup", &json!({ "layout": "Layout1", "device": "CADCraft PDF" })).unwrap();
+    s.execute("pagesetup", &json!({ "layout": "Layout1", "device": "SnipeCAD PDF" })).unwrap();
     s.execute("pagesetup", &json!({ "layout": "Layout1", "width": 594, "height": 5000, "landscape": true, "margins": [12, 14, 16, 18] })).unwrap();
     let before = page(&mut s, "Layout1");
     let typed = out(&dir, "strip.pdf");
@@ -785,7 +785,7 @@ fn enter_keeps_a_custom_sheet_on_the_layouts_device() {
     s.doc_mut().unwrap().layouts.iter_mut().find(|l| l.name == "Layout1").unwrap().page.paper = "ISO A4 (210.00 x 297.00 MM)".into();
     s.execute(
         "plottermanager",
-        &json!({ "action": "new", "name": "Strip PDF 4080", "from": "CADCraft PDF", "output": "pdf", "orientation": "portrait" }),
+        &json!({ "action": "new", "name": "Strip PDF 4080", "from": "SnipeCAD PDF", "output": "pdf", "orientation": "portrait" }),
     )
     .unwrap();
     let named = out(&dir, "named.pdf");
@@ -798,7 +798,7 @@ fn enter_keeps_a_custom_sheet_on_the_layouts_device() {
     // orientation.
     s.execute(
         "plottermanager",
-        &json!({ "action": "new", "name": "Portrait PDF 4080", "from": "CADCraft PDF", "output": "pdf", "orientation": "portrait" }),
+        &json!({ "action": "new", "name": "Portrait PDF 4080", "from": "SnipeCAD PDF", "output": "pdf", "orientation": "portrait" }),
     )
     .unwrap();
     let a4 = out(&dir, "a4.pdf");
@@ -815,7 +815,7 @@ fn a_saved_extents_plot_follows_the_centre_flag_and_the_plot_offset() {
     use snipecad_engine::doc::{Common, EntityKind, Line, Space};
     let mut s = session();
     let dir = TempDir::new("dash-plot-saved-extents");
-    s.execute("pagesetup", &json!({ "layout": "Layout1", "device": "CADCraft PDF", "paper": "A4", "landscape": true })).unwrap();
+    s.execute("pagesetup", &json!({ "layout": "Layout1", "device": "SnipeCAD PDF", "paper": "A4", "landscape": true })).unwrap();
     let paper = Space::Paper("Layout1".into());
     let line = EntityKind::Line(Line { a: Vec3::new(10.0, 10.0, 0.0), b: Vec3::new(60.0, 40.0, 0.0) });
     s.doc_mut().unwrap().add(&paper, Common::default(), line).unwrap();
@@ -824,7 +824,7 @@ fn a_saved_extents_plot_follows_the_centre_flag_and_the_plot_offset() {
         let page = &mut s.doc_mut().unwrap().layouts.iter_mut().find(|l| l.name == "Layout1").unwrap().page;
         (page.center, page.plot_offset, page.scale_to_fit) = (center, offset, false);
         let path = out(&dir, name);
-        s.execute("plot", &json!({ "layout": "Layout1", "device": "CADCraft PDF", "path": path })).unwrap();
+        s.execute("plot", &json!({ "layout": "Layout1", "device": "SnipeCAD PDF", "path": path })).unwrap();
         std::fs::read(&path).unwrap()
     };
     let centred = plotted(&mut s, "centred.pdf", "extents", true, [0.0, 0.0]);
@@ -848,7 +848,7 @@ fn the_offset_question_of_a_layout_with_stored_extents_follows_the_stored_placem
     use snipecad_engine::doc::{Common, EntityKind, Line, Space};
     let mut s = session();
     let dir = TempDir::new("dash-plot-stored-offset");
-    s.execute("pagesetup", &json!({ "layout": "Layout1", "device": "CADCraft PDF", "paper": "A4", "landscape": false })).unwrap();
+    s.execute("pagesetup", &json!({ "layout": "Layout1", "device": "SnipeCAD PDF", "paper": "A4", "landscape": false })).unwrap();
     let paper = Space::Paper("Layout1".into());
     let line = EntityKind::Line(Line { a: Vec3::new(10.0, 10.0, 0.0), b: Vec3::new(60.0, 40.0, 0.0) });
     s.doc_mut().unwrap().add(&paper, Common::default(), line).unwrap();
@@ -911,7 +911,7 @@ fn the_offset_question_of_a_layout_with_stored_extents_follows_the_stored_placem
     }
     // An SVG page setup still edits stored Extents.
     store(&mut s, "extents", true, [5.0, 2.0]);
-    s.script("-PAGESETUP\nLayout1\nCADCraft SVG\n\nM P N\n\n1=1\n").unwrap();
+    s.script("-PAGESETUP\nLayout1\nSnipeCAD SVG\n\nM P N\n\n1=1\n").unwrap();
     assert!(asked(&s).contains("<Center>"), "an SVG page keeps its stored placement: {}", asked(&s));
     s.input(Input::Cancel).unwrap();
     // Switching to Layout exposes the offset even when the extents were centred.
@@ -934,7 +934,7 @@ fn a_changed_paper_uses_the_same_sheet_offset_before_and_after_saving() {
     s.execute("layout.set", &json!({"name": "Layout1"})).unwrap();
     let line = s.execute("line", &json!({"points": [[10, 10], [60, 40]]})).unwrap();
     let wide = "Wide (318 x 192 MM)";
-    s.execute("plottermanager", &json!({"action": "new", "name": "Sheet PDF", "from": "CADCraft PDF", "output": "pdf"})).unwrap();
+    s.execute("plottermanager", &json!({"action": "new", "name": "Sheet PDF", "from": "SnipeCAD PDF", "output": "pdf"})).unwrap();
     s.execute("plottermanager", &json!({"action": "set", "name": "Sheet PDF", "paper": {"name": wide, "width": 318, "height": 192}})).unwrap();
     s.execute(
         "pagesetup",
@@ -979,7 +979,7 @@ fn the_sheet_offset_question_accepts_only_the_offset_that_will_print() {
     s.execute(
         "pagesetup",
         &json!({
-            "layout": "Layout1", "device": "CADCraft PDF", "paper": "A4", "landscape": false,
+            "layout": "Layout1", "device": "SnipeCAD PDF", "paper": "A4", "landscape": false,
             "plotArea": "layout", "paperUnits": "mm", "center": true, "plotOffset": [5, 2]
         }),
     )
@@ -1004,7 +1004,7 @@ fn the_sheet_offset_question_accepts_only_the_offset_that_will_print() {
     assert!(prints[0] == prints[1]);
     assert_eq!(page(&mut s, "Layout1")["plotOffset"], json!([5.0, 2.0]));
     for (device, units, scale, shown) in
-        [("CADCraft PNG", "I", "1=1", "0.19685,0.07874"), ("CADCraft SVG", "M", "1=1", "0,0"), ("CADCraft PDF", "M", "F", "0,0")]
+        [("SnipeCAD PNG", "I", "1=1", "0.19685,0.07874"), ("SnipeCAD SVG", "M", "1=1", "0,0"), ("SnipeCAD PDF", "M", "F", "0,0")]
     {
         s.script(&format!("-PLOT Y\nLayout1\n{device}\n\n{units} P N L {scale}\n")).unwrap();
         let question = asked(&s);

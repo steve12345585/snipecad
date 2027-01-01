@@ -325,7 +325,7 @@ fn a_proxy_stays_in_its_group() {
         let file = snipecad_io::write_with(&drawing, name, &options).unwrap();
         let r = snipecad_io::read(&file, name).unwrap();
         assert_eq!(r.groups[0].members.len(), kept, "{name} {version:?}");
-        // CADCraft skips a member that isn't there, so the group's own list is read as well.
+        // SnipeCAD skips a member that isn't there, so the group's own list is read as well.
         let dxf = if name.ends_with(".dwg") { craft_dwg::dwg_to_dxf(&file).unwrap() } else { file };
         let (groups, _, entities) = super::groups_roundtrip::groups_and_reactors(&dxf);
         let named = groups.values().next().unwrap();

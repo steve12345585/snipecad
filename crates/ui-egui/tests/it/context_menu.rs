@@ -732,7 +732,7 @@ fn explicit_paste_with_a_foreign_local_marker_still_pastes_local_objects() {
 
     app.start("pasteclip");
     frame(&mut app, vec![], 0.01);
-    frame(&mut app, vec![egui::Event::Paste("CADCraft clipboard (local drawing objects): foreign".into())], 0.01);
+    frame(&mut app, vec![egui::Event::Paste("SnipeCAD clipboard (local drawing objects): foreign".into())], 0.01);
     assert_eq!(running(&app).as_deref(), Some("pasteclip"));
 }
 
@@ -787,7 +787,7 @@ fn rejected_paste_marker_still_suppresses_its_keyboard_chord() {
     };
 
     let key = egui::Event::Key { key: egui::Key::V, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::COMMAND };
-    frame(&mut app, vec![key, egui::Event::Paste("CADCraft clipboard (local drawing objects): foreign".into())], 0.01);
+    frame(&mut app, vec![key, egui::Event::Paste("SnipeCAD clipboard (local drawing objects): foreign".into())], 0.01);
     assert!(!frame(&mut app, vec![], 0.01), "the rejected paste's chord must not start another paste");
     assert!(app.session.running.is_none());
 }

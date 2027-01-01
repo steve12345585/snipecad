@@ -1,6 +1,6 @@
 //! SHX shape fonts: text fonts, big fonts (East Asian double-byte) and Unicode fonts that a
 //! drawing's text styles name, read at run time from files the user has. No text font is bundled.
-//! The original CADCraft insulation drafting shape (not a text font) is embedded.
+//! The original SnipeCAD insulation drafting shape (not a text font) is embedded.
 //!
 //! - [`ShxFont::parse`] reads the compiled containers (`shapes 1.0/1.1`, `bigfont 1.0`,
 //!   `unifont 1.0`) and [`ShxFont::glyph`] runs a shape's pen program (the vector length and

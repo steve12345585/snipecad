@@ -1525,10 +1525,10 @@ menu	View	عرض
 	A file path is required.	مسار الملف مطلوب.
 	A segment is too small for the tile capture precision.	إحدى القطع صغيرة جداً بالنسبة لدقة التقاط وحدة التكرار.
 	A sheet of the width and height you type	ورقة بالعرض والارتفاع اللذين تكتبهما
-	A shortcut you give wins over CADCraft's own. Changes apply at once and are kept for next time.	لاختصارك الأولوية على اختصار CADCraft. تُطبق التغييرات فوراً وتُحفظ للمرة القادمة.
+	A shortcut you give wins over SnipeCAD's own. Changes apply at once and are kept for next time.	لاختصارك الأولوية على اختصار SnipeCAD. تُطبق التغييرات فوراً وتُحفظ للمرة القادمة.
 	A text style with this name already exists.	يوجد نمط نص بهذا الاسم بالفعل.
 	AI Agents	وكلاء الذكاء الاصطناعي
-	AI apps reach the open CADCraft window once ArtCraft Launcher › Settings › AI agents is available on this computer. Until then they work with CADCraft without a window.	تتصل تطبيقات الذكاء الاصطناعي بنافذة CADCraft المفتوحة عند توفر ArtCraft Launcher › الإعدادات › وكلاء الذكاء الاصطناعي على هذا الكمبيوتر. وحتى ذلك الحين، تعمل مع CADCraft بدون نافذة.
+	AI apps reach the open SnipeCAD window once Snipe Hub › Settings › AI agents is available on this computer. Until then they work with SnipeCAD without a window.	تتصل تطبيقات الذكاء الاصطناعي بنافذة SnipeCAD المفتوحة عند توفر Snipe Hub › الإعدادات › وكلاء الذكاء الاصطناعي على هذا الكمبيوتر. وحتى ذلك الحين، تعمل مع SnipeCAD بدون نافذة.
 	AI apps work with the desktop app; the web version has no connection for them.	تعمل تطبيقات الذكاء الاصطناعي مع تطبيق سطح المكتب؛ ولا تدعمها نسخة الويب.
 	ATTDEF could not start	تعذر بدء ATTDEF
 	ATTEDIT: another command is still active.	تعذر تنفيذ ATTEDIT: لا يزال أمر آخر نشطاً.
@@ -1538,7 +1538,7 @@ menu	View	عرض
 	Add line family	إضافة مجموعة خطوط
 	Add vertex	إضافة رأس
 	Alias files (PGP)	ملفات الأسماء المختصرة (PGP)
-	Aliases are saved in your CADCraft profile and survive restarts.	تُحفظ الأسماء المختصرة في ملف تعريف CADCraft وتبقى بعد إعادة التشغيل.
+	Aliases are saved in your SnipeCAD profile and survive restarts.	تُحفظ الأسماء المختصرة في ملف تعريف SnipeCAD وتبقى بعد إعادة التشغيل.
 	Align below previous attribute definition	محاذاة تحت تعريف السمة السابق
 	Align block with object?	هل تريد محاذاة الكتلة مع العنصر؟
 	All layouts	كل التخطيطات
@@ -1581,7 +1581,7 @@ menu	View	عرض
 	Attributes	سمات
 	AutoLISP (LSP)	AutoLISP (LSP)
 	Back	للخلف
-	Back to CADCraft's shortcut	العودة إلى اختصار CADCraft
+	Back to SnipeCAD's shortcut	العودة إلى اختصار SnipeCAD
 	Backwards	معكوس
 	Base point	نقطة أساس
 	Base radius	نصف قطر القاعدة
@@ -1616,7 +1616,7 @@ menu	View	عرض
 	Change Text Case	تغيير حالة أحرف النص
 	Change to ByLayer	تغيير إلى ByLayer
 	Check Parallel	فحص التوازي
-	Check for updates when CADCraft starts	التحقق من وجود تحديثات عند بدء CADCraft
+	Check for updates when SnipeCAD starts	التحقق من وجود تحديثات عند بدء SnipeCAD
 	Check the pattern name, spacing and dash values.	تحقق من اسم النقش والتباعد وقيم الشرطات.
 	Choose a room label block	اختر كتلة لتسمية الغرفة
 	Choose mode for selected object conversion	اختر طريقة تحويل العناصر المحددة
@@ -2134,7 +2134,7 @@ menu	View	عرض
 	Not a point: {text}	ليست نقطة: {text}
 	Not a positive height: {text}	ليس ارتفاعاً موجباً: {text}
 	Not an angle: {text}	ليست زاوية: {text}
-	Not available yet: CADCraft doesn't keep this setting.	هذا الإعداد غير متاح بعد. لا يحفظه CADCraft.
+	Not available yet: SnipeCAD doesn't keep this setting.	هذا الإعداد غير متاح بعد. لا يحفظه SnipeCAD.
 	Not changed (edit them one reference at a time, in Edit Attributes): {tags}	لم تتغير (حرر كل مرجع على حدة في تحرير السمات): {tags}
 	Not stacked	غير مكدس
 	Number Text	ترقيم النصوص
@@ -2622,7 +2622,7 @@ menu	View	عرض
 	Top radius	نصف القطر العلوي
 	Trailing	أصفار النهاية
 	Turn on time-sensitive right-click	تشغيل النقر الأيمن الحساس للوقت
-	Turned off, CADCraft never offers an update on its own; Help ▸ Check for Updates… still looks.	عند إيقافه، لا يعرض CADCraft أي تحديث تلقائياً؛ ويمكنك البحث من مساعدة ▸ التحقق من وجود تحديثات… في أي وقت.
+	Turned off, SnipeCAD never offers an update on its own; Help ▸ Check for Updates… still looks.	عند إيقافه، لا يعرض SnipeCAD أي تحديث تلقائياً؛ ويمكنك البحث من مساعدة ▸ التحقق من وجود تحديثات… في أي وقت.
 	Turned off, a right-click while a command runs does what Right-Click Customization sets for Command mode.	عند إيقافه، يعمل النقر الأيمن أثناء تنفيذ أمر حسب ما يحدده تخصيص النقر الأيمن لوضع الأمر.
 	Turned off, it floats over the drawing. Drag its top edge to show more or fewer lines.	عند إيقافه، يطفو سطر الأوامر فوق الرسم. اسحب حافته العلوية لعرض أسطر أكثر أو أقل.
 	Turned off, the click starts a selection window and keeps what is selected.	عند إيقافه، تبدأ النقرة نافذة تحديد ويبقى التحديد الحالي كما هو.

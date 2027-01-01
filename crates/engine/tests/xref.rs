@@ -529,7 +529,7 @@ fn linetype_in_dictionary(d: &Drawing, layer: &str) -> Option<String> {
     d.foreign.targets.get(&linetype).filter(|k| k.0 == "LTYPE").map(|k| k.1.clone())
 }
 
-/// Bind keeps what the host's file has for the xref's layers beyond CADCraft's model, as RENAME
+/// Bind keeps what the host's file has for the xref's layers beyond SnipeCAD's model, as RENAME
 /// does: xdata, and an extension dictionary whose record names a linetype of the xref.
 #[test]
 fn bind_keeps_the_xdata_and_extension_dictionary_of_the_xrefs_layers() {
@@ -648,7 +648,7 @@ fn detach_forgets_the_kept_data_of_the_xrefs_symbols() {
     let d = s.doc_mut().unwrap();
     assert_eq!(kept_note(d, "LAYER", "SITE|WALLS"), "site", "the host's file has it");
     assert_eq!(linetype_in_dictionary(d, "YARD|WALLS").as_deref(), Some("SITE|FENCE"), "the host's file has it");
-    // CADCraft doesn't save an xref's styles in the host; another application's file can have them.
+    // SnipeCAD doesn't save an xref's styles in the host; another application's file can have them.
     for kind in ["LTYPE", "STYLE", "DIMSTYLE"] {
         Arc::make_mut(&mut d.foreign).records.insert(key(kind, "SITE|FENCE"), ForeignExtra { xdata: note(kind), ..Default::default() });
     }

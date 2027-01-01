@@ -1,7 +1,7 @@
 //! SCALE's independent planar factors, adapted from Dievartis SCALEXY.
 //! Source: Dievartis/snipecad@4d51deaa8, crates/engine/src/cmd/scalexy.rs.
 //! The fork provided the independent factors. This implementation routes them
-//! through CADCraft SCALE and uses its UCS, dimension and hatch machinery.
+//! through SnipeCAD SCALE and uses its UCS, dimension and hatch machinery.
 use super::{EntityKind, Handle, Mat3, Result, Session, Value, Vec2, bad, json};
 use snipecad_doc::{DimKind, Drawing, Text};
 use std::collections::{HashMap, HashSet};

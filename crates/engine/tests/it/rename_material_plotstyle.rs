@@ -34,8 +34,8 @@ fn at(groups: &[(String, String)], from: usize, code: &str, value: &str) -> usiz
 /// A file with materials, laid out as the public DXF Reference's MATERIAL page describes (owned
 /// by the named object dictionary's `ACAD_MATERIAL` dictionary, group 1 the name): a MATERIAL
 /// class, that dictionary holding the three names `rename` treats as standard and Steel and
-/// Glass, and a line whose material (group 347) is Steel. Made from a DXF CADCraft writes, so the
-/// rest of the file is what CADCraft reads.
+/// Glass, and a line whose material (group 347) is Steel. Made from a DXF SnipeCAD writes, so the
+/// rest of the file is what SnipeCAD reads.
 fn with_materials() -> Session {
     with_materials_named(&[("ByBlock", "FFA1"), ("ByLayer", "FFA2"), ("Global", "FFA3"), ("Steel", "FFA4"), ("Glass", "FFA5")])
 }
@@ -352,7 +352,7 @@ fn a_renamed_plot_style_survives_a_dwg_save() {
     assert_eq!(back.layer("Walls").unwrap().plot_style, "Pen1");
 }
 
-/// A drawing of named plot styles holding an object CADCraft doesn't model (`ACME_WIDGET`, handle
+/// A drawing of named plot styles holding an object SnipeCAD doesn't model (`ACME_WIDGET`, handle
 /// FFB0) that names plot style Pen1 by its dictionary entry's handle (group 390), as read from a file.
 fn with_kept_widget() -> Session {
     let s = with_plot_styles();
@@ -393,7 +393,7 @@ fn widget_style(d: &Drawing) -> Option<String> {
 
 #[test]
 fn an_object_kept_as_read_keeps_its_renamed_plot_style() {
-    // An object CADCraft doesn't model is written from the groups it was read with: its 390 names
+    // An object SnipeCAD doesn't model is written from the groups it was read with: its 390 names
     // the plot style's dictionary entry by handle, which saving maps to the entry of that name.
     let mut s2 = with_kept_widget();
     assert_eq!(widget_style(s2.doc().unwrap()).as_deref(), Some("Pen1"));
@@ -669,7 +669,7 @@ fn a_refused_material_at_the_prompts_ends_the_command() {
 
 #[test]
 fn a_plot_style_only_a_kept_role_holds_is_named_as_kept_when_it_is_refused() {
-    // The role is a taken name (a rename onto it is refused) but not a style CADCraft can rename:
+    // The role is a taken name (a rename onto it is refused) but not a style SnipeCAD can rename:
     // the refusal for it as a source says why, not "no plot style".
     let mut s = with_plot_styles();
     let f = Arc::make_mut(&mut s.doc_mut().unwrap().foreign);

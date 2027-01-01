@@ -112,7 +112,7 @@ pub(super) fn std_assoc_refs(d: &Drawing, dm: &Dimension) -> (i64, Vec<OsnapRef>
 /// dimensions that way: the one reference names the geometry, whose radius or diameter the
 /// dimension then follows. Returns no flags and no references when the association does not name
 /// a circle or arc, so such a dimension is saved unassociated rather than pointing at nothing. A
-/// link to a polyline's arc segment is kept in CADCraft's xdata only.
+/// link to a polyline's arc segment is kept in SnipeCAD's xdata only.
 fn radial_ref(d: &Drawing, assoc: &[DimAssoc]) -> (i64, Vec<OsnapRef>) {
     for a in assoc {
         let Some(ent) = d.entity(a.handle) else { continue };

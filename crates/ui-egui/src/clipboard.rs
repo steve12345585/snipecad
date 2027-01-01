@@ -23,7 +23,7 @@ fn text_id() -> egui::Id {
     egui::Id::unique("cc_clipboard_text")
 }
 
-const LOCAL_COPY_PREFIX: &str = "CADCraft clipboard (local drawing objects): ";
+const LOCAL_COPY_PREFIX: &str = "SnipeCAD clipboard (local drawing objects): ";
 
 #[derive(Clone)]
 struct LocalCopy {
@@ -172,7 +172,7 @@ pub fn shortcut_actions(app: &mut CadApp, ctx: &egui::Context, fired: Vec<egui::
                     }
                     let matches_copy = local_copy.as_ref().is_some_and(|copy| copy.marker == text && copy.matches_session(&app.session));
                     if !matches_copy && held.is_none() {
-                        app.session.echo("These clipboard objects are only available in the CADCraft window that copied them.");
+                        app.session.echo("These clipboard objects are only available in the SnipeCAD window that copied them.");
                         continue;
                     }
                     // An explicit paste command still runs below when the marker does not match;

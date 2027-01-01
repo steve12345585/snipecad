@@ -89,11 +89,11 @@ fn properties_set_counts_only_objects_it_changed() {
 
 /// A copy of a justified text read from a file, by COPY or through the clipboard, is saved with
 /// the baseline start of what it shows once its string changes. Its stored point lies a little
-/// off CADCraft's own, as one from a program with another font does, and a letter more moves the
+/// off SnipeCAD's own, as one from a program with another font does, and a letter more moves the
 /// start by less than that may be off (#3729).
 #[test]
 fn an_edited_copy_of_a_text_from_a_file_refreshes_its_saved_insertion_point() {
-    // A centred text, saved with a baseline start a little right of CADCraft's own, and opened.
+    // A centred text, saved with a baseline start a little right of SnipeCAD's own, and opened.
     let (s, handles) = opened(&["C"]);
     let mut d = s.doc().unwrap().clone();
     d.modify_entity(handles[0], |e| {
@@ -105,7 +105,7 @@ fn an_edited_copy_of_a_text_from_a_file_refreshes_its_saved_insertion_point() {
     std::sync::Arc::make_mut(&mut d.foreign).text_fits.clear();
     let read = snipecad_io::read_dxf(snipecad_io::write_dxf(&d).as_bytes()).unwrap();
     let original = text_of(&read, handles[0]);
-    assert!(!starts_at(&read, &original, original.insert), "the stored point is not CADCraft's own");
+    assert!(!starts_at(&read, &original, original.insert), "the stored point is not SnipeCAD's own");
     let copies: [&[(&str, Value)]; 2] =
         [&[("copy", json!({ "delta": [0, 50] }))], &[("copyclip", json!({})), ("pasteclip", json!({ "at": [0, 50] }))]];
     for steps in copies {
@@ -133,7 +133,7 @@ fn an_edited_copy_of_a_text_from_a_file_refreshes_its_saved_insertion_point() {
 #[test]
 fn a_pasted_copy_is_judged_by_the_records_it_was_copied_with() {
     // Two drawings read from files, with one handle for a centred text in both: the first has it
-    // with a baseline start a little right of CADCraft's own, the second with another string.
+    // with a baseline start a little right of SnipeCAD's own, the second with another string.
     let (s, handles) = opened(&["C"]);
     let h = handles[0];
     let read_with = |change: fn(&mut Text)| {
@@ -197,7 +197,7 @@ fn edit_block_text(d: &mut Drawing, name: &str, f: impl FnOnce(&mut Text)) {
 #[test]
 fn a_text_in_a_block_pasted_into_another_drawing_is_judged_by_its_record() {
     // A block with a centred text and a reference to it, read with the text's baseline start a
-    // little right of CADCraft's own.
+    // little right of SnipeCAD's own.
     let (mut s, handles) = opened(&["C"]);
     s.execute("block", &json!({ "name": "TB", "base": [0, 0], "handles": [handles[0].hex()], "keep": "delete" })).unwrap();
     s.execute("insert", &json!({ "name": "TB", "at": [0, 0] })).unwrap();
@@ -206,7 +206,7 @@ fn a_text_in_a_block_pasted_into_another_drawing_is_judged_by_its_record() {
     std::sync::Arc::make_mut(&mut d.foreign).text_fits.clear();
     let read = snipecad_io::read_dxf(snipecad_io::write_dxf(&d).as_bytes()).unwrap();
     let original = block_text(&read, "TB");
-    assert!(!starts_at(&read, &original, original.insert), "the stored point is not CADCraft's own");
+    assert!(!starts_at(&read, &original, original.insert), "the stored point is not SnipeCAD's own");
     let reference = read.model.iter().next().unwrap().handle;
     let mut s = Session::empty();
     s.open_drawing(read, "Opened", None);

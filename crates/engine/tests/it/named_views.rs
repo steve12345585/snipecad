@@ -317,7 +317,7 @@ fn restoring_a_views_layer_snapshot_keeps_the_current_layer_thawed() {
     assert!(frozen("OTHER"), "the snapshot is restored on the other layers");
 }
 
-/// A 3D view from a file keeps its direction through a rename, but a view saved again in CADCraft
+/// A 3D view from a file keeps its direction through a rename, but a view saved again in SnipeCAD
 /// is the plan view on screen; undo brings the 3D one back.
 #[test]
 fn a_3d_view_saved_again_becomes_a_plan_view() {

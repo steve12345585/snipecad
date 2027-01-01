@@ -129,7 +129,7 @@ pub fn apply(session: &mut Session, text: &str) -> Result<Vec<&'static str>, Str
 /// A defaults file that holds every name [`accepts`] with its value in `session`: the starting
 /// point to edit, deleting the lines a shortcut should leave to each user.
 pub fn template(session: &Session) -> String {
-    let mut out = String::from("# CADCraft defaults: NAME=value, one per line. Delete a line to leave it to each user.\n");
+    let mut out = String::from("# SnipeCAD defaults: NAME=value, one per line. Delete a line to leave it to each user.\n");
     for name in accepts() {
         let Some(value) = crate::sysvars::get(session, name) else { continue };
         let text = match value {

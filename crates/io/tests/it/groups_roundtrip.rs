@@ -125,7 +125,7 @@ pub(crate) fn groups_and_reactors(dxf: &[u8]) -> (Links, Links, Vec<String>) {
     (groups, reactors, entities)
 }
 
-/// #4808: an entity CADCraft keeps as it was read (a type it doesn't model) stays in its group, and
+/// #4808: an entity SnipeCAD keeps as it was read (a type it doesn't model) stays in its group, and
 /// names the group as a reactor like the other members do. One the file can't hold is in neither:
 /// a proxy of a class the drawing doesn't list, or a region's SAT text in a DXF from 2013 on.
 #[cfg(not(target_arch = "wasm32"))]
@@ -167,7 +167,7 @@ fn a_group_keeps_the_members_kept_as_raw_records() {
     }
 }
 
-/// The entity types CADCraft doesn't model that the DWG library has a form for.
+/// The entity types SnipeCAD doesn't model that the DWG library has a form for.
 #[cfg(not(target_arch = "wasm32"))]
 const DWG_FORMS: [&str; 36] = [
     "3DSOLID",
@@ -208,7 +208,7 @@ const DWG_FORMS: [&str; 36] = [
     "POINTCLOUDEX",
 ];
 
-/// #4808: a group in a DWG names every member the DWG holds, also of the types CADCraft doesn't
+/// #4808: a group in a DWG names every member the DWG holds, also of the types SnipeCAD doesn't
 /// model, and none that the DWG library left out: a type it doesn't know (here by its letter
 /// case), or one it reads in no block, on a second layout. What the DWG holds outside the group (a
 /// `3DLINE`, which becomes a line) doesn't name it either.

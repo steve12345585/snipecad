@@ -2268,7 +2268,7 @@ fn attribute_vertical_alignment_is_group_74_not_the_field_length() {
 }
 
 /// The writer's side of the above: an attribute definition and an attribute in each of the 15
-/// justifications come back with the same one from a DXF CADCraft saved (it writes the
+/// justifications come back with the same one from a DXF SnipeCAD saved (it writes the
 /// alignment as group 74 and no field length) and from a DWG saved from that DXF, whose
 /// DWG→DXF rendition writes the field length `73 0` before `74`.
 #[test]
@@ -5759,7 +5759,7 @@ fn source_raster_classes_name_the_imaging_module() {
 }
 
 /// #4449: the same without proxies, when the class comes with a kept object: an IMAGEDEF that no
-/// image uses, in a dictionary entry CADCraft doesn't model.
+/// image uses, in a dictionary entry SnipeCAD doesn't model.
 #[test]
 fn a_kept_image_definition_names_the_imaging_module() {
     let mut pairs = dxf_pairs(&write_dxf(&Drawing::new_metric()));

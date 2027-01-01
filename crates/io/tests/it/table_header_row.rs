@@ -9,7 +9,7 @@ fn table_of(d: &Drawing) -> Table {
     d.model.iter().find_map(|e| if let EntityKind::Table(t) = &e.kind { Some(t.clone()) } else { None }).unwrap()
 }
 
-/// A four-row table with a merged first row, as another program would leave it: without CADCraft's
+/// A four-row table with a merged first row, as another program would leave it: without SnipeCAD's
 /// data, in a DWG of the version `version`, after `edit`.
 fn foreign(version: snipe_acadrust::DxfVersion, header_on: bool, edit: impl FnOnce(&mut ForeignTable)) -> Vec<u8> {
     snipecad_io::dwg_worker::allow_in_process();

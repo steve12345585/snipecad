@@ -80,7 +80,7 @@ fn double_clicking_mtext_opens_the_editor() {
 /// Esc in the list closes the list; the editor and its text stay (#4140).
 #[test]
 fn the_font_list_offers_the_installed_fonts() {
-    snipecad_fonts::ttf::register("snipecad-mtext-list.ttf", font_with_names("CADCraft MTEXT List", "Regular"));
+    snipecad_fonts::ttf::register("snipecad-mtext-list.ttf", font_with_names("SnipeCAD MTEXT List", "Regular"));
     let (mut h, m) = harness();
     open_editor(&mut h);
     h.key_press_modifiers(Modifiers::COMMAND, Key::A);
@@ -94,17 +94,17 @@ fn the_font_list_offers_the_installed_fonts() {
         h.run_steps(3);
     };
     search(&mut h, "no font is called this");
-    assert!(h.query(by().label("CADCraft MTEXT List")).is_none());
+    assert!(h.query(by().label("SnipeCAD MTEXT List")).is_none());
     h.key_press(Key::Escape);
     h.run_steps(5);
     assert!(h.query(by().label("Search fonts")).is_none(), "the list closed");
     assert!(h.state().session.editing_mtext().is_some(), "the editor is still open");
     search(&mut h, "mtext LIST");
-    let family = h.get(by().label("CADCraft MTEXT List").role(Role::Button)).rect().center();
+    let family = h.get(by().label("SnipeCAD MTEXT List").role(Role::Button)).rect().center();
     click_at(&mut h, family, 1);
     h.key_press_modifiers(Modifiers::COMMAND, Key::Enter);
     h.run_steps(3);
-    assert_eq!(contents(&h, m), r"{\fCADCraft MTEXT List|b0|i0;hello}");
+    assert_eq!(contents(&h, m), r"{\fSnipeCAD MTEXT List|b0|i0;hello}");
 }
 
 /// Opens the font list, which puts the keyboard in its search field.
@@ -117,7 +117,7 @@ fn open_fonts(h: &mut Harness<'static, CadApp>) {
 /// stays selected for the next button and gets the keyboard back (#4140).
 #[test]
 fn a_font_is_chosen_by_keyboard() {
-    snipecad_fonts::ttf::register("snipecad-mtext-keys.ttf", font_with_names("CADCraft MTEXT Keys", "Regular"));
+    snipecad_fonts::ttf::register("snipecad-mtext-keys.ttf", font_with_names("SnipeCAD MTEXT Keys", "Regular"));
     let (mut h, m) = harness();
     open_editor(&mut h);
     h.key_press_modifiers(Modifiers::COMMAND, Key::A);
@@ -131,7 +131,7 @@ fn a_font_is_chosen_by_keyboard() {
     click_at(&mut h, italic, 1);
     h.key_press_modifiers(Modifiers::COMMAND, Key::Enter);
     h.run_steps(3);
-    assert_eq!(contents(&h, m), r"{\fCADCraft MTEXT Keys|b0|i1;hello}");
+    assert_eq!(contents(&h, m), r"{\fSnipeCAD MTEXT Keys|b0|i1;hello}");
 }
 
 /// While the editor is open what is typed goes to its text, also after a list is closed, a button

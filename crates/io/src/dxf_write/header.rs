@@ -134,7 +134,7 @@ fn dim_header_vars(w: &mut W, d: &Drawing) {
 }
 
 /// `$XCLIPFRAME`: whether clipped references show their boundary (0 no, 1 yes, 2 yes but not
-/// plotted). Left out, CADCraft takes its default, 2. From 2010 on it is a 280 with these
+/// plotted). Left out, SnipeCAD takes its default, 2. From 2010 on it is a 280 with these
 /// values; 2004 and 2007 have a 290, yes or no, so there 2 is left out: written as 1 it would come
 /// back plotted. No 2000 file is known to hold it, so a DXF of that version goes without; the DWG
 /// bridge is R2000 text whatever the DWG's version, and its reader takes the 280.

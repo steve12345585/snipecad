@@ -411,7 +411,7 @@ fn dimension_values(dxf: &str) -> (f64, f64, f64) {
 
 /// A dimension saved as it was read keeps the text midpoint and measurement its file gave it,
 /// as its block (written as read) still draws the text there with that value; the program that
-/// made the file placed them, and CADCraft's own placement would move them on every save.
+/// made the file placed them, and SnipeCAD's own placement would move them on every save.
 #[test]
 fn an_unchanged_dimension_keeps_its_stored_text_midpoint_and_measurement() {
     let mut d = Drawing::new_metric();

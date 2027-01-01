@@ -66,7 +66,7 @@ fn convert_long_about() -> &'static str {
     })
 }
 
-/// snipecad-cli: headless CADCraft
+/// snipecad-cli: headless SnipeCAD
 #[derive(Parser)]
 #[command(name = "snipecad-cli", version = snipecad_engine::build_version(), propagate_version = true, arg_required_else_help = true)]
 pub(crate) struct Cli {
@@ -334,21 +334,21 @@ pub(crate) struct CommandsArgs {
     pub(crate) compact: bool,
 }
 
-/// Run the MCP server on stdio: the open CADCraft window while ArtCraft Launcher › Settings › AI
+/// Run the MCP server on stdio: the open SnipeCAD window while Snipe Hub › Settings › AI
 /// agents lets agents use it, otherwise a headless drawing session
 #[derive(Args)]
 pub(crate) struct McpArgs {
-    /// Deprecated: plain `mcp` finds the open window by itself while the ArtCraft Launcher lets
-    /// agents use CADCraft. Bridges to the app's --control port (e.g. 127.0.0.1:7979); goes in a
+    /// Deprecated: plain `mcp` finds the open window by itself while the Snipe Hub lets
+    /// agents use SnipeCAD. Bridges to the app's --control port (e.g. 127.0.0.1:7979); goes in a
     /// later release
     #[arg(long, value_name = "HOST:PORT", value_parser = connect_addr)]
     pub(crate) connect: Option<String>,
-    /// Never the open window: a headless drawing session, also while the ArtCraft Launcher lets
-    /// agents use CADCraft
+    /// Never the open window: a headless drawing session, also while the Snipe Hub lets
+    /// agents use SnipeCAD
     #[arg(long, conflicts_with = "connect")]
     pub(crate) headless: bool,
-    /// While agents may use CADCraft but it is closed: `launch` (open it and wait), `headless`
-    /// (work without a window) or `error`. Default: Options › AI Agents › When CADCraft is closed
+    /// While agents may use SnipeCAD but it is closed: `launch` (open it and wait), `headless`
+    /// (work without a window) or `error`. Default: Options › AI Agents › When SnipeCAD is closed
     #[arg(long, value_name = "CHOICE", value_parser = when_closed, conflicts_with_all = ["connect", "headless"])]
     pub(crate) when_closed: Option<WhenAppClosed>,
     /// Reach the app at the first call instead of at startup, so the server can start before the
@@ -686,7 +686,7 @@ fn out_is_input(cli: &Cli) -> Option<UsageError> {
 pub(crate) enum McpTarget {
     /// An in-process drawing session (`--headless`), optionally confined to the folders given.
     Headless { read_roots: Vec<String>, write_roots: Vec<String> },
-    /// Plain `mcp`: the open window while the ArtCraft Launcher's switch lets agents use CADCraft,
+    /// Plain `mcp`: the open window while the Snipe Hub's switch lets agents use SnipeCAD,
     /// otherwise a headless session with the folders given (`snipecad_mcp::Live`); headless
     /// without the suite's `AI-MCP` flag, as before.
     Live { read_roots: Vec<String>, write_roots: Vec<String>, when_closed: Option<WhenAppClosed> },

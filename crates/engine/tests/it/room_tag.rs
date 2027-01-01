@@ -1970,7 +1970,7 @@ fn plot_inside_lisp_uses_current_area() {
     let temp = TempDir::new("roomtag-plot");
     let (mut s, o, _) = tagged();
     let path = temp.path_str("room.pdf").replace('\\', "/");
-    let lisp = format!(r#"(progn (entdel (handent "{}")) (command "_.-PLOT" "_No" "" "" "CADCraft PDF" "{}" "_No" "_Yes"))"#, o.hex(), path);
+    let lisp = format!(r#"(progn (entdel (handent "{}")) (command "_.-PLOT" "_No" "" "" "SnipeCAD PDF" "{}" "_No" "_Yes"))"#, o.hex(), path);
     s.cmdline(&lisp).unwrap();
     assert_eq!(std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{e}: {:?}", s.log)), UNKNOWN);
 }

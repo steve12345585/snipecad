@@ -1,6 +1,6 @@
-# CADCraft Traditional Chinese (zh-TW) interface catalog — original translations.
+# SnipeCAD Traditional Chinese (zh-TW) interface catalog — original translations.
 # License: MIT OR Apache-2.0 (the repository LICENSE-MIT and LICENSE-APACHE).
-# Written from CADCraft's English strings; no proprietary translations were copied.
+# Written from SnipeCAD's English strings; no proprietary translations were copied.
 # UTF-8: context<TAB>English source<TAB>Chinese translation.
 # Empty context = ordinary label; @plural = one|other forms with {n}.
 # Command IDs, typed keywords, technology/product names and user data stay unchanged.
@@ -47,14 +47,14 @@
 	A dimension style with this name already exists.	已存在同名的標註樣式。
 	A drawing opened from a file keeps that file's format.	從檔案開啟的圖面會保留該檔案的格式。
 	A segment is too small for the tile capture precision.	線段太小，低於圖磚擷取精度。
-	A shortcut you give wins over CADCraft's own. Changes apply at once and are kept for next time.	您設定的快速鍵優先於 CADCraft 內建的快速鍵。變更會立即生效，並保留至下次使用。
+	A shortcut you give wins over SnipeCAD's own. Changes apply at once and are kept for next time.	您設定的快速鍵優先於 SnipeCAD 內建的快速鍵。變更會立即生效，並保留至下次使用。
 	A text style with this name already exists.	已有同名的文字樣式。
 	A variable name starts with a letter and has only letters, digits and _	變數名稱須以字母開頭，且僅能包含字母、數字與 _
 	ACIS File...	ACIS 檔案...
-	AI apps reach the open CADCraft window once ArtCraft Launcher › Settings › AI agents is available on this computer. Until then they work with CADCraft without a window.	AI 應用程式可在 ArtCraft Launcher ›「設定」›「AI 代理程式」於此電腦上提供後，存取開啟的 CADCraft 視窗。在此之前，它們可在沒有視窗的情況下使用 CADCraft。
+	AI apps reach the open SnipeCAD window once Snipe Hub › Settings › AI agents is available on this computer. Until then they work with SnipeCAD without a window.	AI 應用程式可在 Snipe Hub ›「設定」›「AI 代理程式」於此電腦上提供後，存取開啟的 SnipeCAD 視窗。在此之前，它們可在沒有視窗的情況下使用 SnipeCAD。
 	AI apps work with the desktop app; the web version has no connection for them.	AI 應用程式可搭配桌面版應用程式使用；網頁版沒有供它們使用的連線。
 	About	關於
-	About CADCraft	關於 CADCraft
+	About SnipeCAD	關於 SnipeCAD
 	Above	上方
 	Above text	文字上方
 	Absolute	絕對
@@ -77,7 +77,7 @@
 	Alias	別名
 	Alias file: {file}	別名檔案：{file}
 	Alias files (PGP)	別名檔案 (PGP)
-	Aliases are saved in your CADCraft profile and survive restarts.	別名會儲存在您的 CADCraft 設定檔中，重新啟動後仍會保留。
+	Aliases are saved in your SnipeCAD profile and survive restarts.	別名會儲存在您的 SnipeCAD 設定檔中，重新啟動後仍會保留。
 	Align	對齊
 	Align Multileaders	對齊多重引線
 	Align Text	對齊文字
@@ -164,7 +164,7 @@
 	Axis, End	軸、端點
 	B	B
 	Back	後置
-	Back to CADCraft's shortcut	回到 CADCraft 的快速鍵
+	Back to SnipeCAD's shortcut	回到 SnipeCAD 的快速鍵
 	Backup copies are off, so the current file will be replaced.	已關閉備份副本，因此目前檔案將被取代。
 	Backup copy	備份副本
 	Backwards	向後
@@ -226,10 +226,10 @@
 	ByBlock	依圖塊
 	ByColor	依顏色
 	ByLayer	依圖層
-	CADCraft	CADCraft
-	CADCraft Help	CADCraft 說明
-	CADCraft is up to date.	CADCraft 已是最新版本。
-	CADCraft keeps these preferences, object snap modes and drafting toggles for your user account and restores them when it starts.	CADCraft 會為您的使用者帳號保留這些偏好設定、物件鎖點模式與製圖開關，並在啟動時還原。
+	SnipeCAD	SnipeCAD
+	SnipeCAD Help	SnipeCAD 說明
+	SnipeCAD is up to date.	SnipeCAD 已是最新版本。
+	SnipeCAD keeps these preferences, object snap modes and drafting toggles for your user account and restores them when it starts.	SnipeCAD 會為您的使用者帳號保留這些偏好設定、物件鎖點模式與製圖開關，並在啟動時還原。
 	Calculate rectangle dimensions based on	依下列項目計算矩形尺寸
 	Calibrate	校正
 	Calibrate 3D Mouse	校正 3D 滑鼠
@@ -263,7 +263,7 @@
 	Changed: {n}	已變更：{n}
 	Changes apply at once and are kept for next time.	變更立即生效，並保留至下次使用。
 	Check for Updates…	檢查更新…
-	Check for updates when CADCraft starts	CADCraft 啟動時檢查更新
+	Check for updates when SnipeCAD starts	SnipeCAD 啟動時檢查更新
 	Check the pattern name, spacing and dash values.	請檢查樣式名稱、間距與虛線值。
 	Choose mode for selected object conversion	選擇所選物件的轉換模式
 	Choose the command the alias starts.	選擇此別名要執行的指令。
@@ -939,7 +939,7 @@
 	Hide All	全部隱藏
 	Hide All Constraint Bars	隱藏所有約束列
 	Hide All Dynamic Dimensions	隱藏所有動態標註
-	Hide CADCraft	隱藏 CADCraft
+	Hide SnipeCAD	隱藏 SnipeCAD
 	Hide Layer List	隱藏圖層清單
 	Hide Objects	隱藏物件
 	Hide Others	隱藏其他項目
@@ -1027,7 +1027,7 @@
 	Jogged	折彎
 	Jogged Linear	折彎線性標註
 	Join	接合
-	Join the ArtCraft Discord…	加入 ArtCraft Discord…
+	Join the Snipe Discord…	加入 Snipe Discord…
 	Join us on Discord	加入我們的 Discord
 	Justification	對正
 	Justify	對齊
@@ -1271,7 +1271,7 @@
 	Not a number or distance: {text}	不是數字或距離：{text}
 	Not available	無法使用
 	Not available yet	尚未提供
-	Not available yet: CADCraft doesn't keep this setting.	尚未提供：CADCraft 不保留此設定。
+	Not available yet: SnipeCAD doesn't keep this setting.	尚未提供：SnipeCAD 不保留此設定。
 	Not loaded	未載入
 	Not stacked	不堆疊
 	Nothing found	未找到
@@ -1304,7 +1304,7 @@
 	Offset	偏移
 	On	開啟
 	On/Off	開啟／關閉
-	One of the Crafting Apps by the ArtCraft team and community.	由 ArtCraft 團隊與社群打造的 Crafting Apps 系列之一。
+	One of the Crafting Apps by the Snipe team and community.	由 Snipe 團隊與社群打造的 Crafting Apps 系列之一。
 	Only in this drawing: {n}	僅在此圖面中：{n}
 	Only in {name}: {n}	僅在 {name} 中：{n}
 	Only the first {n} are shown.	僅顯示前 {n} 個。
@@ -1476,7 +1476,7 @@
 	Quick Select...	快速選取...
 	QuickCalc	快速計算
 	QuickCalc Pick	快速計算取值
-	Quit CADCraft	結束 CADCraft
+	Quit SnipeCAD	結束 SnipeCAD
 	Radians	弧度
 	Radius	半徑
 	Raster Image	點陣影像
@@ -1796,7 +1796,7 @@
 	Show Layer List	顯示圖層清單
 	Show Quick Properties for selected objects	顯示選取物件的快速性質
 	Show System Cursor	顯示系統游標
-	Show a basic title bar for the window buttons above CADCraft's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	在 CADCraft 自己的標題列上方顯示帶有視窗按鈕的基本標題列。GNOME 不會為應用程式繪製標題列，因此這個標題列不會跟隨其佈景主題。
+	Show a basic title bar for the window buttons above SnipeCAD's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	在 SnipeCAD 自己的標題列上方顯示帶有視窗按鈕的基本標題列。GNOME 不會為應用程式繪製標題列，因此這個標題列不會跟隨其佈景主題。
 	Show and hide the tools of this category	顯示或隱藏此類別的工具
 	Show command prompting near the crosshairs	在十字游標附近顯示指令提示
 	Show grips	顯示掣點
@@ -2196,7 +2196,7 @@
 	Turn On Layer	開啟圖層
 	Turn Quick Properties off (QPMODE)	關閉快速性質（QPMODE）
 	Turn on time-sensitive right-click	開啟感應式右鍵
-	Turned off, CADCraft never offers an update on its own; Help ▸ Check for Updates… still looks.	已關閉，CADCraft 不會主動提供更新；「說明 ▸ 檢查更新…」仍會檢查。
+	Turned off, SnipeCAD never offers an update on its own; Help ▸ Check for Updates… still looks.	已關閉，SnipeCAD 不會主動提供更新；「說明 ▸ 檢查更新…」仍會檢查。
 	Turned off, a right-click while a command runs always opens the shortcut menu.	關閉時，在指令執行中按右鍵一律開啟快顯功能表。
 	Turned off, a right-click while a command runs does what Right-Click Customization sets for Command mode.	已關閉，指令執行期間按右鍵，將依「右鍵自訂」對指令模式的設定動作。
 	Type	類型

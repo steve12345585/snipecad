@@ -115,7 +115,7 @@ pub fn set_noted_io(h: NotedIo) {
     let _ = NOTED_IO.set(h);
 }
 
-/// Drawing files refer to shape files even when no entity uses a loaded linetype. CADCraft
+/// Drawing files refer to shape files even when no entity uses a loaded linetype. SnipeCAD
 /// embeds this shape in its executable, not in the drawing; other CAD programs need the file.
 /// Do not create or overwrite a separate file implicitly during save.
 fn drawing_support_note(d: &Drawing, name: &str) -> Option<String> {
@@ -129,7 +129,7 @@ fn drawing_support_note(d: &Drawing, name: &str) -> Option<String> {
                     })
             })
         });
-    referenced.then(|| format!("This drawing references {file}. Drawing files do not embed it. When sharing with another CAD program, provide the exact SHX file from CADCraft's source tree (crates/fonts/src/shx/)."))
+    referenced.then(|| format!("This drawing references {file}. Drawing files do not embed it. When sharing with another CAD program, provide the exact SHX file from SnipeCAD's source tree (crates/fonts/src/shx/)."))
 }
 
 /// `d` written as `name` with the image's notes ([`NotedIo::write`]) and the `options` of an
@@ -632,7 +632,7 @@ fn read_file_in(path: &std::path::Path, given: Option<&ReadControl>) -> std::res
             let shown = path.display();
             // The session keeps paths as text; a name that isn't Unicode could never be saved back to.
             let Some(text_path) = path.to_str() else {
-                return Err(bad("open", format!("{shown}: the file name is not valid Unicode, so CADCraft can't save back to it")));
+                return Err(bad("open", format!("{shown}: the file name is not valid Unicode, so SnipeCAD can't save back to it")));
             };
             crate::file_access::check_read(text_path).map_err(|e| bad("open", e))?;
             let cancelled = || bad("open", format!("{shown}: {OPEN_CANCELLED}"));
@@ -1447,14 +1447,14 @@ fn run_bytes(s: &mut Session, p: &Value) -> Result<Value> {
 /// store section, which is written back with the drawing (`Foreign::data_store`).
 const MODELER_TYPES: [&str; 3] = ["3DSOLID", "REGION", "BODY"];
 
-/// Entity types CADCraft doesn't model that the DWG bridge writes all the same: acadrust reads
+/// Entity types SnipeCAD doesn't model that the DWG bridge writes all the same: acadrust reads
 /// them from our DXF into entities of its own and writes them to DWG of every version we save,
 /// an OLE object with its frame and its embedded object's bytes unchanged, and Express Tools
 /// arc-aligned text (its proxy graphics are not kept, storytold/acadrust#33). Matched exactly:
 /// the bridge gets the type as stored, and acadrust knows only this spelling of it.
 const DWG_WRITES: [&str; 2] = ["OLE2FRAME", "ARCALIGNEDTEXT"];
 
-/// Entities a DWG file saved as `version` doesn't keep: those of object types CADCraft doesn't model
+/// Entities a DWG file saved as `version` doesn't keep: those of object types SnipeCAD doesn't model
 /// (3DSOLID, MULTILEADER… read from other programs' files and kept in the drawing, but
 /// not written), counted by DXF type across model space, layouts and block definitions. From 2013 on, a 3D solid, region or body the data
 /// store has a record for keeps its geometry and is not counted; neither are [`DWG_WRITES`], nor

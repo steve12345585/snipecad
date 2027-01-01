@@ -16,7 +16,7 @@ const STABLE_PACKAGE_ID: &str = "com.snipebrowser.snipecad";
 /// The app id of the nightly bundle (`packaging/linux/flatpak-bundle.sh`).
 const NIGHTLY_PACKAGE_ID: &str = "com.snipebrowser.snipecad.nightly";
 
-const STABLE_DIR_NAMES: &[&str] = &["SnipeCAD", "snipecad", "CADCraft", "snipecad"];
+const STABLE_DIR_NAMES: &[&str] = &["SnipeCAD", "snipecad", "CADCraft", "cadcraft"];
 const FORBIDDEN_ENV_VARS: &[&str] = &["SNIPECAD_CONFIG_DIR", "SNIPECAD_CONFIG_DIR"];
 const PORTABLE_MARKERS: &[&str] = &[PORTABLE_MARKER];
 const FOLDER_ONLY_ENTRIES: &[&str] = &["autosave", "logs", "support", "single-instance", "plotters", "crash-reports"];

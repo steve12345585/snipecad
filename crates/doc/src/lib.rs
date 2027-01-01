@@ -1,4 +1,4 @@
-//! The CADCraft drawing database.
+//! The SnipeCAD drawing database.
 //!
 //! A [`Drawing`] holds the header variables, symbol tables (layers, linetypes, styles), block
 //! definitions, model space and paper-space layouts. Entity collections are copy-on-write
@@ -101,7 +101,7 @@ impl PartialEq for HandleFloor {
     }
 }
 
-/// File data CADCraft doesn't model, kept for saving (#528).
+/// File data SnipeCAD doesn't model, kept for saving (#528).
 pub mod dynblock;
 pub mod foreign;
 /// The cancel flag and progress a host shares with a file read on another thread (#3830).
@@ -153,7 +153,7 @@ impl Space {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Drawing {
     pub header: Header,
-    /// File data CADCraft does not model, written back on save.
+    /// File data SnipeCAD does not model, written back on save.
     pub foreign: std::sync::Arc<foreign::Foreign>,
     /// Layers in table order; [`Drawing::layer`] looks them up by name.
     pub layers: NamedList<Layer>,
@@ -234,7 +234,7 @@ pub struct Drawing {
     /// file), counted by the section they came from. Never written to a file.
     pub skipped_records: BTreeMap<String, usize>,
     /// A save option, set on the copy SAVEAS `portableFonts` writes: the file gets Windows fonts
-    /// for the Linux fonts of text styles, and each style keeps its own in CADCraft xdata, so the
+    /// for the Linux fonts of text styles, and each style keeps its own in SnipeCAD xdata, so the
     /// drawing reopens with it. Never set on an open drawing.
     pub portable_fonts: bool,
     /// The pixels of the raster images that are loaded (IMAGE). Never written to a file.
@@ -361,9 +361,9 @@ impl Drawing {
     /// The handle [`Drawing::new_handle`] gives out next (AutoCAD's `HANDSEED`), without taking it:
     /// the first one nothing holds, at or above the seed and the floor ([`Drawing::handle_floor`]);
     /// for a copy still in a pass before a wrap, at or above the latest pass's seed instead. It skips
-    /// - the handles the drawing's file gave the objects CADCraft writes itself
+    /// - the handles the drawing's file gave the objects SnipeCAD writes itself
     ///   ([`foreign::Foreign::handles`]): AutoLISP names those objects by them, and a file
-    ///   CADCraft wrote numbers them above its `$HANDSEED` (#495);
+    ///   SnipeCAD wrote numbers them above its `$HANDSEED` (#495);
     /// - handles an object or a file record being read holds in the reserved band above
     ///   [`HANDLE_LIMIT`]. A hostile or damaged file may name a `$HANDSEED` there, and a file
     ///   object may hold that same handle; the seed does not follow a file's handles in the band,

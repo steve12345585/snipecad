@@ -127,13 +127,13 @@ fn a_layout_on_an_svg_device_says_that_its_scale_does_not_apply() {
         harness(app).query_by_label_contains("SVG draws the sheet at 1:1").is_some()
     };
     for dialog in ["pagesetup", "plot"] {
-        assert!(said(dialog, "CADCraft SVG", false, 0.5, None), "{dialog}: scale");
-        assert!(said(dialog, "CADCraft SVG", true, 1.0, None), "{dialog}: fit");
-        assert!(!said(dialog, "CADCraft SVG", false, 1.0, None), "{dialog}: 1:1");
-        assert!(!said(dialog, "CADCraft PDF", false, 0.5, None), "{dialog}: PDF");
-        assert!(!said(dialog, "CADCraft SVG", true, 1.0, Some([1.0, 1.0, 5.0, 5.0])), "{dialog}: fitted window");
+        assert!(said(dialog, "SnipeCAD SVG", false, 0.5, None), "{dialog}: scale");
+        assert!(said(dialog, "SnipeCAD SVG", true, 1.0, None), "{dialog}: fit");
+        assert!(!said(dialog, "SnipeCAD SVG", false, 1.0, None), "{dialog}: 1:1");
+        assert!(!said(dialog, "SnipeCAD PDF", false, 0.5, None), "{dialog}: PDF");
+        assert!(!said(dialog, "SnipeCAD SVG", true, 1.0, Some([1.0, 1.0, 5.0, 5.0])), "{dialog}: fitted window");
     }
     // With the fit off, a page setup keeps its window and scale; the Plot dialog plots the sheet.
-    assert!(!said("pagesetup", "CADCraft SVG", false, 0.5, Some([1.0, 1.0, 5.0, 5.0])));
-    assert!(said("plot", "CADCraft SVG", false, 0.5, Some([1.0, 1.0, 5.0, 5.0])));
+    assert!(!said("pagesetup", "SnipeCAD SVG", false, 0.5, Some([1.0, 1.0, 5.0, 5.0])));
+    assert!(said("plot", "SnipeCAD SVG", false, 0.5, Some([1.0, 1.0, 5.0, 5.0])));
 }

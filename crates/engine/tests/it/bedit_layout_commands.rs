@@ -95,7 +95,7 @@ fn bedit_block_definition_refuses_layout_changing_commands() {
     }
 
     // -plot page setup saving on a layout is refused at Ask::Save, while answering No still finishes cleanly.
-    s.script("-PLOT Y\nLayout1\nCADCraft PDF\nA3\nM L N L 1=1 0,0 Y\n.\nY N N N\ntest.pdf\n").unwrap();
+    s.script("-PLOT Y\nLayout1\nSnipeCAD PDF\nA3\nM L N L 1=1 0,0 Y\n.\nY N N N\ntest.pdf\n").unwrap();
     assert!(s.current_prompt().is_some_and(|p| p.message.contains("Save these changes")), "{:?}", s.current_prompt());
     s.log.clear();
     s.cmdline("Y").unwrap();
@@ -150,7 +150,7 @@ fn bedit_current_drawing_keeps_layout_commands_working() {
     s.execute("pagesetup", &json!({ "layout": "Layout1", "paper": "A3" })).unwrap();
     s.execute("vports.2", &json!({ "layout": "Layout1" })).unwrap();
     // Interactive -pagesetup and -plot saving also work in BEDIT <Current Drawing>.
-    s.script("-PLOT Y\nLayout1\nCADCraft PDF\nA4\nM P N L 1=1 0,0 Y\n.\nY N N N\ntest.pdf\nY\nN\n").unwrap();
+    s.script("-PLOT Y\nLayout1\nSnipeCAD PDF\nA4\nM P N L 1=1 0,0 Y\n.\nY N N N\ntest.pdf\nY\nN\n").unwrap();
     assert!(s.current_prompt().is_none());
 
     s.execute("bclose", &json!({ "save": true })).unwrap();

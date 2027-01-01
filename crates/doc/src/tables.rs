@@ -123,7 +123,7 @@ pub struct TextStyle {
     /// 0 = not fixed.
     pub height: f64,
     /// The height last used with the style (group 42), which AutoCAD offers for the next text; kept for
-    /// saving, CADCraft does not use it.
+    /// saving, SnipeCAD does not use it.
     pub last_height: f64,
     pub width_factor: f64,
     pub oblique: f64,
@@ -137,7 +137,7 @@ impl Default for TextStyle {
     fn default() -> Self {
         TextStyle {
             name: "Standard".into(),
-            font: "CADCraft Stroke".into(),
+            font: "SnipeCAD Stroke".into(),
             big_font: String::new(),
             height: 0.0,
             last_height: 0.2,
@@ -866,23 +866,23 @@ pub struct PageSetup {
     /// Saving writes them back while they still describe `width_mm`, `height_mm` and
     /// `landscape`, so each program's convention for media defined wider than tall survives a
     /// round trip: AutoCAD stores a portrait size and a quarter turn, ZWCAD the media's own size
-    /// and no turn (#1463). `None` for page setups made in CADCraft.
+    /// and no turn (#1463). `None` for page setups made in SnipeCAD.
     #[serde(skip)]
     pub file_paper: Option<(f64, f64, i64)>,
     /// The paper image origin (DXF groups 148/149, in plot paper units) as the file had it, so a
-    /// save keeps where the sheet sits; `None` for a page CADCraft made, written as 0,0 (#2109).
+    /// save keeps where the sheet sits; `None` for a page SnipeCAD made, written as 0,0 (#2109).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub image_origin: Option<Vec2>,
     /// The plot layout flags (DXF group 70 of AcDbPlotSettings) as the file had them. Saving keeps
-    /// the bits CADCraft doesn't model (plot paper space last, plot with plot styles, standard
+    /// the bits SnipeCAD doesn't model (plot paper space last, plot with plot styles, standard
     /// scale and the rest) as read instead of forcing its defaults (#3227); `None` for page setups
-    /// made in CADCraft.
+    /// made in SnipeCAD.
     #[serde(skip)]
     pub file_plot_flags: Option<i64>,
     /// The standard scale the file chose (DXF group 75, such as 25 for 1:50) and the plot scale it
     /// was read with. While the scale is unchanged, saving keeps that choice and the standard scale
     /// flag instead of writing the scale as a custom one; `None` for a custom scale, scaled to
-    /// fit, or a page setup made in CADCraft.
+    /// fit, or a page setup made in SnipeCAD.
     #[serde(skip)]
     pub file_standard_scale: Option<(i64, f64)>,
 }
@@ -929,7 +929,7 @@ pub struct NamedPageSetup {
     pub model: bool,
     pub page: PageSetup,
     /// The PLOTSETTINGS object it was read from, with the name and kind it had there; `None` for
-    /// a setup made in CADCraft. Saving writes that object back as read while the setup is
+    /// a setup made in SnipeCAD. Saving writes that object back as read while the setup is
     /// unchanged, and keeps its xdata, extension dictionary and reactors when it changes. It
     /// names an object of this drawing's file: clear it on a setup copied from another drawing.
     #[serde(skip)]
@@ -948,7 +948,7 @@ pub struct FileNamedPageSetup {
     pub model: bool,
     /// The page it was read with. A save compares the setup's page with this one, and writes a
     /// changed page over this one's baselines (its kept groups, plot flags, paper convention and
-    /// standard scale, the last two while they still describe the page), so what CADCraft doesn't
+    /// standard scale, the last two while they still describe the page), so what SnipeCAD doesn't
     /// model stays its own, whatever page the setup was given since.
     pub page: PageSetup,
 }
@@ -1001,17 +1001,17 @@ pub struct Layout {
     #[serde(skip)]
     pub ucs_previous: Vec<Ucs>,
     /// The layout's limits (LAYOUT groups 10/11, lower left and upper right) as the file had
-    /// them; `None` for a layout CADCraft made, written as 0,0 to 12,9 (#2109).
+    /// them; `None` for a layout SnipeCAD made, written as 0,0 to 12,9 (#2109).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limits: Option<(Vec2, Vec2)>,
     /// The layout's own flags (LAYOUT group 70 after the AcDbLayout marker; DXF Reference: 1 is
     /// its PSLTSCALE and 2 its LIMCHECK, each the value while the layout is current) as the file
-    /// had them; `None` for a layout CADCraft made, saved with the drawing's PSLTSCALE.
+    /// had them; `None` for a layout SnipeCAD made, saved with the drawing's PSLTSCALE.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flags: Option<i64>,
     /// The layout's block record name as the file had it (`*Paper_Space` for the active
     /// layout, numbered `*PAPER_SPACE229` style for the others); `None` for a layout
-    /// CADCraft made, written under its layout-order name instead.
+    /// SnipeCAD made, written under its layout-order name instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub block_name: Option<String>,
 }
@@ -1200,7 +1200,7 @@ pub struct LayerState {
     pub name: String,
     pub layers: Vec<Layer>,
     /// The properties restoring sets ([`LayerState::ON`] …): AutoCAD's mask (group 91 of the
-    /// state's XRECORD). Bits CADCraft doesn't use are kept as read.
+    /// state's XRECORD). Bits SnipeCAD doesn't use are kept as read.
     pub mask: u32,
     /// The layer restoring makes current; empty, or a layer the drawing doesn't have, leaves the
     /// current layer as it is (AutoCAD 2024, measured).

@@ -215,7 +215,7 @@ fn tcase_changes_every_text_a_drawing_shows() {
     let t = text(&mut s, [0.0, 0.0], "%%uwall%%u");
     let m = handle(&s.execute("mtext", &json!({"at": [0, 9], "text": r"{\H2x;hall}\Proom", "height": 2})).unwrap());
     let at = door(&mut s, "D", &[("NO", ""), ("MAKER", ""), ("CODE", "invisible")], json!({"NO": "d1", "CODE": "k9"}));
-    // As a file may have it: CADCraft gives a reference no attribute for a constant one.
+    // As a file may have it: SnipeCAD gives a reference no attribute for a constant one.
     change(&mut s, &at, |k| {
         if let EntityKind::Insert(i) = k {
             i.attribs[1].constant = true

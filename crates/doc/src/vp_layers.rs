@@ -1,6 +1,6 @@
 //! AutoCAD's layer properties set for one viewport (VP Color, VP Lineweight, VP Linetype, VP
 //! Transparency). A layer's extension dictionary holds one XRECORD per property, and that record
-//! one `102 {` group per viewport: the viewport (335), then the value. CADCraft keeps these
+//! one `102 {` group per viewport: the viewport (335), then the value. SnipeCAD keeps these
 //! records unmodelled ([`crate::foreign`]) and only reads them to draw.
 
 use std::collections::BTreeMap;

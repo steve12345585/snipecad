@@ -633,7 +633,7 @@ fn take_attdef_fields(src: &mut Drawing) -> Arc<Foreign> {
 }
 
 /// The fields (texts another program keeps up to date: a date, a sheet name) of the copied objects
-/// and of their attributes, with the extended data of the attributes. CADCraft shows their text as
+/// and of their attributes, with the extended data of the attributes. SnipeCAD shows their text as
 /// it was last worked out and keeps the field for the program that made it. Returns how many links
 /// to objects that were not copied went.
 fn copy_fields(d: &mut Drawing, src: &Foreign, links: &BTreeMap<Handle, Handle>) -> usize {

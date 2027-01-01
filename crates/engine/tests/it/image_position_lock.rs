@@ -738,7 +738,7 @@ fn properties_xdata_cannot_change_a_lock_and_other_edits_are_allowed() {
     let mut s = Session::new();
     let h = add_image(&mut s, (0.0, 0.0), true);
     let placed = image_of(&s, h);
-    for app_name in [app, "snipecad_image_lock", "  CADCraft_Image_Lock  "] {
+    for app_name in [app, "snipecad_image_lock", "  SnipeCAD_Image_Lock  "] {
         let e = refused(&mut s, "properties.set", json!({ "handles": [h.hex()], "xdata": { app_name: null } }));
         assert!(e.to_ascii_uppercase().contains("IMAGEPOSITIONLOCK"), "the refusal names the lock command: {e}");
         assert!(locked(&s, h));

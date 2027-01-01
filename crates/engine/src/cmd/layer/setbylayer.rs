@@ -8,7 +8,7 @@
 //! Objects on locked layers are left alone and counted. "Include blocks" also reaches the objects
 //! inside the definitions of the selected block references (and of the blocks nested in them),
 //! which every reference to those blocks then shows; a walk that stops at the block limit reports
-//! itself as partial (`truncated`). Materials are not modelled by CADCraft, so
+//! itself as partial (`truncated`). Materials are not modelled by SnipeCAD, so
 //! `material` is refused instead of being accepted and ignored.
 
 use std::collections::HashSet;

@@ -105,7 +105,7 @@ fn write_tables(w: &mut W, plan: TableWritePlan<'_>) -> (HashMap<String, String>
         w.i(71, if s.backwards { 2 } else { 0 } | if s.upside_down { 4 } else { 0 });
         w.f(42, s.last_height);
         // The built-in font goes out as `txt`, which every reader has, and a Linux font as its
-        // Windows one with portable fonts; CADCraft's own name travels in `SNIPECAD` xdata
+        // Windows one with portable fonts; SnipeCAD's own name travels in `SNIPECAD` xdata
         // (`1000 FONT`, name) so the style reopens with it.
         let file = if s.font == snipecad_fonts_name() { "txt" } else { snipecad_fonts::windows::written_font(&s.font, d.portable_fonts) };
         w.s(3, file);
@@ -143,7 +143,7 @@ fn write_tables(w: &mut W, plan: TableWritePlan<'_>) -> (HashMap<String, String>
             *t = Tag::s(340, h.unwrap_or_else(|| fallback_style.clone()));
         }
     }
-    // VIEW: named views (DXF Reference, VIEW). A view's layer state is CADCraft xdata.
+    // VIEW: named views (DXF Reference, VIEW). A view's layer state is SnipeCAD xdata.
     let th = table_head(w, "VIEW", d.views.len());
     for v in &d.views {
         record_head(w, "VIEW", &th, "AcDbViewTableRecord");
@@ -317,7 +317,7 @@ fn write_dimstyles(w: &mut W, d: &Drawing, cx: &mut Ctx, version: Version) {
                 if matches!(*code, 69 | 70) && v.get(*field) == defaults.get(*field) {
                     continue;
                 }
-                // The jog angle also goes in radians in the xdata, which CADCraft versions that
+                // The jog angle also goes in radians in the xdata, which SnipeCAD versions that
                 // took group 50 as radians apply over the group, so they keep the angle (#4757).
                 if matches!(enc, DimVal::Angle(_)) && v.get(*field) != defaults.get(*field) {
                     newer.i(1070, i64::from(*code));
@@ -489,10 +489,10 @@ struct LayoutWriteData<'a> {
     model: bool,
 }
 
-/// The plot layout flags (AcDbPlotSettings group 70) for `page`. The bits CADCraft models come
+/// The plot layout flags (AcDbPlotSettings group 70) for `page`. The bits SnipeCAD models come
 /// from the page: 2 display plot styles, 4 centred, 128 lineweights, and 16 standard scale where
 /// the scale decides it (scaled to fit: set; a custom scale: clear). The rest are kept as the file
-/// had them (#3227); a page CADCraft made gets 512 (plot paper space last) and 32 (plot with plot
+/// had them (#3227); a page SnipeCAD made gets 512 (plot paper space last) and 32 (plot with plot
 /// styles), and 16 when its scale is standard. 1024 ("ModelType", DXF Reference, PLOTSETTINGS
 /// group 70) follows the layout: set for the Model layout, cleared for a paper-space layout even
 /// when the file had it, since it would mark that layout as model space. A standard scale the
@@ -514,8 +514,8 @@ fn plot_layout_flags(page: &PageSetup, standard: bool, file_standard: bool, mode
 
 /// A LAYOUT object's own flags (group 70 after AcDbLayout; DXF Reference, LAYOUT: 1 is the
 /// layout's PSLTSCALE and 2 its LIMCHECK, each the value while it is current): the bits the file
-/// had, else the drawing's PSLTSCALE, which CADCraft draws every layout with, and LIMCHECK off, as
-/// CADCraft has no limits check. Other bits have no meaning in the Reference and are not written.
+/// had, else the drawing's PSLTSCALE, which SnipeCAD draws every layout with, and LIMCHECK off, as
+/// SnipeCAD has no limits check. Other bits have no meaning in the Reference and are not written.
 fn layout_flags(d: &Drawing, kept: Option<i64>) -> i64 {
     const PSLTSCALE: i64 = 1;
     const LIMCHECK: i64 = 2;
@@ -701,9 +701,9 @@ fn write_layout_data(w: &mut W, d: &Drawing, ucs_names: &dxf_ext::UcsNames<'_>, 
     if let Some(h) = named.and_then(|u| w.ucss.get(&u.name.to_ascii_uppercase())).cloned() {
         w.s(345, h);
     }
-    // CADCraft xdata: the saved paper-space view (centre, height), and the layout's paper units.
+    // SnipeCAD xdata: the saved paper-space view (centre, height), and the layout's paper units.
     // Group 72 cannot carry the choice on its own: 0 means inches, but it is also what earlier
-    // CADCraft versions wrote for a layout that follows MEASUREMENT, and 1 is what a layout that
+    // SnipeCAD versions wrote for a layout that follows MEASUREMENT, and 1 is what a layout that
     // inherits a metric MEASUREMENT writes too. PSUNITS keeps the three states apart: 0 inches,
     // 1 millimetres, 2 follows MEASUREMENT (#3249).
     let view = view.filter(|(c, v)| c.x.is_finite() && c.y.is_finite() && v.is_finite());
@@ -956,7 +956,7 @@ fn write_named_objects(w: &mut W, plan: &ObjectWritePlan<'_>) {
         w.group("ACAD_REACTORS", 330, &[pstyle_dict]);
         w.s(330, pstyle_dict.clone());
     }
-    // Parametric constraints and parameters, saved layer states, plot style tables (CADCraft
+    // Parametric constraints and parameters, saved layer states, plot style tables (SnipeCAD
     // data).
     for (_, h, chunks) in xrecords {
         w.s(0, "XRECORD");
@@ -1031,11 +1031,11 @@ fn page_setup_unchanged(s: &NamedPageSetup) -> bool {
 
 /// The page a named setup is written with: its page over the baselines of the object it was
 /// read from, whatever page it was given since (such as another setup's, or a new one), so what
-/// CADCraft doesn't model stays its own. The kept groups (`file_plot_settings`) and the plot flags
+/// SnipeCAD doesn't model stays its own. The kept groups (`file_plot_settings`) and the plot flags
 /// it doesn't model (`file_plot_flags`) are always the object's own. The paper size convention
 /// (`file_paper`) and the standard scale (`file_standard_scale`) are the object's own while they
 /// still describe the page, else the page's (which the writer then uses only if they describe it).
-/// A setup made in CADCraft has no object of its own: it is written with its page as given (a copy
+/// A setup made in SnipeCAD has no object of its own: it is written with its page as given (a copy
 /// of another setup's page brings that setup's baselines).
 fn named_page(s: &NamedPageSetup) -> std::borrow::Cow<'_, PageSetup> {
     let Some(x) = &s.file else { return std::borrow::Cow::Borrowed(&s.page) };
@@ -1058,7 +1058,7 @@ fn named_page(s: &NamedPageSetup) -> std::borrow::Cow<'_, PageSetup> {
     })
 }
 
-/// The CADCraft paper-unit marker (PSUNITS xdata: 0 inches, 1 millimetres, 2 follows
+/// The SnipeCAD paper-unit marker (PSUNITS xdata: 0 inches, 1 millimetres, 2 follows
 /// MEASUREMENT) a named setup written with plot paper units `units` (group 72) needs, as the
 /// reader takes it (`dxf_read::objects::page_setup`): without a marker, 1 reads as millimetres
 /// and anything else as following MEASUREMENT. So explicit inches always need one, millimetres
@@ -1078,9 +1078,9 @@ fn written_units(groups: &[RawTag]) -> Option<i64> {
     groups.iter().find(|t| t.code == 72).and_then(|t| t.value.trim().parse().ok())
 }
 
-/// `xdata` (kept groups from a 1001 on) with CADCraft's paper-unit marker set to `marker`: any
-/// marker it had is taken out, the new one goes at the end of CADCraft's xdata (a CADCraft block
-/// is added at the end when there is none), and a CADCraft block left empty is dropped. Other
+/// `xdata` (kept groups from a 1001 on) with SnipeCAD's paper-unit marker set to `marker`: any
+/// marker it had is taken out, the new one goes at the end of SnipeCAD's xdata (a SnipeCAD block
+/// is added at the end when there is none), and a SnipeCAD block left empty is dropped. Other
 /// applications' xdata stays as it is.
 fn with_unit_marker(xdata: &[RawTag], marker: Option<i64>) -> Vec<RawTag> {
     let ours = |t: &RawTag| t.code == 1001 && t.value.trim().eq_ignore_ascii_case(dxf_ext::APP);
@@ -1121,7 +1121,7 @@ fn with_unit_marker(xdata: &[RawTag], marker: Option<i64>) -> Vec<RawTag> {
     out
 }
 
-/// The PSUNITS list of CADCraft's xdata.
+/// The PSUNITS list of SnipeCAD's xdata.
 fn unit_marker_groups(marker: i64) -> [RawTag; 4] {
     [
         RawTag { code: 1000, value: "PSUNITS".into() },
@@ -1137,8 +1137,8 @@ fn unit_marker_groups(marker: i64) -> [RawTag; 4] {
 ///
 /// The kept dictionary and objects stay, with their xdata, extension dictionaries and reactors:
 /// a changed setup gets its AcDbPlotSettings groups written again from the model (the groups
-/// CADCraft doesn't model as read), a renamed one its dictionary key and page setup name (group
-/// 1), a setup made in CADCraft a new object, and the object of a setup no longer in the drawing
+/// SnipeCAD doesn't model as read), a renamed one its dictionary key and page setup name (group
+/// 1), a setup made in SnipeCAD a new object, and the object of a setup no longer in the drawing
 /// is left out with what it owns. Entries of the dictionary that aren't its PLOTSETTINGS objects
 /// stay as they are.
 pub(crate) fn page_setups_foreign(d: &Drawing) -> Option<Foreign> {
@@ -1887,7 +1887,7 @@ pub(super) fn tags_kept_for(
     cx.block_records = user_blocks.iter().map(|(n, h, _)| (n.to_ascii_uppercase(), h.clone())).collect();
     let all_spaces: Vec<&EntityStore> = std::iter::once(&d.model).chain(d.layouts.iter().map(|l| &l.entities)).collect();
     // Annotation scale contexts (from AutoCAD 2008, the 2007 format). Not through the DWG bridge
-    // yet, which doesn't convert them (steve12345585/snipe-libs#2005): a DWG keeps CADCraft's own
+    // yet, which doesn't convert them (steve12345585/snipe-libs#2005): a DWG keeps SnipeCAD's own
     // record of the scales instead, as an older format does.
     let contexts = target >= Version::R2007 && !bridge;
     // Generated dimension names also stay clear of renamed user-block output
@@ -1949,7 +1949,7 @@ pub(super) fn tags_kept_for(
     let group_dict = w.h();
     let layout_dict = w.h();
     let table_style_dict = w.h();
-    // CADCraft data in XRECORDs of the named object dictionary: (key, handle, text chunks).
+    // SnipeCAD data in XRECORDs of the named object dictionary: (key, handle, text chunks).
     let mut xrecords: Vec<(String, String, Vec<String>)> = Vec::new();
     // The drawing's own next handle: table records and objects are numbered above it, so
     // reading it back (instead of $HANDSEED) keeps their handles across saves (#495).
@@ -1967,7 +1967,7 @@ pub(super) fn tags_kept_for(
     if let Some(chunks) = dxf_ext::constraint_chunks(&d.constraints, &d.parametric) {
         xrecords.push((dxf_ext::CONSTRAINTS_KEY.into(), w.h(), chunks));
     }
-    // Saved layer states: AutoCAD's dictionary holds those it can, CADCraft's record the others.
+    // Saved layer states: AutoCAD's dictionary holds those it can, SnipeCAD's record the others.
     cx.layer_states = crate::dxf_layer_states::Plan::new(&d.layer_states, || w.h());
     if let Some(chunks) = dxf_ext::layer_state_chunks(&crate::dxf_layer_states::own(&d.layer_states)) {
         xrecords.push((dxf_ext::LAYER_STATES_KEY.into(), w.h(), chunks));

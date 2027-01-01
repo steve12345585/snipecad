@@ -135,7 +135,7 @@ fn export_to_pdf_offers_the_plot_settings_then_asks_for_the_file() {
 #[test]
 fn a_layouts_own_device_neither_prints_nor_changes_the_export() {
     let _alone = alone();
-    for (device, paper) in [("Office", "A4"), ("Office", A3), ("CADCraft PNG", "A4")] {
+    for (device, paper) in [("Office", "A4"), ("Office", A3), ("SnipeCAD PNG", "A4")] {
         let mut s = session();
         s.execute("plottermanager", &json!({})).unwrap();
         s.execute("pagesetup", &json!({ "layout": "Layout1", "device": device, "paper": paper })).unwrap();

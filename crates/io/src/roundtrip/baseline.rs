@@ -188,21 +188,21 @@ impl Baseline {
 /// A panic is never accepted, whatever the baseline says.
 fn crashes(f: &FileReport, v: &mut Verdict) {
     if is_crash(&f.open_error) {
-        v.regressions.push(format!("{}: CADCraft panicked opening it", f.path));
+        v.regressions.push(format!("{}: SnipeCAD panicked opening it", f.path));
     }
     // Notes, not errors: the harness's own, from steps that do not stop a run (counting what was read,
     // comparing it), and the DWG library's for one record whose conversion panicked.
     for n in f.open_notes.iter().filter(|n| is_crash_note(n)) {
-        v.regressions.push(format!("{}: CADCraft panicked ({n})", f.path));
+        v.regressions.push(format!("{}: SnipeCAD panicked ({n})", f.path));
     }
     for r in &f.routes {
         if is_crash(&r.save_error) || is_crash(&r.reopen_error) {
-            v.regressions.push(format!("{} ({}): CADCraft panicked", f.path, r.route));
+            v.regressions.push(format!("{} ({}): SnipeCAD panicked", f.path, r.route));
         }
         // A note on a kept file that could not be written is the harness's, and its path may
         // carry panic text: only the reader's notes on a reopen are looked at.
         for n in r.reopen_notes.iter().filter(|n| !n.starts_with(KEEP_FAILED_NOTE) && is_crash_note(n)) {
-            v.regressions.push(format!("{} ({}): CADCraft panicked reopening it ({n})", f.path, r.route));
+            v.regressions.push(format!("{} ({}): SnipeCAD panicked reopening it ({n})", f.path, r.route));
         }
     }
 }

@@ -954,7 +954,7 @@ fn an_xrecords_arbitrary_handles_are_saved_as_read() {
     ");
     let d = read_dxf(src.as_bytes()).expect("read");
     let first = write_dxf(&d);
-    // Saved again after reopening too: the numbers CADCraft gives its own records may move.
+    // Saved again after reopening too: the numbers SnipeCAD gives its own records may move.
     let second = write_dxf(&read_dxf(first.as_bytes()).expect("reopen"));
     let dwg = snipecad_io::write(&d, "x.dwg").expect("save DWG");
     let through_dwg = write_dxf(&snipecad_io::read(&dwg, "x.dwg").expect("read DWG"));
@@ -1018,7 +1018,7 @@ fn an_arbitrary_handle_to_a_deleted_record_is_cleared() {
         0 ENDSEC
         0 EOF
     ");
-    // The file as CADCraft saves it: its records have the numbers the next save gives out again.
+    // The file as SnipeCAD saves it: its records have the numbers the next save gives out again.
     let saved = write_dxf(&read_dxf(src.as_bytes()).expect("read"));
     let layer = |o: &Out, code: i32| {
         let records = o.of("XRECORD");
@@ -1112,7 +1112,7 @@ fn an_arbitrary_handle_saved_as_read_names_no_record_of_the_file() {
 }
 
 /// An xdata handle saved as read is one the reopened drawing never gives out: reopening a file
-/// CADCraft wrote starts numbering at its own seed, below the records it numbered above it, so a
+/// SnipeCAD wrote starts numbering at its own seed, below the records it numbered above it, so a
 /// handle kept between the two would go to the next new object (#4177).
 #[test]
 fn an_xdata_handle_saved_as_read_is_not_given_to_a_new_object_after_reopening() {
@@ -1163,7 +1163,7 @@ fn an_xdata_handle_saved_as_read_is_not_given_to_a_new_object_after_reopening() 
     }
 }
 
-/// An entity numbered while a file CADCraft wrote is reopened (here one whose handle another
+/// An entity numbered while a file SnipeCAD wrote is reopened (here one whose handle another
 /// block's entity has, as BSAVEAS leaves them) starts at the saved seed too, so it never takes a
 /// handle the file keeps as xdata (#4177).
 #[test]

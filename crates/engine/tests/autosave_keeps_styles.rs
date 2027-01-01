@@ -186,7 +186,7 @@ fn an_autosave_after_a_save_in_an_older_version_keeps_where_the_styles_came_from
     assert_eq!((names(&file.foreign), left_out), (vec!["MyStyle"], 0));
 }
 
-/// A drawing's next handles can be those of objects kept from its file, which a file CADCraft wrote
+/// A drawing's next handles can be those of objects kept from its file, which a file SnipeCAD wrote
 /// numbers above its seed. The autosave's record takes none of them, and leaves the seed alone.
 #[test]
 fn the_autosave_record_takes_no_kept_objects_handle() {

@@ -28,7 +28,7 @@ pub(in crate::cmd) enum Kind {
     TextStyles,
     ZeroLength,
     EmptyText,
-    /// An object type CADCraft does not have: nothing to purge.
+    /// An object type SnipeCAD does not have: nothing to purge.
     Absent,
     All,
 }

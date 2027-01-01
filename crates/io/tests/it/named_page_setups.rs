@@ -123,7 +123,7 @@ fn assert_foreign_data_kept(text: &str, context: &str) {
     assert_eq!(&dict[1..4], [(102, "{ACAD_REACTORS".to_string()), (330, root_handle.to_string()), (102, "}".to_string())], "{context}: its reactor");
     assert_eq!(owner(dict), Some(root_handle), "{context}: its owner");
     let (_, a3) = records(text).into_iter().find(|(n, _)| n == "A3 for checking").unwrap();
-    // The file's xdata, as it was (CADCraft may add its own after it: a paper-unit marker).
+    // The file's xdata, as it was (SnipeCAD may add its own after it: a paper-unit marker).
     let xdata = from(&a3, 1001);
     assert_eq!(
         xdata[..3.min(xdata.len())],
@@ -171,11 +171,11 @@ fn unchanged_named_page_setups_are_saved_as_read_with_their_foreign_data() {
 fn an_edited_named_page_setup_keeps_its_foreign_data() {
     let mut d = read(source().as_bytes(), "source.dxf").unwrap();
     d.page_setups[0].page.scale = 0.02;
-    d.page_setups[0].page.device = "CADCraft PDF".into();
+    d.page_setups[0].page.device = "SnipeCAD PDF".into();
     let text = String::from_utf8(write(&d, "edited.dxf").unwrap()).unwrap();
     let saved = records(&text);
-    assert_eq!(group(&saved[0].1, 2), Some("CADCraft PDF"));
-    // Fields CADCraft does not model (6) stay as the file had them, and so does a plot offset
+    assert_eq!(group(&saved[0].1, 2), Some("SnipeCAD PDF"));
+    // Fields SnipeCAD does not model (6) stay as the file had them, and so does a plot offset
     // (46) the edit did not change.
     assert_eq!(group(&saved[0].1, 6), Some("Named view"));
     assert_eq!(group(&saved[0].1, 46), Some("1.5"));
@@ -184,7 +184,7 @@ fn an_edited_named_page_setup_keeps_its_foreign_data() {
     assert_foreign_data_kept(&text, "edited");
     let back = read(text.as_bytes(), "edited.dxf").unwrap();
     assert_eq!(back.page_setups[0].page.scale, 0.02);
-    assert_eq!(back.page_setups[0].page.device, "CADCraft PDF");
+    assert_eq!(back.page_setups[0].page.device, "SnipeCAD PDF");
     // Its paper units (millimetres, group 72 = 1) too.
     assert_eq!(back.page_setups[0].page.paper_mm, Some(true));
 }
@@ -223,7 +223,7 @@ fn a_page_setup_made_in_snipecad_joins_the_dictionary_the_file_had() {
     d.page_setups.push(NamedPageSetup {
         name: "Made here".into(),
         model: false,
-        page: PageSetup { device: "CADCraft PDF".into(), scale: 0.005, ..PageSetup::default() },
+        page: PageSetup { device: "SnipeCAD PDF".into(), scale: 0.005, ..PageSetup::default() },
         file: None,
     });
     let text = String::from_utf8(write(&d, "added.dxf").unwrap()).unwrap();
@@ -238,7 +238,7 @@ fn a_page_setup_made_in_snipecad_joins_the_dictionary_the_file_had() {
 fn a_page_setup_made_in_snipecad_is_written_with_its_own_paper_and_device() {
     let mut d = Drawing::new_metric();
     let page = PageSetup {
-        device: "CADCraft PDF".into(),
+        device: "SnipeCAD PDF".into(),
         paper: "ISO A1 (594.00 x 841.00 MM)".into(),
         width_mm: 594.0,
         height_mm: 841.0,
@@ -261,7 +261,7 @@ fn a_page_setup_made_in_snipecad_is_written_with_its_own_paper_and_device() {
     assert_eq!(saved.len(), 2);
     let g = &saved[0].1;
     assert_eq!(group(g, 1), Some("A1 1-100"));
-    assert_eq!(group(g, 2), Some("CADCraft PDF"));
+    assert_eq!(group(g, 2), Some("SnipeCAD PDF"));
     assert_eq!(group(g, 4), Some("ISO_A1_(594.00_x_841.00_MM)"));
     assert_eq!(group(g, 70).unwrap().parse::<i64>().unwrap() & 1024, 0, "a layout setup is not ModelType");
     assert_eq!(group(&saved[1].1, 70).unwrap().parse::<i64>().unwrap() & 1024, 1024, "a Model setup is ModelType");
@@ -310,7 +310,7 @@ fn a_rename_onto_an_existing_name_keeps_both_setups() {
 
 #[test]
 fn a_plotsettings_object_without_its_subclass_stays_as_read() {
-    // Listed in the dictionary, but no AcDbPlotSettings subclass: not a setup CADCraft reads.
+    // Listed in the dictionary, but no AcDbPlotSettings subclass: not a setup SnipeCAD reads.
     let odd = "0\nPLOTSETTINGS\n5\nFFF03\n330\nFFF00\n100\nAcDbOddSettings\n1\nOdd\n90\n42\n";
     let objects = format!(
         "0\nDICTIONARY\n5\nFFF00\n330\n{{root}}\n100\nAcDbDictionary\n281\n1\n3\nKept\n350\nFFF01\n3\nOdd\n350\nFFF03\n{}{odd}",
@@ -380,7 +380,7 @@ fn named_page_setups_are_not_read_without_a_named_object_dictionary() {
 
 #[test]
 fn a_page_setup_made_in_snipecad_joins_a_dictionary_with_a_default_before_its_default() {
-    // A dictionary with a default (ACDBDICTIONARYWDFLT) is not read; a setup made in CADCraft
+    // A dictionary with a default (ACDBDICTIONARYWDFLT) is not read; a setup made in SnipeCAD
     // goes in among its entries, before its AcDbDictionaryWithDefault groups.
     let objects = format!(
         "0\nACDBDICTIONARYWDFLT\n5\nFFF00\n330\n{{root}}\n100\nAcDbDictionary\n281\n1\n3\nOld\n350\nFFF01\n\
@@ -496,19 +496,19 @@ fn a_kept_plotsettings_class_is_written_once() {
 #[test]
 fn a_setup_whose_whole_page_is_replaced_keeps_its_name() {
     let mut d = read(source().as_bytes(), "source.dxf").unwrap();
-    d.page_setups[0].page = PageSetup { device: "CADCraft PDF".into(), ..PageSetup::default() };
+    d.page_setups[0].page = PageSetup { device: "SnipeCAD PDF".into(), ..PageSetup::default() };
     let text = String::from_utf8(write(&d, "page.dxf").unwrap()).unwrap();
     let saved = &records(&text)[0].1;
     assert_eq!(group(saved, 1), Some("A3 for checking"));
-    assert_eq!(group(saved, 2), Some("CADCraft PDF"));
-    // Groups CADCraft doesn't model stay as the file had them, however the page was built. The plot
+    assert_eq!(group(saved, 2), Some("SnipeCAD PDF"));
+    // Groups SnipeCAD doesn't model stay as the file had them, however the page was built. The plot
     // offset (46, 47) is modelled, so it is the new page's: none here.
     assert_eq!((group(saved, 6), group(saved, 46), group(saved, 47)), (Some("Named view"), Some("0.0"), Some("0.0")));
-    // And so do its plot flags CADCraft doesn't model (A3 has 32 and 512).
+    // And so do its plot flags SnipeCAD doesn't model (A3 has 32 and 512).
     assert_eq!(group(saved, 70).unwrap().trim().parse::<i64>().unwrap() & (32 | 512), 32 | 512);
     assert_foreign_data_kept(&text, "page replaced");
     let back = read(text.as_bytes(), "page.dxf").unwrap();
-    assert_eq!(back.page_setups[0].page.device, "CADCraft PDF");
+    assert_eq!(back.page_setups[0].page.device, "SnipeCAD PDF");
 }
 
 #[test]
@@ -629,7 +629,7 @@ fn a_setup_whose_handle_an_entity_has_is_written_as_its_own_object() {
 
 #[test]
 fn a_setup_given_another_setups_page_is_saved_with_it() {
-    // "Model draft" has values of its own: group 6, which CADCraft doesn't model, and the plot
+    // "Model draft" has values of its own: group 6, which SnipeCAD doesn't model, and the plot
     // offset (46, 47).
     let src = source();
     let at = src.find("1\nModel draft\n2\n").unwrap();
@@ -640,7 +640,7 @@ fn a_setup_given_another_setups_page_is_saved_with_it() {
     let back = read(text.as_bytes(), "copied.dxf").unwrap();
     let got: Vec<(&str, &str, &str)> = back.page_setups.iter().map(|s| (s.name.as_str(), s.page.device.as_str(), s.page.paper.as_str())).collect();
     assert_eq!(got, [("A3 for checking", "None", "ISO A4 (210.00 x 297.00 MM)"), ("Model draft", "None", "ISO A4 (210.00 x 297.00 MM)")]);
-    // Its own groups CADCraft doesn't model and its foreign data stay; the plot offset (46, 47) is
+    // Its own groups SnipeCAD doesn't model and its foreign data stay; the plot offset (46, 47) is
     // part of the page it was given.
     let saved = &records(&text)[0].1;
     assert_eq!((group(saved, 6), group(saved, 46), group(saved, 47)), (Some("Named view"), Some("3.5"), Some("4.5")));
@@ -675,7 +675,7 @@ fn a_page_copied_between_setups_keeps_every_baseline_of_its_own() {
     let text = String::from_utf8(write(&d, "baselines.dxf").unwrap()).unwrap();
     let (_, saved) = records(&text).into_iter().find(|(n, _)| n == "A3 for checking").unwrap();
     let flags: i64 = group(&saved, 70).unwrap().trim().parse().unwrap();
-    // Bits CADCraft doesn't model (32, 512) are A3's; ModelType follows the setup (a layout one).
+    // Bits SnipeCAD doesn't model (32, 512) are A3's; ModelType follows the setup (a layout one).
     assert_eq!(flags & (32 | 512 | 1024), 32 | 512, "{saved:?}");
     // A3's paper convention (portrait size, a quarter turn), standard scale and own groups; the plot
     // offset (46, 47) is part of the page it was given.
@@ -715,7 +715,7 @@ fn a_copied_page_brings_its_paper_convention_and_standard_scale_where_the_setups
 
 #[test]
 fn a_page_without_one_of_its_baselines_gets_it_back() {
-    // "Model draft" with a plot flag CADCraft doesn't model (8) besides its other baselines: a page
+    // "Model draft" with a plot flag SnipeCAD doesn't model (8) besides its other baselines: a page
     // that lost one of them (as a page built anew has none) is written as read all the same.
     let src = source_with_other_baselines();
     let at = src.find("1\nModel draft\n2\n").unwrap();
@@ -797,7 +797,7 @@ fn a_kept_group_75_the_flag_already_read_as_nothing_stays_as_read() {
     // doesn't touch its scale keeps that pair as the file had it.
     let mut d = read(standard_scale_source(Some("688"), "40", true, ("100.0", "27", "0.01")).as_bytes(), "kept.dxf").unwrap();
     assert_eq!((d.page_setups[0].page.scale, d.page_setups[0].page.file_standard_scale), (1.0, None));
-    d.page_setups[0].page.device = "CADCraft PDF".into();
+    d.page_setups[0].page.device = "SnipeCAD PDF".into();
     let text = String::from_utf8(write(&d, "kept.dxf").unwrap()).unwrap();
     let (_, saved) = records(&text).into_iter().find(|(n, _)| n == "A3 for checking").unwrap();
     assert_eq!((group(&saved, 70), group(&saved, 75)), (Some("688"), Some("40")), "{saved:?}");
@@ -805,8 +805,8 @@ fn a_kept_group_75_the_flag_already_read_as_nothing_stays_as_read() {
 
 #[test]
 fn a_setup_made_from_another_setups_page_is_a_copy_of_it() {
-    // A setup made in CADCraft has no object of its own: it is written with all of the page it
-    // was given, the groups CADCraft doesn't model and the baselines of the object read with it
+    // A setup made in SnipeCAD has no object of its own: it is written with all of the page it
+    // was given, the groups SnipeCAD doesn't model and the baselines of the object read with it
     // included (as a new page setup based on an existing one starts as a copy of it).
     let mut d = read(source_with_other_baselines().as_bytes(), "copy.dxf").unwrap();
     let page = d.page_setups[1].page.clone();
@@ -875,7 +875,7 @@ fn a_setup_keeps_its_paper_units() {
         let text = String::from_utf8(write(&d, "units.dxf").unwrap()).unwrap();
         let back = read(text.as_bytes(), "units.dxf").unwrap();
         assert_eq!((back.page_setups[0].page.paper_mm, back.page_setups[2].page.paper_mm), (u, u), "{u:?}");
-        // The file's xdata stays as it was, whatever CADCraft adds.
+        // The file's xdata stays as it was, whatever SnipeCAD adds.
         let (_, a3) = records(&text).into_iter().find(|(n, _)| n == "A3 for checking").unwrap();
         assert!(
             from(&a3, 1001).starts_with(&[(1001, "TESTAPP".to_string()), (1000, "kept text".to_string()), (1070, "7".to_string())]),
@@ -886,7 +886,7 @@ fn a_setup_keeps_its_paper_units() {
 
 #[test]
 fn an_edited_setup_replaces_a_paper_unit_marker_it_had() {
-    // A3 says millimetres twice: group 72 and a CADCraft PSUNITS marker next to other xdata.
+    // A3 says millimetres twice: group 72 and a SnipeCAD PSUNITS marker next to other xdata.
     let marker = "1001\nSNIPECAD\n1000\nOther\n1000\nPSUNITS\n1002\n{\n1070\n1\n1002\n}\n";
     let src = source().replacen("1001\nTESTAPP\n1000\nkept text\n1070\n7\n", &format!("1001\nTESTAPP\n1000\nkept text\n1070\n7\n{marker}"), 1);
     let mut d = read(src.as_bytes(), "marker.dxf").unwrap();
@@ -897,14 +897,14 @@ fn an_edited_setup_replaces_a_paper_unit_marker_it_had() {
     assert_eq!(back.page_setups[0].page.paper_mm, Some(false));
     let (_, a3) = records(&text).into_iter().find(|(n, _)| n == "A3 for checking").unwrap();
     assert_eq!(a3.iter().filter(|g| *g == &(1000, "PSUNITS".to_string())).count(), 1, "{a3:?}");
-    // In the CADCraft xdata the object had, after what it held.
+    // In the SnipeCAD xdata the object had, after what it held.
     assert_eq!(from(&a3, 1001)[3..6], [(1001, "SNIPECAD".to_string()), (1000, "Other".to_string()), (1000, "PSUNITS".to_string())], "{a3:?}");
     assert_eq!(a3.iter().filter(|g| g.0 == 1001).count(), 2, "{a3:?}");
 }
 
 #[test]
 fn an_edited_setup_keeps_millimetres_its_marker_gave() {
-    // A3 says inches in group 72 but millimetres in a CADCraft PSUNITS marker: the marker wins.
+    // A3 says inches in group 72 but millimetres in a SnipeCAD PSUNITS marker: the marker wins.
     let src = source();
     let at = src.find("1\nA3 for checking\n2\n").unwrap();
     let src = format!("{}{}", &src[..at], src[at..].replacen("72\n1\n", "72\n0\n", 1));
@@ -920,8 +920,8 @@ fn an_edited_setup_keeps_millimetres_its_marker_gave() {
 
 #[test]
 fn an_edited_setup_drops_a_paper_unit_marker_it_no_longer_needs() {
-    // A3 follows MEASUREMENT by its marker (2) over group 72 = 1, with or without other CADCraft
-    // xdata: that stays, and a CADCraft block left empty goes.
+    // A3 follows MEASUREMENT by its marker (2) over group 72 = 1, with or without other SnipeCAD
+    // xdata: that stays, and a SnipeCAD block left empty goes.
     for (other, want) in [("1000\nOther\n", vec![(1001, "SNIPECAD".to_string()), (1000, "Other".to_string())]), ("", vec![])] {
         let marker = format!("1001\nSNIPECAD\n{other}1000\nPSUNITS\n1002\n{{\n1070\n2\n1002\n}}\n");
         let src = source().replacen("1001\nTESTAPP\n1000\nkept text\n1070\n7\n", &format!("1001\nTESTAPP\n1000\nkept text\n1070\n7\n{marker}"), 1);
@@ -1004,7 +1004,7 @@ fn named_page_setups_survive_a_dwg_save() {
             d.page_setups.push(NamedPageSetup {
                 name: "Made here".into(),
                 model: false,
-                page: PageSetup { device: "CADCraft PDF".into(), scale: 0.005, ..PageSetup::default() },
+                page: PageSetup { device: "SnipeCAD PDF".into(), scale: 0.005, ..PageSetup::default() },
                 file: None,
             });
         }

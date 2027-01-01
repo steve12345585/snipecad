@@ -26,7 +26,7 @@ const COLUMN_INFO: &str = "ACAD_MTEXT_COLUMN_INFO";
 const LINKED_COLUMNS: &str = "ACAD_MTEXT_COLUMNS";
 const DEFINED_HEIGHT: &str = "ACAD_MTEXT_DEFINED_HEIGHT";
 
-/// The string in CADCraft's own xdata of an MTEXT that is a column of another
+/// The string in SnipeCAD's own xdata of an MTEXT that is a column of another
 /// ([`linked_columns`]): its width is its own, not the total width that other programs write.
 const OWN_WIDTH: &str = "COLUMN_WIDTH";
 
@@ -227,7 +227,7 @@ fn has_own_width(tags: &[Tag]) -> bool {
 
 /// Give the MTEXTs that are the second and later columns of another ([`linked_columns`]) their
 /// column's width: AutoCAD gives them the total width of all columns, and wrapped at that they
-/// would be drawn over each other. One whose width is another keeps it, and so does one CADCraft
+/// would be drawn over each other. One whose width is another keeps it, and so does one SnipeCAD
 /// wrote ([`own_width_xdata`]): there the total may be the width the user gave it.
 pub(crate) fn narrow_linked_columns(secs: &[SectionRef<'_>], d: &mut Drawing) {
     let mut widths: HashMap<Handle, (f64, f64)> = HashMap::new();
@@ -367,7 +367,7 @@ fn read_group_columns(tags: &[Tag]) -> Option<(MTextColumns, f64)> {
     let cols = tags.get(start..).unwrap_or_default();
     let first = |code: i32| cols.iter().find(|t| t.code == code).copied();
     // The first 50 is the number of heights that follow, unless the file predates the count
-    // (CADCraft up to f536bf4 wrote the n heights of group 76 alone).
+    // (SnipeCAD up to f536bf4 wrote the n heights of group 76 alone).
     let fifties = cols.iter().filter(|t| t.code == 50);
     let counted = first(76).is_some_and(|t| fifties.clone().count() as i64 - 1 == t.i64());
     let heights: Vec<f64> = fifties.skip(usize::from(counted)).take(MAX_COLUMNS).map(|t| finite(t.f64()).max(0.0)).collect();

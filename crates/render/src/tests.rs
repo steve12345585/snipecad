@@ -1856,7 +1856,7 @@ fn missing_font_falls_back_to_stroke() {
 
 #[test]
 fn backwards_and_upside_down_mirror_text() {
-    let mut d = text_doc("CADCraft Stroke", "ABC");
+    let mut d = text_doc("SnipeCAD Stroke", "ABC");
     let normal = build(&d, &Space::Model, &Options::default()).bounds;
     assert!(normal.min.x >= -1e-9 && normal.min.y >= -1e-9);
     // The text's own flags (DXF 71) mirror it, as AutoCAD's do; its style's are what new text
@@ -1965,7 +1965,7 @@ fn a_dimension_draws_the_colours_typed_in_its_text() {
     };
     // Red, the style's cyan, a true colour (green) and the layer's yellow.
     let text = "{\\C1;OO}O{\\c65280;O}{\\C256;O}";
-    for (font, plot) in [("CADCraft Stroke", false), (fixture_font(), false), (fixture_font(), true)] {
+    for (font, plot) in [("SnipeCAD Stroke", false), (fixture_font(), false), (fixture_font(), true)] {
         let (d, dm) = drawing(font, text);
         let live = drawn(d.clone(), dm.clone(), plot);
         let mut colours: Vec<Rgb> = live.0.iter().map(|(c, _)| *c).collect();
@@ -1982,7 +1982,7 @@ fn a_dimension_draws_the_colours_typed_in_its_text() {
         assert!(live == reopened, "{font}, plot {plot}: drawn as in the block");
     }
     // The part below the dimension line has colours of its own.
-    let (d, dm) = drawing("CADCraft Stroke", "{\\C1;O}\\X{\\C5;O}");
+    let (d, dm) = drawing("SnipeCAD Stroke", "{\\C1;O}\\X{\\C5;O}");
     let (text, _) = drawn(d, dm, false);
     let low = |colour: Rgb| text.iter().filter(|(c, _)| *c == colour).flat_map(|(_, p)| p).map(|p| p.y).fold(f64::INFINITY, f64::min);
     assert!(low(Rgb(0, 0, 255)) < 1.0 && low(Rgb(255, 0, 0)) > 1.0 && low(Rgb(255, 0, 0)).is_finite(), "red above the line, blue below");

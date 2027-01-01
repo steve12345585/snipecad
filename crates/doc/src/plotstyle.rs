@@ -382,7 +382,7 @@ impl PlotStyleTable {
 
     /// The table as a file in our own format: pretty-printed JSON with a format marker.
     ///
-    /// A table with exact `#RRGGBB` entries is written as version 2, so that a CADCraft that only
+    /// A table with exact `#RRGGBB` entries is written as version 2, so that a SnipeCAD that only
     /// knows version 1 refuses it instead of reading the 255 indexed styles and dropping the rest.
     pub fn to_file_text(&self) -> String {
         let version = if self.has_rgb_entries() { FILE_VERSION_RGB } else { FILE_VERSION };

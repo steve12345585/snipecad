@@ -8,7 +8,7 @@ use crate::{DashElement, Drawing, Linetype};
 
 pub mod files;
 
-/// CADCraft's original, non-text SHX shape (source and compiled file in crates/fonts/src/shx).
+/// SnipeCAD's original, non-text SHX shape (source and compiled file in crates/fonts/src/shx).
 pub const SOFT_INSULATION_SHAPE_FILE: &str = "snipecad-soft-insulation-loop.shx";
 pub const SOFT_INSULATION_SHAPE_NUMBER: u16 = 1;
 /// The seamless shape extends a short distance before and after its advance. Reserve that

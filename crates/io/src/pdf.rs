@@ -527,8 +527,8 @@ fn write_pdf(d: &Drawing, items: &[(Space, PdfOptions)], o: &PdfOptions, text_as
         let links = all_links(d, o);
         let title = if o.title.is_empty() { items.first().map(|(s, _)| sheet_name(s)).unwrap_or_default() } else { o.title.clone() };
         let metadata = Metadata {
-            creator: "CADCraft".into(),
-            producer: "CADCraft".into(),
+            creator: "SnipeCAD".into(),
+            producer: "SnipeCAD".into(),
             title: Some(title.chars().take(MAX_TEXT).collect()),
             ..Metadata::default()
         };
@@ -1671,7 +1671,7 @@ mod saved_setup_tests {
     /// falling back to the rectangle clip alone.
     #[test]
     fn an_unbuildable_window_clip_polygon_fails_the_page() {
-        let metadata = Metadata { creator: "CADCraft".into(), producer: "CADCraft".into(), ..Metadata::default() };
+        let metadata = Metadata { creator: "SnipeCAD".into(), producer: "SnipeCAD".into(), ..Metadata::default() };
         let mut writer = Writer::new(kr::SerializeSettings::default(), metadata);
         let page = SheetPage {
             media: Vec2::new(595.0, 842.0),

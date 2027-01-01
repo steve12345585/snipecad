@@ -32,7 +32,7 @@ type Upload = Result<File, String>;
 struct File {
     name: String,
     bytes: Vec<u8>,
-    /// The page embedding CADCraft sent it under this name and stores it there again on SAVE.
+    /// The page embedding SnipeCAD sent it under this name and stores it there again on SAVE.
     from_host: bool,
 }
 

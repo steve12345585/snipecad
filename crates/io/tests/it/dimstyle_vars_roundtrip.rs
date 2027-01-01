@@ -152,7 +152,7 @@ fn without_jog_xdata(text: &str) -> String {
 
 #[test]
 fn jog_angle_is_also_written_in_radians_in_xdata_from_2004() {
-    // A CADCraft that reads group 50 as radians applies the xdata over it, so it keeps the angle.
+    // A SnipeCAD that reads group 50 as radians applies the xdata over it, so it keeps the angle.
     let text = dxf_2018();
     let lines: Vec<&str> = text.lines().map(str::trim).collect();
     let at = lines.windows(4).position(|w| w == ["1001", "SNIPECAD", "1000", "DIMVARS"]).expect("DIMVARS xdata");
@@ -180,7 +180,7 @@ fn jog_angle_is_also_written_in_radians_in_xdata_from_2004() {
 
 #[test]
 fn jog_angle_saved_in_radians_in_a_group_still_reads() {
-    // CADCraft wrote group 50 in radians before #4757, and no xdata.
+    // SnipeCAD wrote group 50 in radians before #4757, and no xdata.
     let text = without_jog_xdata(&dxf_2018());
     let detail = |value: &str| {
         let old = text.replacen("\r\n 50\r\n30.0\r\n", &format!("\r\n 50\r\n{value}\r\n"), 1);
@@ -206,7 +206,7 @@ fn header_jog_angle_is_written_in_radians() {
 }
 
 /// The DXF a DWG is read through has group 50 in degrees too. The DWG is made from our 2018 DXF
-/// without the xdata, so the angle is in its DIMSTYLE object, not in CADCraft's xdata.
+/// without the xdata, so the angle is in its DIMSTYLE object, not in SnipeCAD's xdata.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn dwg_style_jog_angle_is_read() {

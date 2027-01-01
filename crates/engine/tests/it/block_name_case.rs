@@ -700,7 +700,7 @@ fn reference(block: &str) -> Entity {
     Entity::new(Handle(0), EntityKind::Insert(serde_json::from_value(json!({"block":block,"insert":[0,0,0]})).unwrap()))
 }
 
-/// A dimension CADCraft keeps as it was read, whose picture is `block`.
+/// A dimension SnipeCAD keeps as it was read, whose picture is `block`.
 fn kept_dimension(block: &str) -> Entity {
     let tag = |code, value: &str| RawTag { code, value: value.into() };
     let tags = vec![tag(100, "AcDbEntity"), tag(100, "AcDbDimension"), tag(2, block), tag(100, "AcDbArcDimension")];

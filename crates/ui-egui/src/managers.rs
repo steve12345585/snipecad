@@ -2098,14 +2098,14 @@ mod plot_dialog_tests {
     #[test]
     fn a_device_brings_its_papers_and_the_plot_names_them() {
         let mut st = state("Model");
-        apply_page_change(&mut st.page, "device", &json!("CADCraft PNG"));
-        assert_eq!(st.page.device, "CADCraft PNG");
-        let dev = snipecad_engine::cmd::plotters::find_device("CADCraft PNG").unwrap();
+        apply_page_change(&mut st.page, "device", &json!("SnipeCAD PNG"));
+        assert_eq!(st.page.device, "SnipeCAD PNG");
+        let dev = snipecad_engine::cmd::plotters::find_device("SnipeCAD PNG").unwrap();
         assert!(dev.papers.iter().any(|p| p.name == st.page.paper), "a paper of the device: {}", st.page.paper);
         assert!(st.page.margins_mm.iter().any(|m| *m > 0.0), "the paper's printable area");
         apply_page_change(&mut st.page, "plotStyleTable", &json!("monochrome.ctb"));
         let p = plot_params(&st, None);
-        assert_eq!((p["device"].as_str(), p["paper"].as_str()), (Some("CADCraft PNG"), Some(st.page.paper.as_str())));
+        assert_eq!((p["device"].as_str(), p["paper"].as_str()), (Some("SnipeCAD PNG"), Some(st.page.paper.as_str())));
         assert_eq!(p["plotStyleTable"], json!("monochrome.ctb"));
         // The preview plots the same sheet to PNG, whatever the device.
         let q = plot_params(&st, Some(150.0));
@@ -2283,17 +2283,17 @@ mod plot_dialog_tests {
     #[test]
     fn a_custom_sheet_plots_and_is_kept_by_its_size() {
         let mut st = state("Layout1");
-        apply_page_change(&mut st.page, "device", &json!("CADCraft PDF"));
+        apply_page_change(&mut st.page, "device", &json!("SnipeCAD PDF"));
         apply_page_change(&mut st.page, "landscape", &json!(false));
         let margins = [1.0, 2.0, 3.0, 4.0];
         st.page.margins_mm = margins;
         apply_page_change(&mut st.page, "size", &json!({ "width": 594.0, "height": 5000.0, "landscape": true }));
         let page = st.page.clone();
-        assert_eq!((page.device.as_str(), page.width_mm, page.height_mm, page.landscape), ("CADCraft PDF", 594.0, 5000.0, true));
+        assert_eq!((page.device.as_str(), page.width_mm, page.height_mm, page.landscape), ("SnipeCAD PDF", 594.0, 5000.0, true));
         assert!(page.paper.starts_with("User ("), "{}", page.paper);
         assert!(custom_sheet(&page));
         let p = plot_params(&st, None);
-        assert_eq!(p["device"], json!("CADCraft PDF"));
+        assert_eq!(p["device"], json!("SnipeCAD PDF"));
         assert!(p.get("paper").is_none(), "no paper has the sheet's name: {p}");
         assert_eq!((p["width"].as_f64(), p["height"].as_f64()), (Some(594.0), Some(5000.0)));
         assert_eq!(p["margins"], json!(page.margins_mm));
@@ -2301,7 +2301,7 @@ mod plot_dialog_tests {
         // Apply to Layout keeps it in the layout's page setup.
         let apply = apply_params(&st);
         assert!(apply.get("paper").is_none(), "{apply}");
-        assert_eq!(apply["device"], json!("CADCraft PDF"));
+        assert_eq!(apply["device"], json!("SnipeCAD PDF"));
         s.execute("pagesetup", &apply).unwrap();
         let kept = plot_page(s.doc().unwrap(), "Layout1");
         assert_eq!((kept.width_mm, kept.height_mm, kept.landscape, kept.margins_mm), (594.0, 5000.0, true, page.margins_mm));
@@ -2311,7 +2311,7 @@ mod plot_dialog_tests {
         apply_page_change(&mut st.page, "landscape", &json!(false));
         assert_eq!(st.page.margins_mm, margins);
         // A standard paper again: sent by name.
-        apply_page_change(&mut st.page, "paper", &json!(snipecad_engine::cmd::plotters::find_device("CADCraft PDF").unwrap().papers[0].name));
+        apply_page_change(&mut st.page, "paper", &json!(snipecad_engine::cmd::plotters::find_device("SnipeCAD PDF").unwrap().papers[0].name));
         assert!(!custom_sheet(&st.page));
         assert!(plot_params(&st, None).get("width").is_none());
     }
@@ -2331,7 +2331,7 @@ mod plot_dialog_tests {
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         let mut app = CadApp::new(Session::new(), crate::Services::default());
-        let strip = json!({ "layout": "Layout1", "device": "CADCraft PDF", "width": 594.0, "height": 5000.0 });
+        let strip = json!({ "layout": "Layout1", "device": "SnipeCAD PDF", "width": 594.0, "height": 5000.0 });
         app.run("pagesetup", strip).unwrap();
         plot_frame(&mut app, &ctx);
         let mut st = temp::<PlotState>(&ctx, "plot_state").unwrap();
@@ -2503,7 +2503,7 @@ mod plot_dialog_tests {
         for p in [&plot_params(&st, None), &preview] {
             assert!((mm_per_foot(p) - 6.35).abs() < 1e-9, "{p}");
         }
-        st.page.device = "CADCraft PDF".into();
+        st.page.device = "SnipeCAD PDF".into();
         assert_eq!(plot_params(&st, None)["scale"], preview["scale"], "a device's paper goes by its size too");
     }
 

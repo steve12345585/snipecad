@@ -51,7 +51,7 @@ fn truncated_dxf_clipboard_does_not_replace_a_complete_copy() {
     assert!(!clipboard::load_system_text(&mut empty, first));
     assert!(empty.clipboard.is_empty());
     // A copy marker in the DXF comment must not prevent a complete inter-window paste.
-    let marked = full.replacen("2\nENTITIES\n", "2\nENTITIES\n999\nCADCraft clipboard synthetic marker\n", 1);
+    let marked = full.replacen("2\nENTITIES\n", "2\nENTITIES\n999\nSnipeCAD clipboard synthetic marker\n", 1);
     assert!(clipboard::load_system_text(&mut empty, &marked.replace('\n', "\r\n")));
     assert_eq!(empty.clipboard.len(), 2);
 }

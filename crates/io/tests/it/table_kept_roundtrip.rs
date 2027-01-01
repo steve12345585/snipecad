@@ -198,8 +198,8 @@ fn unedited_table_is_written_as_read() {
     assert_eq!(nums(&texts[0], 41), [27.0], "wrap width of the left text");
     assert_eq!(nums(&texts[1], 41), [17.0], "wrap width of the right text");
     assert!(texts.iter().all(|t| nums(t, 71) == [4.0]), "attachment of the texts");
-    // No CADCraft extended data: the next read sees the same foreign table again.
-    assert!(!table.iter().any(|(c, _)| *c == 1001), "no CADCraft xdata on a kept table");
+    // No SnipeCAD extended data: the next read sees the same foreign table again.
+    assert!(!table.iter().any(|(c, _)| *c == 1001), "no SnipeCAD xdata on a kept table");
     // And it stays so through further saves.
     let again = saved(&snipecad_io::read_dxf(dxf.as_bytes()).unwrap());
     let texts = saved_block_texts(&again);
@@ -253,14 +253,14 @@ fn table_naming_other_objects_is_rebuilt() {
 
 #[test]
 fn table_snipecad_wrote_is_still_written_from_the_model() {
-    // CADCraft's own tables carry their model in extended data and are rebuilt, as before.
+    // SnipeCAD's own tables carry their model in extended data and are rebuilt, as before.
     let d = snipecad_io::read_dxf(file(&[], &[]).as_bytes()).unwrap();
     let first = saved(&d);
     let mut d = snipecad_io::read_dxf(first.as_bytes()).unwrap();
     edited(&mut d, |t| t.cells[0][0].text = "changed".into());
     let second = saved(&d);
     let table = record(&second, "ENTITIES", "ACAD_TABLE", 0);
-    assert!(table.iter().any(|(c, v)| *c == 1000 && v == "TABLE"), "a rebuilt table carries CADCraft's data");
+    assert!(table.iter().any(|(c, v)| *c == 1000 && v == "TABLE"), "a rebuilt table carries SnipeCAD's data");
 }
 
 #[test]

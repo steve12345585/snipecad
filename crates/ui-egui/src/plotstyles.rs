@@ -15,7 +15,7 @@ mod grid;
 use crate::theme::Tokens;
 
 /// Open the dockable palette for a typed or menu-invoked STYLESMANAGER (no parameters), with the plot style
-/// folder read again so files added outside CADCraft show.
+/// folder read again so files added outside SnipeCAD show.
 pub fn route(app: &mut CadApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if !params.is_null() || id != "stylesmanager" {
         return None;
@@ -483,7 +483,7 @@ fn content(app: &mut CadApp, ctx: &egui::Context, ui: &mut egui::Ui, grid_height
     };
     let mut edits = Vec::new();
     // Read the folder again every 2 s while the window is open, so a file added, removed or
-    // edited outside CADCraft shows without closing it.
+    // edited outside SnipeCAD shows without closing it.
     let now = crate::now_ms();
     match temp::<f64>(ctx, "pstyle_read_at") {
         Some(at) if now - at < FOLDER_READ_MS => {}

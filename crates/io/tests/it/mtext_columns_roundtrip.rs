@@ -473,7 +473,7 @@ fn columns_in_extended_data_are_read_and_written_from_the_model() {
         1070 48 1040 50.0 1070 49 1040 12.5 1070 50 1070 3 1040 48.0 1040 76.0 1040 0.0 1000 ACAD_MTEXT_COLUMN_INFO_END ";
     let c = MTextColumns { kind: MTextColumnType::Static, count: 3, gutter: 12.5, height: 150.0, ..Default::default() };
     let m = MTextColumns { kind: MTextColumnType::Dynamic, height: 76.0, heights: vec![48.0, 76.0, 0.0], flow_reversed: true, ..c.clone() };
-    // Other strings in the same run are not CADCraft's to write, and stay; a second definition goes,
+    // Other strings in the same run are not SnipeCAD's to write, and stay; a second definition goes,
     // and so does the start of one that never ends.
     let more = format!("{STATIC}1000 OTHER {HEIGHT}1000 ACAD_MTEXT_COLUMN_INFO_BEGIN 1000 MORE {STATIC}");
     let d = drawing_of(&(mtext_record("A1", 0.0, 62.7, &more) + &mtext_record("A2", 0.0, 62.7, manual)));
@@ -540,7 +540,7 @@ fn an_infinite_total_width_changes_no_text() {
 #[test]
 fn annotative_columns_that_are_texts_of_their_own_get_the_column_width() {
     // The file holds the widths at the text's default scale, here 1:2: a column width of 100, and
-    // 3 * 100 + 2 * 12.5 for the second column, without CADCraft's mark that this is its own width.
+    // 3 * 100 + 2 * 12.5 for the second column, without SnipeCAD's mark that this is its own width.
     let mut d = drawing_of(&(mtext_record("1B3", 0.0, 62.7, &format!("{STATIC}{LINKED}{HEIGHT}")) + &mtext_record("1B4", 62.5, 175.0, HEIGHT)));
     let scale = snipecad_doc::AnnoScale::new("1:2", 1.0, 2.0);
     for (h, width) in [(0x1B3, 50.0), (0x1B4, 162.5)] {

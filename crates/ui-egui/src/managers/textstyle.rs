@@ -1131,7 +1131,7 @@ fn size_group(ui: &mut egui::Ui, d: &Drawing, v: &mut TextStyle, st: &mut State)
     heading(ui, crate::tl!("Size"));
     ui.checkbox(&mut v.annotative, crate::tl!("Annotative"));
     ui.add_enabled(false, egui::Checkbox::new(&mut false, crate::tl!("Match text orientation to layout")))
-        .on_disabled_hover_text(crate::tl!("Not available yet: CADCraft doesn't keep this setting."));
+        .on_disabled_hover_text(crate::tl!("Not available yet: SnipeCAD doesn't keep this setting."));
     let (lu, lp) = (d.header.i64("LUNITS", 2), d.header.i64("LUPREC", 4));
     ui.horizontal(|ui| {
         let label = ui.label(if v.annotative { crate::tl!("Paper Text Height") } else { crate::tl!("Height") });
@@ -1364,8 +1364,8 @@ mod tests {
 
     #[test]
     fn a_font_named_without_its_extension_is_found_in_any_case() {
-        let fonts = [FontEntry { family: "CADCraft Test Narrow".into(), style: "Regular".into(), file: "SNIPECAD-TEST-NARROW.TTF".into() }];
-        for name in ["snipecad-test-narrow", "SNIPECAD-TEST-NARROW", "snipecad-test-narrow.ttf", "CADCraft Test Narrow"] {
+        let fonts = [FontEntry { family: "SnipeCAD Test Narrow".into(), style: "Regular".into(), file: "SNIPECAD-TEST-NARROW.TTF".into() }];
+        for name in ["snipecad-test-narrow", "SNIPECAD-TEST-NARROW", "snipecad-test-narrow.ttf", "SnipeCAD Test Narrow"] {
             assert_eq!(face_of(name, &fonts), fonts.first(), "{name}");
         }
         assert!(face_of("snipecad-test", &fonts).is_none());

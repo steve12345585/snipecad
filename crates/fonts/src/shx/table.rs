@@ -2,7 +2,7 @@
 //! `C:\fonts\simplex.shx`): only the file name counts, so a path stored in a drawing never
 //! reaches another folder or computer.
 //!
-//! The reserved CADCraft insulation shape is embedded. For other names, the order is: the font
+//! The reserved SnipeCAD insulation shape is embedded. For other names, the order is: the font
 //! map ([`set_font_map`]) renames the file; then fonts registered by the app
 //! ([`register`]: the web build's files opened alongside a drawing, tests); then the app's
 //! [`FontProvider`]; then, natively, the folders of opened drawings ([`add_drawing_dir`], most
@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use super::parse::MAX_FILE_BYTES;
 use super::{ShxError, ShxFont};
 
-/// Where an app finds font files CADCraft can't reach itself (a web page's file store, an
+/// Where an app finds font files SnipeCAD can't reach itself (a web page's file store, an
 /// app's own font folder). Called with the normalised file name (`romans.shx`); returns the
 /// file's bytes. Called without the font table's lock held.
 pub trait FontProvider: Send + Sync {
@@ -256,13 +256,13 @@ fn embedded_insulation() -> Option<Arc<ShxFont>> {
     INSULATION.get_or_init(|| ShxFont::parse(include_bytes!("snipecad-soft-insulation-loop.shx")).ok().map(Arc::new)).clone()
 }
 
-/// The SHX font file a style or linetype names, if CADCraft can find and read it.
+/// The SHX font file a style or linetype names, if SnipeCAD can find and read it.
 ///
 /// A font read while what the search may open changed is never given: the read could have used a
 /// folder or guard since dropped (a folder whose new guard refuses the file). The search runs again
 /// under the new ones, and a table that keeps changing gives no font.
 pub fn find(name: &str) -> Option<Arc<ShxFont>> {
-    // This is a single CADCraft-authored drafting shape, not a text font. Use exactly the
+    // This is a single SnipeCAD-authored drafting shape, not a text font. Use exactly the
     // compiled, portable shape shipped in the source tree, on native and web builds alike.
     // A drawing's font paths, registrations and font substitutions cannot replace its geometry.
     if key(name).as_deref() == Some(INSULATION_FILE) {

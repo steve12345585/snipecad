@@ -1,6 +1,6 @@
-# CADCraft Thai interface catalog — original Thai translations.
+# SnipeCAD Thai interface catalog — original Thai translations.
 # License: MIT OR Apache-2.0 (the repository LICENSE-MIT and LICENSE-APACHE).
-# Written from CADCraft English strings; no proprietary translations copied.
+# Written from SnipeCAD English strings; no proprietary translations copied.
 # Style: CAD terms transliterated as Thai drafters say them (เลเยอร์, บล็อก, ไดเมนชัน, แฮทช์).
 # UTF-8: context<TAB>English source<TAB>Thai translation.
 # @plural uses a single Thai form with {n} (Thai has no grammatical plural).
@@ -28,7 +28,7 @@
 	A drawing opened from a file keeps that file's format.	แบบที่เปิดจากไฟล์จะคงรูปแบบไฟล์เดิมไว้
 	A variable name starts with a letter and has only letters, digits and _	ชื่อตัวแปรต้องขึ้นต้นด้วยตัวอักษร และมีได้เฉพาะตัวอักษร ตัวเลข และ _
 	About	เกี่ยวกับ
-	About CADCraft	เกี่ยวกับ CADCraft
+	About SnipeCAD	เกี่ยวกับ SnipeCAD
 	Absolute	สัมบูรณ์
 	Add Current Scale	เพิ่มสเกลปัจจุบัน
 	Add Leader	เพิ่มลีดเดอร์
@@ -99,8 +99,8 @@
 	Bring Annotations to Front	นำคำอธิบายประกอบมาไว้หน้าสุด
 	Bring to Front	นำมาไว้หน้าสุด
 	Bulleted list	รายการสัญลักษณ์แสดงหัวข้อย่อย
-	CADCraft Help	วิธีใช้ CADCraft
-	CADCraft keeps these preferences, object snap modes and drafting toggles for your user account and restores them when it starts.	CADCraft จะเก็บค่ากำหนด โหมดออบเจกต์สแนป และสวิตช์การเขียนแบบเหล่านี้ไว้สำหรับบัญชีผู้ใช้ของคุณ และเรียกคืนเมื่อเริ่มโปรแกรม
+	SnipeCAD Help	วิธีใช้ SnipeCAD
+	SnipeCAD keeps these preferences, object snap modes and drafting toggles for your user account and restores them when it starts.	SnipeCAD จะเก็บค่ากำหนด โหมดออบเจกต์สแนป และสวิตช์การเขียนแบบเหล่านี้ไว้สำหรับบัญชีผู้ใช้ของคุณ และเรียกคืนเมื่อเริ่มโปรแกรม
 	Cancel	ยกเลิก
 	Cartesian (x, y)	คาร์ทีเซียน (x, y)
 	Center	จุดศูนย์กลาง
@@ -447,7 +447,7 @@
 	Jogged	หักมุม (Jogged)
 	Jogged Linear	เส้นตรงหักมุม (Jogged Linear)
 	Join	รวม (Join)
-	Join the ArtCraft Discord…	เข้าร่วม Discord ของ ArtCraft…
+	Join the Snipe Discord…	เข้าร่วม Discord ของ Snipe…
 	Join us on Discord	เข้าร่วมกับเราใน Discord
 	Keep the system cursor visible over the drawing area	แสดงเคอร์เซอร์ของระบบในพื้นที่เขียนแบบ
 	Language	ภาษา
@@ -599,7 +599,7 @@
 	Offset	ออฟเซ็ต
 	On	เปิด
 	On/Off	เปิด/ปิด
-	One of the Crafting Apps by the ArtCraft team and community.	หนึ่งใน Crafting Apps โดยทีมและชุมชน ArtCraft
+	One of the Crafting Apps by the Snipe team and community.	หนึ่งใน Crafting Apps โดยทีมและชุมชน Snipe
 	Only in this drawing: {n}	เฉพาะในแบบนี้: {n}
 	Only in {name}: {n}	เฉพาะใน {name}: {n}
 	Open	เปิด
@@ -780,7 +780,7 @@
 	Quick Select Properties	คุณสมบัติการเลือกด่วน
 	Quick Select...	เลือกด่วน...
 	QuickCalc	QuickCalc (เครื่องคิดเลข)
-	Quit CADCraft	ออกจาก CADCraft
+	Quit SnipeCAD	ออกจาก SnipeCAD
 	Radius	รัศมี
 	Raster Image	ภาพแรสเตอร์
 	Ray	เรย์ (Ray)
@@ -1195,7 +1195,7 @@
 @plural	{n} contributor	ผู้ร่วมพัฒนา {n} คน
 	Drawing as bytes	แบบในรูปไบต์
 	Services	บริการ
-	Hide CADCraft	ซ่อน CADCraft
+	Hide SnipeCAD	ซ่อน SnipeCAD
 	Hide Others	ซ่อนแอปอื่น
 	Accessibility	การช่วยการเข้าถึง
 	Show System Cursor	แสดงเคอร์เซอร์ของระบบ
@@ -1424,7 +1424,7 @@ menu	Modify	แก้ไข
 	US Survey Mile	ไมล์สำรวจสหรัฐฯ
 	Backup copy	สำเนาสำรอง
 	Block Description...	คำอธิบายบล็อก...
-	CADCraft is up to date.	CADCraft เป็นเวอร์ชันล่าสุดแล้ว
+	SnipeCAD is up to date.	SnipeCAD เป็นเวอร์ชันล่าสุดแล้ว
 	Change	เปลี่ยน (Change)
 	Change Properties	เปลี่ยนคุณสมบัติ
 	Check for Updates…	ตรวจหาอัปเดต…

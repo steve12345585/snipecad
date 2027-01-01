@@ -1,10 +1,10 @@
 //! DXF data shared by the reader and the writer beyond plain entity geometry:
 //! dimension-variable group codes (DIMSTYLE records and the `ACAD` "DSTYLE" override xdata,
 //! both per the DXF Reference), arrowhead block names, extended-data helpers and the
-//! CADCraft-owned payloads (exact associativity, table flags, hatch gradients, parametric
+//! SnipeCAD-owned payloads (exact associativity, table flags, hatch gradients, parametric
 //! constraints).
 //!
-//! CADCraft's own data lives under the registered application `SNIPECAD` (xdata) and the
+//! SnipeCAD's own data lives under the registered application `SNIPECAD` (xdata) and the
 //! named-object-dictionary entries `SNIPECAD_CONSTRAINTS`, `SNIPECAD_LAYERSTATES`,
 //! `SNIPECAD_PLOTSTYLES` (and `_2`… after it), `SNIPECAD_HANDSEED` and `SNIPECAD_MLEADERSTYLE` (XRECORDs). Other
 //! readers keep or ignore them.
@@ -18,7 +18,7 @@ use craft_dxf::{Tag, Version};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// Registered application name of CADCraft's extended data.
+/// Registered application name of SnipeCAD's extended data.
 pub(crate) const APP: &str = "SNIPECAD";
 /// Named-object-dictionary key of the constraint XRECORD.
 pub(crate) const CONSTRAINTS_KEY: &str = "SNIPECAD_CONSTRAINTS";
@@ -47,7 +47,7 @@ pub(crate) const UCS_NAME_KEY: &str = "SNIPECAD_UCSNAME";
 pub(crate) const OLDER_STYLES_KEY: &str = "SNIPECAD_OLDERSTYLES";
 pub(crate) const OLDER_STYLES_LISTED: &str = "LISTED";
 /// Header-value key of the `*Active` VPORT records' group 72 ("Circle sides" in the DXF
-/// Reference, VPORT), kept as the file has it so that a save writes it back. CADCraft gives it no
+/// Reference, VPORT), kept as the file has it so that a save writes it back. SnipeCAD gives it no
 /// meaning of its own, and a drawing that stores none is written without it.
 pub(crate) const VPORT_CIRCLE_SIDES_KEY: &str = "SNIPECAD_VPORT_CIRCLE_SIDES";
 
@@ -280,7 +280,7 @@ pub(crate) const DIMPOST: i32 = 3;
 /// style's `SNIPECAD` "DIMVARS" xdata (`1070 <code>` then the value, like DSTYLE) instead of a
 /// group an older reader doesn't expect. The reader takes both, the xdata over the group, except
 /// for DIMJOGANG, where a usable group comes before the xdata. A non-default DIMJOGANG goes in
-/// the xdata (in radians) as well in files that have the group, for CADCraft versions that read
+/// the xdata (in radians) as well in files that have the group, for SnipeCAD versions that read
 /// the group as radians and let the xdata override it (#4757).
 pub(crate) const NEWER_CODES: &[i32] = &[49, 50, 69, 70, 90, 290, 345, 346, 347];
 /// The first version with [`NEWER_CODES`] as DIMSTYLE groups, except DIMTFILL and DIMTFILLCLR
@@ -392,7 +392,7 @@ pub(crate) fn encode(kind: K, v: &Value, style: Lookup, block: Lookup, ltype: Lo
 }
 
 /// A jog angle from a DIMSTYLE group or xdata, in degrees, or `None` when a style can't take it.
-/// A group holds degrees, but CADCraft used to write radians there (#4757), and xdata holds
+/// A group holds degrees, but SnipeCAD used to write radians there (#4757), and xdata holds
 /// radians. The angles a style takes, 5 to 90 degrees, are 0.087 to 1.571 in radians, so the value
 /// tells the unit.
 fn jog_degrees(x: f64) -> Option<f64> {
@@ -694,7 +694,7 @@ fn true_color(v: &Value) -> Option<Rgb> {
     if let Ok(Color::True(rgb)) = serde_json::from_value(v.clone()) { Some(rgb) } else { None }
 }
 
-/// The true colours among a style's or an object's dimension variables, as CADCraft xdata:
+/// The true colours among a style's or an object's dimension variables, as SnipeCAD xdata:
 /// `1000 DIMRGB`, `1002 {`, then per colour `1070 code` and `1000 r,g,b`, `1002 }`. Nothing
 /// without one.
 pub(crate) fn true_colors_xdata(fields: &serde_json::Map<String, Value>) -> Vec<Tag> {
@@ -779,17 +779,17 @@ pub(crate) fn drop_rounded_dim_colors(d: &mut snipecad_doc::Drawing, set: &HashM
 }
 
 /// Xdata marker of the paper-space viewport (id 1) the writer adds to layouts that have none;
-/// CADCraft keeps that viewport implicit, so the reader drops it.
+/// SnipeCAD keeps that viewport implicit, so the reader drops it.
 pub(crate) const PAPER_VIEW: &str = "PAPERVIEW";
 
-/// True for a VIEWPORT record carrying the [`PAPER_VIEW`] marker as the first string of its CADCraft
+/// True for a VIEWPORT record carrying the [`PAPER_VIEW`] marker as the first string of its SnipeCAD
 /// xdata, where the writer puts it. Later strings are layer names (VPFROZEN, VPCOLORS), so a layer
 /// called PAPERVIEW does not count.
 pub(crate) fn is_paper_view(tags: &[Tag]) -> bool {
     xdata(tags, APP).iter().find(|t| t.code == 1000).is_some_and(|t| t.str().trim().eq_ignore_ascii_case(PAPER_VIEW))
 }
 
-/// Snap kinds in CADCraft's ASSOC xdata.
+/// Snap kinds in SnipeCAD's ASSOC xdata.
 fn snap_code(s: &AssocSnap) -> i64 {
     match s {
         AssocSnap::Start => 0,
@@ -809,7 +809,7 @@ fn index_group(i: usize) -> i64 {
     i64::try_from(i).unwrap_or(i64::from(i32::MAX)).min(i64::from(i32::MAX))
 }
 
-/// Exact associativity as CADCraft xdata groups: per link `1000 point`, `1005 object`,
+/// Exact associativity as SnipeCAD xdata groups: per link `1000 point`, `1005 object`,
 /// `1070 snap` and the snap's arguments (`1040 angle`, `1005 other object`, `1071 vertex or segment`).
 pub(crate) fn assoc_xdata(assoc: &[DimAssoc]) -> Vec<Tag> {
     let mut v = vec![Tag::s(1000, "ASSOC"), Tag::s(1002, "{")];
@@ -832,14 +832,14 @@ pub(crate) fn assoc_xdata(assoc: &[DimAssoc]) -> Vec<Tag> {
     v
 }
 
-/// An arc-length dimension as CADCraft xdata: `1000 ARCLEN`, `1002 {`, the arc centre as an xdata
+/// An arc-length dimension as SnipeCAD xdata: `1000 ARCLEN`, `1002 {`, the arc centre as an xdata
 /// point (`1010`/`1020`/`1030`), `1002 }`. The record itself stays a standard aligned dimension
 /// (DXF has no arc-length DIMENSION type), so other programs still read it.
 pub(crate) fn arclen_xdata(center: snipecad_geom::Vec3) -> Vec<Tag> {
     vec![Tag::s(1000, "ARCLEN"), Tag::s(1002, "{"), Tag::f(1010, center.x), Tag::f(1020, center.y), Tag::f(1030, center.z), Tag::s(1002, "}")]
 }
 
-/// Dimension marks as CADCraft xdata (`1000 MARKS`, `1002 {`, items, `1002 }`): `1000 JOGLINE`
+/// Dimension marks as SnipeCAD xdata (`1000 MARKS`, `1002 {`, items, `1002 }`): `1000 JOGLINE`
 /// and a point; `1000 JOGGED`, the centre and the jog point; `1000 BREAK`, a point, `1040` size
 /// and `1070` auto; `1000 INSPECT`, `1070` shape, `1000` label and `1000` rate. Points are
 /// `1010/1020/1030`. The oblique angle is the standard group 52 instead.
@@ -921,7 +921,7 @@ pub(crate) fn read_arclen(tags: &[Tag]) -> Option<snipecad_geom::Vec3> {
 const TEXT_INSIDE_BEFORE_LIST: &str = "TIXBEFORE";
 
 /// The saved `DIMTIX` state from `DIMTEDIT` Left/Center/Right (`none`, `false`, or `true`) as
-/// CADCraft xdata (`1000 TIXBEFORE`, `1002 {`, `1000 <state>`, `1002 }`), written only while
+/// SnipeCAD xdata (`1000 TIXBEFORE`, `1002 {`, `1000 <state>`, `1002 }`), written only while
 /// `textInside` is effectively overridden to `true`.
 pub(crate) fn text_inside_before_xdata(overrides: &serde_json::Map<String, Value>) -> Vec<Tag> {
     let Some(before) = overrides.get(snipecad_doc::Dimension::TEXT_INSIDE_BEFORE) else {
@@ -960,7 +960,7 @@ pub(crate) fn read_text_inside_before(tags: &[Tag]) -> Option<Value> {
     }
 }
 
-/// A viewport's frozen layer names as CADCraft xdata: `1000 VPFROZEN`, `1002 {`, one `1000` per layer, `1002 }`.
+/// A viewport's frozen layer names as SnipeCAD xdata: `1000 VPFROZEN`, `1002 {`, one `1000` per layer, `1002 }`.
 pub(crate) fn frozen_xdata(layers: &[String]) -> Vec<Tag> {
     let mut v = vec![Tag::s(1000, "VPFROZEN"), Tag::s(1002, "{")];
     v.extend(layers.iter().map(|l| Tag::s(1000, l.clone())));
@@ -974,7 +974,7 @@ pub(crate) fn read_frozen(tags: &[Tag]) -> Vec<String> {
     list.iter().take(MAX_XDATA_ITEMS).filter(|t| t.code == 1000).map(Tag::str).collect()
 }
 
-/// A viewport's layer colour overrides as CADCraft xdata: `1000 VPCOLORS`, `1002 {`, then per override
+/// A viewport's layer colour overrides as SnipeCAD xdata: `1000 VPCOLORS`, `1002 {`, then per override
 /// `1000 layer` and `1000 colour` (the [`Color::name`] text, which keeps true colours), `1002 }`.
 pub(crate) fn layer_colors_xdata(colors: &[(String, Color)]) -> Vec<Tag> {
     let mut v = vec![Tag::s(1000, "VPCOLORS"), Tag::s(1002, "{")];
@@ -993,7 +993,7 @@ pub(crate) fn read_layer_colors(tags: &[Tag]) -> Vec<(String, Color)> {
     names.as_chunks::<2>().0.iter().filter_map(|[name, color]| Some((name.clone(), Color::parse(color)?))).collect()
 }
 
-/// A viewport's named and base UCS as CADCraft xdata: `1000 VPUCS`, `1002 {`, `1000 named`,
+/// A viewport's named and base UCS as SnipeCAD xdata: `1000 VPUCS`, `1002 {`, `1000 named`,
 /// `1000 base` (empty for none), `1002 }`. Groups 345 and 346 say the same, but the DWG bridge
 /// drops them.
 pub(crate) fn ucs_xdata(named: Option<&str>, base: Option<&str>) -> Vec<Tag> {
@@ -1008,7 +1008,7 @@ pub(crate) fn read_ucs_names(tags: &[Tag]) -> (Option<String>, Option<String>) {
 }
 
 /// A copy of a viewport's unmodelled groups ([`snipecad_doc::Viewport::extra`]) that aren't
-/// references, as CADCraft xdata: `1000 VPEXTRA`, `1002 {`, then per group `1000 code` and
+/// references, as SnipeCAD xdata: `1000 VPEXTRA`, `1002 {`, then per group `1000 code` and
 /// `1000 value`, `1002 }`. The groups themselves are in the record; the DWG bridge drops some
 /// of them (the plot style sheet, shade plot and lighting), and this copy brings them back.
 pub(crate) fn extra_xdata(extra: &[snipecad_doc::RawTag]) -> Vec<Tag> {
@@ -1030,7 +1030,7 @@ pub(crate) fn read_extra(tags: &[Tag]) -> Vec<(i32, String)> {
 
 const POINT_NAMES: [&str; 5] = ["defpt", "p13", "p14", "p15", "p16"];
 
-/// Associativity links from CADCraft xdata; malformed links are skipped.
+/// Associativity links from SnipeCAD xdata; malformed links are skipped.
 pub(crate) fn read_assoc(tags: &[Tag]) -> Vec<DimAssoc> {
     let list = xdata_list(xdata(tags, APP), "ASSOC");
     let mut out = Vec::new();
@@ -1128,7 +1128,7 @@ fn json_chunks(json: &str) -> Vec<String> {
     chars.chunks(250).map(|c| c.iter().collect()).collect()
 }
 
-/// An associative array's parameters as CADCraft xdata on its block record: `1000 ARRAY`,
+/// An associative array's parameters as SnipeCAD xdata on its block record: `1000 ARRAY`,
 /// `1002 {`, the JSON text in `1000` strings short enough for the 255-byte limit even when
 /// characters are written as `\U+XXXX` escapes, the handles of the blocks it names (`1005`, in the
 /// order of [`array_blocks`], `0` for one that `handle` doesn't find), `1002 }`. A DWG keeps the
@@ -1359,7 +1359,7 @@ pub(crate) fn read_plot_style_records(mut text_of: impl FnMut(&str) -> Option<St
 /// Annotative scaling stored in the `SNIPECAD_ANNOTATION` XRECORD: the current annotation scale
 /// (CANNOSCALE), ANNOALLVISIBLE, the annotative blocks and the scales each annotative object
 /// supports, by handle. The DXF Reference doesn't document how objects refer to their scales,
-/// so this is CADCraft's own record; the scale list itself is the standard `ACAD_SCALELIST`.
+/// so this is SnipeCAD's own record; the scale list itself is the standard `ACAD_SCALELIST`.
 #[derive(Default, Serialize, Deserialize)]
 pub(crate) struct AnnoPayload {
     version: u32,

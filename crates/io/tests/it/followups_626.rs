@@ -137,7 +137,7 @@ fn newer_dimstyle_variables_are_table_groups_from_2004() {
     for v in [Version::R2004, Version::R2018] {
         let text = dxf(&d, v);
         let rec = dimstyle_record(&text, "Detail");
-        // Only the jog angle is also xdata (in radians), for older CADCraft versions that read group 50 as radians.
+        // Only the jog angle is also xdata (in radians), for older SnipeCAD versions that read group 50 as radians.
         let at = rec.iter().position(|s| *s == "DIMVARS").expect("DIMVARS xdata");
         let xdata = &rec[at..];
         assert_eq!(xdata.iter().filter(|s| **s == "1070").count(), 1, "{v:?}: one DIMVARS entry");

@@ -454,7 +454,7 @@ fn with_dimension_styles(cases: Vec<Case>) {
 }
 
 /// A DWG before 2007 has no field for DIMFXL, so the DXF it is read through has 0 in group 49:
-/// the length is in CADCraft's xdata, which wins over that group.
+/// the length is in SnipeCAD's xdata, which wins over that group.
 #[test]
 fn dwg_2004_keeps_the_fixed_extension_length_from_xdata() {
     snipecad_io::dwg_worker::allow_in_process();

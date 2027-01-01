@@ -52,7 +52,7 @@
 	A drawing opened from a file keeps that file's format.	שרטוט שנפתח מקובץ שומר על תבנית הקובץ.
 	A shortcut you give wins over SnipeCAD's own. Changes apply at once and are kept for next time.	קיצור מקלדת שיוגדר גובר על ברירת המחדל של SnipeCAD. השינויים חלים מיד ונשמרים לפעם הבאה.
 	A variable name starts with a letter and has only letters, digits and _	שם משתנה מתחיל באות ומכיל רק אותיות, ספרות ו-_
-	AI apps reach the open CADCraft window once ArtCraft Launcher › Settings › AI agents is available on this computer. Until then they work with CADCraft without a window.	יישומי AI יוכלו להתחבר לחלון הפתוח של CADCraft לאחר שהאפשרות ArtCraft Launcher › הגדרות › סוכני AI תהיה זמינה במחשב הזה. עד אז הם עובדים עם CADCraft ללא חלון.
+	AI apps reach the open SnipeCAD window once Snipe Hub › Settings › AI agents is available on this computer. Until then they work with SnipeCAD without a window.	יישומי AI יוכלו להתחבר לחלון הפתוח של SnipeCAD לאחר שהאפשרות Snipe Hub › הגדרות › סוכני AI תהיה זמינה במחשב הזה. עד אז הם עובדים עם SnipeCAD ללא חלון.
 	AI apps work with the desktop app; the web version has no connection for them.	יישומי AI עובדים עם יישום שולחן העבודה; בגרסת האינטרנט אין להם דרך להתחבר.
 	ATTEDIT: another command is still active.	לא ניתן להפעיל את ATTEDIT: פקודה אחרת עדיין פעילה.
 	About	אודות
@@ -255,7 +255,7 @@
 	Changed: {n}	שונו: {n}
 	Changes apply at once and are kept for next time.	השינויים חלים מיד ונשמרים לפעם הבאה.
 	Check for Updates…	בדיקת עדכונים…
-	Check for updates when CADCraft starts	בדיקת עדכונים בעת הפעלת CADCraft
+	Check for updates when SnipeCAD starts	בדיקת עדכונים בעת הפעלת SnipeCAD
 	Check the pattern name, spacing and dash values.	יש לבדוק את שם התבנית, את המרווח ואת ערכי המקטעים.
 	Choose mode for selected object conversion	יש לבחור מצב להמרת האובייקטים שנבחרו
 	Choose the command the alias starts.	יש לבחור את הפקודה שהכינוי מפעיל.
@@ -1756,7 +1756,7 @@
 	Show Layer List	הצגת רשימת שכבות
 	Show Quick Properties for selected objects	הצגת מאפיינים מהירים עבור אובייקטים נבחרים
 	Show System Cursor	הצגת סמן מערכת
-	Show a basic title bar for the window buttons above CADCraft's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	הצגת שורת כותרת בסיסית ללחצני החלון, מעל שורת הכותרת של CADCraft עצמו. GNOME אינו מצייר שורות כותרת ליישומים, ולכן שורה זו אינה תואמת את ערכת הנושא שלו.
+	Show a basic title bar for the window buttons above SnipeCAD's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	הצגת שורת כותרת בסיסית ללחצני החלון, מעל שורת הכותרת של SnipeCAD עצמו. GNOME אינו מצייר שורות כותרת ליישומים, ולכן שורה זו אינה תואמת את ערכת הנושא שלו.
 	Show and hide the tools of this category	הצגה והסתרה של הכלים בקטגוריה זו
 	Show command prompting near the crosshairs	הצגת הנחיות פקודה ליד צלב הסימון
 	Show grips	הצגת נקודות אחיזה
@@ -2159,7 +2159,7 @@
 	Turn On Layer	הפעלת שכבה
 	Turn Quick Properties off (QPMODE)	כיבוי מאפיינים מהירים (QPMODE)
 	Turn on time-sensitive right-click	הפעלת לחיצה ימנית לפי משך הלחיצה
-	Turned off, CADCraft never offers an update on its own; Help ▸ Check for Updates… still looks.	כאשר אפשרות זו כבויה, CADCraft אף פעם לא מציע עדכון מיוזמתו; הפקודה עזרה › בדיקת עדכונים… עדיין בודקת.
+	Turned off, SnipeCAD never offers an update on its own; Help ▸ Check for Updates… still looks.	כאשר אפשרות זו כבויה, SnipeCAD אף פעם לא מציע עדכון מיוזמתו; הפקודה עזרה › בדיקת עדכונים… עדיין בודקת.
 	Turned off, a right-click while a command runs does what Right-Click Customization sets for Command mode.	כאשר אפשרות זו כבויה, לחיצה ימנית בזמן הפעלת פקודה פועלת לפי ההגדרות של התאמה אישית של לחיצה ימנית במצב פקודה.
 	Type	סוג
 	Type a command	יש להקליד פקודה

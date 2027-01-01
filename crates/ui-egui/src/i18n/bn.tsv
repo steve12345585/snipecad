@@ -1,6 +1,6 @@
-# CADCraft Bangla (বাংলা) interface catalog.
+# SnipeCAD Bangla (বাংলা) interface catalog.
 # License: MIT OR Apache-2.0 (the repository LICENSE-MIT and LICENSE-APACHE).
-# Started from the Bangla CADCraft and shared catalogs in steve12345585/Snipe-i18n (`locales/bn/`);
+# Started from the Bangla SnipeCAD and shared catalogs in steve12345585/Snipe-i18n (`locales/bn/`);
 # the wording was then revised throughout and the missing rows written for this file.
 # Clean room: every entry is written from the plain meaning of the English label. No other
 # product's Bangla interface, string table or terminology database was consulted.
@@ -49,11 +49,11 @@
 	A dimension style with this name already exists.	এই নামে একটি ডাইমেনশন স্টাইল আগে থেকেই আছে।
 	A drawing opened from a file keeps that file's format.	ফাইল থেকে খোলা ড্রয়িং সেই ফাইলের ফরম্যাট রাখে।
 	A segment is too small for the tile capture precision.	একটি অংশ এত ছোট যে টাইলে নেওয়া যাচ্ছে না।
-	A shortcut you give wins over CADCraft's own. Changes apply at once and are kept for next time.	আপনার দেওয়া শর্টকাট ক্যাডক্রাফটের নিজের শর্টকাটের আগে কাজ করে। পরিবর্তন সাথে সাথে চালু হয় এবং পরের বারের জন্য থেকে যায়।
+	A shortcut you give wins over SnipeCAD's own. Changes apply at once and are kept for next time.	আপনার দেওয়া শর্টকাট ক্যাডক্রাফটের নিজের শর্টকাটের আগে কাজ করে। পরিবর্তন সাথে সাথে চালু হয় এবং পরের বারের জন্য থেকে যায়।
 	A text style with this name already exists.	এই নামে একটি টেক্সট স্টাইল আগে থেকেই আছে।
 	A variable name starts with a letter and has only letters, digits and _	ভেরিয়েবলের নাম অক্ষর দিয়ে শুরু হয়, আর তাতে শুধু অক্ষর, সংখ্যা ও _ থাকে
 	About	সম্পর্কে
-	About CADCraft	ক্যাডক্রাফট সম্পর্কে
+	About SnipeCAD	ক্যাডক্রাফট সম্পর্কে
 	Above	উপরে
 	Above text	টেক্সটের উপরে
 	Absolute	অ্যাবসোলিউট
@@ -72,12 +72,12 @@
 	Additional angles	অতিরিক্ত কোণ
 	Additional Tools	অতিরিক্ত টুল
 	Add…	যোগ করুন…
-	AI apps reach the open CADCraft window once ArtCraft Launcher › Settings › AI agents is available on this computer. Until then they work with CADCraft without a window.	এই কম্পিউটারে ArtCraft Launcher › Settings › AI agents চালু হলে AI অ্যাপ খোলা ক্যাডক্রাফট উইন্ডোতে কাজ করতে পারবে। ততদিন সেগুলো উইন্ডো ছাড়া ক্যাডক্রাফটে কাজ করে।
+	AI apps reach the open SnipeCAD window once Snipe Hub › Settings › AI agents is available on this computer. Until then they work with SnipeCAD without a window.	এই কম্পিউটারে Snipe Hub › Settings › AI agents চালু হলে AI অ্যাপ খোলা ক্যাডক্রাফট উইন্ডোতে কাজ করতে পারবে। ততদিন সেগুলো উইন্ডো ছাড়া ক্যাডক্রাফটে কাজ করে।
 	AI apps work with the desktop app; the web version has no connection for them.	AI অ্যাপ ডেস্কটপ অ্যাপের সাথে কাজ করে; ওয়েব সংস্করণে এদের যুক্ত করার উপায় নেই।
 	Alias	শর্ট নাম
 	Alias file: {file}	শর্ট নামের ফাইল: {file}
 	Alias files (PGP)	শর্ট নামের ফাইল (PGP)
-	Aliases are saved in your CADCraft profile and survive restarts.	শর্ট নামগুলো আপনার ক্যাডক্রাফট প্রোফাইলে সেভ হয় এবং আবার চালু করলেও থাকে।
+	Aliases are saved in your SnipeCAD profile and survive restarts.	শর্ট নামগুলো আপনার ক্যাডক্রাফট প্রোফাইলে সেভ হয় এবং আবার চালু করলেও থাকে।
 	Align	অ্যালাইন
 	Align block with object?	ব্লক অবজেক্টের সাথে অ্যালাইন করবেন?
 	Align Multileaders	মাল্টিলিডার অ্যালাইন
@@ -161,7 +161,7 @@
 	Axis, End	অ্যাক্সিস, শেষ
 	B	B
 	Back	পেছনে
-	Back to CADCraft's shortcut	ক্যাডক্রাফটের শর্টকাটে ফিরুন
+	Back to SnipeCAD's shortcut	ক্যাডক্রাফটের শর্টকাটে ফিরুন
 	Backup copies are off, so the current file will be replaced.	ব্যাকআপ কপি বন্ধ, তাই বর্তমান ফাইলটি বদলে যাবে।
 	Backup copy	ব্যাকআপ কপি
 	Backwards	উল্টো দিকে
@@ -220,10 +220,10 @@
 	ByBlock	ব্লক অনুসারে
 	ByColor	রঙ অনুসারে
 	ByLayer	লেয়ার অনুসারে
-	CADCraft	ক্যাডক্রাফট
-	CADCraft Help	ক্যাডক্রাফট সাহায্য
-	CADCraft is up to date.	ক্যাডক্রাফট আপডেট আছে।
-	CADCraft keeps these preferences, object snap modes and drafting toggles for your user account and restores them when it starts.	ক্যাডক্রাফট আপনার অ্যাকাউন্টের জন্য এই পছন্দ, অবজেক্ট স্ন্যাপ মোড ও ড্রাফটিং টগল রেখে দেয় এবং চালু হলে ফিরিয়ে আনে।
+	SnipeCAD	ক্যাডক্রাফট
+	SnipeCAD Help	ক্যাডক্রাফট সাহায্য
+	SnipeCAD is up to date.	ক্যাডক্রাফট আপডেট আছে।
+	SnipeCAD keeps these preferences, object snap modes and drafting toggles for your user account and restores them when it starts.	ক্যাডক্রাফট আপনার অ্যাকাউন্টের জন্য এই পছন্দ, অবজেক্ট স্ন্যাপ মোড ও ড্রাফটিং টগল রেখে দেয় এবং চালু হলে ফিরিয়ে আনে।
 	Calculate rectangle dimensions based on	যা ধরে রেক্টেঙ্গলের মাপ হিসাব হবে
 	Calibrate	ক্যালিব্রেট
 	Calibrate 3D Mouse	3D মাউস ক্যালিব্রেট
@@ -253,7 +253,7 @@
 	Change to Current Layer	বর্তমান লেয়ারে বদল
 	Changed: {n}	পরিবর্তিত: {n}
 	Changes apply at once and are kept for next time.	পরিবর্তন সাথে সাথে চালু হয় এবং পরের বারের জন্য থেকে যায়।
-	Check for updates when CADCraft starts	ক্যাডক্রাফট চালু হলে আপডেট খুঁজুন
+	Check for updates when SnipeCAD starts	ক্যাডক্রাফট চালু হলে আপডেট খুঁজুন
 	Check for Updates…	আপডেট খুঁজুন…
 	Check the pattern name, spacing and dash values.	প্যাটার্নের নাম, ফাঁক ও ড্যাশের মান দেখে নিন।
 	Choose mode for selected object conversion	নির্বাচন করা অবজেক্ট কনভার্টের মোড বেছে নিন
@@ -896,7 +896,7 @@ menu	Draw	আঁকুন
 	Hide All	সব লুকান
 	Hide All Constraint Bars	সব কনস্ট্রেইন্ট বার লুকান
 	Hide All Dynamic Dimensions	সব ডাইনামিক ডাইমেনশন লুকান
-	Hide CADCraft	ক্যাডক্রাফট লুকান
+	Hide SnipeCAD	ক্যাডক্রাফট লুকান
 	Hide dim line 1	ডাইমেনশন লাইন ১ লুকান
 	Hide dim line 2	ডাইমেনশন লাইন ২ লুকান
 	Hide ext line 1	এক্সটেনশন লাইন ১ লুকান
@@ -983,7 +983,7 @@ menu	Draw	আঁকুন
 	Jogged	জগড
 	Jogged Linear	জগড লিনিয়ার
 	Join	জয়েন
-	Join the ArtCraft Discord…	আর্টক্রাফট ডিসকর্ডে যোগ দিন…
+	Join the Snipe Discord…	আর্টক্রাফট ডিসকর্ডে যোগ দিন…
 	Join us on Discord	ডিসকর্ডে আমাদের সাথে যোগ দিন
 	Justification	জাস্টিফিকেশন
 	Justify	জাস্টিফাই
@@ -1211,7 +1211,7 @@ menu	Modify	বদলান
 	Not a number or distance: {text}	সংখ্যা বা দূরত্ব নয়: {text}
 	Not available	নেই
 	Not available yet	এখনও নেই
-	Not available yet: CADCraft doesn't keep this setting.	এখনও নেই: ক্যাডক্রাফট এই সেটিং রাখে না।
+	Not available yet: SnipeCAD doesn't keep this setting.	এখনও নেই: ক্যাডক্রাফট এই সেটিং রাখে না।
 	Not Found	পাওয়া যায়নি
 	Not loaded	লোড হয়নি
 	Not stacked	স্ট্যাকড নয়
@@ -1242,7 +1242,7 @@ menu	Modify	বদলান
 	OK	ঠিক আছে
 	On	চালু
 	On/Off	চালু/বন্ধ
-	One of the Crafting Apps by the ArtCraft team and community.	আর্টক্রাফট টিম ও কমিউনিটির একটি ক্রাফটিং অ্যাপ।
+	One of the Crafting Apps by the Snipe team and community.	আর্টক্রাফট টিম ও কমিউনিটির একটি ক্রাফটিং অ্যাপ।
 	Only in this drawing: {n}	শুধু এই ড্রয়িংয়ে: {n}
 	Only in {name}: {n}	শুধু {name}-এ: {n}
 	Only the first {n} are shown.	শুধু প্রথম {n}টি দেখানো হচ্ছে।
@@ -1403,7 +1403,7 @@ menu	Modify	বদলান
 	Quick Select...	দ্রুত নির্বাচন...
 	QuickCalc	কুইকক্যাল্ক
 	QuickCalc Pick	কুইকক্যাল্ক পিক
-	Quit CADCraft	ক্যাডক্রাফট বন্ধ করুন
+	Quit SnipeCAD	ক্যাডক্রাফট বন্ধ করুন
 	Radians	রেডিয়ান
 	Radius	ব্যাসার্ধ
 	Raster Image	রাস্টার ছবি
@@ -1692,7 +1692,7 @@ menu	Modify	বদলান
 	Shortcut Menu: always enabled	শর্টকাট মেনু: সবসময় চালু
 	Shortcut Menu: enabled when command options are present	শর্টকাট মেনু: কমান্ডের অপশন থাকলে চালু
 	Show	দেখান
-	Show a basic title bar for the window buttons above CADCraft's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	ক্যাডক্রাফটের নিজের বারের উপরে উইন্ডোর বোতামের জন্য একটি সাধারণ টাইটেল বার দেখান। GNOME অ্যাপের টাইটেল বার আঁকে না, তাই এটি তার থিম মানে না।
+	Show a basic title bar for the window buttons above SnipeCAD's own. GNOME doesn't draw title bars for apps, so this one doesn't follow its theme.	ক্যাডক্রাফটের নিজের বারের উপরে উইন্ডোর বোতামের জন্য একটি সাধারণ টাইটেল বার দেখান। GNOME অ্যাপের টাইটেল বার আঁকে না, তাই এটি তার থিম মানে না।
 	Show All	সব দেখান
 	Show All Constraint Bars	সব কনস্ট্রেইন্ট বার দেখান
 	Show All Dynamic Dimensions	সব ডাইনামিক ডাইমেনশন দেখান
@@ -2077,7 +2077,7 @@ menu	Modify	বদলান
 	Turn Quick Properties off (QPMODE)	দ্রুত প্রপার্টি বন্ধ করুন (QPMODE)
 	Turned off, a right-click while a command runs always opens the shortcut menu.	বন্ধ থাকলে কমান্ড চলার সময় ডান ক্লিক করলে সবসময় শর্টকাট মেনু খোলে।
 	Turned off, a right-click while a command runs does what Right-Click Customization sets for Command mode.	বন্ধ থাকলে কমান্ড চলার সময় ডান ক্লিক "ডান ক্লিক কাস্টমাইজ"-এর কমান্ড মোডে যা ঠিক করা আছে তাই করে।
-	Turned off, CADCraft never offers an update on its own; Help ▸ Check for Updates… still looks.	বন্ধ থাকলে ক্যাডক্রাফট নিজে থেকে আপডেটের কথা বলে না; সাহায্য ▸ আপডেট খুঁজুন… দিয়ে তবু খোঁজা যায়।
+	Turned off, SnipeCAD never offers an update on its own; Help ▸ Check for Updates… still looks.	বন্ধ থাকলে ক্যাডক্রাফট নিজে থেকে আপডেটের কথা বলে না; সাহায্য ▸ আপডেট খুঁজুন… দিয়ে তবু খোঁজা যায়।
 	Type	ধরন
 	Type a command	কমান্ড লিখুন
 	Type an alias name.	একটি শর্ট নাম লিখুন।

@@ -199,7 +199,7 @@ fn with_objects(src: &Drawing, ents: impl Iterator<Item = Entity>) -> Drawing {
         d.model.push(e);
     }
     super::roomtag::relink(&mut d, &copies);
-    // What CADCraft doesn't model goes along too: -WBLOCK erases the objects it writes.
+    // What SnipeCAD doesn't model goes along too: -WBLOCK erases the objects it writes.
     let kept = src.foreign.for_copies_elsewhere(&mut copies.iter().copied().collect(), || d.new_handle());
     d.foreign = std::sync::Arc::new(kept);
     super::purge::purge_unused(&mut d);

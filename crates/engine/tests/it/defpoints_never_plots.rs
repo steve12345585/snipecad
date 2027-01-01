@@ -129,7 +129,7 @@ fn a_file_whose_defpoints_plots_is_read_as_not_plotting() {
     let mut s = Session::new();
     s.execute("layer.new", &json!({ "name": "A" })).unwrap();
     let dxf = saved(&s);
-    // Drop Defpoints' group 290, as CADCraft 0.22.1 wrote it after `layer.set plot`. The line
+    // Drop Defpoints' group 290, as SnipeCAD 0.22.1 wrote it after `layer.set plot`. The line
     // ending is the writer's own, so the pair is matched by lines.
     let lines: Vec<&str> = dxf.lines().collect();
     let at = lines.iter().position(|l| l.trim() == "Defpoints").expect("the record's name");
@@ -161,7 +161,7 @@ fn a_layer_state_from_a_file_does_not_make_defpoints_plot() {
 
 #[test]
 fn a_view_layer_snapshot_from_a_file_does_not_make_defpoints_plot() {
-    // A view's layer snapshot is kept in CADCraft's own record, not with AutoCAD's layer states.
+    // A view's layer snapshot is kept in SnipeCAD's own record, not with AutoCAD's layer states.
     let mut s = Session::new();
     s.doc_mut().unwrap().layer_mut("Defpoints").unwrap().plot = true;
     s.execute("view", &json!({ "option": "save", "name": "V", "layerSnapshot": true })).unwrap();

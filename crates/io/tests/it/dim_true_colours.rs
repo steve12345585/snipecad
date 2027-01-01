@@ -1,5 +1,5 @@
 //! The true colours of a dimension style, and of the overrides of a dimension and a leader, survive
-//! a save: their groups only hold the nearest index, so CADCraft xdata holds the colour.
+//! a save: their groups only hold the nearest index, so SnipeCAD xdata holds the colour.
 
 use snipecad_color::{Color, Rgb};
 use snipecad_doc::{Common, DimKind, DimStyle, Dimension, Drawing, EntityKind, Leader, Space};

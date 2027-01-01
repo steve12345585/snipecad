@@ -6811,7 +6811,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "chrono",
  "clap",
@@ -6849,7 +6849,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-cli"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "clap",
  "clap_complete",
@@ -6866,14 +6866,14 @@ dependencies = [
 
 [[package]]
 name = "snipecad-color"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "snipecad-constraints"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "serde",
  "snipecad-doc",
@@ -6883,7 +6883,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-doc"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "craft-cfb",
  "craft-dxf",
@@ -6897,7 +6897,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-engine"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "chrono",
  "craft-control",
@@ -6922,7 +6922,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-fonts"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "craft-dxf",
  "craft-font-catalog",
@@ -6939,7 +6939,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-geom"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "craft-dxf",
  "serde",
@@ -6947,7 +6947,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-io"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "craft-dwg",
  "craft-dxf",
@@ -6976,7 +6976,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-mcp"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "clap",
  "craft-automation",
@@ -6996,7 +6996,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-render"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "craft-dxf",
  "craft-image-codecs",
@@ -7015,7 +7015,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-ui-egui"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "arboard",
  "chrono",
@@ -7052,7 +7052,7 @@ dependencies = [
 
 [[package]]
 name = "snipecad-web"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "craft-ui",
  "craft-web-api",
@@ -8946,7 +8946,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.22.5"
+version = "0.22.6"
 dependencies = [
  "chrono",
  "craft-fonts-build",
